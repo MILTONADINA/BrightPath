@@ -128,16 +128,14 @@ class _$EnrolmentExitViewSerializer
     yield r'closed_memberships';
     yield serializers.serialize(
       object.closedMemberships,
-      specifiedType: const FullType(BuiltList, [
-        FullType(EnrolmentExitClosedMembershipView),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(EnrolmentExitClosedMembershipView)]),
     );
     yield r'retained_history';
     yield serializers.serialize(
       object.retainedHistory,
-      specifiedType: const FullType(BuiltList, [
-        FullType(EnrolmentExitViewRetainedHistoryEnum),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(EnrolmentExitViewRetainedHistoryEnum)]),
     );
     yield r'recorded_at';
     yield serializers.serialize(
@@ -152,11 +150,9 @@ class _$EnrolmentExitViewSerializer
     EnrolmentExitView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -224,18 +220,16 @@ class _$EnrolmentExitViewSerializer
         case r'closed_memberships':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(EnrolmentExitClosedMembershipView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(EnrolmentExitClosedMembershipView)]),
           ) as BuiltList<EnrolmentExitClosedMembershipView>;
           result.closedMemberships.replace(valueDes);
           break;
         case r'retained_history':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(EnrolmentExitViewRetainedHistoryEnum),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(EnrolmentExitViewRetainedHistoryEnum)]),
           ) as BuiltList<EnrolmentExitViewRetainedHistoryEnum>;
           result.retainedHistory.replace(valueDes);
           break;

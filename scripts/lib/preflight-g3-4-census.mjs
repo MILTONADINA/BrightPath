@@ -1,7 +1,8 @@
 // PREFLIGHT G3.4 / INV-TENANCY-010: conservative source-bound query census.
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 import { loadCatalogueEntries } from '../check-release-catalogue.mjs';
 import { expectedColumns } from './pglite-whole-chain-replay.mjs';
@@ -163,4 +164,52 @@ export async function replayedCensus(db) {
     ).rows;
   }
   return census;
+}
+
+// Census cardinalities pin coverage, not allowable debt. Refresh them from the
+// actual catalogue/import closure, never by copying a failing test's number:
+//   node scripts/lib/preflight-g3-4-census.mjs --check
+//   node scripts/lib/preflight-g3-4-census.mjs --write
+// --write permits expansion only. Review the diff and rerun all three domain
+// proofs afterwards; no ACL/RLS assertion or aggregate test floor is changed.
+export function updateCensusPinSource(source, counts) {
+  let result = source;
+  for (const name of ['operations', 'tables']) {
+    const pattern = new RegExp(`assert\\.equal\\(census\\.${name}\\.length, (\\d+)\\);`, 'g');
+    const matches = [...result.matchAll(pattern)];
+    assert.equal(matches.length, 1, `expected exactly one ${name} census pin`);
+    const measured = counts[name];
+    assert.ok(Number.isSafeInteger(measured) && measured > 0, `invalid measured ${name}`);
+    assert.ok(measured >= Number(matches[0][1]), `${name} census may not shrink`);
+    result = result.replace(pattern, `assert.equal(census.${name}.length, ${measured});`);
+  }
+  return result;
+}
+
+function maintainPins(mode) {
+  assert.ok(
+    ['--check', '--write'].includes(mode),
+    'usage: preflight-g3-4-census.mjs --check|--write'
+  );
+  const census = censusSources();
+  const counts = { operations: census.operations.length, tables: census.tables.length };
+  const plans = [
+    'supabase/migrations/tests/preflight-g3-4.helper.mjs',
+    'scripts/run-preflight-g3-4-postgres.mjs',
+  ].map((path) => {
+    const source = read(path);
+    return { path, source, updated: updateCensusPinSource(source, counts) };
+  });
+  for (const { path, source, updated } of plans) {
+    if (mode === '--write') writeFileSync(resolve(ROOT, path), updated);
+    else assert.equal(source, updated, `${path}: stale census pins; run --write and review`);
+  }
+  console.log(
+    `PASS: G3.4 census pins operations=${counts.operations} tables=${counts.tables} files=${plans.length} mode=${mode}`
+  );
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  assert.equal(process.argv.length, 3, 'supply exactly one census maintenance mode');
+  maintainPins(process.argv[2]);
 }

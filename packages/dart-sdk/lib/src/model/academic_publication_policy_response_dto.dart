@@ -25,10 +25,8 @@ part 'academic_publication_policy_response_dto.g.dart';
 @BuiltValue()
 abstract class AcademicPublicationPolicyResponseDto
     implements
-        Built<
-          AcademicPublicationPolicyResponseDto,
-          AcademicPublicationPolicyResponseDtoBuilder
-        > {
+        Built<AcademicPublicationPolicyResponseDto,
+            AcademicPublicationPolicyResponseDtoBuilder> {
   @BuiltValueField(wireName: r'moderation_required')
   bool get moderationRequired;
 
@@ -64,9 +62,9 @@ abstract class AcademicPublicationPolicyResponseDto
 
   AcademicPublicationPolicyResponseDto._();
 
-  factory AcademicPublicationPolicyResponseDto([
-    void updates(AcademicPublicationPolicyResponseDtoBuilder b),
-  ]) = _$AcademicPublicationPolicyResponseDto;
+  factory AcademicPublicationPolicyResponseDto(
+          [void updates(AcademicPublicationPolicyResponseDtoBuilder b)]) =
+      _$AcademicPublicationPolicyResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AcademicPublicationPolicyResponseDtoBuilder b) => b;
@@ -81,7 +79,7 @@ class _$AcademicPublicationPolicyResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AcademicPublicationPolicyResponseDto,
-    _$AcademicPublicationPolicyResponseDto,
+    _$AcademicPublicationPolicyResponseDto
   ];
 
   @override
@@ -165,11 +163,9 @@ class _$AcademicPublicationPolicyResponseDtoSerializer
     AcademicPublicationPolicyResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

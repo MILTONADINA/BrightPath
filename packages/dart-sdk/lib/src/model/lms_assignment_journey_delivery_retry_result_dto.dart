@@ -17,10 +17,8 @@ part 'lms_assignment_journey_delivery_retry_result_dto.g.dart';
 @BuiltValue()
 abstract class LmsAssignmentJourneyDeliveryRetryResultDto
     implements
-        Built<
-          LmsAssignmentJourneyDeliveryRetryResultDto,
-          LmsAssignmentJourneyDeliveryRetryResultDtoBuilder
-        > {
+        Built<LmsAssignmentJourneyDeliveryRetryResultDto,
+            LmsAssignmentJourneyDeliveryRetryResultDtoBuilder> {
   @BuiltValueField(wireName: r'deliveryId')
   String get deliveryId;
 
@@ -30,9 +28,9 @@ abstract class LmsAssignmentJourneyDeliveryRetryResultDto
 
   LmsAssignmentJourneyDeliveryRetryResultDto._();
 
-  factory LmsAssignmentJourneyDeliveryRetryResultDto([
-    void updates(LmsAssignmentJourneyDeliveryRetryResultDtoBuilder b),
-  ]) = _$LmsAssignmentJourneyDeliveryRetryResultDto;
+  factory LmsAssignmentJourneyDeliveryRetryResultDto(
+          [void updates(LmsAssignmentJourneyDeliveryRetryResultDtoBuilder b)]) =
+      _$LmsAssignmentJourneyDeliveryRetryResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsAssignmentJourneyDeliveryRetryResultDtoBuilder b) =>
@@ -40,7 +38,8 @@ abstract class LmsAssignmentJourneyDeliveryRetryResultDto
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LmsAssignmentJourneyDeliveryRetryResultDto>
-  get serializer => _$LmsAssignmentJourneyDeliveryRetryResultDtoSerializer();
+      get serializer =>
+          _$LmsAssignmentJourneyDeliveryRetryResultDtoSerializer();
 }
 
 class _$LmsAssignmentJourneyDeliveryRetryResultDtoSerializer
@@ -48,7 +47,7 @@ class _$LmsAssignmentJourneyDeliveryRetryResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsAssignmentJourneyDeliveryRetryResultDto,
-    _$LmsAssignmentJourneyDeliveryRetryResultDto,
+    _$LmsAssignmentJourneyDeliveryRetryResultDto
   ];
 
   @override
@@ -67,9 +66,8 @@ class _$LmsAssignmentJourneyDeliveryRetryResultDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        LmsAssignmentJourneyDeliveryRetryResultDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(LmsAssignmentJourneyDeliveryRetryResultDtoStateEnum),
     );
   }
 
@@ -79,11 +77,9 @@ class _$LmsAssignmentJourneyDeliveryRetryResultDtoSerializer
     LmsAssignmentJourneyDeliveryRetryResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -109,8 +105,7 @@ class _$LmsAssignmentJourneyDeliveryRetryResultDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              LmsAssignmentJourneyDeliveryRetryResultDtoStateEnum,
-            ),
+                LmsAssignmentJourneyDeliveryRetryResultDtoStateEnum),
           ) as LmsAssignmentJourneyDeliveryRetryResultDtoStateEnum;
           result.state = valueDes;
           break;
@@ -149,7 +144,7 @@ class LmsAssignmentJourneyDeliveryRetryResultDtoStateEnum extends EnumClass {
       _$lmsAssignmentJourneyDeliveryRetryResultDtoStateEnum_PENDING;
   @BuiltValueEnumConst(wireName: r'PROVIDER_ACCEPTED')
   static const LmsAssignmentJourneyDeliveryRetryResultDtoStateEnum
-  PROVIDER_ACCEPTED =
+      PROVIDER_ACCEPTED =
       _$lmsAssignmentJourneyDeliveryRetryResultDtoStateEnum_PROVIDER_ACCEPTED;
   @BuiltValueEnumConst(wireName: r'DELIVERED')
   static const LmsAssignmentJourneyDeliveryRetryResultDtoStateEnum DELIVERED =
@@ -159,19 +154,19 @@ class LmsAssignmentJourneyDeliveryRetryResultDtoStateEnum extends EnumClass {
       _$lmsAssignmentJourneyDeliveryRetryResultDtoStateEnum_FAILED;
   @BuiltValueEnumConst(wireName: r'INDETERMINATE')
   static const LmsAssignmentJourneyDeliveryRetryResultDtoStateEnum
-  INDETERMINATE =
+      INDETERMINATE =
       _$lmsAssignmentJourneyDeliveryRetryResultDtoStateEnum_INDETERMINATE;
 
   static Serializer<LmsAssignmentJourneyDeliveryRetryResultDtoStateEnum>
-  get serializer =>
-      _$lmsAssignmentJourneyDeliveryRetryResultDtoStateEnumSerializer;
+      get serializer =>
+          _$lmsAssignmentJourneyDeliveryRetryResultDtoStateEnumSerializer;
 
   const LmsAssignmentJourneyDeliveryRetryResultDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LmsAssignmentJourneyDeliveryRetryResultDtoStateEnum>
-  get values => _$lmsAssignmentJourneyDeliveryRetryResultDtoStateEnumValues;
+      get values => _$lmsAssignmentJourneyDeliveryRetryResultDtoStateEnumValues;
   static LmsAssignmentJourneyDeliveryRetryResultDtoStateEnum valueOf(
-    String name,
-  ) => _$lmsAssignmentJourneyDeliveryRetryResultDtoStateEnumValueOf(name);
+          String name) =>
+      _$lmsAssignmentJourneyDeliveryRetryResultDtoStateEnumValueOf(name);
 }

@@ -27,9 +27,9 @@ abstract class CommEmergencyAcknowledgeDto
 
   CommEmergencyAcknowledgeDto._();
 
-  factory CommEmergencyAcknowledgeDto([
-    void updates(CommEmergencyAcknowledgeDtoBuilder b),
-  ]) = _$CommEmergencyAcknowledgeDto;
+  factory CommEmergencyAcknowledgeDto(
+          [void updates(CommEmergencyAcknowledgeDtoBuilder b)]) =
+      _$CommEmergencyAcknowledgeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommEmergencyAcknowledgeDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$CommEmergencyAcknowledgeDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommEmergencyAcknowledgeDto,
-    _$CommEmergencyAcknowledgeDto,
+    _$CommEmergencyAcknowledgeDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$CommEmergencyAcknowledgeDtoSerializer
     CommEmergencyAcknowledgeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

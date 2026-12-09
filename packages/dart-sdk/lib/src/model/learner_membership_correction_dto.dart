@@ -20,10 +20,8 @@ part 'learner_membership_correction_dto.g.dart';
 @BuiltValue()
 abstract class LearnerMembershipCorrectionDto
     implements
-        Built<
-          LearnerMembershipCorrectionDto,
-          LearnerMembershipCorrectionDtoBuilder
-        > {
+        Built<LearnerMembershipCorrectionDto,
+            LearnerMembershipCorrectionDtoBuilder> {
   @BuiltValueField(wireName: r'kind')
   LearnerMembershipCorrectionDtoKindEnum get kind;
   // enum kindEnum {  correction,  appeal_outcome,  };
@@ -44,9 +42,9 @@ abstract class LearnerMembershipCorrectionDto
 
   LearnerMembershipCorrectionDto._();
 
-  factory LearnerMembershipCorrectionDto([
-    void updates(LearnerMembershipCorrectionDtoBuilder b),
-  ]) = _$LearnerMembershipCorrectionDto;
+  factory LearnerMembershipCorrectionDto(
+          [void updates(LearnerMembershipCorrectionDtoBuilder b)]) =
+      _$LearnerMembershipCorrectionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LearnerMembershipCorrectionDtoBuilder b) => b;
@@ -61,7 +59,7 @@ class _$LearnerMembershipCorrectionDtoSerializer
   @override
   final Iterable<Type> types = const [
     LearnerMembershipCorrectionDto,
-    _$LearnerMembershipCorrectionDto,
+    _$LearnerMembershipCorrectionDto
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$LearnerMembershipCorrectionDtoSerializer
     LearnerMembershipCorrectionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -129,18 +125,16 @@ class _$LearnerMembershipCorrectionDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LearnerMembershipCorrectionDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(LearnerMembershipCorrectionDtoKindEnum),
           ) as LearnerMembershipCorrectionDtoKindEnum;
           result.kind = valueDes;
           break;
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LearnerMembershipCorrectionDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(LearnerMembershipCorrectionDtoOutcomeEnum),
           ) as LearnerMembershipCorrectionDtoOutcomeEnum;
           result.outcome = valueDes;
           break;

@@ -21,9 +21,8 @@ part 'boarding_handover_controller_dispute_recipient_authorization201_response.g
 abstract class BoardingHandoverControllerDisputeRecipientAuthorization201Response
     implements
         Built<
-          BoardingHandoverControllerDisputeRecipientAuthorization201Response,
-          BoardingHandoverControllerDisputeRecipientAuthorization201ResponseBuilder
-        > {
+            BoardingHandoverControllerDisputeRecipientAuthorization201Response,
+            BoardingHandoverControllerDisputeRecipientAuthorization201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,35 +37,33 @@ abstract class BoardingHandoverControllerDisputeRecipientAuthorization201Respons
 
   BoardingHandoverControllerDisputeRecipientAuthorization201Response._();
 
-  factory BoardingHandoverControllerDisputeRecipientAuthorization201Response([
-    void updates(
-      BoardingHandoverControllerDisputeRecipientAuthorization201ResponseBuilder
-      b,
-    ),
-  ]) = _$BoardingHandoverControllerDisputeRecipientAuthorization201Response;
+  factory BoardingHandoverControllerDisputeRecipientAuthorization201Response(
+          [void updates(
+              BoardingHandoverControllerDisputeRecipientAuthorization201ResponseBuilder
+                  b)]) =
+      _$BoardingHandoverControllerDisputeRecipientAuthorization201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    BoardingHandoverControllerDisputeRecipientAuthorization201ResponseBuilder b,
-  ) => b;
+          BoardingHandoverControllerDisputeRecipientAuthorization201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    BoardingHandoverControllerDisputeRecipientAuthorization201Response
-  >
-  get serializer =>
-      _$BoardingHandoverControllerDisputeRecipientAuthorization201ResponseSerializer();
+          BoardingHandoverControllerDisputeRecipientAuthorization201Response>
+      get serializer =>
+          _$BoardingHandoverControllerDisputeRecipientAuthorization201ResponseSerializer();
 }
 
 class _$BoardingHandoverControllerDisputeRecipientAuthorization201ResponseSerializer
     implements
         PrimitiveSerializer<
-          BoardingHandoverControllerDisputeRecipientAuthorization201Response
-        > {
+            BoardingHandoverControllerDisputeRecipientAuthorization201Response> {
   @override
   final Iterable<Type> types = const [
     BoardingHandoverControllerDisputeRecipientAuthorization201Response,
-    _$BoardingHandoverControllerDisputeRecipientAuthorization201Response,
+    _$BoardingHandoverControllerDisputeRecipientAuthorization201Response
   ];
 
   @override
@@ -110,11 +107,9 @@ class _$BoardingHandoverControllerDisputeRecipientAuthorization201ResponseSerial
     BoardingHandoverControllerDisputeRecipientAuthorization201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,7 +118,7 @@ class _$BoardingHandoverControllerDisputeRecipientAuthorization201ResponseSerial
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required BoardingHandoverControllerDisputeRecipientAuthorization201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -168,7 +163,7 @@ class _$BoardingHandoverControllerDisputeRecipientAuthorization201ResponseSerial
 
   @override
   BoardingHandoverControllerDisputeRecipientAuthorization201Response
-  deserialize(
+      deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,

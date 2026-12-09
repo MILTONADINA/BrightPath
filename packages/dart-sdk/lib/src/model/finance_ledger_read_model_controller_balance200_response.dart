@@ -20,10 +20,8 @@ part 'finance_ledger_read_model_controller_balance200_response.g.dart';
 @BuiltValue()
 abstract class FinanceLedgerReadModelControllerBalance200Response
     implements
-        Built<
-          FinanceLedgerReadModelControllerBalance200Response,
-          FinanceLedgerReadModelControllerBalance200ResponseBuilder
-        > {
+        Built<FinanceLedgerReadModelControllerBalance200Response,
+            FinanceLedgerReadModelControllerBalance200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class FinanceLedgerReadModelControllerBalance200Response
 
   FinanceLedgerReadModelControllerBalance200Response._();
 
-  factory FinanceLedgerReadModelControllerBalance200Response([
-    void updates(FinanceLedgerReadModelControllerBalance200ResponseBuilder b),
-  ]) = _$FinanceLedgerReadModelControllerBalance200Response;
+  factory FinanceLedgerReadModelControllerBalance200Response(
+          [void updates(
+              FinanceLedgerReadModelControllerBalance200ResponseBuilder b)]) =
+      _$FinanceLedgerReadModelControllerBalance200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinanceLedgerReadModelControllerBalance200ResponseBuilder b,
-  ) => b;
+          FinanceLedgerReadModelControllerBalance200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinanceLedgerReadModelControllerBalance200Response>
-  get serializer =>
-      _$FinanceLedgerReadModelControllerBalance200ResponseSerializer();
+      get serializer =>
+          _$FinanceLedgerReadModelControllerBalance200ResponseSerializer();
 }
 
 class _$FinanceLedgerReadModelControllerBalance200ResponseSerializer
     implements
         PrimitiveSerializer<
-          FinanceLedgerReadModelControllerBalance200Response
-        > {
+            FinanceLedgerReadModelControllerBalance200Response> {
   @override
   final Iterable<Type> types = const [
     FinanceLedgerReadModelControllerBalance200Response,
-    _$FinanceLedgerReadModelControllerBalance200Response,
+    _$FinanceLedgerReadModelControllerBalance200Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$FinanceLedgerReadModelControllerBalance200ResponseSerializer
     FinanceLedgerReadModelControllerBalance200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -17,6 +17,7 @@ import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import { useGuardedLeave } from '@/hooks/useUnsavedInputGuard';
 import { classifyCollectionError } from './collection-errors';
 import {
   CollectionEmpty,
@@ -44,18 +45,35 @@ function ItemDetails({ item }: { item: FeeItem }) {
     ['Status', statusLabel(item)],
     ['Category', item.category],
     ['Amount', `${item.currency} ${item.amount}`],
-    ['Due rule', `${item.due_rule === 'day_of_month' ? 'Day of the month' : 'Days after issue'} ${item.due_offset}`],
+    [
+      'Due rule',
+      `${item.due_rule === 'day_of_month' ? 'Day of the month' : 'Days after issue'} ${item.due_offset}`,
+    ],
     ['School', item.organization_id],
     ['Academic year', item.academic_year_id],
     ['Term', item.term_id ?? 'Whole year'],
     ['Grade level', item.cohort_grade_level_id],
   ];
   return (
-    <Box component="dl" sx={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', columnGap: 2, rowGap: 0.5, m: 0, mb: 2 }}>
+    <Box
+      component="dl"
+      sx={{
+        display: 'grid',
+        gridTemplateColumns: 'max-content 1fr',
+        columnGap: 2,
+        rowGap: 0.5,
+        m: 0,
+        mb: 2,
+      }}
+    >
       {rows.map(([label, value]) => (
         <Box key={label} sx={{ display: 'contents' }}>
-          <Box component="dt" sx={{ fontWeight: 600 }}>{label}</Box>
-          <Box component="dd" sx={{ m: 0, overflowWrap: 'anywhere' }}>{value}</Box>
+          <Box component="dt" sx={{ fontWeight: 600 }}>
+            {label}
+          </Box>
+          <Box component="dd" sx={{ m: 0, overflowWrap: 'anywhere' }}>
+            {value}
+          </Box>
         </Box>
       ))}
     </Box>
@@ -65,6 +83,8 @@ function ItemDetails({ item }: { item: FeeItem }) {
 export default function FeeItemsPage() {
   const online = useOnlineStatus();
   const queryClient = useQueryClient();
+  const guardedLeave = useGuardedLeave();
+  const [editingItem, setEditingItem] = useState<FeeItem | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>('view');
   const [notice, setNotice] = useState<string | null>(null);
@@ -82,8 +102,10 @@ export default function FeeItemsPage() {
   const rows = items.data?.pages.flatMap((p) => p.data) ?? [];
   const selected =
     rows.find((row) => row.id === selectedId) ?? (lastSaved?.id === selectedId ? lastSaved : null);
-  const superseding = mode === 'supersede' && selected !== null && selected.status === 'current';
-  const failure = items.isError ? classifyCollectionError(items.error, { mutation: false, online }) : null;
+  const superseding = mode === 'supersede' && editingItem !== null;
+  const failure = items.isError
+    ? classifyCollectionError(items.error, { mutation: false, online })
+    : null;
 
   const onSaved = (saved: FeeItem) => {
     setLastSaved(saved);
@@ -92,8 +114,13 @@ export default function FeeItemsPage() {
     setNotice(
       saved.version === 1
         ? 'Fee item saved as version 1.'
-        : `Version ${saved.version} saved; version ${saved.version - 1} is superseded.`,
+        : `Version ${saved.version} saved; version ${saved.version - 1} is superseded.`
     );
+    void queryClient.invalidateQueries({ queryKey: ITEMS_KEY });
+  };
+
+  const onSavedWithNewerInput = (saved: FeeItem) => {
+    setNotice(`Fee item saved as version ${saved.version}. Newer edits are not saved.`);
     void queryClient.invalidateQueries({ queryKey: ITEMS_KEY });
   };
 
@@ -111,19 +138,23 @@ export default function FeeItemsPage() {
         {notice}
       </Box>
 
-      {failure && <CollectionFailureNotice failure={failure} onRetry={() => void items.refetch()} />}
+      {failure && (
+        <CollectionFailureNotice failure={failure} onRetry={() => void items.refetch()} />
+      )}
 
-      {!failure && (
+      {(!failure || mode !== 'view') && (
         <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '340px 1fr' } }}>
           <Paper variant="outlined" component="nav" aria-label="Fee items" sx={{ p: 1 }}>
             <Button
               variant="outlined"
               fullWidth
               disabled={!online}
-              onClick={() => {
-                setMode('create');
-                setNotice(null);
-              }}
+              onClick={() =>
+                void guardedLeave(async () => {
+                  setMode('create');
+                  setNotice(null);
+                })
+              }
               sx={{ ...TARGET_SX, mb: 1 }}
             >
               New fee item
@@ -139,11 +170,13 @@ export default function FeeItemsPage() {
                     <ListItemButton
                       selected={row.id === selectedId}
                       aria-current={row.id === selectedId ? 'true' : undefined}
-                      onClick={() => {
-                        setSelectedId(row.id);
-                        setMode('view');
-                        setNotice(null);
-                      }}
+                      onClick={() =>
+                        void guardedLeave(async () => {
+                          setSelectedId(row.id);
+                          setMode('view');
+                          setNotice(null);
+                        })
+                      }
                       sx={{ minHeight: 48 }}
                     >
                       <ListItemText primary={row.name} secondary={rowSecondary(row)} />
@@ -164,20 +197,33 @@ export default function FeeItemsPage() {
             )}
           </Paper>
 
-          <Paper variant="outlined" component="section" aria-label="Selected fee item" sx={{ p: 2 }}>
+          <Paper
+            variant="outlined"
+            component="section"
+            aria-label="Selected fee item"
+            sx={{ p: 2 }}
+          >
             {mode === 'create' && (
-              <FeeItemEditor item={null} onSaved={onSaved} onCancel={() => setMode('view')} />
-            )}
-            {superseding && selected && (
               <FeeItemEditor
-                key={`${selected.id}:${selected.version}`}
-                item={selected}
+                item={null}
                 onSaved={onSaved}
+                onSavedWithNewerInput={onSavedWithNewerInput}
+                onCancel={() => setMode('view')}
+              />
+            )}
+            {superseding && editingItem && (
+              <FeeItemEditor
+                key={editingItem.id}
+                item={editingItem}
+                onSaved={onSaved}
+                onSavedWithNewerInput={onSavedWithNewerInput}
                 onCancel={() => setMode('view')}
               />
             )}
             {mode !== 'create' && !superseding && selected === null && (
-              <CollectionEmpty title="Choose a fee item">Select a fee item to see its versions.</CollectionEmpty>
+              <CollectionEmpty title="Choose a fee item">
+                Select a fee item to see its versions.
+              </CollectionEmpty>
             )}
             {mode !== 'create' && !superseding && selected !== null && (
               <>
@@ -189,6 +235,7 @@ export default function FeeItemsPage() {
                   variant="contained"
                   disabled={!online || selected.status !== 'current'}
                   onClick={() => {
+                    setEditingItem(selected);
                     setMode('supersede');
                     setNotice(null);
                   }}

@@ -20,10 +20,8 @@ part 'ict_services_controller_create201_response.g.dart';
 @BuiltValue()
 abstract class IctServicesControllerCreate201Response
     implements
-        Built<
-          IctServicesControllerCreate201Response,
-          IctServicesControllerCreate201ResponseBuilder
-        > {
+        Built<IctServicesControllerCreate201Response,
+            IctServicesControllerCreate201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class IctServicesControllerCreate201Response
 
   IctServicesControllerCreate201Response._();
 
-  factory IctServicesControllerCreate201Response([
-    void updates(IctServicesControllerCreate201ResponseBuilder b),
-  ]) = _$IctServicesControllerCreate201Response;
+  factory IctServicesControllerCreate201Response(
+          [void updates(IctServicesControllerCreate201ResponseBuilder b)]) =
+      _$IctServicesControllerCreate201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IctServicesControllerCreate201ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$IctServicesControllerCreate201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     IctServicesControllerCreate201Response,
-    _$IctServicesControllerCreate201Response,
+    _$IctServicesControllerCreate201Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$IctServicesControllerCreate201ResponseSerializer
     IctServicesControllerCreate201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

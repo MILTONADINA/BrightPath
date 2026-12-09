@@ -97,7 +97,7 @@ class _$CreateDailyReportDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateDailyReportDto,
-    _$CreateDailyReportDto,
+    _$CreateDailyReportDto
   ];
 
   @override
@@ -203,11 +203,9 @@ class _$CreateDailyReportDtoSerializer
     CreateDailyReportDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

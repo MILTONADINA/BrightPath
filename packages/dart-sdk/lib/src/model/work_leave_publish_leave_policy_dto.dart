@@ -21,10 +21,8 @@ part 'work_leave_publish_leave_policy_dto.g.dart';
 @BuiltValue()
 abstract class WorkLeavePublishLeavePolicyDto
     implements
-        Built<
-          WorkLeavePublishLeavePolicyDto,
-          WorkLeavePublishLeavePolicyDtoBuilder
-        > {
+        Built<WorkLeavePublishLeavePolicyDto,
+            WorkLeavePublishLeavePolicyDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -43,9 +41,9 @@ abstract class WorkLeavePublishLeavePolicyDto
 
   WorkLeavePublishLeavePolicyDto._();
 
-  factory WorkLeavePublishLeavePolicyDto([
-    void updates(WorkLeavePublishLeavePolicyDtoBuilder b),
-  ]) = _$WorkLeavePublishLeavePolicyDto;
+  factory WorkLeavePublishLeavePolicyDto(
+          [void updates(WorkLeavePublishLeavePolicyDtoBuilder b)]) =
+      _$WorkLeavePublishLeavePolicyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WorkLeavePublishLeavePolicyDtoBuilder b) => b;
@@ -60,7 +58,7 @@ class _$WorkLeavePublishLeavePolicyDtoSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeavePublishLeavePolicyDto,
-    _$WorkLeavePublishLeavePolicyDto,
+    _$WorkLeavePublishLeavePolicyDto
   ];
 
   @override
@@ -94,9 +92,8 @@ class _$WorkLeavePublishLeavePolicyDtoSerializer
     yield r'leave_types';
     yield serializers.serialize(
       object.leaveTypes,
-      specifiedType: const FullType(BuiltList, [
-        FullType(WorkLeaveLeaveTypeDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(WorkLeaveLeaveTypeDto)]),
     );
   }
 
@@ -106,11 +103,9 @@ class _$WorkLeavePublishLeavePolicyDtoSerializer
     WorkLeavePublishLeavePolicyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -156,9 +151,8 @@ class _$WorkLeavePublishLeavePolicyDtoSerializer
         case r'leave_types':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(WorkLeaveLeaveTypeDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(WorkLeaveLeaveTypeDto)]),
           ) as BuiltList<WorkLeaveLeaveTypeDto>;
           result.leaveTypes.replace(valueDes);
           break;

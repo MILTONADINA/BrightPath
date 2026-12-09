@@ -22,9 +22,9 @@ abstract class SecurityAuditLogPageDto
 
   SecurityAuditLogPageDto._();
 
-  factory SecurityAuditLogPageDto([
-    void updates(SecurityAuditLogPageDtoBuilder b),
-  ]) = _$SecurityAuditLogPageDto;
+  factory SecurityAuditLogPageDto(
+          [void updates(SecurityAuditLogPageDtoBuilder b)]) =
+      _$SecurityAuditLogPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityAuditLogPageDtoBuilder b) => b;
@@ -39,7 +39,7 @@ class _$SecurityAuditLogPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     SecurityAuditLogPageDto,
-    _$SecurityAuditLogPageDto,
+    _$SecurityAuditLogPageDto
   ];
 
   @override
@@ -53,9 +53,8 @@ class _$SecurityAuditLogPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(SecurityAuditLogRowDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(SecurityAuditLogRowDto)]),
     );
   }
 
@@ -65,11 +64,9 @@ class _$SecurityAuditLogPageDtoSerializer
     SecurityAuditLogPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -87,9 +84,8 @@ class _$SecurityAuditLogPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SecurityAuditLogRowDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(SecurityAuditLogRowDto)]),
           ) as BuiltList<SecurityAuditLogRowDto>;
           result.data.replace(valueDes);
           break;

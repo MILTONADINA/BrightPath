@@ -27,9 +27,9 @@ abstract class RequestDataDeletionDto
 
   RequestDataDeletionDto._();
 
-  factory RequestDataDeletionDto([
-    void updates(RequestDataDeletionDtoBuilder b),
-  ]) = _$RequestDataDeletionDto;
+  factory RequestDataDeletionDto(
+          [void updates(RequestDataDeletionDtoBuilder b)]) =
+      _$RequestDataDeletionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RequestDataDeletionDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$RequestDataDeletionDtoSerializer
   @override
   final Iterable<Type> types = const [
     RequestDataDeletionDto,
-    _$RequestDataDeletionDto,
+    _$RequestDataDeletionDto
   ];
 
   @override
@@ -77,11 +77,9 @@ class _$RequestDataDeletionDtoSerializer
     RequestDataDeletionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

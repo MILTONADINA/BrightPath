@@ -28,9 +28,9 @@ abstract class StudentTranscriptPageDto
 
   StudentTranscriptPageDto._();
 
-  factory StudentTranscriptPageDto([
-    void updates(StudentTranscriptPageDtoBuilder b),
-  ]) = _$StudentTranscriptPageDto;
+  factory StudentTranscriptPageDto(
+          [void updates(StudentTranscriptPageDtoBuilder b)]) =
+      _$StudentTranscriptPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StudentTranscriptPageDtoBuilder b) => b;
@@ -45,7 +45,7 @@ class _$StudentTranscriptPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     StudentTranscriptPageDto,
-    _$StudentTranscriptPageDto,
+    _$StudentTranscriptPageDto
   ];
 
   @override
@@ -60,7 +60,7 @@ class _$StudentTranscriptPageDtoSerializer
     yield serializers.serialize(
       object.data,
       specifiedType: const FullType(BuiltList, [
-        FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
+        FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)])
       ]),
     );
     yield r'meta';
@@ -76,11 +76,9 @@ class _$StudentTranscriptPageDtoSerializer
     StudentTranscriptPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -99,10 +97,8 @@ class _$StudentTranscriptPageDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(BuiltList, [
-              FullType(BuiltMap, [
-                FullType(String),
-                FullType.nullable(JsonObject),
-              ]),
+              FullType(
+                  BuiltMap, [FullType(String), FullType.nullable(JsonObject)])
             ]),
           ) as BuiltList<BuiltMap<String, JsonObject?>>;
           result.data.replace(valueDes);

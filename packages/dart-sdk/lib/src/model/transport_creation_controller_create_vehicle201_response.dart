@@ -20,10 +20,8 @@ part 'transport_creation_controller_create_vehicle201_response.g.dart';
 @BuiltValue()
 abstract class TransportCreationControllerCreateVehicle201Response
     implements
-        Built<
-          TransportCreationControllerCreateVehicle201Response,
-          TransportCreationControllerCreateVehicle201ResponseBuilder
-        > {
+        Built<TransportCreationControllerCreateVehicle201Response,
+            TransportCreationControllerCreateVehicle201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class TransportCreationControllerCreateVehicle201Response
 
   TransportCreationControllerCreateVehicle201Response._();
 
-  factory TransportCreationControllerCreateVehicle201Response([
-    void updates(TransportCreationControllerCreateVehicle201ResponseBuilder b),
-  ]) = _$TransportCreationControllerCreateVehicle201Response;
+  factory TransportCreationControllerCreateVehicle201Response(
+          [void updates(
+              TransportCreationControllerCreateVehicle201ResponseBuilder b)]) =
+      _$TransportCreationControllerCreateVehicle201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TransportCreationControllerCreateVehicle201ResponseBuilder b,
-  ) => b;
+          TransportCreationControllerCreateVehicle201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TransportCreationControllerCreateVehicle201Response>
-  get serializer =>
-      _$TransportCreationControllerCreateVehicle201ResponseSerializer();
+      get serializer =>
+          _$TransportCreationControllerCreateVehicle201ResponseSerializer();
 }
 
 class _$TransportCreationControllerCreateVehicle201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TransportCreationControllerCreateVehicle201Response
-        > {
+            TransportCreationControllerCreateVehicle201Response> {
   @override
   final Iterable<Type> types = const [
     TransportCreationControllerCreateVehicle201Response,
-    _$TransportCreationControllerCreateVehicle201Response,
+    _$TransportCreationControllerCreateVehicle201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$TransportCreationControllerCreateVehicle201ResponseSerializer
     TransportCreationControllerCreateVehicle201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,9 +130,8 @@ class _$TransportCreationControllerCreateVehicle201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TransportVehicleWithRecordsResponseDto,
-            ),
+            specifiedType:
+                const FullType(TransportVehicleWithRecordsResponseDto),
           ) as TransportVehicleWithRecordsResponseDto;
           result.data.replace(valueDes);
           break;

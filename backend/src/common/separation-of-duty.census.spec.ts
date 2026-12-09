@@ -1,4 +1,15 @@
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
+import { Reflector } from '@nestjs/core';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
+import { UserRole } from '../auth/roles.decorator';
+import {
+  TIMETABLE_CAPABILITY,
+  TIMETABLE_CAPABILITY_GRANTS_DENY_ALL,
+} from './capabilities/timetable.capabilities';
+import { TimetableCapabilityGuard } from '../timetable/timetable-capability.guard';
+import { TimetableVersionDraftController } from '../timetable/timetable-version-draft.controller';
+import { TimetableVersionPublishController } from '../timetable/timetable-version-publish.controller';
+import { ACTOR, ORG, TENANT } from '../timetable/timetable-version.spec-helper';
 
 /**
  * Separation-of-duty census (PREFLIGHT G1.6), runtime form. Every release
@@ -6,8 +17,8 @@ import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogu
  *   - TWO_ACTOR_ENTRIES: the entry's duty-separation text names two distinct
  *     actors; each row lists the existing spec files that prove the rule.
  *   - SINGLE_ACTOR_ENTRIES: the text names no second actor that must differ.
- *   - FINDINGS: a two-actor rule whose proof is open or unlocated. Printed by
- *     the test, not failed on, so each stays visible until it is closed.
+ *   - FINDINGS: an open duty rule or capability separation that does not prove
+ *     distinct principals. Printed, not failed on, so the exact gap stays visible.
  * The text is read from each entry's `duty_separation` at runtime. No source
  * file is read (INV-VERIFY-024).
  */
@@ -49,6 +60,10 @@ const ROLE_GRANT_PROOFS = [
   'src/auth/role-grants/capped-grant-read-none-decisions.spec.ts',
   'src/auth/role-grants/role-catalogue.LB-06-F04-F06.spec.ts',
 ] as const;
+
+/** Feature 89's author/publisher restriction is policy-dependent, not approved. */
+const TIMETABLE_PRINCIPAL_GAP =
+  'CAPABILITY_SEPARATION_ONLY; NOT_PROVEN distinct-principal separation: no approved timetable policy requires distinct author/requester and publisher/approver principals; no authoritative request/approve scenario rejects the same principal holding both capabilities';
 
 /** Entries whose duty-separation text names two distinct actors, with proofs. */
 const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
@@ -97,7 +112,7 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   { id: 'access.role_grant.issue', proofs: ROLE_GRANT_PROOFS },
 ];
 
-/** Two-actor rules whose proof is open or not yet located. Printed, not failed. */
+/** Open rules and policy-dependent principal separation. Printed, not failed. */
 const FINDINGS: readonly FindingRow[] = [
   {
     id: 'release.control.admit_manifest',
@@ -107,6 +122,16 @@ const FINDINGS: readonly FindingRow[] = [
     id: 'finance.collection_policy.prepare',
     note: 'FINDING no catalogued operation approves a collection policy; the rule names an approver that does not exist (src/finance-adjustments/finance-policies.controller.ts:73 is the only collection-policy route)',
   },
+  { id: 'timetable.draft.create', note: TIMETABLE_PRINCIPAL_GAP },
+  { id: 'timetable.draft.read', note: TIMETABLE_PRINCIPAL_GAP },
+  { id: 'timetable.version.exceptions_read', note: TIMETABLE_PRINCIPAL_GAP },
+  { id: 'timetable.draft.publish', note: TIMETABLE_PRINCIPAL_GAP },
+  {
+    id: 'timetable.version.student_projection_read',
+    note: TIMETABLE_PRINCIPAL_GAP,
+  },
+  { id: 'timetable.version.withdraw', note: TIMETABLE_PRINCIPAL_GAP },
+  { id: 'timetable.version.exception_record', note: TIMETABLE_PRINCIPAL_GAP },
 ];
 
 /** Entries whose duty-separation text does not name two distinct actors. */
@@ -120,6 +145,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'auth.bff.web_session_refresh',
   'auth.bff.web_session_logout',
   'auth.oauth.provider_callback',
+  'communication.dispatch.accept',
   'release.control.activate_manifest',
   'release.control.rollback_manifest',
   'release.control.emergency_disable',
@@ -191,6 +217,12 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'legacy.sync.record_update',
   'legacy.sync.record_delete',
   'legacy.sync.offline_pack',
+  'timetable.version.list',
+  'timetable.version.deliveries_read',
+  'timetable.version.current_read',
+  'timetable.policy.create',
+  'timetable.policy.current_read',
+  'timetable.utilization.read',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {
@@ -226,6 +258,62 @@ describe('PREFLIGHT G1.6 separation-of-duty census', () => {
       (row) => row.proofs.length === 0,
     ).map((row) => row.id);
     expect(provenWithoutProof).toEqual([]);
+  });
+
+  it('NOT_PROVEN timetable capability separation is not distinct-principal separation', () => {
+    const request = {
+      user: { sub: ACTOR, tenant_id: TENANT },
+      authorizedRoleRows: [
+        { role: UserRole.DEPUTY_ACADEMICS, organization_id: ORG },
+        { role: UserRole.PRINCIPAL, organization_id: ORG },
+      ],
+    };
+    const guard = new TimetableCapabilityGuard(new Reflector(), {
+      ...TIMETABLE_CAPABILITY_GRANTS_DENY_ALL,
+      [TIMETABLE_CAPABILITY.DRAFT]: [UserRole.DEPUTY_ACADEMICS],
+      [TIMETABLE_CAPABILITY.PUBLISH]: [UserRole.PRINCIPAL],
+    });
+    const draft = guard.canActivate(
+      new ExecutionContextHost(
+        [request],
+        TimetableVersionDraftController,
+        TimetableVersionDraftController.prototype.create,
+      ),
+    );
+    const publish = guard.canActivate(
+      new ExecutionContextHost(
+        [request],
+        TimetableVersionPublishController,
+        TimetableVersionPublishController.prototype.publish,
+      ),
+    );
+    expect(draft).toBe(true);
+    expect(publish).toBe(true);
+    process.stdout.write(
+      `SOD PROBE: principal=${request.user.sub} draft=${draft} publish=${publish}; distinct-principal denial absent\n`,
+    );
+    expect(
+      TWO_ACTOR_ENTRIES.filter((row) => row.id.startsWith('timetable.')),
+    ).toEqual([]);
+    const unproved = FINDINGS.filter((row) => row.id.startsWith('timetable.'));
+    expect(unproved.map((row) => row.id).sort()).toEqual(
+      [
+        'timetable.draft.create',
+        'timetable.draft.read',
+        'timetable.version.exceptions_read',
+        'timetable.draft.publish',
+        'timetable.version.student_projection_read',
+        'timetable.version.withdraw',
+        'timetable.version.exception_record',
+      ].sort(),
+    );
+    for (const row of unproved) {
+      expect(row.note).toContain('CAPABILITY_SEPARATION_ONLY');
+      expect(row.note).toContain('NOT_PROVEN');
+      expect(row.note).toContain(
+        'no approved timetable policy requires distinct author/requester and publisher/approver principals; no authoritative request/approve scenario rejects the same principal holding both capabilities',
+      );
+    }
   });
 
   it('prints the open findings without failing on them', () => {

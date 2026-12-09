@@ -18,10 +18,8 @@ part 'alumni_contribution_finance_link_response_dto.g.dart';
 @BuiltValue()
 abstract class AlumniContributionFinanceLinkResponseDto
     implements
-        Built<
-          AlumniContributionFinanceLinkResponseDto,
-          AlumniContributionFinanceLinkResponseDtoBuilder
-        > {
+        Built<AlumniContributionFinanceLinkResponseDto,
+            AlumniContributionFinanceLinkResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -35,9 +33,9 @@ abstract class AlumniContributionFinanceLinkResponseDto
 
   AlumniContributionFinanceLinkResponseDto._();
 
-  factory AlumniContributionFinanceLinkResponseDto([
-    void updates(AlumniContributionFinanceLinkResponseDtoBuilder b),
-  ]) = _$AlumniContributionFinanceLinkResponseDto;
+  factory AlumniContributionFinanceLinkResponseDto(
+          [void updates(AlumniContributionFinanceLinkResponseDtoBuilder b)]) =
+      _$AlumniContributionFinanceLinkResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniContributionFinanceLinkResponseDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$AlumniContributionFinanceLinkResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniContributionFinanceLinkResponseDto,
-    _$AlumniContributionFinanceLinkResponseDto,
+    _$AlumniContributionFinanceLinkResponseDto
   ];
 
   @override
@@ -71,9 +69,8 @@ class _$AlumniContributionFinanceLinkResponseDtoSerializer
     yield r'family';
     yield serializers.serialize(
       object.family,
-      specifiedType: const FullType(
-        AlumniContributionFinanceLinkResponseDtoFamilyEnum,
-      ),
+      specifiedType:
+          const FullType(AlumniContributionFinanceLinkResponseDtoFamilyEnum),
     );
     yield r'state';
     yield serializers.serialize(
@@ -88,11 +85,9 @@ class _$AlumniContributionFinanceLinkResponseDtoSerializer
     AlumniContributionFinanceLinkResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -118,8 +113,7 @@ class _$AlumniContributionFinanceLinkResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AlumniContributionFinanceLinkResponseDtoFamilyEnum,
-            ),
+                AlumniContributionFinanceLinkResponseDtoFamilyEnum),
           ) as AlumniContributionFinanceLinkResponseDtoFamilyEnum;
           result.family = valueDes;
           break;
@@ -165,15 +159,15 @@ class AlumniContributionFinanceLinkResponseDtoFamilyEnum extends EnumClass {
       _$alumniContributionFinanceLinkResponseDtoFamilyEnum_finance;
 
   static Serializer<AlumniContributionFinanceLinkResponseDtoFamilyEnum>
-  get serializer =>
-      _$alumniContributionFinanceLinkResponseDtoFamilyEnumSerializer;
+      get serializer =>
+          _$alumniContributionFinanceLinkResponseDtoFamilyEnumSerializer;
 
   const AlumniContributionFinanceLinkResponseDtoFamilyEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniContributionFinanceLinkResponseDtoFamilyEnum>
-  get values => _$alumniContributionFinanceLinkResponseDtoFamilyEnumValues;
+      get values => _$alumniContributionFinanceLinkResponseDtoFamilyEnumValues;
   static AlumniContributionFinanceLinkResponseDtoFamilyEnum valueOf(
-    String name,
-  ) => _$alumniContributionFinanceLinkResponseDtoFamilyEnumValueOf(name);
+          String name) =>
+      _$alumniContributionFinanceLinkResponseDtoFamilyEnumValueOf(name);
 }

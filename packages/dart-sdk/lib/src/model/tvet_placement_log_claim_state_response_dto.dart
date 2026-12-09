@@ -22,10 +22,8 @@ part 'tvet_placement_log_claim_state_response_dto.g.dart';
 @BuiltValue()
 abstract class TvetPlacementLogClaimStateResponseDto
     implements
-        Built<
-          TvetPlacementLogClaimStateResponseDto,
-          TvetPlacementLogClaimStateResponseDtoBuilder
-        > {
+        Built<TvetPlacementLogClaimStateResponseDto,
+            TvetPlacementLogClaimStateResponseDtoBuilder> {
   @BuiltValueField(wireName: r'entry_id')
   String get entryId;
 
@@ -50,9 +48,9 @@ abstract class TvetPlacementLogClaimStateResponseDto
 
   TvetPlacementLogClaimStateResponseDto._();
 
-  factory TvetPlacementLogClaimStateResponseDto([
-    void updates(TvetPlacementLogClaimStateResponseDtoBuilder b),
-  ]) = _$TvetPlacementLogClaimStateResponseDto;
+  factory TvetPlacementLogClaimStateResponseDto(
+          [void updates(TvetPlacementLogClaimStateResponseDtoBuilder b)]) =
+      _$TvetPlacementLogClaimStateResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetPlacementLogClaimStateResponseDtoBuilder b) => b;
@@ -67,7 +65,7 @@ class _$TvetPlacementLogClaimStateResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TvetPlacementLogClaimStateResponseDto,
-    _$TvetPlacementLogClaimStateResponseDto,
+    _$TvetPlacementLogClaimStateResponseDto
   ];
 
   @override
@@ -91,9 +89,8 @@ class _$TvetPlacementLogClaimStateResponseDtoSerializer
     yield r'claim_state';
     yield serializers.serialize(
       object.claimState,
-      specifiedType: const FullType(
-        TvetPlacementLogClaimStateResponseDtoClaimStateEnum,
-      ),
+      specifiedType:
+          const FullType(TvetPlacementLogClaimStateResponseDtoClaimStateEnum),
     );
     yield r'learner_attested';
     yield serializers.serialize(
@@ -125,11 +122,9 @@ class _$TvetPlacementLogClaimStateResponseDtoSerializer
     TvetPlacementLogClaimStateResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -162,8 +157,7 @@ class _$TvetPlacementLogClaimStateResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              TvetPlacementLogClaimStateResponseDtoClaimStateEnum,
-            ),
+                TvetPlacementLogClaimStateResponseDtoClaimStateEnum),
           ) as TvetPlacementLogClaimStateResponseDtoClaimStateEnum;
           result.claimState = valueDes;
           break;
@@ -231,11 +225,11 @@ class TvetPlacementLogClaimStateResponseDtoClaimStateEnum extends EnumClass {
       _$tvetPlacementLogClaimStateResponseDtoClaimStateEnum_claimed;
   @BuiltValueEnumConst(wireName: r'attested_by_learner')
   static const TvetPlacementLogClaimStateResponseDtoClaimStateEnum
-  attestedByLearner =
+      attestedByLearner =
       _$tvetPlacementLogClaimStateResponseDtoClaimStateEnum_attestedByLearner;
   @BuiltValueEnumConst(wireName: r'attested_by_supervisor')
   static const TvetPlacementLogClaimStateResponseDtoClaimStateEnum
-  attestedBySupervisor =
+      attestedBySupervisor =
       _$tvetPlacementLogClaimStateResponseDtoClaimStateEnum_attestedBySupervisor;
   @BuiltValueEnumConst(wireName: r'disputed')
   static const TvetPlacementLogClaimStateResponseDtoClaimStateEnum disputed =
@@ -245,15 +239,15 @@ class TvetPlacementLogClaimStateResponseDtoClaimStateEnum extends EnumClass {
       _$tvetPlacementLogClaimStateResponseDtoClaimStateEnum_superseded;
 
   static Serializer<TvetPlacementLogClaimStateResponseDtoClaimStateEnum>
-  get serializer =>
-      _$tvetPlacementLogClaimStateResponseDtoClaimStateEnumSerializer;
+      get serializer =>
+          _$tvetPlacementLogClaimStateResponseDtoClaimStateEnumSerializer;
 
   const TvetPlacementLogClaimStateResponseDtoClaimStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TvetPlacementLogClaimStateResponseDtoClaimStateEnum>
-  get values => _$tvetPlacementLogClaimStateResponseDtoClaimStateEnumValues;
+      get values => _$tvetPlacementLogClaimStateResponseDtoClaimStateEnumValues;
   static TvetPlacementLogClaimStateResponseDtoClaimStateEnum valueOf(
-    String name,
-  ) => _$tvetPlacementLogClaimStateResponseDtoClaimStateEnumValueOf(name);
+          String name) =>
+      _$tvetPlacementLogClaimStateResponseDtoClaimStateEnumValueOf(name);
 }

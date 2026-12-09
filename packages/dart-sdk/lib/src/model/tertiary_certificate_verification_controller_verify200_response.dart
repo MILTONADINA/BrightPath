@@ -20,10 +20,8 @@ part 'tertiary_certificate_verification_controller_verify200_response.g.dart';
 @BuiltValue()
 abstract class TertiaryCertificateVerificationControllerVerify200Response
     implements
-        Built<
-          TertiaryCertificateVerificationControllerVerify200Response,
-          TertiaryCertificateVerificationControllerVerify200ResponseBuilder
-        > {
+        Built<TertiaryCertificateVerificationControllerVerify200Response,
+            TertiaryCertificateVerificationControllerVerify200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class TertiaryCertificateVerificationControllerVerify200Response
 
   TertiaryCertificateVerificationControllerVerify200Response._();
 
-  factory TertiaryCertificateVerificationControllerVerify200Response([
-    void updates(
-      TertiaryCertificateVerificationControllerVerify200ResponseBuilder b,
-    ),
-  ]) = _$TertiaryCertificateVerificationControllerVerify200Response;
+  factory TertiaryCertificateVerificationControllerVerify200Response(
+          [void updates(
+              TertiaryCertificateVerificationControllerVerify200ResponseBuilder
+                  b)]) =
+      _$TertiaryCertificateVerificationControllerVerify200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryCertificateVerificationControllerVerify200ResponseBuilder b,
-  ) => b;
+          TertiaryCertificateVerificationControllerVerify200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryCertificateVerificationControllerVerify200Response>
-  get serializer =>
-      _$TertiaryCertificateVerificationControllerVerify200ResponseSerializer();
+      get serializer =>
+          _$TertiaryCertificateVerificationControllerVerify200ResponseSerializer();
 }
 
 class _$TertiaryCertificateVerificationControllerVerify200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TertiaryCertificateVerificationControllerVerify200Response
-        > {
+            TertiaryCertificateVerificationControllerVerify200Response> {
   @override
   final Iterable<Type> types = const [
     TertiaryCertificateVerificationControllerVerify200Response,
-    _$TertiaryCertificateVerificationControllerVerify200Response,
+    _$TertiaryCertificateVerificationControllerVerify200Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$TertiaryCertificateVerificationControllerVerify200ResponseSerializer
     TertiaryCertificateVerificationControllerVerify200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$TertiaryCertificateVerificationControllerVerify200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TertiaryCertificateVerificationControllerVerify200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

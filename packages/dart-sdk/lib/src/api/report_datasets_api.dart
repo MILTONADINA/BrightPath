@@ -37,7 +37,7 @@ class ReportDatasetsApi {
   /// Returns a [Future] containing a [Response] with a [ReportDatasetsControllerAnonymizedAttendance200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ReportDatasetsControllerAnonymizedAttendance200Response>>
-  reportDatasetsControllerAnonymizedAttendance({
+      reportDatasetsControllerAnonymizedAttendance({
     required String classSectionId,
     required String startDate,
     required String endDate,
@@ -51,10 +51,16 @@ class ReportDatasetsApi {
     final _path = r'/api/v1/analytics/reports/attendance/anonymized';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -63,20 +69,11 @@ class ReportDatasetsApi {
 
     final _queryParameters = <String, dynamic>{
       r'classSectionId': encodeQueryParameter(
-        _serializers,
-        classSectionId,
-        const FullType(String),
-      ),
-      r'startDate': encodeQueryParameter(
-        _serializers,
-        startDate,
-        const FullType(String),
-      ),
-      r'endDate': encodeQueryParameter(
-        _serializers,
-        endDate,
-        const FullType(String),
-      ),
+          _serializers, classSectionId, const FullType(String)),
+      r'startDate':
+          encodeQueryParameter(_serializers, startDate, const FullType(String)),
+      r'endDate':
+          encodeQueryParameter(_serializers, endDate, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -97,8 +94,7 @@ class ReportDatasetsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ReportDatasetsControllerAnonymizedAttendance200Response,
-              ),
+                  ReportDatasetsControllerAnonymizedAttendance200Response),
             ) as ReportDatasetsControllerAnonymizedAttendance200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -139,7 +135,7 @@ class ReportDatasetsApi {
   /// Returns a [Future] containing a [Response] with a [ReportDatasetsControllerAttendance200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ReportDatasetsControllerAttendance200Response>>
-  reportDatasetsControllerAttendance({
+      reportDatasetsControllerAttendance({
     required String classSectionId,
     required String startDate,
     required String endDate,
@@ -153,10 +149,16 @@ class ReportDatasetsApi {
     final _path = r'/api/v1/analytics/reports/attendance';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -165,20 +167,11 @@ class ReportDatasetsApi {
 
     final _queryParameters = <String, dynamic>{
       r'classSectionId': encodeQueryParameter(
-        _serializers,
-        classSectionId,
-        const FullType(String),
-      ),
-      r'startDate': encodeQueryParameter(
-        _serializers,
-        startDate,
-        const FullType(String),
-      ),
-      r'endDate': encodeQueryParameter(
-        _serializers,
-        endDate,
-        const FullType(String),
-      ),
+          _serializers, classSectionId, const FullType(String)),
+      r'startDate':
+          encodeQueryParameter(_serializers, startDate, const FullType(String)),
+      r'endDate':
+          encodeQueryParameter(_serializers, endDate, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -198,9 +191,8 @@ class ReportDatasetsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ReportDatasetsControllerAttendance200Response,
-              ),
+              specifiedType:
+                  const FullType(ReportDatasetsControllerAttendance200Response),
             ) as ReportDatasetsControllerAttendance200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -240,7 +232,7 @@ class ReportDatasetsApi {
   /// Returns a [Future] containing a [Response] with a [ReportDatasetsControllerClassPerformance200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ReportDatasetsControllerClassPerformance200Response>>
-  reportDatasetsControllerClassPerformance({
+      reportDatasetsControllerClassPerformance({
     required String classSectionId,
     required String academicYearId,
     CancelToken? cancelToken,
@@ -253,10 +245,16 @@ class ReportDatasetsApi {
     final _path = r'/api/v1/analytics/reports/class-performance';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -265,15 +263,9 @@ class ReportDatasetsApi {
 
     final _queryParameters = <String, dynamic>{
       r'classSectionId': encodeQueryParameter(
-        _serializers,
-        classSectionId,
-        const FullType(String),
-      ),
+          _serializers, classSectionId, const FullType(String)),
       r'academicYearId': encodeQueryParameter(
-        _serializers,
-        academicYearId,
-        const FullType(String),
-      ),
+          _serializers, academicYearId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -294,8 +286,7 @@ class ReportDatasetsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ReportDatasetsControllerClassPerformance200Response,
-              ),
+                  ReportDatasetsControllerClassPerformance200Response),
             ) as ReportDatasetsControllerClassPerformance200Response;
     } catch (error, stackTrace) {
       throw DioException(

@@ -15,18 +15,16 @@ part 'locale_policy_erasure_action_dto.g.dart';
 @BuiltValue()
 abstract class LocalePolicyErasureActionDto
     implements
-        Built<
-          LocalePolicyErasureActionDto,
-          LocalePolicyErasureActionDtoBuilder
-        > {
+        Built<LocalePolicyErasureActionDto,
+            LocalePolicyErasureActionDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
   LocalePolicyErasureActionDto._();
 
-  factory LocalePolicyErasureActionDto([
-    void updates(LocalePolicyErasureActionDtoBuilder b),
-  ]) = _$LocalePolicyErasureActionDto;
+  factory LocalePolicyErasureActionDto(
+          [void updates(LocalePolicyErasureActionDtoBuilder b)]) =
+      _$LocalePolicyErasureActionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LocalePolicyErasureActionDtoBuilder b) => b;
@@ -41,7 +39,7 @@ class _$LocalePolicyErasureActionDtoSerializer
   @override
   final Iterable<Type> types = const [
     LocalePolicyErasureActionDto,
-    _$LocalePolicyErasureActionDto,
+    _$LocalePolicyErasureActionDto
   ];
 
   @override
@@ -65,11 +63,9 @@ class _$LocalePolicyErasureActionDtoSerializer
     LocalePolicyErasureActionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

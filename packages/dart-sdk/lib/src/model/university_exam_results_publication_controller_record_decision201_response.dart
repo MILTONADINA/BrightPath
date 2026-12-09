@@ -21,9 +21,8 @@ part 'university_exam_results_publication_controller_record_decision201_response
 abstract class UniversityExamResultsPublicationControllerRecordDecision201Response
     implements
         Built<
-          UniversityExamResultsPublicationControllerRecordDecision201Response,
-          UniversityExamResultsPublicationControllerRecordDecision201ResponseBuilder
-        > {
+            UniversityExamResultsPublicationControllerRecordDecision201Response,
+            UniversityExamResultsPublicationControllerRecordDecision201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,36 +37,33 @@ abstract class UniversityExamResultsPublicationControllerRecordDecision201Respon
 
   UniversityExamResultsPublicationControllerRecordDecision201Response._();
 
-  factory UniversityExamResultsPublicationControllerRecordDecision201Response([
-    void updates(
-      UniversityExamResultsPublicationControllerRecordDecision201ResponseBuilder
-      b,
-    ),
-  ]) = _$UniversityExamResultsPublicationControllerRecordDecision201Response;
+  factory UniversityExamResultsPublicationControllerRecordDecision201Response(
+          [void updates(
+              UniversityExamResultsPublicationControllerRecordDecision201ResponseBuilder
+                  b)]) =
+      _$UniversityExamResultsPublicationControllerRecordDecision201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityExamResultsPublicationControllerRecordDecision201ResponseBuilder
-    b,
-  ) => b;
+          UniversityExamResultsPublicationControllerRecordDecision201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    UniversityExamResultsPublicationControllerRecordDecision201Response
-  >
-  get serializer =>
-      _$UniversityExamResultsPublicationControllerRecordDecision201ResponseSerializer();
+          UniversityExamResultsPublicationControllerRecordDecision201Response>
+      get serializer =>
+          _$UniversityExamResultsPublicationControllerRecordDecision201ResponseSerializer();
 }
 
 class _$UniversityExamResultsPublicationControllerRecordDecision201ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityExamResultsPublicationControllerRecordDecision201Response
-        > {
+            UniversityExamResultsPublicationControllerRecordDecision201Response> {
   @override
   final Iterable<Type> types = const [
     UniversityExamResultsPublicationControllerRecordDecision201Response,
-    _$UniversityExamResultsPublicationControllerRecordDecision201Response,
+    _$UniversityExamResultsPublicationControllerRecordDecision201Response
   ];
 
   @override
@@ -77,7 +73,7 @@ class _$UniversityExamResultsPublicationControllerRecordDecision201ResponseSeria
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
     UniversityExamResultsPublicationControllerRecordDecision201Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -110,14 +106,12 @@ class _$UniversityExamResultsPublicationControllerRecordDecision201ResponseSeria
   Object serialize(
     Serializers serializers,
     UniversityExamResultsPublicationControllerRecordDecision201Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -126,7 +120,7 @@ class _$UniversityExamResultsPublicationControllerRecordDecision201ResponseSeria
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityExamResultsPublicationControllerRecordDecision201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -171,7 +165,7 @@ class _$UniversityExamResultsPublicationControllerRecordDecision201ResponseSeria
 
   @override
   UniversityExamResultsPublicationControllerRecordDecision201Response
-  deserialize(
+      deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,

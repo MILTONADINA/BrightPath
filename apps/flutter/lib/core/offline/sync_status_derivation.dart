@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../l10n/app_localizations.dart';
+import '../../l10n/app_localizations_generated/l10n/app_localizations.dart';
 import 'connectivity_monitor.dart' show isOnlineProvider;
 import 'sync_state.dart';
 

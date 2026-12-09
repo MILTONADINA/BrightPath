@@ -1,4 +1,5 @@
 import { DomainException } from '../common/errors/domain.exception';
+import { persistAuditWrite } from '../audit/integrity/audit-dual-write.helper';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import { isUniqueViolation } from './attendance-intent.helper';
@@ -13,6 +14,7 @@ import {
   statusEnablementDbRefusal,
 } from './attendance-status-enablement.helper';
 import { CorrectAttendanceMarkDto } from './dto/attendance-correction.dto';
+import { attendanceAuditSchoolId } from './attendance-audit-scope.helper';
 
 /** The correction this intent appended, or null. A different request on it is a conflict. */
 export async function correctionByIntent(
@@ -96,21 +98,36 @@ export async function appendCorrection(
     );
   }
   try {
-    const row = await prisma.attendance_corrections.create({
-      data: {
-        tenant_id: tenantId,
-        organization_id: organizationId,
-        commit_id: commit.id,
-        session_id: commit.session_id,
-        learner_id: dto.learner_id,
-        intent_id: dto.intent_id,
-        version_no: dto.base_version_no + 1,
-        status: dto.status,
-        reason: dto.reason.trim(),
-        policy_version_id: commit.policy_version_id,
-        corrected_by: actorId,
-      },
-      select: CORRECTION_SELECT,
+    const row = await prisma.$transaction(async (tx) => {
+      const correction = await tx.attendance_corrections.create({
+        data: {
+          tenant_id: tenantId,
+          organization_id: organizationId,
+          commit_id: commit.id,
+          session_id: commit.session_id,
+          learner_id: dto.learner_id,
+          intent_id: dto.intent_id,
+          version_no: dto.base_version_no + 1,
+          status: dto.status,
+          reason: dto.reason.trim(),
+          policy_version_id: commit.policy_version_id,
+          corrected_by: actorId,
+        },
+        select: CORRECTION_SELECT,
+      });
+      await persistAuditWrite(
+        prisma,
+        {
+          tenantId,
+          schoolId: await attendanceAuditSchoolId(tx, tenantId, organizationId),
+          userId: actorId,
+          action: 'CREATE',
+          resourceType: 'AttendanceCorrection',
+          resourceId: correction.id,
+        },
+        { tx },
+      );
+      return correction;
     });
     return toCorrectionView(row);
   } catch (error) {

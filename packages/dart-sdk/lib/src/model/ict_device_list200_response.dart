@@ -35,9 +35,9 @@ abstract class IctDeviceList200Response
 
   IctDeviceList200Response._();
 
-  factory IctDeviceList200Response([
-    void updates(IctDeviceList200ResponseBuilder b),
-  ]) = _$IctDeviceList200Response;
+  factory IctDeviceList200Response(
+          [void updates(IctDeviceList200ResponseBuilder b)]) =
+      _$IctDeviceList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IctDeviceList200ResponseBuilder b) => b;
@@ -52,7 +52,7 @@ class _$IctDeviceList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     IctDeviceList200Response,
-    _$IctDeviceList200Response,
+    _$IctDeviceList200Response
   ];
 
   @override
@@ -95,11 +95,9 @@ class _$IctDeviceList200ResponseSerializer
     IctDeviceList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

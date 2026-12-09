@@ -32,9 +32,9 @@ abstract class TertiaryProgrammeStatusView
 
   TertiaryProgrammeStatusView._();
 
-  factory TertiaryProgrammeStatusView([
-    void updates(TertiaryProgrammeStatusViewBuilder b),
-  ]) = _$TertiaryProgrammeStatusView;
+  factory TertiaryProgrammeStatusView(
+          [void updates(TertiaryProgrammeStatusViewBuilder b)]) =
+      _$TertiaryProgrammeStatusView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryProgrammeStatusViewBuilder b) => b;
@@ -49,7 +49,7 @@ class _$TertiaryProgrammeStatusViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryProgrammeStatusView,
-    _$TertiaryProgrammeStatusView,
+    _$TertiaryProgrammeStatusView
   ];
 
   @override
@@ -87,11 +87,9 @@ class _$TertiaryProgrammeStatusViewSerializer
     TertiaryProgrammeStatusView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

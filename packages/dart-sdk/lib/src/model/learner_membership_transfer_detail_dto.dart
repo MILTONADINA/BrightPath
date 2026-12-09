@@ -28,10 +28,8 @@ part 'learner_membership_transfer_detail_dto.g.dart';
 @BuiltValue()
 abstract class LearnerMembershipTransferDetailDto
     implements
-        Built<
-          LearnerMembershipTransferDetailDto,
-          LearnerMembershipTransferDetailDtoBuilder
-        > {
+        Built<LearnerMembershipTransferDetailDto,
+            LearnerMembershipTransferDetailDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -81,9 +79,9 @@ abstract class LearnerMembershipTransferDetailDto
 
   LearnerMembershipTransferDetailDto._();
 
-  factory LearnerMembershipTransferDetailDto([
-    void updates(LearnerMembershipTransferDetailDtoBuilder b),
-  ]) = _$LearnerMembershipTransferDetailDto;
+  factory LearnerMembershipTransferDetailDto(
+          [void updates(LearnerMembershipTransferDetailDtoBuilder b)]) =
+      _$LearnerMembershipTransferDetailDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LearnerMembershipTransferDetailDtoBuilder b) => b;
@@ -98,7 +96,7 @@ class _$LearnerMembershipTransferDetailDtoSerializer
   @override
   final Iterable<Type> types = const [
     LearnerMembershipTransferDetailDto,
-    _$LearnerMembershipTransferDetailDto,
+    _$LearnerMembershipTransferDetailDto
   ];
 
   @override
@@ -117,16 +115,14 @@ class _$LearnerMembershipTransferDetailDtoSerializer
     yield r'direction';
     yield serializers.serialize(
       object.direction,
-      specifiedType: const FullType(
-        LearnerMembershipTransferDetailDtoDirectionEnum,
-      ),
+      specifiedType:
+          const FullType(LearnerMembershipTransferDetailDtoDirectionEnum),
     );
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        LearnerMembershipTransferDetailDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(LearnerMembershipTransferDetailDtoStateEnum),
     );
     yield r'completed';
     yield serializers.serialize(
@@ -139,22 +135,19 @@ class _$LearnerMembershipTransferDetailDtoSerializer
         : serializers.serialize(
             object.failedStage,
             specifiedType: const FullType.nullable(
-              LearnerMembershipTransferDetailDtoFailedStageEnum,
-            ),
+                LearnerMembershipTransferDetailDtoFailedStageEnum),
           );
     yield r'next_stages';
     yield serializers.serialize(
       object.nextStages,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LearnerMembershipTransferDetailDtoNextStagesEnum),
-      ]),
+      specifiedType: const FullType(BuiltList,
+          [FullType(LearnerMembershipTransferDetailDtoNextStagesEnum)]),
     );
     yield r'destination_access';
     yield serializers.serialize(
       object.destinationAccess,
       specifiedType: const FullType(
-        LearnerMembershipTransferDetailDtoDestinationAccessEnum,
-      ),
+          LearnerMembershipTransferDetailDtoDestinationAccessEnum),
     );
     yield r'learner_id';
     yield object.learnerId == null
@@ -176,9 +169,8 @@ class _$LearnerMembershipTransferDetailDtoSerializer
     yield r'stages';
     yield serializers.serialize(
       object.stages,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LearnerMembershipTransferStageDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(LearnerMembershipTransferStageDto)]),
     );
     yield r'stages_complete';
     yield serializers.serialize(
@@ -193,11 +185,9 @@ class _$LearnerMembershipTransferDetailDtoSerializer
     LearnerMembershipTransferDetailDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -222,18 +212,16 @@ class _$LearnerMembershipTransferDetailDtoSerializer
         case r'direction':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LearnerMembershipTransferDetailDtoDirectionEnum,
-            ),
+            specifiedType:
+                const FullType(LearnerMembershipTransferDetailDtoDirectionEnum),
           ) as LearnerMembershipTransferDetailDtoDirectionEnum;
           result.direction = valueDes;
           break;
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LearnerMembershipTransferDetailDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(LearnerMembershipTransferDetailDtoStateEnum),
           ) as LearnerMembershipTransferDetailDtoStateEnum;
           result.state = valueDes;
           break;
@@ -248,8 +236,7 @@ class _$LearnerMembershipTransferDetailDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              LearnerMembershipTransferDetailDtoFailedStageEnum,
-            ),
+                LearnerMembershipTransferDetailDtoFailedStageEnum),
           ) as LearnerMembershipTransferDetailDtoFailedStageEnum?;
           if (valueDes == null) continue;
           result.failedStage = valueDes;
@@ -257,9 +244,8 @@ class _$LearnerMembershipTransferDetailDtoSerializer
         case r'next_stages':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LearnerMembershipTransferDetailDtoNextStagesEnum),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(LearnerMembershipTransferDetailDtoNextStagesEnum)]),
           ) as BuiltList<LearnerMembershipTransferDetailDtoNextStagesEnum>;
           result.nextStages.replace(valueDes);
           break;
@@ -267,8 +253,7 @@ class _$LearnerMembershipTransferDetailDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              LearnerMembershipTransferDetailDtoDestinationAccessEnum,
-            ),
+                LearnerMembershipTransferDetailDtoDestinationAccessEnum),
           ) as LearnerMembershipTransferDetailDtoDestinationAccessEnum;
           result.destinationAccess = valueDes;
           break;
@@ -297,9 +282,8 @@ class _$LearnerMembershipTransferDetailDtoSerializer
         case r'stages':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LearnerMembershipTransferStageDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(LearnerMembershipTransferStageDto)]),
           ) as BuiltList<LearnerMembershipTransferStageDto>;
           result.stages.replace(valueDes);
           break;
@@ -348,10 +332,11 @@ class LearnerMembershipTransferDetailDtoDirectionEnum extends EnumClass {
       _$learnerMembershipTransferDetailDtoDirectionEnum_in_;
 
   static Serializer<LearnerMembershipTransferDetailDtoDirectionEnum>
-  get serializer => _$learnerMembershipTransferDetailDtoDirectionEnumSerializer;
+      get serializer =>
+          _$learnerMembershipTransferDetailDtoDirectionEnumSerializer;
 
   const LearnerMembershipTransferDetailDtoDirectionEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LearnerMembershipTransferDetailDtoDirectionEnum> get values =>
       _$learnerMembershipTransferDetailDtoDirectionEnumValues;
@@ -401,10 +386,10 @@ class LearnerMembershipTransferDetailDtoStateEnum extends EnumClass {
       _$learnerMembershipTransferDetailDtoStateEnum_compensated;
 
   static Serializer<LearnerMembershipTransferDetailDtoStateEnum>
-  get serializer => _$learnerMembershipTransferDetailDtoStateEnumSerializer;
+      get serializer => _$learnerMembershipTransferDetailDtoStateEnumSerializer;
 
   const LearnerMembershipTransferDetailDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LearnerMembershipTransferDetailDtoStateEnum> get values =>
       _$learnerMembershipTransferDetailDtoStateEnumValues;
@@ -421,7 +406,7 @@ class LearnerMembershipTransferDetailDtoFailedStageEnum extends EnumClass {
   /// The refused or failed stage, if any
   @BuiltValueEnumConst(wireName: r'source_decision')
   static const LearnerMembershipTransferDetailDtoFailedStageEnum
-  sourceDecision =
+      sourceDecision =
       _$learnerMembershipTransferDetailDtoFailedStageEnum_sourceDecision;
 
   /// The refused or failed stage, if any
@@ -432,7 +417,7 @@ class LearnerMembershipTransferDetailDtoFailedStageEnum extends EnumClass {
   /// The refused or failed stage, if any
   @BuiltValueEnumConst(wireName: r'destination_decision')
   static const LearnerMembershipTransferDetailDtoFailedStageEnum
-  destinationDecision =
+      destinationDecision =
       _$learnerMembershipTransferDetailDtoFailedStageEnum_destinationDecision;
 
   /// The refused or failed stage, if any
@@ -453,7 +438,7 @@ class LearnerMembershipTransferDetailDtoFailedStageEnum extends EnumClass {
   /// The refused or failed stage, if any
   @BuiltValueEnumConst(wireName: r'destination_enrolment')
   static const LearnerMembershipTransferDetailDtoFailedStageEnum
-  destinationEnrolment =
+      destinationEnrolment =
       _$learnerMembershipTransferDetailDtoFailedStageEnum_destinationEnrolment;
 
   /// The refused or failed stage, if any
@@ -462,17 +447,17 @@ class LearnerMembershipTransferDetailDtoFailedStageEnum extends EnumClass {
       _$learnerMembershipTransferDetailDtoFailedStageEnum_compensation;
 
   static Serializer<LearnerMembershipTransferDetailDtoFailedStageEnum>
-  get serializer =>
-      _$learnerMembershipTransferDetailDtoFailedStageEnumSerializer;
+      get serializer =>
+          _$learnerMembershipTransferDetailDtoFailedStageEnumSerializer;
 
   const LearnerMembershipTransferDetailDtoFailedStageEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LearnerMembershipTransferDetailDtoFailedStageEnum>
-  get values => _$learnerMembershipTransferDetailDtoFailedStageEnumValues;
+      get values => _$learnerMembershipTransferDetailDtoFailedStageEnumValues;
   static LearnerMembershipTransferDetailDtoFailedStageEnum valueOf(
-    String name,
-  ) => _$learnerMembershipTransferDetailDtoFailedStageEnumValueOf(name);
+          String name) =>
+      _$learnerMembershipTransferDetailDtoFailedStageEnumValueOf(name);
 }
 
 class LearnerMembershipTransferDetailDtoNextStagesEnum extends EnumClass {
@@ -487,7 +472,7 @@ class LearnerMembershipTransferDetailDtoNextStagesEnum extends EnumClass {
       _$learnerMembershipTransferDetailDtoNextStagesEnum_admit;
   @BuiltValueEnumConst(wireName: r'destination_decision')
   static const LearnerMembershipTransferDetailDtoNextStagesEnum
-  destinationDecision =
+      destinationDecision =
       _$learnerMembershipTransferDetailDtoNextStagesEnum_destinationDecision;
   @BuiltValueEnumConst(wireName: r'export')
   static const LearnerMembershipTransferDetailDtoNextStagesEnum export_ =
@@ -500,24 +485,24 @@ class LearnerMembershipTransferDetailDtoNextStagesEnum extends EnumClass {
       _$learnerMembershipTransferDetailDtoNextStagesEnum_sourceClosure;
   @BuiltValueEnumConst(wireName: r'destination_enrolment')
   static const LearnerMembershipTransferDetailDtoNextStagesEnum
-  destinationEnrolment =
+      destinationEnrolment =
       _$learnerMembershipTransferDetailDtoNextStagesEnum_destinationEnrolment;
   @BuiltValueEnumConst(wireName: r'compensation')
   static const LearnerMembershipTransferDetailDtoNextStagesEnum compensation =
       _$learnerMembershipTransferDetailDtoNextStagesEnum_compensation;
 
   static Serializer<LearnerMembershipTransferDetailDtoNextStagesEnum>
-  get serializer =>
-      _$learnerMembershipTransferDetailDtoNextStagesEnumSerializer;
+      get serializer =>
+          _$learnerMembershipTransferDetailDtoNextStagesEnumSerializer;
 
   const LearnerMembershipTransferDetailDtoNextStagesEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LearnerMembershipTransferDetailDtoNextStagesEnum>
-  get values => _$learnerMembershipTransferDetailDtoNextStagesEnumValues;
+      get values => _$learnerMembershipTransferDetailDtoNextStagesEnumValues;
   static LearnerMembershipTransferDetailDtoNextStagesEnum valueOf(
-    String name,
-  ) => _$learnerMembershipTransferDetailDtoNextStagesEnumValueOf(name);
+          String name) =>
+      _$learnerMembershipTransferDetailDtoNextStagesEnumValueOf(name);
 }
 
 class LearnerMembershipTransferDetailDtoDestinationAccessEnum
@@ -528,15 +513,16 @@ class LearnerMembershipTransferDetailDtoDestinationAccessEnum
       _$learnerMembershipTransferDetailDtoDestinationAccessEnum_none;
 
   static Serializer<LearnerMembershipTransferDetailDtoDestinationAccessEnum>
-  get serializer =>
-      _$learnerMembershipTransferDetailDtoDestinationAccessEnumSerializer;
+      get serializer =>
+          _$learnerMembershipTransferDetailDtoDestinationAccessEnumSerializer;
 
   const LearnerMembershipTransferDetailDtoDestinationAccessEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LearnerMembershipTransferDetailDtoDestinationAccessEnum>
-  get values => _$learnerMembershipTransferDetailDtoDestinationAccessEnumValues;
+      get values =>
+          _$learnerMembershipTransferDetailDtoDestinationAccessEnumValues;
   static LearnerMembershipTransferDetailDtoDestinationAccessEnum valueOf(
-    String name,
-  ) => _$learnerMembershipTransferDetailDtoDestinationAccessEnumValueOf(name);
+          String name) =>
+      _$learnerMembershipTransferDetailDtoDestinationAccessEnumValueOf(name);
 }

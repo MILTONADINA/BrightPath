@@ -126,20 +126,16 @@ class _$SyncConflictViewSerializer
     yield r'authored_version';
     yield serializers.serialize(
       object.authoredVersion,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
     yield r'server_version';
     yield object.serverVersion == null
         ? null
         : serializers.serialize(
             object.serverVersion,
-            specifiedType: const FullType.nullable(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           );
     yield r'server_updated_at';
     yield object.serverUpdatedAt == null
@@ -161,9 +157,8 @@ class _$SyncConflictViewSerializer
     yield r'resolutions';
     yield serializers.serialize(
       object.resolutions,
-      specifiedType: const FullType(BuiltList, [
-        FullType(SyncConflictResolutionEntryView),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(SyncConflictResolutionEntryView)]),
     );
   }
 
@@ -173,11 +168,9 @@ class _$SyncConflictViewSerializer
     SyncConflictView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -237,20 +230,16 @@ class _$SyncConflictViewSerializer
         case r'authored_version':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.authoredVersion.replace(valueDes);
           break;
         case r'server_version':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>?;
           if (valueDes == null) continue;
           result.serverVersion.replace(valueDes);
@@ -280,9 +269,8 @@ class _$SyncConflictViewSerializer
         case r'resolutions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SyncConflictResolutionEntryView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(SyncConflictResolutionEntryView)]),
           ) as BuiltList<SyncConflictResolutionEntryView>;
           result.resolutions.replace(valueDes);
           break;

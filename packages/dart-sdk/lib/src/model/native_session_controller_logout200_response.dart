@@ -20,10 +20,8 @@ part 'native_session_controller_logout200_response.g.dart';
 @BuiltValue()
 abstract class NativeSessionControllerLogout200Response
     implements
-        Built<
-          NativeSessionControllerLogout200Response,
-          NativeSessionControllerLogout200ResponseBuilder
-        > {
+        Built<NativeSessionControllerLogout200Response,
+            NativeSessionControllerLogout200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class NativeSessionControllerLogout200Response
 
   NativeSessionControllerLogout200Response._();
 
-  factory NativeSessionControllerLogout200Response([
-    void updates(NativeSessionControllerLogout200ResponseBuilder b),
-  ]) = _$NativeSessionControllerLogout200Response;
+  factory NativeSessionControllerLogout200Response(
+          [void updates(NativeSessionControllerLogout200ResponseBuilder b)]) =
+      _$NativeSessionControllerLogout200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(NativeSessionControllerLogout200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$NativeSessionControllerLogout200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     NativeSessionControllerLogout200Response,
-    _$NativeSessionControllerLogout200Response,
+    _$NativeSessionControllerLogout200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$NativeSessionControllerLogout200ResponseSerializer
     NativeSessionControllerLogout200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

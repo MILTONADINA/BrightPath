@@ -22,7 +22,7 @@ import {
  * A consumed elevation is also revoked, so every reader that honours only
  * unrevoked elevations (SessionElevationStore.decide) ignores it; the
  * database keeps the binding immutable and the consumption final
- * (20261208170000_42_session_elevations_release_control_binding.sql).
+ * (20261209110200_42_session_elevations_release_control_binding.sql).
  */
 export interface ReleaseControlUse extends ReleaseControlBinding {
   /** The authenticated platform principal of the server-side web session. */

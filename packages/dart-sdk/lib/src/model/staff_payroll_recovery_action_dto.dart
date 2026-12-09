@@ -18,10 +18,8 @@ part 'staff_payroll_recovery_action_dto.g.dart';
 @BuiltValue()
 abstract class StaffPayrollRecoveryActionDto
     implements
-        Built<
-          StaffPayrollRecoveryActionDto,
-          StaffPayrollRecoveryActionDtoBuilder
-        > {
+        Built<StaffPayrollRecoveryActionDto,
+            StaffPayrollRecoveryActionDtoBuilder> {
   @BuiltValueField(wireName: r'action')
   StaffPayrollRecoveryActionDtoActionEnum get action;
   // enum actionEnum {  EMPLOYEE_SAFE_RECOVERY,  };
@@ -34,9 +32,9 @@ abstract class StaffPayrollRecoveryActionDto
 
   StaffPayrollRecoveryActionDto._();
 
-  factory StaffPayrollRecoveryActionDto([
-    void updates(StaffPayrollRecoveryActionDtoBuilder b),
-  ]) = _$StaffPayrollRecoveryActionDto;
+  factory StaffPayrollRecoveryActionDto(
+          [void updates(StaffPayrollRecoveryActionDtoBuilder b)]) =
+      _$StaffPayrollRecoveryActionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffPayrollRecoveryActionDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$StaffPayrollRecoveryActionDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffPayrollRecoveryActionDto,
-    _$StaffPayrollRecoveryActionDto,
+    _$StaffPayrollRecoveryActionDto
   ];
 
   @override
@@ -85,11 +83,9 @@ class _$StaffPayrollRecoveryActionDtoSerializer
     StaffPayrollRecoveryActionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -107,9 +103,8 @@ class _$StaffPayrollRecoveryActionDtoSerializer
         case r'action':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              StaffPayrollRecoveryActionDtoActionEnum,
-            ),
+            specifiedType:
+                const FullType(StaffPayrollRecoveryActionDtoActionEnum),
           ) as StaffPayrollRecoveryActionDtoActionEnum;
           result.action = valueDes;
           break;

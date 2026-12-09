@@ -18,10 +18,8 @@ part 'cohort_profiles_signal_field_dto.g.dart';
 @BuiltValue()
 abstract class CohortProfilesSignalFieldDto
     implements
-        Built<
-          CohortProfilesSignalFieldDto,
-          CohortProfilesSignalFieldDtoBuilder
-        > {
+        Built<CohortProfilesSignalFieldDto,
+            CohortProfilesSignalFieldDtoBuilder> {
   @BuiltValueField(wireName: r'name')
   String get name;
 
@@ -35,9 +33,9 @@ abstract class CohortProfilesSignalFieldDto
 
   CohortProfilesSignalFieldDto._();
 
-  factory CohortProfilesSignalFieldDto([
-    void updates(CohortProfilesSignalFieldDtoBuilder b),
-  ]) = _$CohortProfilesSignalFieldDto;
+  factory CohortProfilesSignalFieldDto(
+          [void updates(CohortProfilesSignalFieldDtoBuilder b)]) =
+      _$CohortProfilesSignalFieldDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CohortProfilesSignalFieldDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$CohortProfilesSignalFieldDtoSerializer
   @override
   final Iterable<Type> types = const [
     CohortProfilesSignalFieldDto,
-    _$CohortProfilesSignalFieldDto,
+    _$CohortProfilesSignalFieldDto
   ];
 
   @override
@@ -88,11 +86,9 @@ class _$CohortProfilesSignalFieldDtoSerializer
     CohortProfilesSignalFieldDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -117,9 +113,8 @@ class _$CohortProfilesSignalFieldDtoSerializer
         case r'transform':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CohortProfilesSignalFieldDtoTransformEnum,
-            ),
+            specifiedType:
+                const FullType(CohortProfilesSignalFieldDtoTransformEnum),
           ) as CohortProfilesSignalFieldDtoTransformEnum;
           result.transform = valueDes;
           break;

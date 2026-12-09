@@ -20,10 +20,8 @@ part 'work_leave_leave_requests_controller_appeal201_response.g.dart';
 @BuiltValue()
 abstract class WorkLeaveLeaveRequestsControllerAppeal201Response
     implements
-        Built<
-          WorkLeaveLeaveRequestsControllerAppeal201Response,
-          WorkLeaveLeaveRequestsControllerAppeal201ResponseBuilder
-        > {
+        Built<WorkLeaveLeaveRequestsControllerAppeal201Response,
+            WorkLeaveLeaveRequestsControllerAppeal201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class WorkLeaveLeaveRequestsControllerAppeal201Response
 
   WorkLeaveLeaveRequestsControllerAppeal201Response._();
 
-  factory WorkLeaveLeaveRequestsControllerAppeal201Response([
-    void updates(WorkLeaveLeaveRequestsControllerAppeal201ResponseBuilder b),
-  ]) = _$WorkLeaveLeaveRequestsControllerAppeal201Response;
+  factory WorkLeaveLeaveRequestsControllerAppeal201Response(
+          [void updates(
+              WorkLeaveLeaveRequestsControllerAppeal201ResponseBuilder b)]) =
+      _$WorkLeaveLeaveRequestsControllerAppeal201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    WorkLeaveLeaveRequestsControllerAppeal201ResponseBuilder b,
-  ) => b;
+          WorkLeaveLeaveRequestsControllerAppeal201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<WorkLeaveLeaveRequestsControllerAppeal201Response>
-  get serializer =>
-      _$WorkLeaveLeaveRequestsControllerAppeal201ResponseSerializer();
+      get serializer =>
+          _$WorkLeaveLeaveRequestsControllerAppeal201ResponseSerializer();
 }
 
 class _$WorkLeaveLeaveRequestsControllerAppeal201ResponseSerializer
@@ -59,7 +58,7 @@ class _$WorkLeaveLeaveRequestsControllerAppeal201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeaveLeaveRequestsControllerAppeal201Response,
-    _$WorkLeaveLeaveRequestsControllerAppeal201Response,
+    _$WorkLeaveLeaveRequestsControllerAppeal201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$WorkLeaveLeaveRequestsControllerAppeal201ResponseSerializer
     WorkLeaveLeaveRequestsControllerAppeal201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

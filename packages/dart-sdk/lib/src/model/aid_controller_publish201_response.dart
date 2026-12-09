@@ -20,10 +20,8 @@ part 'aid_controller_publish201_response.g.dart';
 @BuiltValue()
 abstract class AidControllerPublish201Response
     implements
-        Built<
-          AidControllerPublish201Response,
-          AidControllerPublish201ResponseBuilder
-        > {
+        Built<AidControllerPublish201Response,
+            AidControllerPublish201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class AidControllerPublish201Response
 
   AidControllerPublish201Response._();
 
-  factory AidControllerPublish201Response([
-    void updates(AidControllerPublish201ResponseBuilder b),
-  ]) = _$AidControllerPublish201Response;
+  factory AidControllerPublish201Response(
+          [void updates(AidControllerPublish201ResponseBuilder b)]) =
+      _$AidControllerPublish201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AidControllerPublish201ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$AidControllerPublish201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AidControllerPublish201Response,
-    _$AidControllerPublish201Response,
+    _$AidControllerPublish201Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$AidControllerPublish201ResponseSerializer
     AidControllerPublish201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -127,9 +123,8 @@ class _$AidControllerPublish201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinanceAdjustmentsAidRecordResponseDto,
-            ),
+            specifiedType:
+                const FullType(FinanceAdjustmentsAidRecordResponseDto),
           ) as FinanceAdjustmentsAidRecordResponseDto;
           result.data.replace(valueDes);
           break;

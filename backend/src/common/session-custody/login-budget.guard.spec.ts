@@ -34,9 +34,10 @@ class FakeStorage implements ThrottlerStorage {
     const totalHits = (this.hits.get(key) ?? 0) + 1;
     this.hits.set(key, totalHits);
     this.calls.push({ key, ttl, name });
+    // A fresh window: the true time left on the counter is the whole window.
     return Promise.resolve({
       totalHits,
-      timeToExpire: 1,
+      timeToExpire: Math.ceil(ttl / 1000),
       isBlocked: false,
       timeToBlockExpire: 0,
     });
@@ -154,8 +155,9 @@ describe('BPA-SESSION-CUSTODY FR-006 login budget guard', () => {
     await expect(
       guard.canActivate(ctx(LOGIN, { email: 'x@school.test' }).context),
     ).resolves.toBe(true);
-    const idCall = storage.calls[storage.calls.length - 3];
-    expect(idCall.ttl).toBe(600_000);
+    // CTO-LOGIN-BUDGET-001: the strict budget is the (identifier, address) pair.
+    const idCall = storage.calls.filter((c) => c.key.includes(':pair:')).pop();
+    expect(idCall?.ttl).toBe(600_000);
   });
 
   it('FR-006 denial is identity-opaque: same code, message and body for any identifier; no identifier in keys or logs', async () => {
@@ -197,6 +199,8 @@ describe('BPA-SESSION-CUSTODY FR-006 login budget guard', () => {
 
   it('FR-006 the global login ceiling refuses across identifiers and addresses', async () => {
     process.env.AUTH_LOGIN_GLOBAL_LIMIT_PER_MINUTE = '3';
+    // INV-SEC-123: the address ceiling must sit below the global one.
+    process.env.AUTH_LOGIN_ADDRESS_LIMIT_PER_MINUTE = '2';
     for (let i = 0; i < 3; i += 1) {
       await guard.canActivate(
         ctx(LOGIN, { email: `g${i}@school.test` }, `198.51.100.${i}`).context,

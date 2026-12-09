@@ -20,10 +20,8 @@ part 'timetable_version_save_entries_dto.g.dart';
 @BuiltValue()
 abstract class TimetableVersionSaveEntriesDto
     implements
-        Built<
-          TimetableVersionSaveEntriesDto,
-          TimetableVersionSaveEntriesDtoBuilder
-        > {
+        Built<TimetableVersionSaveEntriesDto,
+            TimetableVersionSaveEntriesDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -41,9 +39,9 @@ abstract class TimetableVersionSaveEntriesDto
 
   TimetableVersionSaveEntriesDto._();
 
-  factory TimetableVersionSaveEntriesDto([
-    void updates(TimetableVersionSaveEntriesDtoBuilder b),
-  ]) = _$TimetableVersionSaveEntriesDto;
+  factory TimetableVersionSaveEntriesDto(
+          [void updates(TimetableVersionSaveEntriesDtoBuilder b)]) =
+      _$TimetableVersionSaveEntriesDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableVersionSaveEntriesDtoBuilder b) => b;
@@ -58,7 +56,7 @@ class _$TimetableVersionSaveEntriesDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableVersionSaveEntriesDto,
-    _$TimetableVersionSaveEntriesDto,
+    _$TimetableVersionSaveEntriesDto
   ];
 
   @override
@@ -87,9 +85,8 @@ class _$TimetableVersionSaveEntriesDtoSerializer
     yield r'slots';
     yield serializers.serialize(
       object.slots,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TimetableVersionSlotDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(TimetableVersionSlotDto)]),
     );
   }
 
@@ -99,11 +96,9 @@ class _$TimetableVersionSaveEntriesDtoSerializer
     TimetableVersionSaveEntriesDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -135,18 +130,16 @@ class _$TimetableVersionSaveEntriesDtoSerializer
         case r'mode':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TimetableVersionSaveEntriesDtoModeEnum,
-            ),
+            specifiedType:
+                const FullType(TimetableVersionSaveEntriesDtoModeEnum),
           ) as TimetableVersionSaveEntriesDtoModeEnum;
           result.mode = valueDes;
           break;
         case r'slots':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TimetableVersionSlotDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(TimetableVersionSlotDto)]),
           ) as BuiltList<TimetableVersionSlotDto>;
           result.slots.replace(valueDes);
           break;

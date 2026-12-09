@@ -20,10 +20,8 @@ part 'admissions_lead_conversion_view.g.dart';
 @BuiltValue()
 abstract class AdmissionsLeadConversionView
     implements
-        Built<
-          AdmissionsLeadConversionView,
-          AdmissionsLeadConversionViewBuilder
-        > {
+        Built<AdmissionsLeadConversionView,
+            AdmissionsLeadConversionViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -42,9 +40,9 @@ abstract class AdmissionsLeadConversionView
 
   AdmissionsLeadConversionView._();
 
-  factory AdmissionsLeadConversionView([
-    void updates(AdmissionsLeadConversionViewBuilder b),
-  ]) = _$AdmissionsLeadConversionView;
+  factory AdmissionsLeadConversionView(
+          [void updates(AdmissionsLeadConversionViewBuilder b)]) =
+      _$AdmissionsLeadConversionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsLeadConversionViewBuilder b) => b;
@@ -59,7 +57,7 @@ class _$AdmissionsLeadConversionViewSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsLeadConversionView,
-    _$AdmissionsLeadConversionView,
+    _$AdmissionsLeadConversionView
   ];
 
   @override
@@ -88,9 +86,8 @@ class _$AdmissionsLeadConversionViewSerializer
     yield r'application_state';
     yield serializers.serialize(
       object.applicationState,
-      specifiedType: const FullType(
-        AdmissionsLeadConversionViewApplicationStateEnum,
-      ),
+      specifiedType:
+          const FullType(AdmissionsLeadConversionViewApplicationStateEnum),
     );
     yield r'created_at';
     yield serializers.serialize(
@@ -105,11 +102,9 @@ class _$AdmissionsLeadConversionViewSerializer
     AdmissionsLeadConversionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -149,8 +144,7 @@ class _$AdmissionsLeadConversionViewSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AdmissionsLeadConversionViewApplicationStateEnum,
-            ),
+                AdmissionsLeadConversionViewApplicationStateEnum),
           ) as AdmissionsLeadConversionViewApplicationStateEnum;
           result.applicationState = valueDes;
           break;
@@ -196,15 +190,15 @@ class AdmissionsLeadConversionViewApplicationStateEnum extends EnumClass {
       _$admissionsLeadConversionViewApplicationStateEnum_DRAFT;
 
   static Serializer<AdmissionsLeadConversionViewApplicationStateEnum>
-  get serializer =>
-      _$admissionsLeadConversionViewApplicationStateEnumSerializer;
+      get serializer =>
+          _$admissionsLeadConversionViewApplicationStateEnumSerializer;
 
   const AdmissionsLeadConversionViewApplicationStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AdmissionsLeadConversionViewApplicationStateEnum>
-  get values => _$admissionsLeadConversionViewApplicationStateEnumValues;
+      get values => _$admissionsLeadConversionViewApplicationStateEnumValues;
   static AdmissionsLeadConversionViewApplicationStateEnum valueOf(
-    String name,
-  ) => _$admissionsLeadConversionViewApplicationStateEnumValueOf(name);
+          String name) =>
+      _$admissionsLeadConversionViewApplicationStateEnumValueOf(name);
 }

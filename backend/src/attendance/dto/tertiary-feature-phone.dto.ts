@@ -7,7 +7,21 @@ import {
   Matches,
   MaxLength,
 } from 'class-validator';
+import { TERTIARY_LABEL_PATTERN } from './tertiary-activation-evidence.dto';
 
+/** Path parameter of POST /integrations/:provider/attendance. */
+export class TertiaryFeaturePhoneProviderParamDto {
+  @ApiProperty({ example: 'sandbox' })
+  @IsString()
+  @Matches(TERTIARY_LABEL_PATTERN)
+  provider!: string;
+}
+
+/**
+ * The provider-signed JSON message. It is NOT bound as a request body: the
+ * adapter authenticates the exact raw bytes first, then the service validates
+ * the parsed message against this class (unknown fields are refused).
+ */
 export class TertiaryFeaturePhoneCheckInDto {
   @ApiProperty({ enum: ['SMS', 'USSD'] })
   @IsIn(['SMS', 'USSD'])

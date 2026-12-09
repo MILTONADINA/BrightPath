@@ -26,9 +26,9 @@ abstract class FinanceLedgerUnwindLineDto
 
   FinanceLedgerUnwindLineDto._();
 
-  factory FinanceLedgerUnwindLineDto([
-    void updates(FinanceLedgerUnwindLineDtoBuilder b),
-  ]) = _$FinanceLedgerUnwindLineDto;
+  factory FinanceLedgerUnwindLineDto(
+          [void updates(FinanceLedgerUnwindLineDtoBuilder b)]) =
+      _$FinanceLedgerUnwindLineDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceLedgerUnwindLineDtoBuilder b) => b;
@@ -43,7 +43,7 @@ class _$FinanceLedgerUnwindLineDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceLedgerUnwindLineDto,
-    _$FinanceLedgerUnwindLineDto,
+    _$FinanceLedgerUnwindLineDto
   ];
 
   @override
@@ -72,11 +72,9 @@ class _$FinanceLedgerUnwindLineDtoSerializer
     FinanceLedgerUnwindLineDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -18,10 +18,8 @@ part 'bulk_import_organizations_response_dto.g.dart';
 @BuiltValue()
 abstract class BulkImportOrganizationsResponseDto
     implements
-        Built<
-          BulkImportOrganizationsResponseDto,
-          BulkImportOrganizationsResponseDtoBuilder
-        > {
+        Built<BulkImportOrganizationsResponseDto,
+            BulkImportOrganizationsResponseDtoBuilder> {
   @BuiltValueField(wireName: r'organizations')
   BuiltList<BulkImportOrganizationDto> get organizations;
 
@@ -30,9 +28,9 @@ abstract class BulkImportOrganizationsResponseDto
 
   BulkImportOrganizationsResponseDto._();
 
-  factory BulkImportOrganizationsResponseDto([
-    void updates(BulkImportOrganizationsResponseDtoBuilder b),
-  ]) = _$BulkImportOrganizationsResponseDto;
+  factory BulkImportOrganizationsResponseDto(
+          [void updates(BulkImportOrganizationsResponseDtoBuilder b)]) =
+      _$BulkImportOrganizationsResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BulkImportOrganizationsResponseDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$BulkImportOrganizationsResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     BulkImportOrganizationsResponseDto,
-    _$BulkImportOrganizationsResponseDto,
+    _$BulkImportOrganizationsResponseDto
   ];
 
   @override
@@ -61,9 +59,8 @@ class _$BulkImportOrganizationsResponseDtoSerializer
     yield r'organizations';
     yield serializers.serialize(
       object.organizations,
-      specifiedType: const FullType(BuiltList, [
-        FullType(BulkImportOrganizationDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(BulkImportOrganizationDto)]),
     );
     yield r'hasMore';
     yield serializers.serialize(
@@ -78,11 +75,9 @@ class _$BulkImportOrganizationsResponseDtoSerializer
     BulkImportOrganizationsResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -100,9 +95,8 @@ class _$BulkImportOrganizationsResponseDtoSerializer
         case r'organizations':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(BulkImportOrganizationDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(BulkImportOrganizationDto)]),
           ) as BuiltList<BulkImportOrganizationDto>;
           result.organizations.replace(valueDes);
           break;

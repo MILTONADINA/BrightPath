@@ -25,10 +25,8 @@ part 'class_performance_report_response_dto.g.dart';
 @BuiltValue()
 abstract class ClassPerformanceReportResponseDto
     implements
-        Built<
-          ClassPerformanceReportResponseDto,
-          ClassPerformanceReportResponseDtoBuilder
-        > {
+        Built<ClassPerformanceReportResponseDto,
+            ClassPerformanceReportResponseDtoBuilder> {
   @BuiltValueField(wireName: r'totalStudents')
   num get totalStudents;
 
@@ -58,9 +56,9 @@ abstract class ClassPerformanceReportResponseDto
 
   ClassPerformanceReportResponseDto._();
 
-  factory ClassPerformanceReportResponseDto([
-    void updates(ClassPerformanceReportResponseDtoBuilder b),
-  ]) = _$ClassPerformanceReportResponseDto;
+  factory ClassPerformanceReportResponseDto(
+          [void updates(ClassPerformanceReportResponseDtoBuilder b)]) =
+      _$ClassPerformanceReportResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ClassPerformanceReportResponseDtoBuilder b) => b;
@@ -75,7 +73,7 @@ class _$ClassPerformanceReportResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     ClassPerformanceReportResponseDto,
-    _$ClassPerformanceReportResponseDto,
+    _$ClassPerformanceReportResponseDto
   ];
 
   @override
@@ -118,24 +116,20 @@ class _$ClassPerformanceReportResponseDtoSerializer
     yield r'grades';
     yield serializers.serialize(
       object.grades,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ClassPerformanceGradeDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(ClassPerformanceGradeDto)]),
     );
     yield r'students';
     yield serializers.serialize(
       object.students,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ClassPerformanceEnrollmentDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(ClassPerformanceEnrollmentDto)]),
     );
     yield r'profileMap';
     yield serializers.serialize(
       object.profileMap,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType(String),
-      ]),
+      specifiedType:
+          const FullType(BuiltMap, [FullType(String), FullType(String)]),
     );
   }
 
@@ -145,11 +139,9 @@ class _$ClassPerformanceReportResponseDtoSerializer
     ClassPerformanceReportResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -204,28 +196,24 @@ class _$ClassPerformanceReportResponseDtoSerializer
         case r'grades':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ClassPerformanceGradeDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(ClassPerformanceGradeDto)]),
           ) as BuiltList<ClassPerformanceGradeDto>;
           result.grades.replace(valueDes);
           break;
         case r'students':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ClassPerformanceEnrollmentDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ClassPerformanceEnrollmentDto)]),
           ) as BuiltList<ClassPerformanceEnrollmentDto>;
           result.students.replace(valueDes);
           break;
         case r'profileMap':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType(String),
-            ]),
+            specifiedType:
+                const FullType(BuiltMap, [FullType(String), FullType(String)]),
           ) as BuiltMap<String, String>;
           result.profileMap.replace(valueDes);
           break;

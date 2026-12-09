@@ -20,10 +20,8 @@ part 'consent_scope_controller_grant201_response.g.dart';
 @BuiltValue()
 abstract class ConsentScopeControllerGrant201Response
     implements
-        Built<
-          ConsentScopeControllerGrant201Response,
-          ConsentScopeControllerGrant201ResponseBuilder
-        > {
+        Built<ConsentScopeControllerGrant201Response,
+            ConsentScopeControllerGrant201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class ConsentScopeControllerGrant201Response
 
   ConsentScopeControllerGrant201Response._();
 
-  factory ConsentScopeControllerGrant201Response([
-    void updates(ConsentScopeControllerGrant201ResponseBuilder b),
-  ]) = _$ConsentScopeControllerGrant201Response;
+  factory ConsentScopeControllerGrant201Response(
+          [void updates(ConsentScopeControllerGrant201ResponseBuilder b)]) =
+      _$ConsentScopeControllerGrant201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConsentScopeControllerGrant201ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$ConsentScopeControllerGrant201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ConsentScopeControllerGrant201Response,
-    _$ConsentScopeControllerGrant201Response,
+    _$ConsentScopeControllerGrant201Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$ConsentScopeControllerGrant201ResponseSerializer
     ConsentScopeControllerGrant201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

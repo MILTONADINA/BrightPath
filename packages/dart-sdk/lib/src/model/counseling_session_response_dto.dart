@@ -36,10 +36,8 @@ part 'counseling_session_response_dto.g.dart';
 @BuiltValue()
 abstract class CounselingSessionResponseDto
     implements
-        Built<
-          CounselingSessionResponseDto,
-          CounselingSessionResponseDtoBuilder
-        > {
+        Built<CounselingSessionResponseDto,
+            CounselingSessionResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -102,9 +100,9 @@ abstract class CounselingSessionResponseDto
 
   CounselingSessionResponseDto._();
 
-  factory CounselingSessionResponseDto([
-    void updates(CounselingSessionResponseDtoBuilder b),
-  ]) = _$CounselingSessionResponseDto;
+  factory CounselingSessionResponseDto(
+          [void updates(CounselingSessionResponseDtoBuilder b)]) =
+      _$CounselingSessionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CounselingSessionResponseDtoBuilder b) => b;
@@ -119,7 +117,7 @@ class _$CounselingSessionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     CounselingSessionResponseDto,
-    _$CounselingSessionResponseDto,
+    _$CounselingSessionResponseDto
   ];
 
   @override
@@ -252,9 +250,8 @@ class _$CounselingSessionResponseDtoSerializer
         ? null
         : serializers.serialize(
             object.staff,
-            specifiedType: const FullType.nullable(
-              CounselingSessionCounselorDto,
-            ),
+            specifiedType:
+                const FullType.nullable(CounselingSessionCounselorDto),
           );
   }
 
@@ -264,11 +261,9 @@ class _$CounselingSessionResponseDtoSerializer
     CounselingSessionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -430,9 +425,8 @@ class _$CounselingSessionResponseDtoSerializer
         case r'staff':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              CounselingSessionCounselorDto,
-            ),
+            specifiedType:
+                const FullType.nullable(CounselingSessionCounselorDto),
           ) as CounselingSessionCounselorDto?;
           if (valueDes == null) continue;
           result.staff.replace(valueDes);

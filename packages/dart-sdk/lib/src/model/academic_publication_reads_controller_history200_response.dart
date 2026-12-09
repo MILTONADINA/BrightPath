@@ -20,10 +20,8 @@ part 'academic_publication_reads_controller_history200_response.g.dart';
 @BuiltValue()
 abstract class AcademicPublicationReadsControllerHistory200Response
     implements
-        Built<
-          AcademicPublicationReadsControllerHistory200Response,
-          AcademicPublicationReadsControllerHistory200ResponseBuilder
-        > {
+        Built<AcademicPublicationReadsControllerHistory200Response,
+            AcademicPublicationReadsControllerHistory200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class AcademicPublicationReadsControllerHistory200Response
 
   AcademicPublicationReadsControllerHistory200Response._();
 
-  factory AcademicPublicationReadsControllerHistory200Response([
-    void updates(AcademicPublicationReadsControllerHistory200ResponseBuilder b),
-  ]) = _$AcademicPublicationReadsControllerHistory200Response;
+  factory AcademicPublicationReadsControllerHistory200Response(
+          [void updates(
+              AcademicPublicationReadsControllerHistory200ResponseBuilder b)]) =
+      _$AcademicPublicationReadsControllerHistory200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AcademicPublicationReadsControllerHistory200ResponseBuilder b,
-  ) => b;
+          AcademicPublicationReadsControllerHistory200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AcademicPublicationReadsControllerHistory200Response>
-  get serializer =>
-      _$AcademicPublicationReadsControllerHistory200ResponseSerializer();
+      get serializer =>
+          _$AcademicPublicationReadsControllerHistory200ResponseSerializer();
 }
 
 class _$AcademicPublicationReadsControllerHistory200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AcademicPublicationReadsControllerHistory200Response
-        > {
+            AcademicPublicationReadsControllerHistory200Response> {
   @override
   final Iterable<Type> types = const [
     AcademicPublicationReadsControllerHistory200Response,
-    _$AcademicPublicationReadsControllerHistory200Response,
+    _$AcademicPublicationReadsControllerHistory200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$AcademicPublicationReadsControllerHistory200ResponseSerializer
     AcademicPublicationReadsControllerHistory200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -25,7 +25,7 @@ abstract class ConductAllegationReadView
 
   @BuiltValueField(wireName: r'granted_partitions')
   BuiltList<ConductAllegationReadViewGrantedPartitionsEnum>
-  get grantedPartitions;
+      get grantedPartitions;
   // enum grantedPartitionsEnum {  allegation,  witness,  protected_evidence,  safeguarding,  appeal,  outcome,  };
 
   @BuiltValueField(wireName: r'denied_partitions')
@@ -34,9 +34,9 @@ abstract class ConductAllegationReadView
 
   ConductAllegationReadView._();
 
-  factory ConductAllegationReadView([
-    void updates(ConductAllegationReadViewBuilder b),
-  ]) = _$ConductAllegationReadView;
+  factory ConductAllegationReadView(
+          [void updates(ConductAllegationReadViewBuilder b)]) =
+      _$ConductAllegationReadView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConductAllegationReadViewBuilder b) => b;
@@ -51,7 +51,7 @@ class _$ConductAllegationReadViewSerializer
   @override
   final Iterable<Type> types = const [
     ConductAllegationReadView,
-    _$ConductAllegationReadView,
+    _$ConductAllegationReadView
   ];
 
   @override
@@ -70,16 +70,14 @@ class _$ConductAllegationReadViewSerializer
     yield r'granted_partitions';
     yield serializers.serialize(
       object.grantedPartitions,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ConductAllegationReadViewGrantedPartitionsEnum),
-      ]),
+      specifiedType: const FullType(BuiltList,
+          [FullType(ConductAllegationReadViewGrantedPartitionsEnum)]),
     );
     yield r'denied_partitions';
     yield serializers.serialize(
       object.deniedPartitions,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ConductAllegationReadViewDeniedPartitionsEnum),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(ConductAllegationReadViewDeniedPartitionsEnum)]),
     );
   }
 
@@ -89,11 +87,9 @@ class _$ConductAllegationReadViewSerializer
     ConductAllegationReadView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -118,18 +114,16 @@ class _$ConductAllegationReadViewSerializer
         case r'granted_partitions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ConductAllegationReadViewGrantedPartitionsEnum),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(ConductAllegationReadViewGrantedPartitionsEnum)]),
           ) as BuiltList<ConductAllegationReadViewGrantedPartitionsEnum>;
           result.grantedPartitions.replace(valueDes);
           break;
         case r'denied_partitions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ConductAllegationReadViewDeniedPartitionsEnum),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(ConductAllegationReadViewDeniedPartitionsEnum)]),
           ) as BuiltList<ConductAllegationReadViewDeniedPartitionsEnum>;
           result.deniedPartitions.replace(valueDes);
           break;
@@ -171,7 +165,7 @@ class ConductAllegationReadViewGrantedPartitionsEnum extends EnumClass {
       _$conductAllegationReadViewGrantedPartitionsEnum_witness;
   @BuiltValueEnumConst(wireName: r'protected_evidence')
   static const ConductAllegationReadViewGrantedPartitionsEnum
-  protectedEvidence =
+      protectedEvidence =
       _$conductAllegationReadViewGrantedPartitionsEnum_protectedEvidence;
   @BuiltValueEnumConst(wireName: r'safeguarding')
   static const ConductAllegationReadViewGrantedPartitionsEnum safeguarding =
@@ -184,10 +178,11 @@ class ConductAllegationReadViewGrantedPartitionsEnum extends EnumClass {
       _$conductAllegationReadViewGrantedPartitionsEnum_outcome;
 
   static Serializer<ConductAllegationReadViewGrantedPartitionsEnum>
-  get serializer => _$conductAllegationReadViewGrantedPartitionsEnumSerializer;
+      get serializer =>
+          _$conductAllegationReadViewGrantedPartitionsEnumSerializer;
 
   const ConductAllegationReadViewGrantedPartitionsEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ConductAllegationReadViewGrantedPartitionsEnum> get values =>
       _$conductAllegationReadViewGrantedPartitionsEnumValues;
@@ -216,10 +211,11 @@ class ConductAllegationReadViewDeniedPartitionsEnum extends EnumClass {
       _$conductAllegationReadViewDeniedPartitionsEnum_outcome;
 
   static Serializer<ConductAllegationReadViewDeniedPartitionsEnum>
-  get serializer => _$conductAllegationReadViewDeniedPartitionsEnumSerializer;
+      get serializer =>
+          _$conductAllegationReadViewDeniedPartitionsEnumSerializer;
 
   const ConductAllegationReadViewDeniedPartitionsEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ConductAllegationReadViewDeniedPartitionsEnum> get values =>
       _$conductAllegationReadViewDeniedPartitionsEnumValues;

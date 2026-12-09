@@ -20,10 +20,8 @@ part 'ux_journeys_capabilities_controller_project200_response.g.dart';
 @BuiltValue()
 abstract class UxJourneysCapabilitiesControllerProject200Response
     implements
-        Built<
-          UxJourneysCapabilitiesControllerProject200Response,
-          UxJourneysCapabilitiesControllerProject200ResponseBuilder
-        > {
+        Built<UxJourneysCapabilitiesControllerProject200Response,
+            UxJourneysCapabilitiesControllerProject200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class UxJourneysCapabilitiesControllerProject200Response
 
   UxJourneysCapabilitiesControllerProject200Response._();
 
-  factory UxJourneysCapabilitiesControllerProject200Response([
-    void updates(UxJourneysCapabilitiesControllerProject200ResponseBuilder b),
-  ]) = _$UxJourneysCapabilitiesControllerProject200Response;
+  factory UxJourneysCapabilitiesControllerProject200Response(
+          [void updates(
+              UxJourneysCapabilitiesControllerProject200ResponseBuilder b)]) =
+      _$UxJourneysCapabilitiesControllerProject200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UxJourneysCapabilitiesControllerProject200ResponseBuilder b,
-  ) => b;
+          UxJourneysCapabilitiesControllerProject200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<UxJourneysCapabilitiesControllerProject200Response>
-  get serializer =>
-      _$UxJourneysCapabilitiesControllerProject200ResponseSerializer();
+      get serializer =>
+          _$UxJourneysCapabilitiesControllerProject200ResponseSerializer();
 }
 
 class _$UxJourneysCapabilitiesControllerProject200ResponseSerializer
     implements
         PrimitiveSerializer<
-          UxJourneysCapabilitiesControllerProject200Response
-        > {
+            UxJourneysCapabilitiesControllerProject200Response> {
   @override
   final Iterable<Type> types = const [
     UxJourneysCapabilitiesControllerProject200Response,
-    _$UxJourneysCapabilitiesControllerProject200Response,
+    _$UxJourneysCapabilitiesControllerProject200Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$UxJourneysCapabilitiesControllerProject200ResponseSerializer
     UxJourneysCapabilitiesControllerProject200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

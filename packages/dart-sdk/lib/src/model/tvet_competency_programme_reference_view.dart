@@ -19,10 +19,8 @@ part 'tvet_competency_programme_reference_view.g.dart';
 @BuiltValue()
 abstract class TvetCompetencyProgrammeReferenceView
     implements
-        Built<
-          TvetCompetencyProgrammeReferenceView,
-          TvetCompetencyProgrammeReferenceViewBuilder
-        > {
+        Built<TvetCompetencyProgrammeReferenceView,
+            TvetCompetencyProgrammeReferenceViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -40,9 +38,9 @@ abstract class TvetCompetencyProgrammeReferenceView
 
   TvetCompetencyProgrammeReferenceView._();
 
-  factory TvetCompetencyProgrammeReferenceView([
-    void updates(TvetCompetencyProgrammeReferenceViewBuilder b),
-  ]) = _$TvetCompetencyProgrammeReferenceView;
+  factory TvetCompetencyProgrammeReferenceView(
+          [void updates(TvetCompetencyProgrammeReferenceViewBuilder b)]) =
+      _$TvetCompetencyProgrammeReferenceView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetCompetencyProgrammeReferenceViewBuilder b) => b;
@@ -57,7 +55,7 @@ class _$TvetCompetencyProgrammeReferenceViewSerializer
   @override
   final Iterable<Type> types = const [
     TvetCompetencyProgrammeReferenceView,
-    _$TvetCompetencyProgrammeReferenceView,
+    _$TvetCompetencyProgrammeReferenceView
   ];
 
   @override
@@ -101,11 +99,9 @@ class _$TvetCompetencyProgrammeReferenceViewSerializer
     TvetCompetencyProgrammeReferenceView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -18,10 +18,8 @@ part 'alumni_jc_newsletter_approval_dto.g.dart';
 @BuiltValue()
 abstract class AlumniJcNewsletterApprovalDto
     implements
-        Built<
-          AlumniJcNewsletterApprovalDto,
-          AlumniJcNewsletterApprovalDtoBuilder
-        > {
+        Built<AlumniJcNewsletterApprovalDto,
+            AlumniJcNewsletterApprovalDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -38,9 +36,9 @@ abstract class AlumniJcNewsletterApprovalDto
 
   AlumniJcNewsletterApprovalDto._();
 
-  factory AlumniJcNewsletterApprovalDto([
-    void updates(AlumniJcNewsletterApprovalDtoBuilder b),
-  ]) = _$AlumniJcNewsletterApprovalDto;
+  factory AlumniJcNewsletterApprovalDto(
+          [void updates(AlumniJcNewsletterApprovalDtoBuilder b)]) =
+      _$AlumniJcNewsletterApprovalDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniJcNewsletterApprovalDtoBuilder b) => b;
@@ -55,7 +53,7 @@ class _$AlumniJcNewsletterApprovalDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniJcNewsletterApprovalDto,
-    _$AlumniJcNewsletterApprovalDto,
+    _$AlumniJcNewsletterApprovalDto
   ];
 
   @override
@@ -96,11 +94,9 @@ class _$AlumniJcNewsletterApprovalDtoSerializer
     AlumniJcNewsletterApprovalDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

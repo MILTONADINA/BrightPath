@@ -1,0 +1,12 @@
+cwd: /Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207
+command: node docs/evidence/b65-patrol-verify.mjs
+exit_code: 0
+B65-C1: 3 expected failing regressions; 2 controls passed
+B65-C1 observed: +   "amountPaid": "100.00",
+B65-C2: 1 expected failing regressions; 2 controls passed
+B65-C2 observed: +   "headroom": "100.00",
+B65-C3: 2 expected failing regressions; 2 controls passed
+B65-C3 observed: +     "outcome": "reserved",
+B65_SOURCE_BINDING_PASS: 14 reviewed production files match PR 863 merge 53b0e70476
+B65_SCOPE_PASS: only review specs and docs differ from a634c8accd
+B65_EXPECTED_RED_CONFIRMED: 6 security assertions failed; 6 controls passed; no runtime setup failures

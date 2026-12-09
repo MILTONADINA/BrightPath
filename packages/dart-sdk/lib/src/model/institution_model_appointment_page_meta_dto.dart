@@ -17,10 +17,8 @@ part 'institution_model_appointment_page_meta_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelAppointmentPageMetaDto
     implements
-        Built<
-          InstitutionModelAppointmentPageMetaDto,
-          InstitutionModelAppointmentPageMetaDtoBuilder
-        > {
+        Built<InstitutionModelAppointmentPageMetaDto,
+            InstitutionModelAppointmentPageMetaDtoBuilder> {
   @BuiltValueField(wireName: r'limit')
   num get limit;
 
@@ -32,9 +30,9 @@ abstract class InstitutionModelAppointmentPageMetaDto
 
   InstitutionModelAppointmentPageMetaDto._();
 
-  factory InstitutionModelAppointmentPageMetaDto([
-    void updates(InstitutionModelAppointmentPageMetaDtoBuilder b),
-  ]) = _$InstitutionModelAppointmentPageMetaDto;
+  factory InstitutionModelAppointmentPageMetaDto(
+          [void updates(InstitutionModelAppointmentPageMetaDtoBuilder b)]) =
+      _$InstitutionModelAppointmentPageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelAppointmentPageMetaDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$InstitutionModelAppointmentPageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelAppointmentPageMetaDto,
-    _$InstitutionModelAppointmentPageMetaDto,
+    _$InstitutionModelAppointmentPageMetaDto
   ];
 
   @override
@@ -85,11 +83,9 @@ class _$InstitutionModelAppointmentPageMetaDtoSerializer
     InstitutionModelAppointmentPageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

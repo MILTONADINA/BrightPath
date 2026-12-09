@@ -17,10 +17,8 @@ part 'learner_membership_handover_delivery_dto.g.dart';
 @BuiltValue()
 abstract class LearnerMembershipHandoverDeliveryDto
     implements
-        Built<
-          LearnerMembershipHandoverDeliveryDto,
-          LearnerMembershipHandoverDeliveryDtoBuilder
-        > {
+        Built<LearnerMembershipHandoverDeliveryDto,
+            LearnerMembershipHandoverDeliveryDtoBuilder> {
   /// Sandbox adapter: always not_dispatched
   @BuiltValueField(wireName: r'status')
   LearnerMembershipHandoverDeliveryDtoStatusEnum get status;
@@ -31,9 +29,9 @@ abstract class LearnerMembershipHandoverDeliveryDto
 
   LearnerMembershipHandoverDeliveryDto._();
 
-  factory LearnerMembershipHandoverDeliveryDto([
-    void updates(LearnerMembershipHandoverDeliveryDtoBuilder b),
-  ]) = _$LearnerMembershipHandoverDeliveryDto;
+  factory LearnerMembershipHandoverDeliveryDto(
+          [void updates(LearnerMembershipHandoverDeliveryDtoBuilder b)]) =
+      _$LearnerMembershipHandoverDeliveryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LearnerMembershipHandoverDeliveryDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$LearnerMembershipHandoverDeliveryDtoSerializer
   @override
   final Iterable<Type> types = const [
     LearnerMembershipHandoverDeliveryDto,
-    _$LearnerMembershipHandoverDeliveryDto,
+    _$LearnerMembershipHandoverDeliveryDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$LearnerMembershipHandoverDeliveryDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        LearnerMembershipHandoverDeliveryDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(LearnerMembershipHandoverDeliveryDtoStatusEnum),
     );
     yield r'reference';
     yield object.reference == null
@@ -81,11 +78,9 @@ class _$LearnerMembershipHandoverDeliveryDtoSerializer
     LearnerMembershipHandoverDeliveryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -103,9 +98,8 @@ class _$LearnerMembershipHandoverDeliveryDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LearnerMembershipHandoverDeliveryDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(LearnerMembershipHandoverDeliveryDtoStatusEnum),
           ) as LearnerMembershipHandoverDeliveryDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -158,10 +152,11 @@ class LearnerMembershipHandoverDeliveryDtoStatusEnum extends EnumClass {
       _$learnerMembershipHandoverDeliveryDtoStatusEnum_dispatched;
 
   static Serializer<LearnerMembershipHandoverDeliveryDtoStatusEnum>
-  get serializer => _$learnerMembershipHandoverDeliveryDtoStatusEnumSerializer;
+      get serializer =>
+          _$learnerMembershipHandoverDeliveryDtoStatusEnumSerializer;
 
   const LearnerMembershipHandoverDeliveryDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LearnerMembershipHandoverDeliveryDtoStatusEnum> get values =>
       _$learnerMembershipHandoverDeliveryDtoStatusEnumValues;

@@ -17,10 +17,8 @@ part 'record_invigilator_acknowledgment_dto.g.dart';
 @BuiltValue()
 abstract class RecordInvigilatorAcknowledgmentDto
     implements
-        Built<
-          RecordInvigilatorAcknowledgmentDto,
-          RecordInvigilatorAcknowledgmentDtoBuilder
-        > {
+        Built<RecordInvigilatorAcknowledgmentDto,
+            RecordInvigilatorAcknowledgmentDtoBuilder> {
   /// Timetable slot
   @BuiltValueField(wireName: r'tertiary_exam_timetable_id')
   String get tertiaryExamTimetableId;
@@ -35,9 +33,9 @@ abstract class RecordInvigilatorAcknowledgmentDto
 
   RecordInvigilatorAcknowledgmentDto._();
 
-  factory RecordInvigilatorAcknowledgmentDto([
-    void updates(RecordInvigilatorAcknowledgmentDtoBuilder b),
-  ]) = _$RecordInvigilatorAcknowledgmentDto;
+  factory RecordInvigilatorAcknowledgmentDto(
+          [void updates(RecordInvigilatorAcknowledgmentDtoBuilder b)]) =
+      _$RecordInvigilatorAcknowledgmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordInvigilatorAcknowledgmentDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$RecordInvigilatorAcknowledgmentDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordInvigilatorAcknowledgmentDto,
-    _$RecordInvigilatorAcknowledgmentDto,
+    _$RecordInvigilatorAcknowledgmentDto
   ];
 
   @override
@@ -86,11 +84,9 @@ class _$RecordInvigilatorAcknowledgmentDtoSerializer
     RecordInvigilatorAcknowledgmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

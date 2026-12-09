@@ -45,9 +45,9 @@ abstract class ProfileLocaleAdmissionView
 
   ProfileLocaleAdmissionView._();
 
-  factory ProfileLocaleAdmissionView([
-    void updates(ProfileLocaleAdmissionViewBuilder b),
-  ]) = _$ProfileLocaleAdmissionView;
+  factory ProfileLocaleAdmissionView(
+          [void updates(ProfileLocaleAdmissionViewBuilder b)]) =
+      _$ProfileLocaleAdmissionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProfileLocaleAdmissionViewBuilder b) => b;
@@ -62,7 +62,7 @@ class _$ProfileLocaleAdmissionViewSerializer
   @override
   final Iterable<Type> types = const [
     ProfileLocaleAdmissionView,
-    _$ProfileLocaleAdmissionView,
+    _$ProfileLocaleAdmissionView
   ];
 
   @override
@@ -116,11 +116,9 @@ class _$ProfileLocaleAdmissionViewSerializer
     ProfileLocaleAdmissionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

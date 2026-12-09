@@ -35,9 +35,9 @@ abstract class AssetStockModelCountPageDto
 
   AssetStockModelCountPageDto._();
 
-  factory AssetStockModelCountPageDto([
-    void updates(AssetStockModelCountPageDtoBuilder b),
-  ]) = _$AssetStockModelCountPageDto;
+  factory AssetStockModelCountPageDto(
+          [void updates(AssetStockModelCountPageDtoBuilder b)]) =
+      _$AssetStockModelCountPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetStockModelCountPageDtoBuilder b) => b;
@@ -52,7 +52,7 @@ class _$AssetStockModelCountPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetStockModelCountPageDto,
-    _$AssetStockModelCountPageDto,
+    _$AssetStockModelCountPageDto
   ];
 
   @override
@@ -83,9 +83,8 @@ class _$AssetStockModelCountPageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AssetStockModelCountDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AssetStockModelCountDto)]),
     );
   }
 
@@ -95,11 +94,9 @@ class _$AssetStockModelCountPageDtoSerializer
     AssetStockModelCountPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -139,9 +136,8 @@ class _$AssetStockModelCountPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AssetStockModelCountDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(AssetStockModelCountDto)]),
           ) as BuiltList<AssetStockModelCountDto>;
           result.items.replace(valueDes);
           break;

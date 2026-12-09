@@ -33,9 +33,9 @@ abstract class IctSupportTicketMutationDto
 
   IctSupportTicketMutationDto._();
 
-  factory IctSupportTicketMutationDto([
-    void updates(IctSupportTicketMutationDtoBuilder b),
-  ]) = _$IctSupportTicketMutationDto;
+  factory IctSupportTicketMutationDto(
+          [void updates(IctSupportTicketMutationDtoBuilder b)]) =
+      _$IctSupportTicketMutationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IctSupportTicketMutationDtoBuilder b) => b;
@@ -50,7 +50,7 @@ class _$IctSupportTicketMutationDtoSerializer
   @override
   final Iterable<Type> types = const [
     IctSupportTicketMutationDto,
-    _$IctSupportTicketMutationDto,
+    _$IctSupportTicketMutationDto
   ];
 
   @override
@@ -69,9 +69,8 @@ class _$IctSupportTicketMutationDtoSerializer
     yield r'notices';
     yield serializers.serialize(
       object.notices,
-      specifiedType: const FullType(BuiltList, [
-        FullType(IctSupportContentNoticeDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(IctSupportContentNoticeDto)]),
     );
     yield r'replayed';
     yield serializers.serialize(
@@ -86,11 +85,9 @@ class _$IctSupportTicketMutationDtoSerializer
     IctSupportTicketMutationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -115,9 +112,8 @@ class _$IctSupportTicketMutationDtoSerializer
         case r'notices':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(IctSupportContentNoticeDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(IctSupportContentNoticeDto)]),
           ) as BuiltList<IctSupportContentNoticeDto>;
           result.notices.replace(valueDes);
           break;

@@ -20,10 +20,8 @@ part 'library_fine_appeals_controller_file_appeal201_response.g.dart';
 @BuiltValue()
 abstract class LibraryFineAppealsControllerFileAppeal201Response
     implements
-        Built<
-          LibraryFineAppealsControllerFileAppeal201Response,
-          LibraryFineAppealsControllerFileAppeal201ResponseBuilder
-        > {
+        Built<LibraryFineAppealsControllerFileAppeal201Response,
+            LibraryFineAppealsControllerFileAppeal201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class LibraryFineAppealsControllerFileAppeal201Response
 
   LibraryFineAppealsControllerFileAppeal201Response._();
 
-  factory LibraryFineAppealsControllerFileAppeal201Response([
-    void updates(LibraryFineAppealsControllerFileAppeal201ResponseBuilder b),
-  ]) = _$LibraryFineAppealsControllerFileAppeal201Response;
+  factory LibraryFineAppealsControllerFileAppeal201Response(
+          [void updates(
+              LibraryFineAppealsControllerFileAppeal201ResponseBuilder b)]) =
+      _$LibraryFineAppealsControllerFileAppeal201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LibraryFineAppealsControllerFileAppeal201ResponseBuilder b,
-  ) => b;
+          LibraryFineAppealsControllerFileAppeal201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LibraryFineAppealsControllerFileAppeal201Response>
-  get serializer =>
-      _$LibraryFineAppealsControllerFileAppeal201ResponseSerializer();
+      get serializer =>
+          _$LibraryFineAppealsControllerFileAppeal201ResponseSerializer();
 }
 
 class _$LibraryFineAppealsControllerFileAppeal201ResponseSerializer
@@ -59,7 +58,7 @@ class _$LibraryFineAppealsControllerFileAppeal201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LibraryFineAppealsControllerFileAppeal201Response,
-    _$LibraryFineAppealsControllerFileAppeal201Response,
+    _$LibraryFineAppealsControllerFileAppeal201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$LibraryFineAppealsControllerFileAppeal201ResponseSerializer
     LibraryFineAppealsControllerFileAppeal201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

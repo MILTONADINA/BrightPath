@@ -52,9 +52,9 @@ abstract class RecipientLinkResponseDto
 
   RecipientLinkResponseDto._();
 
-  factory RecipientLinkResponseDto([
-    void updates(RecipientLinkResponseDtoBuilder b),
-  ]) = _$RecipientLinkResponseDto;
+  factory RecipientLinkResponseDto(
+          [void updates(RecipientLinkResponseDtoBuilder b)]) =
+      _$RecipientLinkResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecipientLinkResponseDtoBuilder b) => b;
@@ -69,7 +69,7 @@ class _$RecipientLinkResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecipientLinkResponseDto,
-    _$RecipientLinkResponseDto,
+    _$RecipientLinkResponseDto
   ];
 
   @override
@@ -130,11 +130,9 @@ class _$RecipientLinkResponseDtoSerializer
     RecipientLinkResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

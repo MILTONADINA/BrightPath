@@ -20,10 +20,8 @@ part 'tvet_competency_awards_controller_decide201_response.g.dart';
 @BuiltValue()
 abstract class TvetCompetencyAwardsControllerDecide201Response
     implements
-        Built<
-          TvetCompetencyAwardsControllerDecide201Response,
-          TvetCompetencyAwardsControllerDecide201ResponseBuilder
-        > {
+        Built<TvetCompetencyAwardsControllerDecide201Response,
+            TvetCompetencyAwardsControllerDecide201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class TvetCompetencyAwardsControllerDecide201Response
 
   TvetCompetencyAwardsControllerDecide201Response._();
 
-  factory TvetCompetencyAwardsControllerDecide201Response([
-    void updates(TvetCompetencyAwardsControllerDecide201ResponseBuilder b),
-  ]) = _$TvetCompetencyAwardsControllerDecide201Response;
+  factory TvetCompetencyAwardsControllerDecide201Response(
+          [void updates(
+              TvetCompetencyAwardsControllerDecide201ResponseBuilder b)]) =
+      _$TvetCompetencyAwardsControllerDecide201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TvetCompetencyAwardsControllerDecide201ResponseBuilder b,
-  ) => b;
+          TvetCompetencyAwardsControllerDecide201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TvetCompetencyAwardsControllerDecide201Response>
-  get serializer =>
-      _$TvetCompetencyAwardsControllerDecide201ResponseSerializer();
+      get serializer =>
+          _$TvetCompetencyAwardsControllerDecide201ResponseSerializer();
 }
 
 class _$TvetCompetencyAwardsControllerDecide201ResponseSerializer
@@ -59,7 +58,7 @@ class _$TvetCompetencyAwardsControllerDecide201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TvetCompetencyAwardsControllerDecide201Response,
-    _$TvetCompetencyAwardsControllerDecide201Response,
+    _$TvetCompetencyAwardsControllerDecide201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$TvetCompetencyAwardsControllerDecide201ResponseSerializer
     TvetCompetencyAwardsControllerDecide201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

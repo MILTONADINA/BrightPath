@@ -1,0 +1,6 @@
+COMMAND: adb -s DRGGAM2872506159 shell pidof school.brightpath.brightpath
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+OWNED_PID: 19348
+10852
+
+RESULT: r6-85-profile-pid exit_code=0 timed_out=false

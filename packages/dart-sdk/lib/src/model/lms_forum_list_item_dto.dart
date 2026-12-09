@@ -79,7 +79,7 @@ class _$LmsForumListItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsForumListItemDto,
-    _$LmsForumListItemDto,
+    _$LmsForumListItemDto
   ];
 
   @override
@@ -159,11 +159,9 @@ class _$LmsForumListItemDtoSerializer
     LmsForumListItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -226,9 +224,8 @@ class _$LmsForumListItemDtoSerializer
         case r'lifecycle_state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsForumListItemDtoLifecycleStateEnum,
-            ),
+            specifiedType:
+                const FullType(LmsForumListItemDtoLifecycleStateEnum),
           ) as LmsForumListItemDtoLifecycleStateEnum;
           result.lifecycleState = valueDes;
           break;

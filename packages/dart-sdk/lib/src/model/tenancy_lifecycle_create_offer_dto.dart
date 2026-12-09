@@ -33,10 +33,8 @@ part 'tenancy_lifecycle_create_offer_dto.g.dart';
 @BuiltValue()
 abstract class TenancyLifecycleCreateOfferDto
     implements
-        Built<
-          TenancyLifecycleCreateOfferDto,
-          TenancyLifecycleCreateOfferDtoBuilder
-        > {
+        Built<TenancyLifecycleCreateOfferDto,
+            TenancyLifecycleCreateOfferDtoBuilder> {
   /// Stable offer key; versions increment per key
   @BuiltValueField(wireName: r'offer_key')
   String get offerKey;
@@ -100,9 +98,9 @@ abstract class TenancyLifecycleCreateOfferDto
 
   TenancyLifecycleCreateOfferDto._();
 
-  factory TenancyLifecycleCreateOfferDto([
-    void updates(TenancyLifecycleCreateOfferDtoBuilder b),
-  ]) = _$TenancyLifecycleCreateOfferDto;
+  factory TenancyLifecycleCreateOfferDto(
+          [void updates(TenancyLifecycleCreateOfferDtoBuilder b)]) =
+      _$TenancyLifecycleCreateOfferDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenancyLifecycleCreateOfferDtoBuilder b) => b;
@@ -117,7 +115,7 @@ class _$TenancyLifecycleCreateOfferDtoSerializer
   @override
   final Iterable<Type> types = const [
     TenancyLifecycleCreateOfferDto,
-    _$TenancyLifecycleCreateOfferDto,
+    _$TenancyLifecycleCreateOfferDto
   ];
 
   @override
@@ -161,9 +159,8 @@ class _$TenancyLifecycleCreateOfferDtoSerializer
     yield r'billing_period';
     yield serializers.serialize(
       object.billingPeriod,
-      specifiedType: const FullType(
-        TenancyLifecycleCreateOfferDtoBillingPeriodEnum,
-      ),
+      specifiedType:
+          const FullType(TenancyLifecycleCreateOfferDtoBillingPeriodEnum),
     );
     yield r'tax_code';
     yield serializers.serialize(
@@ -191,9 +188,8 @@ class _$TenancyLifecycleCreateOfferDtoSerializer
       yield r'trial_conversion';
       yield serializers.serialize(
         object.trialConversion,
-        specifiedType: const FullType(
-          TenancyLifecycleCreateOfferDtoTrialConversionEnum,
-        ),
+        specifiedType:
+            const FullType(TenancyLifecycleCreateOfferDtoTrialConversionEnum),
       );
     }
     yield r'terms_ref';
@@ -231,11 +227,9 @@ class _$TenancyLifecycleCreateOfferDtoSerializer
     TenancyLifecycleCreateOfferDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -295,9 +289,8 @@ class _$TenancyLifecycleCreateOfferDtoSerializer
         case r'billing_period':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TenancyLifecycleCreateOfferDtoBillingPeriodEnum,
-            ),
+            specifiedType:
+                const FullType(TenancyLifecycleCreateOfferDtoBillingPeriodEnum),
           ) as TenancyLifecycleCreateOfferDtoBillingPeriodEnum;
           result.billingPeriod = valueDes;
           break;
@@ -333,8 +326,7 @@ class _$TenancyLifecycleCreateOfferDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              TenancyLifecycleCreateOfferDtoTrialConversionEnum,
-            ),
+                TenancyLifecycleCreateOfferDtoTrialConversionEnum),
           ) as TenancyLifecycleCreateOfferDtoTrialConversionEnum;
           result.trialConversion = valueDes;
           break;
@@ -414,10 +406,11 @@ class TenancyLifecycleCreateOfferDtoBillingPeriodEnum extends EnumClass {
       _$tenancyLifecycleCreateOfferDtoBillingPeriodEnum_year;
 
   static Serializer<TenancyLifecycleCreateOfferDtoBillingPeriodEnum>
-  get serializer => _$tenancyLifecycleCreateOfferDtoBillingPeriodEnumSerializer;
+      get serializer =>
+          _$tenancyLifecycleCreateOfferDtoBillingPeriodEnumSerializer;
 
   const TenancyLifecycleCreateOfferDtoBillingPeriodEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TenancyLifecycleCreateOfferDtoBillingPeriodEnum> get values =>
       _$tenancyLifecycleCreateOfferDtoBillingPeriodEnumValues;
@@ -431,15 +424,15 @@ class TenancyLifecycleCreateOfferDtoTrialConversionEnum extends EnumClass {
       _$tenancyLifecycleCreateOfferDtoTrialConversionEnum_none;
 
   static Serializer<TenancyLifecycleCreateOfferDtoTrialConversionEnum>
-  get serializer =>
-      _$tenancyLifecycleCreateOfferDtoTrialConversionEnumSerializer;
+      get serializer =>
+          _$tenancyLifecycleCreateOfferDtoTrialConversionEnumSerializer;
 
   const TenancyLifecycleCreateOfferDtoTrialConversionEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TenancyLifecycleCreateOfferDtoTrialConversionEnum>
-  get values => _$tenancyLifecycleCreateOfferDtoTrialConversionEnumValues;
+      get values => _$tenancyLifecycleCreateOfferDtoTrialConversionEnumValues;
   static TenancyLifecycleCreateOfferDtoTrialConversionEnum valueOf(
-    String name,
-  ) => _$tenancyLifecycleCreateOfferDtoTrialConversionEnumValueOf(name);
+          String name) =>
+      _$tenancyLifecycleCreateOfferDtoTrialConversionEnumValueOf(name);
 }

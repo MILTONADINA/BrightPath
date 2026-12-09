@@ -19,10 +19,8 @@ part 'comm_moderation_case_list_response_dto.g.dart';
 @BuiltValue()
 abstract class CommModerationCaseListResponseDto
     implements
-        Built<
-          CommModerationCaseListResponseDto,
-          CommModerationCaseListResponseDtoBuilder
-        > {
+        Built<CommModerationCaseListResponseDto,
+            CommModerationCaseListResponseDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<CommModerationCaseSummaryDto> get data;
 
@@ -31,9 +29,9 @@ abstract class CommModerationCaseListResponseDto
 
   CommModerationCaseListResponseDto._();
 
-  factory CommModerationCaseListResponseDto([
-    void updates(CommModerationCaseListResponseDtoBuilder b),
-  ]) = _$CommModerationCaseListResponseDto;
+  factory CommModerationCaseListResponseDto(
+          [void updates(CommModerationCaseListResponseDtoBuilder b)]) =
+      _$CommModerationCaseListResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommModerationCaseListResponseDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$CommModerationCaseListResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommModerationCaseListResponseDto,
-    _$CommModerationCaseListResponseDto,
+    _$CommModerationCaseListResponseDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$CommModerationCaseListResponseDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(CommModerationCaseSummaryDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(CommModerationCaseSummaryDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$CommModerationCaseListResponseDtoSerializer
     CommModerationCaseListResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$CommModerationCaseListResponseDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CommModerationCaseSummaryDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(CommModerationCaseSummaryDto)]),
           ) as BuiltList<CommModerationCaseSummaryDto>;
           result.data.replace(valueDes);
           break;

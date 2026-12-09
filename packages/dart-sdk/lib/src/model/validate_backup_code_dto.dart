@@ -21,9 +21,8 @@ abstract class ValidateBackupCodeDto
 
   ValidateBackupCodeDto._();
 
-  factory ValidateBackupCodeDto([
-    void updates(ValidateBackupCodeDtoBuilder b),
-  ]) = _$ValidateBackupCodeDto;
+  factory ValidateBackupCodeDto(
+      [void updates(ValidateBackupCodeDtoBuilder b)]) = _$ValidateBackupCodeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ValidateBackupCodeDtoBuilder b) => b;
@@ -38,7 +37,7 @@ class _$ValidateBackupCodeDtoSerializer
   @override
   final Iterable<Type> types = const [
     ValidateBackupCodeDto,
-    _$ValidateBackupCodeDto,
+    _$ValidateBackupCodeDto
   ];
 
   @override
@@ -62,11 +61,9 @@ class _$ValidateBackupCodeDtoSerializer
     ValidateBackupCodeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

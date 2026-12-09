@@ -48,9 +48,9 @@ abstract class AlumniEventOpsMediaDraftDto
 
   AlumniEventOpsMediaDraftDto._();
 
-  factory AlumniEventOpsMediaDraftDto([
-    void updates(AlumniEventOpsMediaDraftDtoBuilder b),
-  ]) = _$AlumniEventOpsMediaDraftDto;
+  factory AlumniEventOpsMediaDraftDto(
+          [void updates(AlumniEventOpsMediaDraftDtoBuilder b)]) =
+      _$AlumniEventOpsMediaDraftDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniEventOpsMediaDraftDtoBuilder b) => b;
@@ -65,7 +65,7 @@ class _$AlumniEventOpsMediaDraftDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniEventOpsMediaDraftDto,
-    _$AlumniEventOpsMediaDraftDto,
+    _$AlumniEventOpsMediaDraftDto
   ];
 
   @override
@@ -114,11 +114,9 @@ class _$AlumniEventOpsMediaDraftDtoSerializer
     AlumniEventOpsMediaDraftDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

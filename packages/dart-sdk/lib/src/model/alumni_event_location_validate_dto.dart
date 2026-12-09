@@ -20,10 +20,8 @@ part 'alumni_event_location_validate_dto.g.dart';
 @BuiltValue()
 abstract class AlumniEventLocationValidateDto
     implements
-        Built<
-          AlumniEventLocationValidateDto,
-          AlumniEventLocationValidateDtoBuilder
-        > {
+        Built<AlumniEventLocationValidateDto,
+            AlumniEventLocationValidateDtoBuilder> {
   /// Stable operation identity
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -45,9 +43,9 @@ abstract class AlumniEventLocationValidateDto
 
   AlumniEventLocationValidateDto._();
 
-  factory AlumniEventLocationValidateDto([
-    void updates(AlumniEventLocationValidateDtoBuilder b),
-  ]) = _$AlumniEventLocationValidateDto;
+  factory AlumniEventLocationValidateDto(
+          [void updates(AlumniEventLocationValidateDtoBuilder b)]) =
+      _$AlumniEventLocationValidateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniEventLocationValidateDtoBuilder b) => b;
@@ -62,7 +60,7 @@ class _$AlumniEventLocationValidateDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniEventLocationValidateDto,
-    _$AlumniEventLocationValidateDto,
+    _$AlumniEventLocationValidateDto
   ];
 
   @override
@@ -110,11 +108,9 @@ class _$AlumniEventLocationValidateDtoSerializer
     AlumniEventLocationValidateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -146,9 +142,8 @@ class _$AlumniEventLocationValidateDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniEventLocationValidateDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniEventLocationValidateDtoKindEnum),
           ) as AlumniEventLocationValidateDtoKindEnum;
           result.kind = valueDes;
           break;

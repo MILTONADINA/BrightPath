@@ -26,9 +26,9 @@ abstract class AlumniStoryWithdrawDto
 
   AlumniStoryWithdrawDto._();
 
-  factory AlumniStoryWithdrawDto([
-    void updates(AlumniStoryWithdrawDtoBuilder b),
-  ]) = _$AlumniStoryWithdrawDto;
+  factory AlumniStoryWithdrawDto(
+          [void updates(AlumniStoryWithdrawDtoBuilder b)]) =
+      _$AlumniStoryWithdrawDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniStoryWithdrawDtoBuilder b) => b;
@@ -43,7 +43,7 @@ class _$AlumniStoryWithdrawDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniStoryWithdrawDto,
-    _$AlumniStoryWithdrawDto,
+    _$AlumniStoryWithdrawDto
   ];
 
   @override
@@ -72,11 +72,9 @@ class _$AlumniStoryWithdrawDtoSerializer
     AlumniStoryWithdrawDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

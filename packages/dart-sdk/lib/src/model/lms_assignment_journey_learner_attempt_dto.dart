@@ -23,10 +23,8 @@ part 'lms_assignment_journey_learner_attempt_dto.g.dart';
 @BuiltValue()
 abstract class LmsAssignmentJourneyLearnerAttemptDto
     implements
-        Built<
-          LmsAssignmentJourneyLearnerAttemptDto,
-          LmsAssignmentJourneyLearnerAttemptDtoBuilder
-        > {
+        Built<LmsAssignmentJourneyLearnerAttemptDto,
+            LmsAssignmentJourneyLearnerAttemptDtoBuilder> {
   @BuiltValueField(wireName: r'attemptId')
   String get attemptId;
 
@@ -52,9 +50,9 @@ abstract class LmsAssignmentJourneyLearnerAttemptDto
 
   LmsAssignmentJourneyLearnerAttemptDto._();
 
-  factory LmsAssignmentJourneyLearnerAttemptDto([
-    void updates(LmsAssignmentJourneyLearnerAttemptDtoBuilder b),
-  ]) = _$LmsAssignmentJourneyLearnerAttemptDto;
+  factory LmsAssignmentJourneyLearnerAttemptDto(
+          [void updates(LmsAssignmentJourneyLearnerAttemptDtoBuilder b)]) =
+      _$LmsAssignmentJourneyLearnerAttemptDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsAssignmentJourneyLearnerAttemptDtoBuilder b) => b;
@@ -69,7 +67,7 @@ class _$LmsAssignmentJourneyLearnerAttemptDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsAssignmentJourneyLearnerAttemptDto,
-    _$LmsAssignmentJourneyLearnerAttemptDto,
+    _$LmsAssignmentJourneyLearnerAttemptDto
   ];
 
   @override
@@ -93,9 +91,8 @@ class _$LmsAssignmentJourneyLearnerAttemptDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        LmsAssignmentJourneyLearnerAttemptDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(LmsAssignmentJourneyLearnerAttemptDtoStateEnum),
     );
     yield r'submitted';
     yield serializers.serialize(
@@ -108,8 +105,7 @@ class _$LmsAssignmentJourneyLearnerAttemptDtoSerializer
         : serializers.serialize(
             object.lateness,
             specifiedType: const FullType.nullable(
-              LmsAssignmentJourneyLearnerAttemptDtoLatenessEnum,
-            ),
+                LmsAssignmentJourneyLearnerAttemptDtoLatenessEnum),
           );
     yield r'receiptAt';
     yield object.receiptAt == null
@@ -121,9 +117,8 @@ class _$LmsAssignmentJourneyLearnerAttemptDtoSerializer
     yield r'files';
     yield serializers.serialize(
       object.files,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LmsAssignmentJourneyGraderAttemptFileDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(LmsAssignmentJourneyGraderAttemptFileDto)]),
     );
   }
 
@@ -133,11 +128,9 @@ class _$LmsAssignmentJourneyLearnerAttemptDtoSerializer
     LmsAssignmentJourneyLearnerAttemptDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -169,9 +162,8 @@ class _$LmsAssignmentJourneyLearnerAttemptDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsAssignmentJourneyLearnerAttemptDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(LmsAssignmentJourneyLearnerAttemptDtoStateEnum),
           ) as LmsAssignmentJourneyLearnerAttemptDtoStateEnum;
           result.state = valueDes;
           break;
@@ -186,8 +178,7 @@ class _$LmsAssignmentJourneyLearnerAttemptDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              LmsAssignmentJourneyLearnerAttemptDtoLatenessEnum,
-            ),
+                LmsAssignmentJourneyLearnerAttemptDtoLatenessEnum),
           ) as LmsAssignmentJourneyLearnerAttemptDtoLatenessEnum?;
           if (valueDes == null) continue;
           result.lateness = valueDes;
@@ -203,9 +194,8 @@ class _$LmsAssignmentJourneyLearnerAttemptDtoSerializer
         case r'files':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsAssignmentJourneyGraderAttemptFileDto),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(LmsAssignmentJourneyGraderAttemptFileDto)]),
           ) as BuiltList<LmsAssignmentJourneyGraderAttemptFileDto>;
           result.files.replace(valueDes);
           break;
@@ -256,10 +246,11 @@ class LmsAssignmentJourneyLearnerAttemptDtoStateEnum extends EnumClass {
       _$lmsAssignmentJourneyLearnerAttemptDtoStateEnum_corrected;
 
   static Serializer<LmsAssignmentJourneyLearnerAttemptDtoStateEnum>
-  get serializer => _$lmsAssignmentJourneyLearnerAttemptDtoStateEnumSerializer;
+      get serializer =>
+          _$lmsAssignmentJourneyLearnerAttemptDtoStateEnumSerializer;
 
   const LmsAssignmentJourneyLearnerAttemptDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LmsAssignmentJourneyLearnerAttemptDtoStateEnum> get values =>
       _$lmsAssignmentJourneyLearnerAttemptDtoStateEnumValues;
@@ -276,23 +267,23 @@ class LmsAssignmentJourneyLearnerAttemptDtoLatenessEnum extends EnumClass {
       _$lmsAssignmentJourneyLearnerAttemptDtoLatenessEnum_LATE;
   @BuiltValueEnumConst(wireName: r'WITHIN_EXTENSION')
   static const LmsAssignmentJourneyLearnerAttemptDtoLatenessEnum
-  WITHIN_EXTENSION =
+      WITHIN_EXTENSION =
       _$lmsAssignmentJourneyLearnerAttemptDtoLatenessEnum_WITHIN_EXTENSION;
   @BuiltValueEnumConst(wireName: r'REVIEW_REQUIRED')
   static const LmsAssignmentJourneyLearnerAttemptDtoLatenessEnum
-  REVIEW_REQUIRED =
+      REVIEW_REQUIRED =
       _$lmsAssignmentJourneyLearnerAttemptDtoLatenessEnum_REVIEW_REQUIRED;
 
   static Serializer<LmsAssignmentJourneyLearnerAttemptDtoLatenessEnum>
-  get serializer =>
-      _$lmsAssignmentJourneyLearnerAttemptDtoLatenessEnumSerializer;
+      get serializer =>
+          _$lmsAssignmentJourneyLearnerAttemptDtoLatenessEnumSerializer;
 
   const LmsAssignmentJourneyLearnerAttemptDtoLatenessEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LmsAssignmentJourneyLearnerAttemptDtoLatenessEnum>
-  get values => _$lmsAssignmentJourneyLearnerAttemptDtoLatenessEnumValues;
+      get values => _$lmsAssignmentJourneyLearnerAttemptDtoLatenessEnumValues;
   static LmsAssignmentJourneyLearnerAttemptDtoLatenessEnum valueOf(
-    String name,
-  ) => _$lmsAssignmentJourneyLearnerAttemptDtoLatenessEnumValueOf(name);
+          String name) =>
+      _$lmsAssignmentJourneyLearnerAttemptDtoLatenessEnumValueOf(name);
 }

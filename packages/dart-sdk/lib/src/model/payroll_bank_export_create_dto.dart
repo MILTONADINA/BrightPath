@@ -22,9 +22,9 @@ abstract class PayrollBankExportCreateDto
 
   PayrollBankExportCreateDto._();
 
-  factory PayrollBankExportCreateDto([
-    void updates(PayrollBankExportCreateDtoBuilder b),
-  ]) = _$PayrollBankExportCreateDto;
+  factory PayrollBankExportCreateDto(
+          [void updates(PayrollBankExportCreateDtoBuilder b)]) =
+      _$PayrollBankExportCreateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PayrollBankExportCreateDtoBuilder b) => b;
@@ -39,7 +39,7 @@ class _$PayrollBankExportCreateDtoSerializer
   @override
   final Iterable<Type> types = const [
     PayrollBankExportCreateDto,
-    _$PayrollBankExportCreateDto,
+    _$PayrollBankExportCreateDto
   ];
 
   @override
@@ -63,11 +63,9 @@ class _$PayrollBankExportCreateDtoSerializer
     PayrollBankExportCreateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

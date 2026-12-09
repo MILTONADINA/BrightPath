@@ -19,10 +19,8 @@ part 'user_directory_page_response_dto.g.dart';
 @BuiltValue()
 abstract class UserDirectoryPageResponseDto
     implements
-        Built<
-          UserDirectoryPageResponseDto,
-          UserDirectoryPageResponseDtoBuilder
-        > {
+        Built<UserDirectoryPageResponseDto,
+            UserDirectoryPageResponseDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<UserDirectoryEntryDto> get data;
 
@@ -31,9 +29,9 @@ abstract class UserDirectoryPageResponseDto
 
   UserDirectoryPageResponseDto._();
 
-  factory UserDirectoryPageResponseDto([
-    void updates(UserDirectoryPageResponseDtoBuilder b),
-  ]) = _$UserDirectoryPageResponseDto;
+  factory UserDirectoryPageResponseDto(
+          [void updates(UserDirectoryPageResponseDtoBuilder b)]) =
+      _$UserDirectoryPageResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UserDirectoryPageResponseDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$UserDirectoryPageResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     UserDirectoryPageResponseDto,
-    _$UserDirectoryPageResponseDto,
+    _$UserDirectoryPageResponseDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$UserDirectoryPageResponseDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(UserDirectoryEntryDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(UserDirectoryEntryDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$UserDirectoryPageResponseDtoSerializer
     UserDirectoryPageResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$UserDirectoryPageResponseDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(UserDirectoryEntryDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(UserDirectoryEntryDto)]),
           ) as BuiltList<UserDirectoryEntryDto>;
           result.data.replace(valueDes);
           break;

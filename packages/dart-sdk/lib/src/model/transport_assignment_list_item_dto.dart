@@ -31,10 +31,8 @@ part 'transport_assignment_list_item_dto.g.dart';
 @BuiltValue()
 abstract class TransportAssignmentListItemDto
     implements
-        Built<
-          TransportAssignmentListItemDto,
-          TransportAssignmentListItemDtoBuilder
-        > {
+        Built<TransportAssignmentListItemDto,
+            TransportAssignmentListItemDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -79,9 +77,9 @@ abstract class TransportAssignmentListItemDto
 
   TransportAssignmentListItemDto._();
 
-  factory TransportAssignmentListItemDto([
-    void updates(TransportAssignmentListItemDtoBuilder b),
-  ]) = _$TransportAssignmentListItemDto;
+  factory TransportAssignmentListItemDto(
+          [void updates(TransportAssignmentListItemDtoBuilder b)]) =
+      _$TransportAssignmentListItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TransportAssignmentListItemDtoBuilder b) => b;
@@ -96,7 +94,7 @@ class _$TransportAssignmentListItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     TransportAssignmentListItemDto,
-    _$TransportAssignmentListItemDto,
+    _$TransportAssignmentListItemDto
   ];
 
   @override
@@ -191,11 +189,9 @@ class _$TransportAssignmentListItemDtoSerializer
     TransportAssignmentListItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

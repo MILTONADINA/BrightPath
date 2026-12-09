@@ -18,10 +18,8 @@ part 'alumni_job_moderation_queue_page_dto.g.dart';
 @BuiltValue()
 abstract class AlumniJobModerationQueuePageDto
     implements
-        Built<
-          AlumniJobModerationQueuePageDto,
-          AlumniJobModerationQueuePageDtoBuilder
-        > {
+        Built<AlumniJobModerationQueuePageDto,
+            AlumniJobModerationQueuePageDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<AlumniJobQueueItemDto> get items;
 
@@ -30,9 +28,9 @@ abstract class AlumniJobModerationQueuePageDto
 
   AlumniJobModerationQueuePageDto._();
 
-  factory AlumniJobModerationQueuePageDto([
-    void updates(AlumniJobModerationQueuePageDtoBuilder b),
-  ]) = _$AlumniJobModerationQueuePageDto;
+  factory AlumniJobModerationQueuePageDto(
+          [void updates(AlumniJobModerationQueuePageDtoBuilder b)]) =
+      _$AlumniJobModerationQueuePageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniJobModerationQueuePageDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$AlumniJobModerationQueuePageDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniJobModerationQueuePageDto,
-    _$AlumniJobModerationQueuePageDto,
+    _$AlumniJobModerationQueuePageDto
   ];
 
   @override
@@ -61,9 +59,8 @@ class _$AlumniJobModerationQueuePageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AlumniJobQueueItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AlumniJobQueueItemDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -80,11 +77,9 @@ class _$AlumniJobModerationQueuePageDtoSerializer
     AlumniJobModerationQueuePageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -102,9 +97,8 @@ class _$AlumniJobModerationQueuePageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AlumniJobQueueItemDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(AlumniJobQueueItemDto)]),
           ) as BuiltList<AlumniJobQueueItemDto>;
           result.items.replace(valueDes);
           break;

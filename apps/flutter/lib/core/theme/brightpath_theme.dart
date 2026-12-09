@@ -1,5 +1,5 @@
-import 'package:flutter/cupertino.dart' show CupertinoThemeData;
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoThemeData;
+import 'package:material_ui/material_ui.dart';
 
 import '../ux/semantic_status_tokens.dart';
 import 'brightpath_semantic_tokens.dart';

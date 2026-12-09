@@ -14,8 +14,10 @@ import { FinancialFeesService } from './financial-fees.service';
 import { FinancialPaymentsService } from './financial-payments.service';
 import { FinancialMpesaStatusService } from './financial-mpesa-status.service';
 import { FinancialMpesaService } from './financial-mpesa.service';
+import { FinancialMpesaPromptAdmissionGuard } from './financial-mpesa-prompt-admission.guard';
 import * as initiation from './financial-mpesa-initiation.helper';
 import { reserveInvoicePaymentAttempt } from '../finance/pending-payment-idempotency.helper';
+import { emptyObligationHeadroomTables } from '../common/testing/empty-obligation-headroom.spec-helper';
 
 jest.mock('./financial-mpesa-initiation.helper', () => ({
   ...jest.requireActual('./financial-mpesa-initiation.helper'),
@@ -95,6 +97,7 @@ async function harness(
   };
   const decisions = options.decisions ?? [];
   const prisma = {
+    ...emptyObligationHeadroomTables(),
     invoices: {
       findFirst: jest.fn(
         ({
@@ -345,10 +348,16 @@ describe('W2-08a: legacy STK push admission and invoice school authority', () =>
     expect(h.prisma.payments.create).not.toHaveBeenCalled();
   });
 
-  it('W2-08a: exact PROMPT admission and same-school bursar permit the snake-case invoice alias', async () => {
+  it('W2-08a: exact PROMPT admission admits a same-school bursar through the snake-case invoice alias', async () => {
     const h = await harness({ decisions: [decision()] });
     app = h.app;
+    // Observe the real Nest guard without replacing its implementation: the
+    // HTTP request must both be admitted and reach the payment handler.
+    const guard = app.get(FinancialMpesaPromptAdmissionGuard);
+    const admission = jest.spyOn(guard, 'canActivate');
     const response = await request(app.getHttpServer()).post(ROUTE).send(BODY);
+    expect(admission).toHaveBeenCalledTimes(1);
+    await expect(admission.mock.results[0].value).resolves.toBe(true);
     expect(response.status).toBe(201);
     expect(response.body).toMatchObject({ checkout_request_id: 'checkout' });
     expect(initiation.requestMpesaStkPush).toHaveBeenCalledTimes(1);

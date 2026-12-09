@@ -1818,6 +1818,7 @@ model comm_recipient_relationships {
   updated_at     DateTime  @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, intent_id], map: "comm_recipient_relationships_intent_key")
+  @@unique([id, tenant_id], map: "comm_recipient_relationships_id_tenant_key")
   @@index([tenant_id, learner_ref, person_ref, purpose], map: "comm_recipient_relationships_lookup_idx")
   @@schema("public")
 }
@@ -1912,7 +1913,8 @@ model comm_outbox {
   channel                   String    @db.Text
   purpose                   String    @db.Text
   recipient_relationship_id String    @db.Uuid
-  body                      String    @db.Text
+  /// Legacy raw SMS only; reference dispatch rows require NULL (migration 20261209100300).
+  body                      String?   @db.Text
   reserved_segments         Int
   budget_version            Int
   state                     String    @default("queued") @db.Text
@@ -1935,12 +1937,97 @@ model comm_outbox {
   status_resolved_at        DateTime? @db.Timestamptz(6)
   cost_minor                Decimal?  @db.Decimal(20, 0)
   cost_currency             String?   @db.Char(3)
-  /// FR-010: conversation message this row delivers (nullable; not filled by enqueue yet).
+  /// FR-010: conversation message this row delivers (nullable; set by the conversation dispatch).
   message_id                String?   @db.Uuid
+  /// FR-023: recipient operation this row's outcome is written back to (migration 20261209100100).
+  recipient_operation_id    String?   @db.Uuid
 
   @@unique([tenant_id, batch_intent_id, recipient_relationship_id], map: "comm_outbox_batch_recipient_key")
   @@index([tenant_id, organization_id, created_at(sort: Desc)], map: "comm_outbox_school_idx")
   @@index([tenant_id, organization_id, batch_intent_id, created_at], map: "comm_outbox_dispatch_idx")
+  @@schema("public")
+}
+
+/// Accepted conversation message (migration 20261209100100, FR-023). Committed with its
+/// audience, audit and outbox rows before any dispatch; a replay of the intent returns it.
+model comm_messages {
+  id                   String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String                       @db.Uuid
+  organization_id      String                       @db.Uuid
+  sender_principal_id  String                       @db.Uuid
+  purpose              String                       @db.Text
+  version              Int                          @default(1)
+  body_sanitized       String                       @db.Text
+  state                String                       @default("accepted") @db.Text
+  intent_id            String                       @db.Uuid
+  request_digest       String                       @db.Text
+  conversation_id      String?                      @db.Uuid
+  audience_ref         String?                      @db.Uuid
+  locale               String?                      @db.Text
+  created_at           DateTime                     @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime                     @default(now()) @db.Timestamptz(6)
+  recipient_operations comm_recipient_operations[]
+
+  @@unique([tenant_id, organization_id, sender_principal_id, intent_id], map: "comm_messages_intent_key")
+  @@unique([tenant_id, intent_id], map: "comm_messages_tenant_intent_key")
+  @@unique([id, tenant_id, organization_id], map: "comm_messages_scope_key")
+  @@schema("public")
+}
+
+/// FR-023: immutable backend-held audience definition, without a public writer.
+model comm_dispatch_audiences {
+  id                  String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String @db.Uuid
+  organization_id     String @db.Uuid
+  sender_principal_id String @db.Uuid
+  conversation_id     String @db.Uuid
+  purpose             String @db.Text
+  locale              String @db.Text
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([id, tenant_id, organization_id], map: "comm_dispatch_audiences_scope_key")
+  @@index([tenant_id, organization_id, sender_principal_id], map: "comm_dispatch_audiences_school_idx")
+  @@schema("public")
+}
+
+/// FR-023: stored relationships are revalidated; requests cannot supply members.
+model comm_dispatch_audience_members {
+  tenant_id                 String @db.Uuid
+  organization_id           String @db.Uuid
+  audience_id               String @db.Uuid
+  recipient_relationship_id String @db.Uuid
+
+  @@id([audience_id, recipient_relationship_id])
+  @@index([tenant_id, organization_id, audience_id], map: "comm_dispatch_audience_members_school_idx")
+  @@schema("public")
+}
+
+/// One recipient and channel of one accepted message (migration 20261209100100, FR-023).
+model comm_recipient_operations {
+  id                        String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                 String        @db.Uuid
+  organization_id           String        @db.Uuid
+  message_id                String        @db.Uuid
+  recipient_principal_id    String        @db.Uuid
+  recipient_relationship_id String        @db.Uuid
+  channel                   String        @db.Text
+  state                     String        @default("queued") @db.Text
+  suppression_reason        String?       @db.Text
+  provider                  String?       @db.Text
+  account_ref               String?       @db.Text
+  provider_reference        String?       @db.Text
+  cost_minor                Decimal?      @db.Decimal(20, 0)
+  currency                  String?       @db.Char(3)
+  attempt                   Int           @default(0)
+  generation                Int           @default(0)
+  lease_expires_at          DateTime?     @db.Timestamptz(6)
+  created_at                DateTime      @default(now()) @db.Timestamptz(6)
+  updated_at                DateTime      @default(now()) @db.Timestamptz(6)
+  message                   comm_messages @relation(fields: [message_id, tenant_id, organization_id], references: [id, tenant_id, organization_id], onDelete: Restrict)
+
+  @@unique([message_id, recipient_principal_id, channel], map: "comm_recipient_operations_recipient_key")
+  @@unique([id, tenant_id, organization_id, message_id], map: "comm_recipient_operations_scope_key")
+  @@index([tenant_id, organization_id, created_at(sort: Desc)], map: "comm_recipient_operations_school_idx")
   @@schema("public")
 }
 
@@ -2267,6 +2354,7 @@ model conversations {
   tenants                   tenants                     @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([tenant_id], map: "idx_conversations_tenant")
+  @@unique([id, tenant_id], map: "conversations_id_tenant_key")
   @@schema("public")
 }
 
@@ -8214,6 +8302,8 @@ model bff_login_attempts {
 }
 
 model bff_sessions {
+  authority_tenant_generation    BigInt?
+  authority_principal_generation BigInt?
   id                  String @id @db.Uuid
   user_id             String @db.Uuid
   scope               String
@@ -8533,6 +8623,8 @@ model security_audit_events {
   updated_at                                     DateTime?   @default(now()) @db.Timestamptz(6)
   /// Feature 78 FR-011: client-asserted unless a server-side producer wrote it.
   assertion_class                                String      @default("CLIENT_ASSERTED")
+  provisioning_cleanup_claim                     String?     @db.Uuid
+  provisioning_identity_attached                 Boolean     @default(false)
   users_security_audit_events_resolved_byTousers auth_users? @relation("security_audit_events_resolved_byTousers", fields: [resolved_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   tenants                                        tenants     @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   users_security_audit_events_user_idTousers     auth_users? @relation("security_audit_events_user_idTousers", fields: [user_id], references: [id], onDelete: SetNull, onUpdate: NoAction)

@@ -44,7 +44,7 @@ class _$ApproveResultMarkDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApproveResultMarkDto,
-    _$ApproveResultMarkDto,
+    _$ApproveResultMarkDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$ApproveResultMarkDtoSerializer
     ApproveResultMarkDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -102,9 +100,8 @@ class _$ApproveResultMarkDtoSerializer
         case r'conflict_check':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ApproveResultMarkDtoConflictCheckEnum,
-            ),
+            specifiedType:
+                const FullType(ApproveResultMarkDtoConflictCheckEnum),
           ) as ApproveResultMarkDtoConflictCheckEnum;
           result.conflictCheck = valueDes;
           break;

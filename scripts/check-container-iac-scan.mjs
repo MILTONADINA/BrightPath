@@ -58,7 +58,7 @@ import { DEFAULT_THRESHOLD, REGISTER, SEVERITIES, exceptionProblem, loadRegister
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 /** The exact Trivy release CI installs and the local gate requires. */
-export const TRIVY_VERSION = '0.71.2';
+export const TRIVY_VERSION = '0.77.0';
 
 /**
  * Targets that existed when this gate was introduced. A target leaving the

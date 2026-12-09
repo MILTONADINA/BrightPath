@@ -1,23 +1,59 @@
 /**
  * BPA-SESSION-CUSTODY - login and ceremony budgets (FR-006). Pure, non-activating.
  *
- * Budgets are keyed per SUBMITTED IDENTIFIER (stored only as a SHA-256 digest
- * of the normalised identifier, never raw), with a coarse per-address ceiling
- * and a global login ceiling. Every number comes from an environment variable
- * (D3-SESSION-NAT-BUDGETS); there is no compiled default. Planning values until
- * the LB-34 run (5 per 15 min per identifier, 60/min per address, 300/min
- * global) are operator configuration, not code.
+ * The strict budget is keyed per (SUBMITTED IDENTIFIER, client address) pair
+ * (stored only as a SHA-256 digest of the normalised identifier and address,
+ * never raw), with a looser identifier-only ceiling across addresses, a coarse
+ * per-address ceiling and a global login ceiling. Every number comes from an
+ * environment variable (D3-SESSION-NAT-BUDGETS); there is no compiled default
+ * except the ceiling multipliers below. Planning values (5 per 15 min per
+ * pair, 60/min per address, 300/min global) are operator configuration.
  *
  * "No control may depend on the client address until the staging measurement
- * is recorded": the per-address ceiling is computed but ENFORCED only when
- * AUTH_BUDGET_ADDRESS_MEASUREMENT_ID names the recorded LB-34 measurement.
+ * is recorded" was the first design; INV-SEC-123 replaces it: the per-address
+ * ceiling is ENFORCED unless the runtime is an explicit development or test
+ * one and no measurement id is recorded (an absent value fails closed to
+ * enforcement).
  * Transition routes (current, csrf, refresh, logout) are keyed on the cookie
  * principal and are never address-limited (J-C22).
  *
  * Spec: features/feature-34-session-custody.md (FR-006, Abuse limits).
  */
 import { createHash } from 'node:crypto';
+import { isExplicitDevelopmentOrTest } from '../runtime-environment';
 import { normalizeBudgetIdentifier } from './budget-identifier.helper';
+
+/**
+ * CTO-LOGIN-BUDGET-001: the strict budget is keyed on (identifier, client
+ * address). Sign-in has no identifier-only multiple of it any more: addresses
+ * the account has signed in from within the last 30 days (familiar, see
+ * login-familiar-address.helper.ts) are governed by their pair budget alone,
+ * and ALL other addresses together share ONE account-wide ceiling of
+ * UNFAMILIAR_ACCOUNT_FAILURES_PER_DAY failed attempts per rolling 24 hours.
+ *
+ * "Rolling" is exact as a bound, not as a shape: the ceiling is counted in two
+ * aligned half-day buckets and the SUM of the current and the previous bucket
+ * may not exceed half the daily figure. Any 24 hours touch at most three
+ * buckets, and each adjacent pair is capped at half, so no 24 hours can hold
+ * more than UNFAMILIAR_ACCOUNT_FAILURES_PER_DAY admitted attempts (sustained
+ * rate: half of it). A refused attempt is handed back, so only admitted ones
+ * count and Retry-After is the time to the next bucket roll.
+ *
+ * Recovery issues e-mail, so its guard-level request ceiling stays a small
+ * multiple of the per-address allowance (a request ceiling only: the mails
+ * themselves are capped at the feature-42 issue limit per account).
+ */
+export const UNFAMILIAR_ACCOUNT_FAILURES_PER_DAY = 50;
+export const UNFAMILIAR_ACCOUNT_DAY_SECONDS = 86_400;
+export const UNFAMILIAR_ACCOUNT_BUCKETS = 2;
+/**
+ * The durable layer-2 account counter (password-login-budget.helper.ts) is a
+ * BACKSTOP only: it sits behind layer 1, which admits strangers at most
+ * UNFAMILIAR_ACCOUNT_FAILURES_PER_DAY per day, so strangers can never fill it
+ * and a familiar address is never refused by it.
+ */
+export const LOGIN_IDENTIFIER_CEILING_MULTIPLIER = 20;
+export const CEREMONY_IDENTIFIER_CEILING_MULTIPLIER = 4;
 
 export type BudgetRouteClass = 'login' | 'ceremony' | 'transition';
 
@@ -39,7 +75,18 @@ export function classifyBudgetRoute(segment: string): BudgetRouteClass | null {
 }
 
 export interface BudgetCeilings {
+  /** Strict budget per (identifier, client address) pair. */
   readonly identifierLimit: number;
+  /**
+   * Account-wide ceiling. Sign-in: admitted failures from UNFAMILIAR addresses,
+   * per two-bucket sum (limit is the cap of that sum). Ceremonies: requests
+   * naming the identifier from every address, in one window.
+   */
+  readonly identifierCeilingLimit: number;
+  /** Width of one ceiling bucket (sign-in: half a day; ceremony: the window). */
+  readonly identifierCeilingWindowSeconds: number;
+  /** 2 for the rolling sign-in ceiling, 1 for a single fixed window. */
+  readonly identifierCeilingBuckets: 1 | 2;
   readonly identifierWindowSeconds: number;
   readonly addressLimitPerMinute: number;
   /** Login only; ceremonies have no global ceiling in the spec. */
@@ -49,8 +96,14 @@ export interface BudgetCeilings {
 export interface BudgetConfig {
   readonly login: BudgetCeilings | null;
   readonly ceremony: BudgetCeilings | null;
-  /** Recorded LB-34 measurement id; null keeps address ceilings report-only. */
+  /** Recorded LB-34 measurement id (enforces the address ceiling anywhere). */
   readonly addressMeasurementId: string | null;
+  /**
+   * The address ceiling is ENFORCED when a measurement id is recorded or the
+   * runtime is not an explicit development/test one. A missing value fails
+   * closed to enforcement; report-only exists only in development and test.
+   */
+  readonly addressEnforced: boolean;
   /** Variables that are missing or invalid (reported, never defaulted). */
   readonly unbound: readonly string[];
 }
@@ -76,11 +129,25 @@ export function readBudgetConfig(env: Env): BudgetConfig {
   const cw = positive(env, 'AUTH_CEREMONY_IDENTIFIER_WINDOW_SECONDS', bad);
   const ca = positive(env, 'AUTH_CEREMONY_ADDRESS_LIMIT_PER_MINUTE', bad);
   const measurement = env.AUTH_BUDGET_ADDRESS_MEASUREMENT_ID;
+  const measurementId =
+    measurement && /^[A-Za-z0-9._:-]{1,100}$/.test(measurement)
+      ? measurement
+      : null;
+  // INV-SEC-123: an address ceiling at or above the global ceiling lets one
+  // address spend the whole platform budget; that is unconfigured.
+  if (la && lg && la >= lg) bad.push('AUTH_LOGIN_ADDRESS_LIMIT_PER_MINUTE');
+  const loginOk = li && lw && la && lg && la < lg;
   return {
     login:
-      li && lw && la && lg
+      loginOk && li && lw && la && lg
         ? {
             identifierLimit: li,
+            identifierCeilingLimit: Math.floor(
+              UNFAMILIAR_ACCOUNT_FAILURES_PER_DAY / UNFAMILIAR_ACCOUNT_BUCKETS,
+            ),
+            identifierCeilingWindowSeconds:
+              UNFAMILIAR_ACCOUNT_DAY_SECONDS / UNFAMILIAR_ACCOUNT_BUCKETS,
+            identifierCeilingBuckets: 2 as const,
             identifierWindowSeconds: lw,
             addressLimitPerMinute: la,
             globalLimitPerMinute: lg,
@@ -90,17 +157,33 @@ export function readBudgetConfig(env: Env): BudgetConfig {
       ci && cw && ca
         ? {
             identifierLimit: ci,
+            identifierCeilingLimit: ci * CEREMONY_IDENTIFIER_CEILING_MULTIPLIER,
+            identifierCeilingWindowSeconds: cw,
+            identifierCeilingBuckets: 1 as const,
             identifierWindowSeconds: cw,
             addressLimitPerMinute: ca,
             globalLimitPerMinute: null,
           }
         : null,
-    addressMeasurementId:
-      measurement && /^[A-Za-z0-9._:-]{1,100}$/.test(measurement)
-        ? measurement
-        : null,
+    addressMeasurementId: measurementId,
+    addressEnforced:
+      measurementId !== null ||
+      !isExplicitDevelopmentOrTest(env.NODE_ENV ?? '') ||
+      env.VERCEL === '1' ||
+      env.VERCEL_ENV !== undefined,
     unbound: bad,
   };
+}
+
+/**
+ * The account-wide key of the sign-in ceiling for UNFAMILIAR addresses. It
+ * is keyed by the normalised account only (never by an address).
+ */
+export function unfamiliarBudgetKey(submittedIdentifier: string): string {
+  const digest = createHash('sha256')
+    .update(normalizeBudgetIdentifier(submittedIdentifier))
+    .digest('hex');
+  return `budget:login:unfamiliar:${digest}`;
 }
 
 /** Normalised identifier digest: NFKC, trimmed, lower-cased, SHA-256 hex. */
@@ -115,8 +198,10 @@ export function identifierBudgetKey(
 }
 
 export interface BudgetCounts {
-  /** Attempts in the current identifier window, including this one. */
+  /** Attempts by this (identifier, address) pair in the window, including this one. */
   readonly identifier: number;
+  /** Attempts naming this identifier from every address (0 when not yet charged). */
+  readonly identifierCeiling?: number;
   /** Attempts from the address in the current minute, including this one. */
   readonly address: number;
   /** Global login attempts in the current minute, including this one. */
@@ -127,7 +212,12 @@ export type BudgetVerdict =
   | { readonly allowed: true; readonly addressReportOnly: boolean }
   | {
       readonly allowed: false;
-      readonly ceiling: 'identifier' | 'address' | 'global' | 'unconfigured';
+      readonly ceiling:
+        | 'identifier'
+        | 'identifier-ceiling'
+        | 'address'
+        | 'global'
+        | 'unconfigured';
       readonly retryAfterSeconds: number | null;
     };
 
@@ -147,6 +237,7 @@ export function evaluateBudget(
   if (!c) {
     return { allowed: false, ceiling: 'unconfigured', retryAfterSeconds: null };
   }
+  // Narrow to wide (CTO-LOGIN-BUDGET-001): the first exhausted budget decides.
   if (counts.identifier > c.identifierLimit) {
     return {
       allowed: false,
@@ -154,15 +245,25 @@ export function evaluateBudget(
       retryAfterSeconds: c.identifierWindowSeconds,
     };
   }
+  const enforceAddress = config.addressEnforced;
+  if (enforceAddress && counts.address > c.addressLimitPerMinute) {
+    return { allowed: false, ceiling: 'address', retryAfterSeconds: 60 };
+  }
+  if (
+    counts.identifierCeiling !== undefined &&
+    counts.identifierCeiling > c.identifierCeilingLimit
+  ) {
+    return {
+      allowed: false,
+      ceiling: 'identifier-ceiling',
+      retryAfterSeconds: c.identifierCeilingWindowSeconds,
+    };
+  }
   if (
     c.globalLimitPerMinute !== null &&
     counts.global > c.globalLimitPerMinute
   ) {
     return { allowed: false, ceiling: 'global', retryAfterSeconds: 60 };
-  }
-  const enforceAddress = config.addressMeasurementId !== null;
-  if (enforceAddress && counts.address > c.addressLimitPerMinute) {
-    return { allowed: false, ceiling: 'address', retryAfterSeconds: 60 };
   }
   return { allowed: true, addressReportOnly: !enforceAddress };
 }

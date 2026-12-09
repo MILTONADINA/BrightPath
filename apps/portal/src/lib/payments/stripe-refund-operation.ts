@@ -1,16 +1,17 @@
+import { browserStore } from '@/lib/auth/durable-auth-storage';
+
 const operationIds = new Map<string, string>();
-const UUID_V4 =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function operationKey(paymentId: string, amount: string): string {
   return `brightpath:stripe-refund:${paymentId}:${amount}`;
 }
 
-function readStored(key: string): string | null {
+function readStored(key: string, paymentId: string, amount: string): string | null {
   const memory = operationIds.get(key);
   if (memory) return memory;
   try {
-    const stored = globalThis.sessionStorage?.getItem(key);
+    const stored = browserStore.refundIntent(paymentId, amount).getItem();
     if (stored && UUID_V4.test(stored)) {
       operationIds.set(key, stored);
       return stored;
@@ -21,31 +22,25 @@ function readStored(key: string): string | null {
   return null;
 }
 
-export function stripeRefundOperationId(
-  paymentId: string,
-  amount: string,
-): string {
+export function stripeRefundOperationId(paymentId: string, amount: string): string {
   const key = operationKey(paymentId, amount);
-  const existing = readStored(key);
+  const existing = readStored(key, paymentId, amount);
   if (existing) return existing;
   const created = globalThis.crypto.randomUUID();
   operationIds.set(key, created);
   try {
-    globalThis.sessionStorage?.setItem(key, created);
+    browserStore.refundIntent(paymentId, amount).setItem(created);
   } catch {
     // See readStored: memory remains the safe fallback for this tab lifetime.
   }
   return created;
 }
 
-export function completeStripeRefundOperation(
-  paymentId: string,
-  amount: string,
-): void {
+export function completeStripeRefundOperation(paymentId: string, amount: string): void {
   const key = operationKey(paymentId, amount);
   operationIds.delete(key);
   try {
-    globalThis.sessionStorage?.removeItem(key);
+    browserStore.refundIntent(paymentId, amount).removeItem();
   } catch {
     // Best effort only; a stale terminal key merely deduplicates at Stripe.
   }

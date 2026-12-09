@@ -25,6 +25,7 @@ import {
 import { isTenantRowInactive } from './tenant-active.guard';
 import { unverifiable } from '../common/guards/subscription-tenant-resolver';
 import * as leaf from './leaf-school-resolution.helper';
+import { assertProductionProviderSessionLiveBeforeScope } from './web-credentials/provider-session-liveness.helper';
 
 /**
  * FR-014 (INV-TENANCY-001, ADR-006, INV-AUTHZ-022) — the ONE immutable
@@ -206,6 +207,12 @@ export async function buildRequestAuthorizationSnapshot(
   prisma: SnapshotPrisma,
   principal: SnapshotPrincipal,
 ): Promise<RequestAuthorizationSnapshot> {
+  // SEC-059: global guards reach this builder before Passport's pre-scope check.
+  await assertProductionProviderSessionLiveBeforeScope(
+    prisma,
+    principal.subjectId,
+    principal.sessionId,
+  );
   try {
     const subjectId = principal.subjectId;
     const profile = await prisma.profiles.findUnique({

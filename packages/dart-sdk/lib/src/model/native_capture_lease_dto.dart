@@ -53,9 +53,8 @@ abstract class NativeCaptureLeaseDto
 
   NativeCaptureLeaseDto._();
 
-  factory NativeCaptureLeaseDto([
-    void updates(NativeCaptureLeaseDtoBuilder b),
-  ]) = _$NativeCaptureLeaseDto;
+  factory NativeCaptureLeaseDto(
+      [void updates(NativeCaptureLeaseDtoBuilder b)]) = _$NativeCaptureLeaseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(NativeCaptureLeaseDtoBuilder b) => b;
@@ -70,7 +69,7 @@ class _$NativeCaptureLeaseDtoSerializer
   @override
   final Iterable<Type> types = const [
     NativeCaptureLeaseDto,
-    _$NativeCaptureLeaseDto,
+    _$NativeCaptureLeaseDto
   ];
 
   @override
@@ -137,11 +136,9 @@ class _$NativeCaptureLeaseDtoSerializer
     NativeCaptureLeaseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

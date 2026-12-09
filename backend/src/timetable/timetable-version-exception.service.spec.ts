@@ -46,6 +46,7 @@ const stored = {
   accommodation_version: 1,
   expires_at: new Date('2099-01-31T00:00:00Z'),
   reason: 'Approved accommodation',
+  offering_versions: body.offering_version_ids,
 };
 
 async function build() {

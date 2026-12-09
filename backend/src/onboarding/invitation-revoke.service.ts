@@ -38,6 +38,14 @@ export class InvitationRevokeService {
     invitationId: string,
     dto: Feature96InvitationRevokeDto,
   ): Promise<Feature96InvitationRevokeResponseDto> {
+    // CTO-IDEMPOTENCY-REJECT-001: even a stored outcome requires current
+    // visibility and delegation authority. Terminal state is checked AFTER replay.
+    const invitation = await loadRevocableInvitation(
+      this.prisma,
+      actor,
+      invitationId,
+    );
+    await assertActorMayRevoke(this.prisma, actor, invitation);
     const replay = await this.prisma.invitation_revocations.findFirst({
       where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
     });
@@ -54,13 +62,6 @@ export class InvitationRevokeService {
       }
       return this.revoked(replay.invitation_id, replay.revoked_version);
     }
-
-    const invitation = await loadRevocableInvitation(
-      this.prisma,
-      actor,
-      invitationId,
-    );
-    await assertActorMayRevoke(this.prisma, actor, invitation);
 
     if (
       invitation.status !== 'pending' ||

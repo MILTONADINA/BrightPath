@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { computeObligationHeadroom } from '../finance-collection/ledger/ledger-headroom.helper';
 import { minorUnitsFromMoney } from './exact-decimal.helper';
 import { isProviderPayableInvoiceStatus } from './provider-invoice-payability';
 import type {
@@ -189,12 +190,21 @@ async function invoiceHeadroomDenial(
   if (invoiceCurrency === null || invoiceCurrency !== intent.currency) {
     return 'obligation_currency_mismatch';
   }
-  const total = minorUnitsFromMoney(invoice.total_amount);
-  const paid = minorUnitsFromMoney(
-    invoice.amount_paid ?? new Prisma.Decimal(0),
-  );
-  if (total === null || paid === null) return 'obligation_amount_unreadable';
-  const outstanding = total > paid ? total - paid : 0n;
+  // B65-C3: the one shared obligation headroom (paid, ledger allocations,
+  // credits, waivers AND committed aid), computed under the tenant finance lock
+  // taken by reserveEntitlementBeforeDispatch.
+  const shared = await computeObligationHeadroom(tx, {
+    tenantId: intent.tenant_id,
+    organizationId: intent.organization_id,
+    obligationId: invoiceId,
+    total: invoice.total_amount,
+    amountPaid: invoice.amount_paid,
+  });
+  const floored = shared.headroom.lt(0)
+    ? new Prisma.Decimal(0)
+    : shared.headroom;
+  const outstanding = minorUnitsFromMoney(floored);
+  if (outstanding === null) return 'obligation_amount_unreadable';
 
   const held = await tx.provider_operation_reservations.findMany({
     where: {

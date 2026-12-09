@@ -21,10 +21,8 @@ part 'tertiary_attendance_roster_learner_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryAttendanceRosterLearnerDto
     implements
-        Built<
-          TertiaryAttendanceRosterLearnerDto,
-          TertiaryAttendanceRosterLearnerDtoBuilder
-        > {
+        Built<TertiaryAttendanceRosterLearnerDto,
+            TertiaryAttendanceRosterLearnerDtoBuilder> {
   @BuiltValueField(wireName: r'learner_id')
   String get learnerId;
 
@@ -49,9 +47,9 @@ abstract class TertiaryAttendanceRosterLearnerDto
 
   TertiaryAttendanceRosterLearnerDto._();
 
-  factory TertiaryAttendanceRosterLearnerDto([
-    void updates(TertiaryAttendanceRosterLearnerDtoBuilder b),
-  ]) = _$TertiaryAttendanceRosterLearnerDto;
+  factory TertiaryAttendanceRosterLearnerDto(
+          [void updates(TertiaryAttendanceRosterLearnerDtoBuilder b)]) =
+      _$TertiaryAttendanceRosterLearnerDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryAttendanceRosterLearnerDtoBuilder b) => b;
@@ -66,7 +64,7 @@ class _$TertiaryAttendanceRosterLearnerDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceRosterLearnerDto,
-    _$TertiaryAttendanceRosterLearnerDto,
+    _$TertiaryAttendanceRosterLearnerDto
   ];
 
   @override
@@ -85,9 +83,8 @@ class _$TertiaryAttendanceRosterLearnerDtoSerializer
     yield r'unit_status';
     yield serializers.serialize(
       object.unitStatus,
-      specifiedType: const FullType(
-        TertiaryAttendanceRosterLearnerDtoUnitStatusEnum,
-      ),
+      specifiedType:
+          const FullType(TertiaryAttendanceRosterLearnerDtoUnitStatusEnum),
     );
     yield r'unit';
     yield object.unit == null
@@ -95,8 +92,7 @@ class _$TertiaryAttendanceRosterLearnerDtoSerializer
         : serializers.serialize(
             object.unit,
             specifiedType: const FullType.nullable(
-              TertiaryAttendanceRosterLearnerDtoUnitEnum,
-            ),
+                TertiaryAttendanceRosterLearnerDtoUnitEnum),
           );
     yield r'denominator';
     yield object.denominator == null
@@ -127,11 +123,9 @@ class _$TertiaryAttendanceRosterLearnerDtoSerializer
     TertiaryAttendanceRosterLearnerDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -157,8 +151,7 @@ class _$TertiaryAttendanceRosterLearnerDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              TertiaryAttendanceRosterLearnerDtoUnitStatusEnum,
-            ),
+                TertiaryAttendanceRosterLearnerDtoUnitStatusEnum),
           ) as TertiaryAttendanceRosterLearnerDtoUnitStatusEnum;
           result.unitStatus = valueDes;
           break;
@@ -166,8 +159,7 @@ class _$TertiaryAttendanceRosterLearnerDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              TertiaryAttendanceRosterLearnerDtoUnitEnum,
-            ),
+                TertiaryAttendanceRosterLearnerDtoUnitEnum),
           ) as TertiaryAttendanceRosterLearnerDtoUnitEnum?;
           if (valueDes == null) continue;
           result.unit = valueDes;
@@ -234,17 +226,17 @@ class TertiaryAttendanceRosterLearnerDtoUnitStatusEnum extends EnumClass {
       _$tertiaryAttendanceRosterLearnerDtoUnitStatusEnum_pendingReview;
 
   static Serializer<TertiaryAttendanceRosterLearnerDtoUnitStatusEnum>
-  get serializer =>
-      _$tertiaryAttendanceRosterLearnerDtoUnitStatusEnumSerializer;
+      get serializer =>
+          _$tertiaryAttendanceRosterLearnerDtoUnitStatusEnumSerializer;
 
   const TertiaryAttendanceRosterLearnerDtoUnitStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TertiaryAttendanceRosterLearnerDtoUnitStatusEnum>
-  get values => _$tertiaryAttendanceRosterLearnerDtoUnitStatusEnumValues;
+      get values => _$tertiaryAttendanceRosterLearnerDtoUnitStatusEnumValues;
   static TertiaryAttendanceRosterLearnerDtoUnitStatusEnum valueOf(
-    String name,
-  ) => _$tertiaryAttendanceRosterLearnerDtoUnitStatusEnumValueOf(name);
+          String name) =>
+      _$tertiaryAttendanceRosterLearnerDtoUnitStatusEnumValueOf(name);
 }
 
 class TertiaryAttendanceRosterLearnerDtoUnitEnum extends EnumClass {
@@ -265,7 +257,7 @@ class TertiaryAttendanceRosterLearnerDtoUnitEnum extends EnumClass {
       _$tertiaryAttendanceRosterLearnerDtoUnitEnum_placement;
 
   static Serializer<TertiaryAttendanceRosterLearnerDtoUnitEnum>
-  get serializer => _$tertiaryAttendanceRosterLearnerDtoUnitEnumSerializer;
+      get serializer => _$tertiaryAttendanceRosterLearnerDtoUnitEnumSerializer;
 
   const TertiaryAttendanceRosterLearnerDtoUnitEnum._(String name) : super(name);
 

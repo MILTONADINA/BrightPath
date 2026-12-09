@@ -1,10 +1,18 @@
 # Self-hosted production runbook (ADR-009)
 
-Status: draft. Not executed. Every command here is a standard command for the named tool, but none has been run against the BrightPath accounts, and none has been verified on the target. Anything not verified is marked `[U]`. Placeholders are in angle brackets, for example `<owner-domain>`.
+Status: draft; target deployment not executed. The isolated local bucket
+rehearsal in section 2.5 is recorded in
+`docs/evidence/deploy-a7-bucket-bootstrap-20261208.md`; it is not verification of
+the BrightPath accounts or target. Other unverified steps remain `[U]`.
+Placeholders are in angle brackets, for example `<owner-domain>`.
 
 Authority: `docs/architecture/ADR/ADR-009-SELF-HOSTED-FREE-TARGET.md`. Cutover is blocked until ADR-009's two preconditions (Oracle and Cloudflare commercial-use terms; Kenya Reg 26(2) counsel answer) are recorded. Nothing in this runbook authorises a production change on its own.
 
-Scope of the `deploy/selfhost/` paths. The `deploy/selfhost/` paths this runbook names (`docker-compose.yml`, `Caddyfile`, `.env.example`, `backup/pg-dump-hourly.sh`, `backup/restore-drill.sh`) are added by PR #363 (`feature/selfhost-infra-20261105`, open). None of them is on `dev` or on this branch. They were checked against `origin/feature/selfhost-infra-20261105` at `80dcc5d5c`. This runbook applies once #363 is merged. `deploy/selfhost/.env` is not committed; `deploy/selfhost/generate-secrets.sh` creates it on the VM from `.env.example`.
+Scope of the `deploy/selfhost/` paths: these files are now in the repository.
+Use `deploy/selfhost/README.md` for bring-up and its current local verification
+limits; their presence is not production evidence. `deploy/selfhost/.env` is
+not committed. This runbook remains the self-host alternative, not a change to
+the managed-services destination recorded in OWNER_DECISIONS_2026-11-19.
 
 Secrets rule: never write keys, JWT secrets, database passwords, SMTP credentials or Cloudflare/Oracle API tokens into this repository, a shell history, or a compose file committed to git. Keep them in a root-only `.env` on the VM (mode 600, not committed) or in a secret store the owner controls. `[U: owner chooses the secret store]`
 
@@ -119,13 +127,35 @@ storage-api points at R2 with `STORAGE_BACKEND=s3` plus the endpoint and path-st
 
 Acceptance run before cutover (strategy §5 Track D): upload, sign and download, 3 of 3 operations pass, recorded in a log. `[U: not yet run]`
 
+### 2.5 Private application buckets (required before enabling files)
+
+An R2 backing bucket does not create the logical Supabase Storage buckets.
+After self-host bring-up and tunnel health checks, on a trusted workstation
+with Node.js 20+, repository dependencies and owner-injected
+`SUPABASE_SERVICE_ROLE_KEY` for the exact target, run from the repository root:
+
+```sh
+STORAGE_URL='https://<owner-domain>/storage/v1' node scripts/bootstrap-file-buckets.mjs
+```
+
+Expect `PASS bootstrap: buckets=7 created=7 probes=21` on an empty target, then
+`PASS bootstrap: buckets=7 created=0 probes=21` on rerun, both exit 0. Any
+public/missing/mis-sized/MIME-drifted bucket, failed refusal probe or failed
+probe cleanup blocks file enablement. Do not fix it with SQL or loosen a limit.
+Follow `docs/ops/RUNBOOKS/FILE_BUCKET_PROVISIONING.md` for exact environment
+handling, failure recovery and the hosted Supabase command. Its independent
+local rehearsal is `node scripts/run-file-bucket-bootstrap-proof.mjs`; it owns
+a throwaway Compose project rather than reusing any shared stack.
+Provisioning does not override OWNER-FILE-001: FIRST_SCHOOL_PORTAL_V1 enables
+no file uploads, downloads or attachments.
+
 ## 3. Backups and restore drills
 
 Strategy target: WAL archiving (pgBackRest or WAL-G) or hourly `pg_dump`, encrypted, to R2 and to a second target outside Cloudflare. RPO target: minutes with WAL, otherwise one hour. `[N]`
 
 ### 3.1 Hourly dump (minimum viable baseline, `[U]`)
 
-Run as a host cron job, not inside a container. The shipped implementation is `deploy/selfhost/backup/pg-dump-hourly.sh` from PR #363. Do not hand-write a replacement: the procedure below is what that script does, with file:line references. The script is not on this branch; it is on `origin/feature/selfhost-infra-20261105`.
+Run as a host cron job, not inside a container. The shipped implementation is `deploy/selfhost/backup/pg-dump-hourly.sh`. Do not hand-write a replacement: the procedure below describes that script; use its current source and the self-host README rather than historical PR line numbers.
 
 Database role. The script runs `pg_dump` and the row-count query as `BP_DB_ADMIN`, which defaults to `supabase_admin` (`deploy/selfhost/lib-db.sh:13`). That role is the superuser in the supabase/postgres image (`lib-db.sh:11-12`). The script does not create or use a read-only backup role, so the earlier requirement for one is not met by this implementation. Running the dump as a read-only role has not been verified. `[U: owner decision: create a read-only backup role, or accept supabase_admin]`
 

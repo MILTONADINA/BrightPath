@@ -73,6 +73,8 @@ describe('BP-ATTENDANCE-POLICY-001 attendance policy versions', () => {
       create: jest.fn().mockResolvedValue({ id: 'transition-record-1' }),
     },
     $transaction: jest.fn(),
+    audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
+    schools: { findFirst: jest.fn().mockResolvedValue({ id: 'school-1' }) },
   };
 
   beforeEach(async () => {

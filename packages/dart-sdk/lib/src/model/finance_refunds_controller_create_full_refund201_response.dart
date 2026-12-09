@@ -20,10 +20,8 @@ part 'finance_refunds_controller_create_full_refund201_response.g.dart';
 @BuiltValue()
 abstract class FinanceRefundsControllerCreateFullRefund201Response
     implements
-        Built<
-          FinanceRefundsControllerCreateFullRefund201Response,
-          FinanceRefundsControllerCreateFullRefund201ResponseBuilder
-        > {
+        Built<FinanceRefundsControllerCreateFullRefund201Response,
+            FinanceRefundsControllerCreateFullRefund201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class FinanceRefundsControllerCreateFullRefund201Response
 
   FinanceRefundsControllerCreateFullRefund201Response._();
 
-  factory FinanceRefundsControllerCreateFullRefund201Response([
-    void updates(FinanceRefundsControllerCreateFullRefund201ResponseBuilder b),
-  ]) = _$FinanceRefundsControllerCreateFullRefund201Response;
+  factory FinanceRefundsControllerCreateFullRefund201Response(
+          [void updates(
+              FinanceRefundsControllerCreateFullRefund201ResponseBuilder b)]) =
+      _$FinanceRefundsControllerCreateFullRefund201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinanceRefundsControllerCreateFullRefund201ResponseBuilder b,
-  ) => b;
+          FinanceRefundsControllerCreateFullRefund201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinanceRefundsControllerCreateFullRefund201Response>
-  get serializer =>
-      _$FinanceRefundsControllerCreateFullRefund201ResponseSerializer();
+      get serializer =>
+          _$FinanceRefundsControllerCreateFullRefund201ResponseSerializer();
 }
 
 class _$FinanceRefundsControllerCreateFullRefund201ResponseSerializer
     implements
         PrimitiveSerializer<
-          FinanceRefundsControllerCreateFullRefund201Response
-        > {
+            FinanceRefundsControllerCreateFullRefund201Response> {
   @override
   final Iterable<Type> types = const [
     FinanceRefundsControllerCreateFullRefund201Response,
-    _$FinanceRefundsControllerCreateFullRefund201Response,
+    _$FinanceRefundsControllerCreateFullRefund201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$FinanceRefundsControllerCreateFullRefund201ResponseSerializer
     FinanceRefundsControllerCreateFullRefund201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

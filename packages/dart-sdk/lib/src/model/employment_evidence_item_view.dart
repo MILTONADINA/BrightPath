@@ -61,9 +61,9 @@ abstract class EmploymentEvidenceItemView
 
   EmploymentEvidenceItemView._();
 
-  factory EmploymentEvidenceItemView([
-    void updates(EmploymentEvidenceItemViewBuilder b),
-  ]) = _$EmploymentEvidenceItemView;
+  factory EmploymentEvidenceItemView(
+          [void updates(EmploymentEvidenceItemViewBuilder b)]) =
+      _$EmploymentEvidenceItemView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentEvidenceItemViewBuilder b) => b;
@@ -78,7 +78,7 @@ class _$EmploymentEvidenceItemViewSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentEvidenceItemView,
-    _$EmploymentEvidenceItemView,
+    _$EmploymentEvidenceItemView
   ];
 
   @override
@@ -152,11 +152,9 @@ class _$EmploymentEvidenceItemViewSerializer
     EmploymentEvidenceItemView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

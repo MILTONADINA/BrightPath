@@ -18,10 +18,8 @@ part 'update_university_application_dto.g.dart';
 @BuiltValue()
 abstract class UpdateUniversityApplicationDto
     implements
-        Built<
-          UpdateUniversityApplicationDto,
-          UpdateUniversityApplicationDtoBuilder
-        > {
+        Built<UpdateUniversityApplicationDto,
+            UpdateUniversityApplicationDtoBuilder> {
   /// Application status
   @BuiltValueField(wireName: r'status')
   UpdateUniversityApplicationDtoStatusEnum? get status;
@@ -37,9 +35,9 @@ abstract class UpdateUniversityApplicationDto
 
   UpdateUniversityApplicationDto._();
 
-  factory UpdateUniversityApplicationDto([
-    void updates(UpdateUniversityApplicationDtoBuilder b),
-  ]) = _$UpdateUniversityApplicationDto;
+  factory UpdateUniversityApplicationDto(
+          [void updates(UpdateUniversityApplicationDtoBuilder b)]) =
+      _$UpdateUniversityApplicationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateUniversityApplicationDtoBuilder b) => b;
@@ -54,7 +52,7 @@ class _$UpdateUniversityApplicationDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateUniversityApplicationDto,
-    _$UpdateUniversityApplicationDto,
+    _$UpdateUniversityApplicationDto
   ];
 
   @override
@@ -94,11 +92,9 @@ class _$UpdateUniversityApplicationDtoSerializer
     UpdateUniversityApplicationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -116,9 +112,8 @@ class _$UpdateUniversityApplicationDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UpdateUniversityApplicationDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(UpdateUniversityApplicationDtoStatusEnum),
           ) as UpdateUniversityApplicationDtoStatusEnum;
           result.status = valueDes;
           break;

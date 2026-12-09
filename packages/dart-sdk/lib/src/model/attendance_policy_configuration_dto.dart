@@ -19,10 +19,8 @@ part 'attendance_policy_configuration_dto.g.dart';
 @BuiltValue()
 abstract class AttendancePolicyConfigurationDto
     implements
-        Built<
-          AttendancePolicyConfigurationDto,
-          AttendancePolicyConfigurationDtoBuilder
-        > {
+        Built<AttendancePolicyConfigurationDto,
+            AttendancePolicyConfigurationDtoBuilder> {
   @BuiltValueField(wireName: r'sessions')
   BuiltList<PolicySessionDto> get sessions;
 
@@ -36,9 +34,9 @@ abstract class AttendancePolicyConfigurationDto
 
   AttendancePolicyConfigurationDto._();
 
-  factory AttendancePolicyConfigurationDto([
-    void updates(AttendancePolicyConfigurationDtoBuilder b),
-  ]) = _$AttendancePolicyConfigurationDto;
+  factory AttendancePolicyConfigurationDto(
+          [void updates(AttendancePolicyConfigurationDtoBuilder b)]) =
+      _$AttendancePolicyConfigurationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AttendancePolicyConfigurationDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$AttendancePolicyConfigurationDtoSerializer
   @override
   final Iterable<Type> types = const [
     AttendancePolicyConfigurationDto,
-    _$AttendancePolicyConfigurationDto,
+    _$AttendancePolicyConfigurationDto
   ];
 
   @override
@@ -72,9 +70,8 @@ class _$AttendancePolicyConfigurationDtoSerializer
     yield r'statuses';
     yield serializers.serialize(
       object.statuses,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AttendancePolicyConfigurationDtoStatusesEnum),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(AttendancePolicyConfigurationDtoStatusesEnum)]),
     );
     if (object.correctionWindowDays != null) {
       yield r'correction_window_days';
@@ -91,11 +88,9 @@ class _$AttendancePolicyConfigurationDtoSerializer
     AttendancePolicyConfigurationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -113,18 +108,16 @@ class _$AttendancePolicyConfigurationDtoSerializer
         case r'sessions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PolicySessionDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(PolicySessionDto)]),
           ) as BuiltList<PolicySessionDto>;
           result.sessions.replace(valueDes);
           break;
         case r'statuses':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AttendancePolicyConfigurationDtoStatusesEnum),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(AttendancePolicyConfigurationDtoStatusesEnum)]),
           ) as BuiltList<AttendancePolicyConfigurationDtoStatusesEnum>;
           result.statuses.replace(valueDes);
           break;
@@ -176,10 +169,11 @@ class AttendancePolicyConfigurationDtoStatusesEnum extends EnumClass {
       _$attendancePolicyConfigurationDtoStatusesEnum_EXCUSED;
 
   static Serializer<AttendancePolicyConfigurationDtoStatusesEnum>
-  get serializer => _$attendancePolicyConfigurationDtoStatusesEnumSerializer;
+      get serializer =>
+          _$attendancePolicyConfigurationDtoStatusesEnumSerializer;
 
   const AttendancePolicyConfigurationDtoStatusesEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AttendancePolicyConfigurationDtoStatusesEnum> get values =>
       _$attendancePolicyConfigurationDtoStatusesEnumValues;

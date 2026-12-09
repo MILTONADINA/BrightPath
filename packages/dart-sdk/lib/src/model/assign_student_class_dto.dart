@@ -21,9 +21,8 @@ abstract class AssignStudentClassDto
 
   AssignStudentClassDto._();
 
-  factory AssignStudentClassDto([
-    void updates(AssignStudentClassDtoBuilder b),
-  ]) = _$AssignStudentClassDto;
+  factory AssignStudentClassDto(
+      [void updates(AssignStudentClassDtoBuilder b)]) = _$AssignStudentClassDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssignStudentClassDtoBuilder b) => b;
@@ -38,7 +37,7 @@ class _$AssignStudentClassDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssignStudentClassDto,
-    _$AssignStudentClassDto,
+    _$AssignStudentClassDto
   ];
 
   @override
@@ -62,11 +61,9 @@ class _$AssignStudentClassDtoSerializer
     AssignStudentClassDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

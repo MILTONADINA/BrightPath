@@ -16,10 +16,8 @@ part 'finance_adjustments_ledger_entry_dto.g.dart';
 @BuiltValue()
 abstract class FinanceAdjustmentsLedgerEntryDto
     implements
-        Built<
-          FinanceAdjustmentsLedgerEntryDto,
-          FinanceAdjustmentsLedgerEntryDtoBuilder
-        > {
+        Built<FinanceAdjustmentsLedgerEntryDto,
+            FinanceAdjustmentsLedgerEntryDtoBuilder> {
   @BuiltValueField(wireName: r'account')
   String get account;
 
@@ -28,9 +26,9 @@ abstract class FinanceAdjustmentsLedgerEntryDto
 
   FinanceAdjustmentsLedgerEntryDto._();
 
-  factory FinanceAdjustmentsLedgerEntryDto([
-    void updates(FinanceAdjustmentsLedgerEntryDtoBuilder b),
-  ]) = _$FinanceAdjustmentsLedgerEntryDto;
+  factory FinanceAdjustmentsLedgerEntryDto(
+          [void updates(FinanceAdjustmentsLedgerEntryDtoBuilder b)]) =
+      _$FinanceAdjustmentsLedgerEntryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceAdjustmentsLedgerEntryDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$FinanceAdjustmentsLedgerEntryDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceAdjustmentsLedgerEntryDto,
-    _$FinanceAdjustmentsLedgerEntryDto,
+    _$FinanceAdjustmentsLedgerEntryDto
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$FinanceAdjustmentsLedgerEntryDtoSerializer
     FinanceAdjustmentsLedgerEntryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

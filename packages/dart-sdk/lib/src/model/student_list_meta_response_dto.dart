@@ -39,9 +39,9 @@ abstract class StudentListMetaResponseDto
 
   StudentListMetaResponseDto._();
 
-  factory StudentListMetaResponseDto([
-    void updates(StudentListMetaResponseDtoBuilder b),
-  ]) = _$StudentListMetaResponseDto;
+  factory StudentListMetaResponseDto(
+          [void updates(StudentListMetaResponseDtoBuilder b)]) =
+      _$StudentListMetaResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StudentListMetaResponseDtoBuilder b) => b;
@@ -56,7 +56,7 @@ class _$StudentListMetaResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     StudentListMetaResponseDto,
-    _$StudentListMetaResponseDto,
+    _$StudentListMetaResponseDto
   ];
 
   @override
@@ -100,11 +100,9 @@ class _$StudentListMetaResponseDtoSerializer
     StudentListMetaResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -17,10 +17,8 @@ part 'university_tertiary_prerequisite_evidence_view.g.dart';
 @BuiltValue()
 abstract class UniversityTertiaryPrerequisiteEvidenceView
     implements
-        Built<
-          UniversityTertiaryPrerequisiteEvidenceView,
-          UniversityTertiaryPrerequisiteEvidenceViewBuilder
-        > {
+        Built<UniversityTertiaryPrerequisiteEvidenceView,
+            UniversityTertiaryPrerequisiteEvidenceViewBuilder> {
   @BuiltValueField(wireName: r'courseCode')
   String get courseCode;
 
@@ -32,9 +30,9 @@ abstract class UniversityTertiaryPrerequisiteEvidenceView
 
   UniversityTertiaryPrerequisiteEvidenceView._();
 
-  factory UniversityTertiaryPrerequisiteEvidenceView([
-    void updates(UniversityTertiaryPrerequisiteEvidenceViewBuilder b),
-  ]) = _$UniversityTertiaryPrerequisiteEvidenceView;
+  factory UniversityTertiaryPrerequisiteEvidenceView(
+          [void updates(UniversityTertiaryPrerequisiteEvidenceViewBuilder b)]) =
+      _$UniversityTertiaryPrerequisiteEvidenceView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityTertiaryPrerequisiteEvidenceViewBuilder b) =>
@@ -42,7 +40,8 @@ abstract class UniversityTertiaryPrerequisiteEvidenceView
 
   @BuiltValueSerializer(custom: true)
   static Serializer<UniversityTertiaryPrerequisiteEvidenceView>
-  get serializer => _$UniversityTertiaryPrerequisiteEvidenceViewSerializer();
+      get serializer =>
+          _$UniversityTertiaryPrerequisiteEvidenceViewSerializer();
 }
 
 class _$UniversityTertiaryPrerequisiteEvidenceViewSerializer
@@ -50,7 +49,7 @@ class _$UniversityTertiaryPrerequisiteEvidenceViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityTertiaryPrerequisiteEvidenceView,
-    _$UniversityTertiaryPrerequisiteEvidenceView,
+    _$UniversityTertiaryPrerequisiteEvidenceView
   ];
 
   @override
@@ -86,11 +85,9 @@ class _$UniversityTertiaryPrerequisiteEvidenceViewSerializer
     UniversityTertiaryPrerequisiteEvidenceView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

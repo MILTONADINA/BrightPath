@@ -20,10 +20,8 @@ part 'finance_invoices_controller_find_all_invoices200_response.g.dart';
 @BuiltValue()
 abstract class FinanceInvoicesControllerFindAllInvoices200Response
     implements
-        Built<
-          FinanceInvoicesControllerFindAllInvoices200Response,
-          FinanceInvoicesControllerFindAllInvoices200ResponseBuilder
-        > {
+        Built<FinanceInvoicesControllerFindAllInvoices200Response,
+            FinanceInvoicesControllerFindAllInvoices200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class FinanceInvoicesControllerFindAllInvoices200Response
 
   FinanceInvoicesControllerFindAllInvoices200Response._();
 
-  factory FinanceInvoicesControllerFindAllInvoices200Response([
-    void updates(FinanceInvoicesControllerFindAllInvoices200ResponseBuilder b),
-  ]) = _$FinanceInvoicesControllerFindAllInvoices200Response;
+  factory FinanceInvoicesControllerFindAllInvoices200Response(
+          [void updates(
+              FinanceInvoicesControllerFindAllInvoices200ResponseBuilder b)]) =
+      _$FinanceInvoicesControllerFindAllInvoices200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinanceInvoicesControllerFindAllInvoices200ResponseBuilder b,
-  ) => b;
+          FinanceInvoicesControllerFindAllInvoices200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinanceInvoicesControllerFindAllInvoices200Response>
-  get serializer =>
-      _$FinanceInvoicesControllerFindAllInvoices200ResponseSerializer();
+      get serializer =>
+          _$FinanceInvoicesControllerFindAllInvoices200ResponseSerializer();
 }
 
 class _$FinanceInvoicesControllerFindAllInvoices200ResponseSerializer
     implements
         PrimitiveSerializer<
-          FinanceInvoicesControllerFindAllInvoices200Response
-        > {
+            FinanceInvoicesControllerFindAllInvoices200Response> {
   @override
   final Iterable<Type> types = const [
     FinanceInvoicesControllerFindAllInvoices200Response,
-    _$FinanceInvoicesControllerFindAllInvoices200Response,
+    _$FinanceInvoicesControllerFindAllInvoices200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$FinanceInvoicesControllerFindAllInvoices200ResponseSerializer
     FinanceInvoicesControllerFindAllInvoices200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

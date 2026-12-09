@@ -20,10 +20,8 @@ part 'university_research_review_controller_create_review201_response.g.dart';
 @BuiltValue()
 abstract class UniversityResearchReviewControllerCreateReview201Response
     implements
-        Built<
-          UniversityResearchReviewControllerCreateReview201Response,
-          UniversityResearchReviewControllerCreateReview201ResponseBuilder
-        > {
+        Built<UniversityResearchReviewControllerCreateReview201Response,
+            UniversityResearchReviewControllerCreateReview201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,31 @@ abstract class UniversityResearchReviewControllerCreateReview201Response
 
   UniversityResearchReviewControllerCreateReview201Response._();
 
-  factory UniversityResearchReviewControllerCreateReview201Response([
-    void updates(
-      UniversityResearchReviewControllerCreateReview201ResponseBuilder b,
-    ),
-  ]) = _$UniversityResearchReviewControllerCreateReview201Response;
+  factory UniversityResearchReviewControllerCreateReview201Response(
+          [void updates(
+              UniversityResearchReviewControllerCreateReview201ResponseBuilder
+                  b)]) =
+      _$UniversityResearchReviewControllerCreateReview201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityResearchReviewControllerCreateReview201ResponseBuilder b,
-  ) => b;
+          UniversityResearchReviewControllerCreateReview201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<UniversityResearchReviewControllerCreateReview201Response>
-  get serializer =>
-      _$UniversityResearchReviewControllerCreateReview201ResponseSerializer();
+      get serializer =>
+          _$UniversityResearchReviewControllerCreateReview201ResponseSerializer();
 }
 
 class _$UniversityResearchReviewControllerCreateReview201ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityResearchReviewControllerCreateReview201Response
-        > {
+            UniversityResearchReviewControllerCreateReview201Response> {
   @override
   final Iterable<Type> types = const [
     UniversityResearchReviewControllerCreateReview201Response,
-    _$UniversityResearchReviewControllerCreateReview201Response,
+    _$UniversityResearchReviewControllerCreateReview201Response
   ];
 
   @override
@@ -107,11 +104,9 @@ class _$UniversityResearchReviewControllerCreateReview201ResponseSerializer
     UniversityResearchReviewControllerCreateReview201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +115,7 @@ class _$UniversityResearchReviewControllerCreateReview201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityResearchReviewControllerCreateReview201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

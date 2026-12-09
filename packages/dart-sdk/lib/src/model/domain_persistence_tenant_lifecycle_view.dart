@@ -21,10 +21,8 @@ part 'domain_persistence_tenant_lifecycle_view.g.dart';
 @BuiltValue()
 abstract class DomainPersistenceTenantLifecycleView
     implements
-        Built<
-          DomainPersistenceTenantLifecycleView,
-          DomainPersistenceTenantLifecycleViewBuilder
-        > {
+        Built<DomainPersistenceTenantLifecycleView,
+            DomainPersistenceTenantLifecycleViewBuilder> {
   @BuiltValueField(wireName: r'tenant_id')
   String get tenantId;
 
@@ -47,9 +45,9 @@ abstract class DomainPersistenceTenantLifecycleView
 
   DomainPersistenceTenantLifecycleView._();
 
-  factory DomainPersistenceTenantLifecycleView([
-    void updates(DomainPersistenceTenantLifecycleViewBuilder b),
-  ]) = _$DomainPersistenceTenantLifecycleView;
+  factory DomainPersistenceTenantLifecycleView(
+          [void updates(DomainPersistenceTenantLifecycleViewBuilder b)]) =
+      _$DomainPersistenceTenantLifecycleView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DomainPersistenceTenantLifecycleViewBuilder b) => b;
@@ -64,7 +62,7 @@ class _$DomainPersistenceTenantLifecycleViewSerializer
   @override
   final Iterable<Type> types = const [
     DomainPersistenceTenantLifecycleView,
-    _$DomainPersistenceTenantLifecycleView,
+    _$DomainPersistenceTenantLifecycleView
   ];
 
   @override
@@ -90,16 +88,14 @@ class _$DomainPersistenceTenantLifecycleViewSerializer
       yield serializers.serialize(
         object.fromState,
         specifiedType: const FullType.nullable(
-          DomainPersistenceTenantLifecycleViewFromStateEnum,
-        ),
+            DomainPersistenceTenantLifecycleViewFromStateEnum),
       );
     }
     yield r'to_state';
     yield serializers.serialize(
       object.toState,
-      specifiedType: const FullType(
-        DomainPersistenceTenantLifecycleViewToStateEnum,
-      ),
+      specifiedType:
+          const FullType(DomainPersistenceTenantLifecycleViewToStateEnum),
     );
     yield r'effective_at';
     yield serializers.serialize(
@@ -119,11 +115,9 @@ class _$DomainPersistenceTenantLifecycleViewSerializer
     DomainPersistenceTenantLifecycleView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -156,8 +150,7 @@ class _$DomainPersistenceTenantLifecycleViewSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              DomainPersistenceTenantLifecycleViewFromStateEnum,
-            ),
+                DomainPersistenceTenantLifecycleViewFromStateEnum),
           ) as DomainPersistenceTenantLifecycleViewFromStateEnum?;
           if (valueDes == null) continue;
           result.fromState = valueDes;
@@ -165,9 +158,8 @@ class _$DomainPersistenceTenantLifecycleViewSerializer
         case r'to_state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              DomainPersistenceTenantLifecycleViewToStateEnum,
-            ),
+            specifiedType:
+                const FullType(DomainPersistenceTenantLifecycleViewToStateEnum),
           ) as DomainPersistenceTenantLifecycleViewToStateEnum;
           result.toState = valueDes;
           break;
@@ -235,17 +227,17 @@ class DomainPersistenceTenantLifecycleViewFromStateEnum extends EnumClass {
       _$domainPersistenceTenantLifecycleViewFromStateEnum_ARCHIVED;
 
   static Serializer<DomainPersistenceTenantLifecycleViewFromStateEnum>
-  get serializer =>
-      _$domainPersistenceTenantLifecycleViewFromStateEnumSerializer;
+      get serializer =>
+          _$domainPersistenceTenantLifecycleViewFromStateEnumSerializer;
 
   const DomainPersistenceTenantLifecycleViewFromStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<DomainPersistenceTenantLifecycleViewFromStateEnum>
-  get values => _$domainPersistenceTenantLifecycleViewFromStateEnumValues;
+      get values => _$domainPersistenceTenantLifecycleViewFromStateEnumValues;
   static DomainPersistenceTenantLifecycleViewFromStateEnum valueOf(
-    String name,
-  ) => _$domainPersistenceTenantLifecycleViewFromStateEnumValueOf(name);
+          String name) =>
+      _$domainPersistenceTenantLifecycleViewFromStateEnumValueOf(name);
 }
 
 class DomainPersistenceTenantLifecycleViewToStateEnum extends EnumClass {
@@ -269,10 +261,11 @@ class DomainPersistenceTenantLifecycleViewToStateEnum extends EnumClass {
       _$domainPersistenceTenantLifecycleViewToStateEnum_ARCHIVED;
 
   static Serializer<DomainPersistenceTenantLifecycleViewToStateEnum>
-  get serializer => _$domainPersistenceTenantLifecycleViewToStateEnumSerializer;
+      get serializer =>
+          _$domainPersistenceTenantLifecycleViewToStateEnumSerializer;
 
   const DomainPersistenceTenantLifecycleViewToStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<DomainPersistenceTenantLifecycleViewToStateEnum> get values =>
       _$domainPersistenceTenantLifecycleViewToStateEnumValues;

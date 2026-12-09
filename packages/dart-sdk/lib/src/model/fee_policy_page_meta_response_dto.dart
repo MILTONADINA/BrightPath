@@ -18,10 +18,8 @@ part 'fee_policy_page_meta_response_dto.g.dart';
 @BuiltValue()
 abstract class FeePolicyPageMetaResponseDto
     implements
-        Built<
-          FeePolicyPageMetaResponseDto,
-          FeePolicyPageMetaResponseDtoBuilder
-        > {
+        Built<FeePolicyPageMetaResponseDto,
+            FeePolicyPageMetaResponseDtoBuilder> {
   @BuiltValueField(wireName: r'total')
   num get total;
 
@@ -36,9 +34,9 @@ abstract class FeePolicyPageMetaResponseDto
 
   FeePolicyPageMetaResponseDto._();
 
-  factory FeePolicyPageMetaResponseDto([
-    void updates(FeePolicyPageMetaResponseDtoBuilder b),
-  ]) = _$FeePolicyPageMetaResponseDto;
+  factory FeePolicyPageMetaResponseDto(
+          [void updates(FeePolicyPageMetaResponseDtoBuilder b)]) =
+      _$FeePolicyPageMetaResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FeePolicyPageMetaResponseDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$FeePolicyPageMetaResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     FeePolicyPageMetaResponseDto,
-    _$FeePolicyPageMetaResponseDto,
+    _$FeePolicyPageMetaResponseDto
   ];
 
   @override
@@ -94,11 +92,9 @@ class _$FeePolicyPageMetaResponseDtoSerializer
     FeePolicyPageMetaResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

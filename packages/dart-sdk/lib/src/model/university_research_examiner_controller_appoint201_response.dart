@@ -20,10 +20,8 @@ part 'university_research_examiner_controller_appoint201_response.g.dart';
 @BuiltValue()
 abstract class UniversityResearchExaminerControllerAppoint201Response
     implements
-        Built<
-          UniversityResearchExaminerControllerAppoint201Response,
-          UniversityResearchExaminerControllerAppoint201ResponseBuilder
-        > {
+        Built<UniversityResearchExaminerControllerAppoint201Response,
+            UniversityResearchExaminerControllerAppoint201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class UniversityResearchExaminerControllerAppoint201Response
 
   UniversityResearchExaminerControllerAppoint201Response._();
 
-  factory UniversityResearchExaminerControllerAppoint201Response([
-    void updates(
-      UniversityResearchExaminerControllerAppoint201ResponseBuilder b,
-    ),
-  ]) = _$UniversityResearchExaminerControllerAppoint201Response;
+  factory UniversityResearchExaminerControllerAppoint201Response(
+      [void updates(
+          UniversityResearchExaminerControllerAppoint201ResponseBuilder
+              b)]) = _$UniversityResearchExaminerControllerAppoint201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityResearchExaminerControllerAppoint201ResponseBuilder b,
-  ) => b;
+          UniversityResearchExaminerControllerAppoint201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<UniversityResearchExaminerControllerAppoint201Response>
-  get serializer =>
-      _$UniversityResearchExaminerControllerAppoint201ResponseSerializer();
+      get serializer =>
+          _$UniversityResearchExaminerControllerAppoint201ResponseSerializer();
 }
 
 class _$UniversityResearchExaminerControllerAppoint201ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityResearchExaminerControllerAppoint201Response
-        > {
+            UniversityResearchExaminerControllerAppoint201Response> {
   @override
   final Iterable<Type> types = const [
     UniversityResearchExaminerControllerAppoint201Response,
-    _$UniversityResearchExaminerControllerAppoint201Response,
+    _$UniversityResearchExaminerControllerAppoint201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$UniversityResearchExaminerControllerAppoint201ResponseSerializer
     UniversityResearchExaminerControllerAppoint201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$UniversityResearchExaminerControllerAppoint201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityResearchExaminerControllerAppoint201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +131,8 @@ class _$UniversityResearchExaminerControllerAppoint201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityResearchExaminerAppointmentView,
-            ),
+            specifiedType:
+                const FullType(UniversityResearchExaminerAppointmentView),
           ) as UniversityResearchExaminerAppointmentView;
           result.data.replace(valueDes);
           break;

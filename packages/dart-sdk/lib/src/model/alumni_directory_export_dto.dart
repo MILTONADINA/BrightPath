@@ -27,9 +27,9 @@ abstract class AlumniDirectoryExportDto
 
   AlumniDirectoryExportDto._();
 
-  factory AlumniDirectoryExportDto([
-    void updates(AlumniDirectoryExportDtoBuilder b),
-  ]) = _$AlumniDirectoryExportDto;
+  factory AlumniDirectoryExportDto(
+          [void updates(AlumniDirectoryExportDtoBuilder b)]) =
+      _$AlumniDirectoryExportDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniDirectoryExportDtoBuilder b) =>
@@ -45,7 +45,7 @@ class _$AlumniDirectoryExportDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniDirectoryExportDto,
-    _$AlumniDirectoryExportDto,
+    _$AlumniDirectoryExportDto
   ];
 
   @override
@@ -76,11 +76,9 @@ class _$AlumniDirectoryExportDtoSerializer
     AlumniDirectoryExportDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

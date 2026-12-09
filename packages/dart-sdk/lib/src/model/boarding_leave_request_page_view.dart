@@ -20,10 +20,8 @@ part 'boarding_leave_request_page_view.g.dart';
 @BuiltValue()
 abstract class BoardingLeaveRequestPageView
     implements
-        Built<
-          BoardingLeaveRequestPageView,
-          BoardingLeaveRequestPageViewBuilder
-        > {
+        Built<BoardingLeaveRequestPageView,
+            BoardingLeaveRequestPageViewBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -35,9 +33,9 @@ abstract class BoardingLeaveRequestPageView
 
   BoardingLeaveRequestPageView._();
 
-  factory BoardingLeaveRequestPageView([
-    void updates(BoardingLeaveRequestPageViewBuilder b),
-  ]) = _$BoardingLeaveRequestPageView;
+  factory BoardingLeaveRequestPageView(
+          [void updates(BoardingLeaveRequestPageViewBuilder b)]) =
+      _$BoardingLeaveRequestPageView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BoardingLeaveRequestPageViewBuilder b) => b;
@@ -52,7 +50,7 @@ class _$BoardingLeaveRequestPageViewSerializer
   @override
   final Iterable<Type> types = const [
     BoardingLeaveRequestPageView,
-    _$BoardingLeaveRequestPageView,
+    _$BoardingLeaveRequestPageView
   ];
 
   @override
@@ -71,9 +69,8 @@ class _$BoardingLeaveRequestPageViewSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(BoardingLeaveRequestListItemView),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(BoardingLeaveRequestListItemView)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -88,11 +85,9 @@ class _$BoardingLeaveRequestPageViewSerializer
     BoardingLeaveRequestPageView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -117,9 +112,8 @@ class _$BoardingLeaveRequestPageViewSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(BoardingLeaveRequestListItemView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(BoardingLeaveRequestListItemView)]),
           ) as BuiltList<BoardingLeaveRequestListItemView>;
           result.data.replace(valueDes);
           break;

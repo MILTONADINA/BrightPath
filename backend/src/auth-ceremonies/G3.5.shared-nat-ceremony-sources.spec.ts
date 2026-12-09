@@ -99,16 +99,37 @@ describe('G3.5 shared-NAT ceremony sources (SECURITY_SPEC 1.2)', () => {
     );
   });
 
-  it('G3.5 password sign-in: one identifier attacked from many addresses stays bounded by its identifier budget', async () => {
+  // CTO-LOGIN-BUDGET-001 (changed expectation): the strict identifier budget is
+  // per (identifier, source), so one source naming a victim is bounded at five
+  // and other sources are not refused by it; all sources together are bounded
+  // by the looser identifier ceiling (100).
+  it('G3.5 password sign-in: one identifier attacked from one address stays bounded by its strict budget, other addresses stay admitted', async () => {
+    process.env.AUTH_PASSWORD_LOGIN_SOURCE_LIMIT = '20';
     const guard = guardWith(sharedBudgetTable().db);
     const outcomes: boolean[] = [];
     for (let i = 0; i < 6; i += 1) {
       outcomes.push(
-        await admitted(guard, `198.51.100.${10 + i}`, 'victim@school.example'),
+        await admitted(guard, '198.51.100.10', 'victim@school.example'),
       );
     }
     expect(outcomes.slice(0, 5).every(Boolean)).toBe(true);
     expect(outcomes[5]).toBe(false);
+    expect(
+      await admitted(guard, '198.51.100.99', 'victim@school.example'),
+    ).toBe(true);
+  });
+
+  it('G3.5 password sign-in: one identifier attacked from many addresses stays bounded by its identifier ceiling', async () => {
+    process.env.AUTH_PASSWORD_LOGIN_SOURCE_LIMIT = '20';
+    const guard = guardWith(sharedBudgetTable().db);
+    const outcomes: boolean[] = [];
+    for (let i = 0; i < 101; i += 1) {
+      outcomes.push(
+        await admitted(guard, `2001:db8:${i}::1`, 'victim@school.example'),
+      );
+    }
+    expect(outcomes.slice(0, 100).every(Boolean)).toBe(true);
+    expect(outcomes[100]).toBe(false);
   });
 
   it('G3.5 login address budget key is one key per IPv6 /64 and per IPv4-mapped form', () => {

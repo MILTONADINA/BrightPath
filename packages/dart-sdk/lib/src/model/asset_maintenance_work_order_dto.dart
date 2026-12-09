@@ -24,10 +24,8 @@ part 'asset_maintenance_work_order_dto.g.dart';
 @BuiltValue()
 abstract class AssetMaintenanceWorkOrderDto
     implements
-        Built<
-          AssetMaintenanceWorkOrderDto,
-          AssetMaintenanceWorkOrderDtoBuilder
-        > {
+        Built<AssetMaintenanceWorkOrderDto,
+            AssetMaintenanceWorkOrderDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -55,9 +53,9 @@ abstract class AssetMaintenanceWorkOrderDto
 
   AssetMaintenanceWorkOrderDto._();
 
-  factory AssetMaintenanceWorkOrderDto([
-    void updates(AssetMaintenanceWorkOrderDtoBuilder b),
-  ]) = _$AssetMaintenanceWorkOrderDto;
+  factory AssetMaintenanceWorkOrderDto(
+          [void updates(AssetMaintenanceWorkOrderDtoBuilder b)]) =
+      _$AssetMaintenanceWorkOrderDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetMaintenanceWorkOrderDtoBuilder b) => b;
@@ -72,7 +70,7 @@ class _$AssetMaintenanceWorkOrderDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetMaintenanceWorkOrderDto,
-    _$AssetMaintenanceWorkOrderDto,
+    _$AssetMaintenanceWorkOrderDto
   ];
 
   @override
@@ -123,9 +121,8 @@ class _$AssetMaintenanceWorkOrderDtoSerializer
     yield r'completions';
     yield serializers.serialize(
       object.completions,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AssetMaintenanceCompletionDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AssetMaintenanceCompletionDto)]),
     );
   }
 
@@ -135,11 +132,9 @@ class _$AssetMaintenanceWorkOrderDtoSerializer
     AssetMaintenanceWorkOrderDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -207,9 +202,8 @@ class _$AssetMaintenanceWorkOrderDtoSerializer
         case r'completions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AssetMaintenanceCompletionDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AssetMaintenanceCompletionDto)]),
           ) as BuiltList<AssetMaintenanceCompletionDto>;
           result.completions.replace(valueDes);
           break;

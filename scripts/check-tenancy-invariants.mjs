@@ -39,7 +39,10 @@
  * the identity-lifecycle decision. Deprovision, staff offboarding and GDPR
  * erasure must decide whether a GLOBAL identity keeps a live login, and the
  * only safe way to avoid an orphaned login is to count every grant the
- * identity holds. Those reads are named one identity at a time in
+ * identity holds. Provider-derived provisioning collision reads are a fourth,
+ * deny-only flow: only generic refusal/pending may differ from creation, never
+ * disclose the existing identity's scope or authorize destructive cleanup.
+ * Those reads are named one identity at a time in
  * `scripts/tenancy-identity-lifecycle-allowlist.json`, pinned by
  * ALLOWLIST_SIZE and ALLOWLIST_SHA256 exactly like the migration control-plane
  * catalogue, and each entry must cite the test that proves the result never
@@ -142,11 +145,12 @@ function isSkippedSource(name) {
   );
 }
 
-export function walkTypeScript(root, dir, options = {}) {
+export function walkTypeScript(root, dir) {
   const files = [];
   const visit = (directory) => {
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
-      if (entry.name === 'node_modules' || entry.name === 'build' || entry.name === 'dist') continue;
+      if (entry.name === 'node_modules' || entry.name === 'build' || entry.name === 'dist')
+        continue;
       const path = join(directory, entry.name);
       if (entry.isDirectory()) visit(path);
       else if (entry.isFile() && entry.name.endsWith('.ts') && !isSkippedSource(entry.name)) {
@@ -172,10 +176,6 @@ export function walkDart(root, dir) {
   };
   visit(resolve(root, dir));
   return files.sort();
-}
-
-function collapse(text) {
-  return text.replace(/\s+/g, ' ').trim();
 }
 
 function parseSource(path, text) {
@@ -557,8 +557,11 @@ export const IDENTITY_LIFECYCLE_CLAUSE = 'INV-TENANCY-001';
 // 2026-11-21 identity-lifecycle: 10 reviewed entries — deprovision (2), staff
 // offboarding in both its helpers (4) and GDPR identity erasure (4). Each one
 // was moved out of the shrink-only baseline by --update.
-export const ALLOWLIST_SIZE = 10;
-export const ALLOWLIST_SHA256 = '810f9131d91e886e7795de58e30ed9b2c09533380956cdfac3b755241cf8af81';
+// W2-01a: two provider-derived, deny-only provisioning collision reads reviewed
+// under INV-TENANCY-027; neither foreign row is returned or logged.
+export const ALLOWLIST_SIZE = 12;
+// AUTH-004 (SEC-003): two uniform-response proof citations move 637 -> 653 only; re-measured.
+export const ALLOWLIST_SHA256 = '5ff1874e84f430b054052c2614d5027509f9142116427e5108ba14f246a0d8bd';
 const MIN_ALLOWLIST_REASON = 60;
 const IDENTITY_SHAPE = /^TENANCY-00[123]\|[^|]+\|...*$/;
 
@@ -735,13 +738,22 @@ export const TRIAGE_CLASSES = Object.freeze([
 // create), reviewed independently before merge; see the triage file preamble.
 // 2026-11-27: still 306 rows. 20 BASELINE citations re-pointed (line number
 // only) to where their query now is; triageCitationProblems keeps them there.
+// SEC-014: storage reads no longer look up profiles; remove that stale identity.
 // 2026-12-04: 305 -> 304. TENANCY-001 misc-batch-operations profiles.findUnique removed: SEC-011/012
 // (83dd88cb63) deleted resolveTenant(), so the triaged query no longer exists (shrink only).
 // SEC-014 removal: restore dev's storage profile-lookup triage row (303 -> 304).
 // 2026-12-06: finance-refusal imports move eight rows' citations
 // only. Identities, classifications and rationale are unchanged.
-export const TRIAGE_SIZE = 304;
-export const TRIAGE_SHA256 = 'dc92f80b2c50a633ea7bd15ba66ff824366e9166f8cfe51a6dd671ed8086a551';
+// W2-01a R5: remove only the two eliminated staff upsert allowances. Corpus
+// floors and all remaining debt identities are unchanged.
+// R10: remove the two eliminated imported-staff upsert allowances as well.
+// Batch 67: SEC-014 row removal merged with the W2-01a/R10 removals; size and
+// hash re-measured from the merged triage file.
+export const TRIAGE_SIZE = 299;
+// AUTH-004 (SEC-003): two invitation-acceptance citations move line numbers only; identities unchanged.
+// SEC-059: snapshot provider-liveness precheck moves one query citation only;
+// the combined 299 identities, classifications and scope rationales remain pinned.
+export const TRIAGE_SHA256 = 'a026f509ae67a492833bf129ca820bd2de1f8095d9b573aa204bf2fb0a8900e2';
 const MIN_TRIAGE_REASON = 60;
 const TRIAGE_ROW = /^(TENANCY-00[123]\|[^|\n]+\|[^|\n]+\|[^|\n]+) \| ([A-Z_]+) \| (.+)$/;
 const TRIAGE_CITATION = /\b[\w./-]+\.(?:ts|tsx|dart|mjs):\d+\b/;

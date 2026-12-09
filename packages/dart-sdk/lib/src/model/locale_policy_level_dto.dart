@@ -48,7 +48,7 @@ class _$LocalePolicyLevelDtoSerializer
   @override
   final Iterable<Type> types = const [
     LocalePolicyLevelDto,
-    _$LocalePolicyLevelDto,
+    _$LocalePolicyLevelDto
   ];
 
   @override
@@ -87,11 +87,9 @@ class _$LocalePolicyLevelDtoSerializer
     LocalePolicyLevelDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

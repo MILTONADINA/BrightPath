@@ -20,10 +20,8 @@ part 'lms_quiz_attempts_controller_allocate201_response.g.dart';
 @BuiltValue()
 abstract class LmsQuizAttemptsControllerAllocate201Response
     implements
-        Built<
-          LmsQuizAttemptsControllerAllocate201Response,
-          LmsQuizAttemptsControllerAllocate201ResponseBuilder
-        > {
+        Built<LmsQuizAttemptsControllerAllocate201Response,
+            LmsQuizAttemptsControllerAllocate201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class LmsQuizAttemptsControllerAllocate201Response
 
   LmsQuizAttemptsControllerAllocate201Response._();
 
-  factory LmsQuizAttemptsControllerAllocate201Response([
-    void updates(LmsQuizAttemptsControllerAllocate201ResponseBuilder b),
-  ]) = _$LmsQuizAttemptsControllerAllocate201Response;
+  factory LmsQuizAttemptsControllerAllocate201Response(
+          [void updates(
+              LmsQuizAttemptsControllerAllocate201ResponseBuilder b)]) =
+      _$LmsQuizAttemptsControllerAllocate201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LmsQuizAttemptsControllerAllocate201ResponseBuilder b,
-  ) => b;
+          LmsQuizAttemptsControllerAllocate201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LmsQuizAttemptsControllerAllocate201Response>
-  get serializer => _$LmsQuizAttemptsControllerAllocate201ResponseSerializer();
+      get serializer =>
+          _$LmsQuizAttemptsControllerAllocate201ResponseSerializer();
 }
 
 class _$LmsQuizAttemptsControllerAllocate201ResponseSerializer
@@ -58,7 +58,7 @@ class _$LmsQuizAttemptsControllerAllocate201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LmsQuizAttemptsControllerAllocate201Response,
-    _$LmsQuizAttemptsControllerAllocate201Response,
+    _$LmsQuizAttemptsControllerAllocate201Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$LmsQuizAttemptsControllerAllocate201ResponseSerializer
     LmsQuizAttemptsControllerAllocate201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

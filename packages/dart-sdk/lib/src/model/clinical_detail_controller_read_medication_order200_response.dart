@@ -20,10 +20,8 @@ part 'clinical_detail_controller_read_medication_order200_response.g.dart';
 @BuiltValue()
 abstract class ClinicalDetailControllerReadMedicationOrder200Response
     implements
-        Built<
-          ClinicalDetailControllerReadMedicationOrder200Response,
-          ClinicalDetailControllerReadMedicationOrder200ResponseBuilder
-        > {
+        Built<ClinicalDetailControllerReadMedicationOrder200Response,
+            ClinicalDetailControllerReadMedicationOrder200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class ClinicalDetailControllerReadMedicationOrder200Response
 
   ClinicalDetailControllerReadMedicationOrder200Response._();
 
-  factory ClinicalDetailControllerReadMedicationOrder200Response([
-    void updates(
-      ClinicalDetailControllerReadMedicationOrder200ResponseBuilder b,
-    ),
-  ]) = _$ClinicalDetailControllerReadMedicationOrder200Response;
+  factory ClinicalDetailControllerReadMedicationOrder200Response(
+      [void updates(
+          ClinicalDetailControllerReadMedicationOrder200ResponseBuilder
+              b)]) = _$ClinicalDetailControllerReadMedicationOrder200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ClinicalDetailControllerReadMedicationOrder200ResponseBuilder b,
-  ) => b;
+          ClinicalDetailControllerReadMedicationOrder200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ClinicalDetailControllerReadMedicationOrder200Response>
-  get serializer =>
-      _$ClinicalDetailControllerReadMedicationOrder200ResponseSerializer();
+      get serializer =>
+          _$ClinicalDetailControllerReadMedicationOrder200ResponseSerializer();
 }
 
 class _$ClinicalDetailControllerReadMedicationOrder200ResponseSerializer
     implements
         PrimitiveSerializer<
-          ClinicalDetailControllerReadMedicationOrder200Response
-        > {
+            ClinicalDetailControllerReadMedicationOrder200Response> {
   @override
   final Iterable<Type> types = const [
     ClinicalDetailControllerReadMedicationOrder200Response,
-    _$ClinicalDetailControllerReadMedicationOrder200Response,
+    _$ClinicalDetailControllerReadMedicationOrder200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$ClinicalDetailControllerReadMedicationOrder200ResponseSerializer
     ClinicalDetailControllerReadMedicationOrder200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$ClinicalDetailControllerReadMedicationOrder200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required ClinicalDetailControllerReadMedicationOrder200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

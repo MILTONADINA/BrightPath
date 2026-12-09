@@ -19,10 +19,8 @@ part 'principal_composer_options_view.g.dart';
 @BuiltValue()
 abstract class PrincipalComposerOptionsView
     implements
-        Built<
-          PrincipalComposerOptionsView,
-          PrincipalComposerOptionsViewBuilder
-        > {
+        Built<PrincipalComposerOptionsView,
+            PrincipalComposerOptionsViewBuilder> {
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
 
@@ -38,9 +36,9 @@ abstract class PrincipalComposerOptionsView
 
   PrincipalComposerOptionsView._();
 
-  factory PrincipalComposerOptionsView([
-    void updates(PrincipalComposerOptionsViewBuilder b),
-  ]) = _$PrincipalComposerOptionsView;
+  factory PrincipalComposerOptionsView(
+          [void updates(PrincipalComposerOptionsViewBuilder b)]) =
+      _$PrincipalComposerOptionsView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrincipalComposerOptionsViewBuilder b) => b;
@@ -55,7 +53,7 @@ class _$PrincipalComposerOptionsViewSerializer
   @override
   final Iterable<Type> types = const [
     PrincipalComposerOptionsView,
-    _$PrincipalComposerOptionsView,
+    _$PrincipalComposerOptionsView
   ];
 
   @override
@@ -94,11 +92,9 @@ class _$PrincipalComposerOptionsViewSerializer
     PrincipalComposerOptionsView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,9 +119,8 @@ class _$PrincipalComposerOptionsViewSerializer
         case r'scope_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PrincipalComposerOptionsViewScopeKindEnum,
-            ),
+            specifiedType:
+                const FullType(PrincipalComposerOptionsViewScopeKindEnum),
           ) as PrincipalComposerOptionsViewScopeKindEnum;
           result.scopeKind = valueDes;
           break;

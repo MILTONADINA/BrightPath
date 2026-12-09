@@ -20,10 +20,8 @@ part 'platform_release_readiness_controller_get_readiness200_response.g.dart';
 @BuiltValue()
 abstract class PlatformReleaseReadinessControllerGetReadiness200Response
     implements
-        Built<
-          PlatformReleaseReadinessControllerGetReadiness200Response,
-          PlatformReleaseReadinessControllerGetReadiness200ResponseBuilder
-        > {
+        Built<PlatformReleaseReadinessControllerGetReadiness200Response,
+            PlatformReleaseReadinessControllerGetReadiness200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,31 @@ abstract class PlatformReleaseReadinessControllerGetReadiness200Response
 
   PlatformReleaseReadinessControllerGetReadiness200Response._();
 
-  factory PlatformReleaseReadinessControllerGetReadiness200Response([
-    void updates(
-      PlatformReleaseReadinessControllerGetReadiness200ResponseBuilder b,
-    ),
-  ]) = _$PlatformReleaseReadinessControllerGetReadiness200Response;
+  factory PlatformReleaseReadinessControllerGetReadiness200Response(
+          [void updates(
+              PlatformReleaseReadinessControllerGetReadiness200ResponseBuilder
+                  b)]) =
+      _$PlatformReleaseReadinessControllerGetReadiness200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    PlatformReleaseReadinessControllerGetReadiness200ResponseBuilder b,
-  ) => b;
+          PlatformReleaseReadinessControllerGetReadiness200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PlatformReleaseReadinessControllerGetReadiness200Response>
-  get serializer =>
-      _$PlatformReleaseReadinessControllerGetReadiness200ResponseSerializer();
+      get serializer =>
+          _$PlatformReleaseReadinessControllerGetReadiness200ResponseSerializer();
 }
 
 class _$PlatformReleaseReadinessControllerGetReadiness200ResponseSerializer
     implements
         PrimitiveSerializer<
-          PlatformReleaseReadinessControllerGetReadiness200Response
-        > {
+            PlatformReleaseReadinessControllerGetReadiness200Response> {
   @override
   final Iterable<Type> types = const [
     PlatformReleaseReadinessControllerGetReadiness200Response,
-    _$PlatformReleaseReadinessControllerGetReadiness200Response,
+    _$PlatformReleaseReadinessControllerGetReadiness200Response
   ];
 
   @override
@@ -83,9 +80,8 @@ class _$PlatformReleaseReadinessControllerGetReadiness200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(
-        SurfaceContractsReleaseReadinessResponseDto,
-      ),
+      specifiedType:
+          const FullType(SurfaceContractsReleaseReadinessResponseDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -109,11 +105,9 @@ class _$PlatformReleaseReadinessControllerGetReadiness200ResponseSerializer
     PlatformReleaseReadinessControllerGetReadiness200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +116,7 @@ class _$PlatformReleaseReadinessControllerGetReadiness200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required PlatformReleaseReadinessControllerGetReadiness200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -139,9 +133,8 @@ class _$PlatformReleaseReadinessControllerGetReadiness200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SurfaceContractsReleaseReadinessResponseDto,
-            ),
+            specifiedType:
+                const FullType(SurfaceContractsReleaseReadinessResponseDto),
           ) as SurfaceContractsReleaseReadinessResponseDto;
           result.data.replace(valueDes);
           break;

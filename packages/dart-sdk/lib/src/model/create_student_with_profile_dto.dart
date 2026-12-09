@@ -65,9 +65,9 @@ abstract class CreateStudentWithProfileDto
 
   CreateStudentWithProfileDto._();
 
-  factory CreateStudentWithProfileDto([
-    void updates(CreateStudentWithProfileDtoBuilder b),
-  ]) = _$CreateStudentWithProfileDto;
+  factory CreateStudentWithProfileDto(
+          [void updates(CreateStudentWithProfileDtoBuilder b)]) =
+      _$CreateStudentWithProfileDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateStudentWithProfileDtoBuilder b) => b;
@@ -82,7 +82,7 @@ class _$CreateStudentWithProfileDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateStudentWithProfileDto,
-    _$CreateStudentWithProfileDto,
+    _$CreateStudentWithProfileDto
   ];
 
   @override
@@ -162,11 +162,9 @@ class _$CreateStudentWithProfileDtoSerializer
     CreateStudentWithProfileDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -199,9 +197,8 @@ class _$CreateStudentWithProfileDtoSerializer
         case r'p_gender':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CreateStudentWithProfileDtoPGenderEnum,
-            ),
+            specifiedType:
+                const FullType(CreateStudentWithProfileDtoPGenderEnum),
           ) as CreateStudentWithProfileDtoPGenderEnum;
           result.pGender = valueDes;
           break;

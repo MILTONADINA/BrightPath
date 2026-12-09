@@ -35,7 +35,7 @@ class OperationsEvidenceApi {
   /// Returns a [Future] containing a [Response] with a [ApiProviderObservabilityControllerEvidence200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ApiProviderObservabilityControllerEvidence200Response>>
-  apiProviderObservabilityControllerEvidence({
+      apiProviderObservabilityControllerEvidence({
     String? after,
     num? limit = 25,
     CancelToken? cancelToken,
@@ -48,10 +48,16 @@ class OperationsEvidenceApi {
     final _path = r'/api/v1/audit/operation-evidence';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -60,17 +66,11 @@ class OperationsEvidenceApi {
 
     final _queryParameters = <String, dynamic>{
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -91,8 +91,7 @@ class OperationsEvidenceApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ApiProviderObservabilityControllerEvidence200Response,
-              ),
+                  ApiProviderObservabilityControllerEvidence200Response),
             ) as ApiProviderObservabilityControllerEvidence200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -130,7 +129,7 @@ class OperationsEvidenceApi {
   /// Returns a [Future] containing a [Response] with a [ApiProviderObservabilityControllerSignals200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ApiProviderObservabilityControllerSignals200Response>>
-  apiProviderObservabilityControllerSignals({
+      apiProviderObservabilityControllerSignals({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -141,10 +140,16 @@ class OperationsEvidenceApi {
     final _path = r'/api/v1/ops/signals';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -168,8 +173,7 @@ class OperationsEvidenceApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ApiProviderObservabilityControllerSignals200Response,
-              ),
+                  ApiProviderObservabilityControllerSignals200Response),
             ) as ApiProviderObservabilityControllerSignals200Response;
     } catch (error, stackTrace) {
       throw DioException(

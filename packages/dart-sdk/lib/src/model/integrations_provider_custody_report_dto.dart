@@ -22,10 +22,8 @@ part 'integrations_provider_custody_report_dto.g.dart';
 @BuiltValue()
 abstract class IntegrationsProviderCustodyReportDto
     implements
-        Built<
-          IntegrationsProviderCustodyReportDto,
-          IntegrationsProviderCustodyReportDtoBuilder
-        > {
+        Built<IntegrationsProviderCustodyReportDto,
+            IntegrationsProviderCustodyReportDtoBuilder> {
   @BuiltValueField(wireName: r'provider')
   String get provider;
 
@@ -47,9 +45,9 @@ abstract class IntegrationsProviderCustodyReportDto
 
   IntegrationsProviderCustodyReportDto._();
 
-  factory IntegrationsProviderCustodyReportDto([
-    void updates(IntegrationsProviderCustodyReportDtoBuilder b),
-  ]) = _$IntegrationsProviderCustodyReportDto;
+  factory IntegrationsProviderCustodyReportDto(
+          [void updates(IntegrationsProviderCustodyReportDtoBuilder b)]) =
+      _$IntegrationsProviderCustodyReportDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IntegrationsProviderCustodyReportDtoBuilder b) => b;
@@ -64,7 +62,7 @@ class _$IntegrationsProviderCustodyReportDtoSerializer
   @override
   final Iterable<Type> types = const [
     IntegrationsProviderCustodyReportDto,
-    _$IntegrationsProviderCustodyReportDto,
+    _$IntegrationsProviderCustodyReportDto
   ];
 
   @override
@@ -84,8 +82,7 @@ class _$IntegrationsProviderCustodyReportDtoSerializer
     yield serializers.serialize(
       object.providerStatus,
       specifiedType: const FullType(
-        IntegrationsProviderCustodyReportDtoProviderStatusEnum,
-      ),
+          IntegrationsProviderCustodyReportDtoProviderStatusEnum),
     );
     yield r'revalidation_required';
     yield serializers.serialize(
@@ -105,9 +102,8 @@ class _$IntegrationsProviderCustodyReportDtoSerializer
     yield r'operations';
     yield serializers.serialize(
       object.operations,
-      specifiedType: const FullType(BuiltList, [
-        FullType(IntegrationsDependentOperationVerdictDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(IntegrationsDependentOperationVerdictDto)]),
     );
   }
 
@@ -117,11 +113,9 @@ class _$IntegrationsProviderCustodyReportDtoSerializer
     IntegrationsProviderCustodyReportDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -147,8 +141,7 @@ class _$IntegrationsProviderCustodyReportDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              IntegrationsProviderCustodyReportDtoProviderStatusEnum,
-            ),
+                IntegrationsProviderCustodyReportDtoProviderStatusEnum),
           ) as IntegrationsProviderCustodyReportDtoProviderStatusEnum;
           result.providerStatus = valueDes;
           break;
@@ -176,9 +169,8 @@ class _$IntegrationsProviderCustodyReportDtoSerializer
         case r'operations':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(IntegrationsDependentOperationVerdictDto),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(IntegrationsDependentOperationVerdictDto)]),
           ) as BuiltList<IntegrationsDependentOperationVerdictDto>;
           result.operations.replace(valueDes);
           break;
@@ -214,14 +206,14 @@ class _$IntegrationsProviderCustodyReportDtoSerializer
 class IntegrationsProviderCustodyReportDtoProviderStatusEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'CANDIDATE')
   static const IntegrationsProviderCustodyReportDtoProviderStatusEnum
-  CANDIDATE =
+      CANDIDATE =
       _$integrationsProviderCustodyReportDtoProviderStatusEnum_CANDIDATE;
   @BuiltValueEnumConst(wireName: r'SANDBOX')
   static const IntegrationsProviderCustodyReportDtoProviderStatusEnum SANDBOX =
       _$integrationsProviderCustodyReportDtoProviderStatusEnum_SANDBOX;
   @BuiltValueEnumConst(wireName: r'LIVE_PENDING_RELEASE')
   static const IntegrationsProviderCustodyReportDtoProviderStatusEnum
-  LIVE_PENDING_RELEASE =
+      LIVE_PENDING_RELEASE =
       _$integrationsProviderCustodyReportDtoProviderStatusEnum_LIVE_PENDING_RELEASE;
   @BuiltValueEnumConst(wireName: r'ENABLED')
   static const IntegrationsProviderCustodyReportDtoProviderStatusEnum ENABLED =
@@ -231,19 +223,20 @@ class IntegrationsProviderCustodyReportDtoProviderStatusEnum extends EnumClass {
       _$integrationsProviderCustodyReportDtoProviderStatusEnum_DISABLED;
   @BuiltValueEnumConst(wireName: r'NEEDS_REVALIDATION')
   static const IntegrationsProviderCustodyReportDtoProviderStatusEnum
-  NEEDS_REVALIDATION =
+      NEEDS_REVALIDATION =
       _$integrationsProviderCustodyReportDtoProviderStatusEnum_NEEDS_REVALIDATION;
 
   static Serializer<IntegrationsProviderCustodyReportDtoProviderStatusEnum>
-  get serializer =>
-      _$integrationsProviderCustodyReportDtoProviderStatusEnumSerializer;
+      get serializer =>
+          _$integrationsProviderCustodyReportDtoProviderStatusEnumSerializer;
 
   const IntegrationsProviderCustodyReportDtoProviderStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<IntegrationsProviderCustodyReportDtoProviderStatusEnum>
-  get values => _$integrationsProviderCustodyReportDtoProviderStatusEnumValues;
+      get values =>
+          _$integrationsProviderCustodyReportDtoProviderStatusEnumValues;
   static IntegrationsProviderCustodyReportDtoProviderStatusEnum valueOf(
-    String name,
-  ) => _$integrationsProviderCustodyReportDtoProviderStatusEnumValueOf(name);
+          String name) =>
+      _$integrationsProviderCustodyReportDtoProviderStatusEnumValueOf(name);
 }

@@ -20,10 +20,8 @@ part 'tertiary_attendance_qr_response_submit_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryAttendanceQrResponseSubmitDto
     implements
-        Built<
-          TertiaryAttendanceQrResponseSubmitDto,
-          TertiaryAttendanceQrResponseSubmitDtoBuilder
-        > {
+        Built<TertiaryAttendanceQrResponseSubmitDto,
+            TertiaryAttendanceQrResponseSubmitDtoBuilder> {
   /// Client intent; a replay returns the same signal
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -49,9 +47,9 @@ abstract class TertiaryAttendanceQrResponseSubmitDto
 
   TertiaryAttendanceQrResponseSubmitDto._();
 
-  factory TertiaryAttendanceQrResponseSubmitDto([
-    void updates(TertiaryAttendanceQrResponseSubmitDtoBuilder b),
-  ]) = _$TertiaryAttendanceQrResponseSubmitDto;
+  factory TertiaryAttendanceQrResponseSubmitDto(
+          [void updates(TertiaryAttendanceQrResponseSubmitDtoBuilder b)]) =
+      _$TertiaryAttendanceQrResponseSubmitDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryAttendanceQrResponseSubmitDtoBuilder b) => b;
@@ -66,7 +64,7 @@ class _$TertiaryAttendanceQrResponseSubmitDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceQrResponseSubmitDto,
-    _$TertiaryAttendanceQrResponseSubmitDto,
+    _$TertiaryAttendanceQrResponseSubmitDto
   ];
 
   @override
@@ -115,11 +113,9 @@ class _$TertiaryAttendanceQrResponseSubmitDtoSerializer
     TertiaryAttendanceQrResponseSubmitDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

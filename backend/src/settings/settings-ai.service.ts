@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { claimNextAdmissionNumber } from './admission-number.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { readSettingsSecurityAuditLogs } from './security-audit-logs-read.helper';
 import {
   readTenantAuditLogsPage,
   type SettingsAuditLogsQuery,
@@ -169,16 +171,20 @@ export class SettingsAiService {
     });
   }
 
-  async findSecurityAuditLogs(tenantId: string, limit = 100) {
-    return this.prisma.security_audit_log.findMany({
-      where: { tenant_id: tenantId },
-      orderBy: { created_at: 'desc' },
-      take: Math.min(100, Math.max(1, Math.trunc(limit) || 100)),
-    });
+  async findSecurityAuditLogs(
+    tenantId: string,
+    limit = 100,
+    scope?: ActorOrganizationScope,
+  ) {
+    return readSettingsSecurityAuditLogs(this.prisma, tenantId, limit, scope);
   }
 
-  async findAuditLogs(tenantId: string, query: SettingsAuditLogsQuery = {}) {
-    return readTenantAuditLogsPage(this.prisma, tenantId, query);
+  async findAuditLogs(
+    tenantId: string,
+    query: SettingsAuditLogsQuery = {},
+    scope?: ActorOrganizationScope,
+  ) {
+    return readTenantAuditLogsPage(this.prisma, tenantId, query, scope);
   }
 
   async findAllTenants() {

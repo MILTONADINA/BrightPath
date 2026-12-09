@@ -20,10 +20,8 @@ part 'library_custody_reads_controller_allocations200_response.g.dart';
 @BuiltValue()
 abstract class LibraryCustodyReadsControllerAllocations200Response
     implements
-        Built<
-          LibraryCustodyReadsControllerAllocations200Response,
-          LibraryCustodyReadsControllerAllocations200ResponseBuilder
-        > {
+        Built<LibraryCustodyReadsControllerAllocations200Response,
+            LibraryCustodyReadsControllerAllocations200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class LibraryCustodyReadsControllerAllocations200Response
 
   LibraryCustodyReadsControllerAllocations200Response._();
 
-  factory LibraryCustodyReadsControllerAllocations200Response([
-    void updates(LibraryCustodyReadsControllerAllocations200ResponseBuilder b),
-  ]) = _$LibraryCustodyReadsControllerAllocations200Response;
+  factory LibraryCustodyReadsControllerAllocations200Response(
+          [void updates(
+              LibraryCustodyReadsControllerAllocations200ResponseBuilder b)]) =
+      _$LibraryCustodyReadsControllerAllocations200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LibraryCustodyReadsControllerAllocations200ResponseBuilder b,
-  ) => b;
+          LibraryCustodyReadsControllerAllocations200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LibraryCustodyReadsControllerAllocations200Response>
-  get serializer =>
-      _$LibraryCustodyReadsControllerAllocations200ResponseSerializer();
+      get serializer =>
+          _$LibraryCustodyReadsControllerAllocations200ResponseSerializer();
 }
 
 class _$LibraryCustodyReadsControllerAllocations200ResponseSerializer
     implements
         PrimitiveSerializer<
-          LibraryCustodyReadsControllerAllocations200Response
-        > {
+            LibraryCustodyReadsControllerAllocations200Response> {
   @override
   final Iterable<Type> types = const [
     LibraryCustodyReadsControllerAllocations200Response,
-    _$LibraryCustodyReadsControllerAllocations200Response,
+    _$LibraryCustodyReadsControllerAllocations200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$LibraryCustodyReadsControllerAllocations200ResponseSerializer
     LibraryCustodyReadsControllerAllocations200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

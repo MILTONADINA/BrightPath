@@ -20,10 +20,8 @@ part 'sync_operation_controller_status200_response.g.dart';
 @BuiltValue()
 abstract class SyncOperationControllerStatus200Response
     implements
-        Built<
-          SyncOperationControllerStatus200Response,
-          SyncOperationControllerStatus200ResponseBuilder
-        > {
+        Built<SyncOperationControllerStatus200Response,
+            SyncOperationControllerStatus200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class SyncOperationControllerStatus200Response
 
   SyncOperationControllerStatus200Response._();
 
-  factory SyncOperationControllerStatus200Response([
-    void updates(SyncOperationControllerStatus200ResponseBuilder b),
-  ]) = _$SyncOperationControllerStatus200Response;
+  factory SyncOperationControllerStatus200Response(
+          [void updates(SyncOperationControllerStatus200ResponseBuilder b)]) =
+      _$SyncOperationControllerStatus200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SyncOperationControllerStatus200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$SyncOperationControllerStatus200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     SyncOperationControllerStatus200Response,
-    _$SyncOperationControllerStatus200Response,
+    _$SyncOperationControllerStatus200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$SyncOperationControllerStatus200ResponseSerializer
     SyncOperationControllerStatus200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -20,10 +20,8 @@ part 'clinical_encounters_controller_correct201_response.g.dart';
 @BuiltValue()
 abstract class ClinicalEncountersControllerCorrect201Response
     implements
-        Built<
-          ClinicalEncountersControllerCorrect201Response,
-          ClinicalEncountersControllerCorrect201ResponseBuilder
-        > {
+        Built<ClinicalEncountersControllerCorrect201Response,
+            ClinicalEncountersControllerCorrect201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class ClinicalEncountersControllerCorrect201Response
 
   ClinicalEncountersControllerCorrect201Response._();
 
-  factory ClinicalEncountersControllerCorrect201Response([
-    void updates(ClinicalEncountersControllerCorrect201ResponseBuilder b),
-  ]) = _$ClinicalEncountersControllerCorrect201Response;
+  factory ClinicalEncountersControllerCorrect201Response(
+          [void updates(
+              ClinicalEncountersControllerCorrect201ResponseBuilder b)]) =
+      _$ClinicalEncountersControllerCorrect201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ClinicalEncountersControllerCorrect201ResponseBuilder b,
-  ) => b;
+          ClinicalEncountersControllerCorrect201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ClinicalEncountersControllerCorrect201Response>
-  get serializer =>
-      _$ClinicalEncountersControllerCorrect201ResponseSerializer();
+      get serializer =>
+          _$ClinicalEncountersControllerCorrect201ResponseSerializer();
 }
 
 class _$ClinicalEncountersControllerCorrect201ResponseSerializer
@@ -59,7 +58,7 @@ class _$ClinicalEncountersControllerCorrect201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ClinicalEncountersControllerCorrect201Response,
-    _$ClinicalEncountersControllerCorrect201Response,
+    _$ClinicalEncountersControllerCorrect201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$ClinicalEncountersControllerCorrect201ResponseSerializer
     ClinicalEncountersControllerCorrect201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

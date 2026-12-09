@@ -3,6 +3,12 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { assertSafeTenantPath } from './path-safety.helper';
+import { UserRole } from '../auth/roles.decorator';
+import {
+  requiredOrganizationRecordScopeWhere,
+  resolveActorRoleRows,
+  scopeFromRoleRowsForCapabilities,
+} from '../common/organization-scope.helper';
 
 /**
  * Storage garbage collection for deleted `file_records`.
@@ -231,6 +237,30 @@ export function isPurgeablePath(path: string, tenantId: string): boolean {
   }
 }
 
+/** Roles that admit the legacy DELETE /files/:id route (RolesGuard pre-filter). */
+export const FILE_DELETE_ROLES = [
+  UserRole.ADMIN,
+  UserRole.PRINCIPAL,
+  UserRole.OWNER,
+] as const;
+
+/**
+ * The school predicate for a legacy file soft-delete. Only role rows that
+ * themselves authorize the delete count (an unrelated row in another school
+ * donates nothing). A school-scoped caller reaches only rows of its schools —
+ * never a tenant-wide (NULL organization_id) row; only a tenant-wide grant
+ * acts on tenant-wide content. No authorizing row matches nothing (`in: []`).
+ */
+export async function fileDeleteScopeWhere(
+  prisma: PrismaService,
+  tenantId: string,
+  userId: string,
+): Promise<Record<string, unknown>> {
+  const rows = await resolveActorRoleRows(prisma, tenantId, userId);
+  const scope = scopeFromRoleRowsForCapabilities(rows, FILE_DELETE_ROLES);
+  return requiredOrganizationRecordScopeWhere(scope);
+}
+
 /**
  * Soft-delete a file record.
  *
@@ -250,21 +280,18 @@ export async function softDeleteFileRecord(
 ): Promise<void> {
   const { prisma, logger, fileId, tenantId, userId } = args;
 
-  const record = await prisma.file_records.findFirst({
-    where: { id: fileId, tenant_id: tenantId, deleted_at: null },
-    select: { id: true },
+  // AZ-012 / INV-TENANCY-061: scope belongs in the conditional write itself.
+  const scopeWhere = await fileDeleteScopeWhere(prisma, tenantId, userId);
+  const { count } = await prisma.file_records.updateMany({
+    where: { id: fileId, tenant_id: tenantId, deleted_at: null, ...scopeWhere },
+    data: { deleted_at: new Date() },
   });
-  if (!record) {
+  if (count === 0) {
     throw new DomainException(
       ErrorCode.FILE_NOT_FOUND,
       `File with ID "${fileId}" not found`,
     );
   }
-
-  await prisma.file_records.update({
-    where: { id: fileId, tenant_id: tenantId },
-    data: { deleted_at: new Date() },
-  });
   logger.log(
     `File soft-deleted: ${fileId} by user ${userId} in tenant ${tenantId} ` +
       `(bytes purged after ${FILE_PURGE_RETENTION_DAYS}d)`,

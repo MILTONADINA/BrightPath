@@ -1,7 +1,16 @@
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../prisma/prisma.service';
 import type { BffSessionStore } from '../bff-session.store';
+import {
+  padToLoginFloor,
+  resolveLoginTiming,
+  type BffLoginTiming,
+  type ResolvedBffLoginTiming,
+} from '../bff-login-timing.helper';
+import { DomainException } from '../../common/errors/domain.exception';
+import { ErrorCode } from '../../common/errors/error-codes';
 import { PasswordPolicy } from '../password-policy';
+import { clientAddressKey } from '../../common/guards/client-address-key.helper';
 import { linkPurpose, type LinkCeremony } from './ceremony-catalogue';
 import { isCeremonyToken } from './ceremony-digest.helper';
 import {
@@ -10,6 +19,10 @@ import {
   passwordPolicyRejected,
 } from './ceremony-errors.helper';
 import type { CeremonyLinkStore } from './ceremony-link.store';
+import {
+  RECOVERY_CLAIM_LEASE_MS,
+  RECOVERY_PROVIDER_TIMEOUT_MS,
+} from '../../auth-ceremonies/recovery-provider-timeout.helper';
 import type { WebCeremonyProviderPort } from './ceremony-provider.port';
 import {
   CEREMONY_SIGNALS,
@@ -55,9 +68,20 @@ export interface RecoveryCeremonyDeps {
    */
   readonly reconcileProviderSessions: (userId: string) => Promise<unknown>;
   readonly signals: CeremonySignalSink;
+  /**
+   * Called once a PASSWORD recovery is completed (link consumed): lifts the
+   * account-wide sign-in ceiling for unfamiliar addresses (INV-SEC-123). Its
+   * failure never changes the recovery outcome.
+   */
+  readonly afterRecovery?: (userId: string) => Promise<unknown>;
   /** Exact allowed portal origin (BFF_PORTAL_ORIGIN). */
   readonly origin: string;
   readonly now?: () => number;
+  /** INV-SEC-082: reuse the documented 1000 ms login refusal floor and clock.
+   * Tests may inject a bounded clock; never configured by the request or env.
+   * Staging must recalibrate above the most expensive invalid-link branch.
+   */
+  readonly timing?: BffLoginTiming;
 }
 
 /**
@@ -71,9 +95,13 @@ export interface RecoveryCeremonyDeps {
  */
 export class RecoveryCeremony {
   private readonly now: () => number;
+  private readonly timing: ResolvedBffLoginTiming;
 
   constructor(private readonly deps: RecoveryCeremonyDeps) {
     this.now = deps.now ?? Date.now;
+    const timing = resolveLoginTiming(deps.timing);
+    if (!timing) throw new Error('Invalid recovery refusal timing');
+    this.timing = timing;
   }
 
   private async identity(email: string): Promise<string | null> {
@@ -92,12 +120,19 @@ export class RecoveryCeremony {
     }
   }
 
-  async startRecovery(email: string): Promise<void> {
+  async startRecovery(
+    email: string,
+    req?: Parameters<typeof clientAddressKey>[0],
+  ): Promise<void> {
     const userId = await this.identity(email);
     if (userId === null) return;
     // Work after this point happens only for existing accounts; its outcome
     // and latency must not reach the response, so it is detached.
-    void this.issueAndDeliver(userId, 'PASSWORD_RECOVERY');
+    void this.issueAndDeliver(
+      userId,
+      'PASSWORD_RECOVERY',
+      req ? clientAddressKey(req) : undefined,
+    );
   }
 
   /** Invitation helper for the user-management feature (no route here). */
@@ -108,6 +143,7 @@ export class RecoveryCeremony {
   private async issueAndDeliver(
     userId: string,
     ceremony: LinkCeremony,
+    source?: string,
   ): Promise<void> {
     try {
       const issued = await this.deps.links.issue(
@@ -115,6 +151,7 @@ export class RecoveryCeremony {
         ceremony,
         this.deps.origin,
         this.now(),
+        source,
       );
       if (!issued) {
         this.deps.signals.emit({
@@ -152,6 +189,35 @@ export class RecoveryCeremony {
    * completed intent.
    */
   async complete(
+    ceremony: LinkCeremony,
+    token: string,
+    newPassword: string,
+    intentId: string,
+    requestOrigin: string,
+  ): Promise<void> {
+    // Start before parsing and the digest lookup. Unknown/expired links read
+    // once, while wrong-origin/exhausted claims also write invalidation/CAS.
+    // The one generic invalid-link answer must hide both reason AND latency.
+    const startedAt = this.timing.monotonicNow();
+    try {
+      await this.completeLink(
+        ceremony,
+        token,
+        newPassword,
+        intentId,
+        requestOrigin,
+      );
+    } catch (error) {
+      if (
+        error instanceof DomainException &&
+        error.code === ErrorCode.AUTH_CEREMONY_LINK_INVALID
+      )
+        await padToLoginFloor(this.timing, startedAt);
+      throw error;
+    }
+  }
+
+  private async completeLink(
     ceremony: LinkCeremony,
     token: string,
     newPassword: string,
@@ -199,21 +265,48 @@ export class RecoveryCeremony {
     // sessions: if the password change then fails, the account keeps its old
     // password and an unconsumed link, so the user signs in or retries; it can
     // never lock the account.
+    const cleanup = async () => {
+      const outcome = await this.deps.links.failClaim(
+        claim.linkId,
+        this.now(),
+        intentId,
+        claim.generation,
+      );
+      if (outcome === 'SUPERSEDED') throw ceremonyLinkInvalid();
+    };
+    const assertProviderWindow = () => {
+      if (
+        this.now() - now >=
+        RECOVERY_CLAIM_LEASE_MS - RECOVERY_PROVIDER_TIMEOUT_MS
+      )
+        throw ceremonyLinkInvalid();
+    };
+    assertProviderWindow();
     await this.revokeSessions(claim.userId).catch(async (error: unknown) => {
-      await this.deps.links.failClaim(claim.linkId, this.now());
+      await cleanup();
       throw error;
     });
     try {
+      assertProviderWindow();
       await this.deps.provider.setPassword(claim.userId, newPassword);
     } catch {
-      await this.deps.links.failClaim(claim.linkId, this.now());
+      await cleanup();
       throw ceremonyUnavailable();
     }
     // A session signed in with the old password while it was being replaced
     // is newer than the first cutoff; the second one ends it. The link is
     // consumed only after both fences committed.
+    if (this.now() - now >= RECOVERY_CLAIM_LEASE_MS)
+      throw ceremonyLinkInvalid();
     await this.revokeSessions(claim.userId);
-    if (!(await this.deps.links.complete(claim.linkId, intentId, this.now()))) {
+    if (
+      !(await this.deps.links.complete(
+        claim.linkId,
+        intentId,
+        this.now(),
+        claim.generation,
+      ))
+    ) {
       // A concurrent completion won. When it was this same intent (an
       // overlapping retry), reconcile to its outcome; otherwise the link is
       // spent and this call gets the generic failure.
@@ -228,6 +321,9 @@ export class RecoveryCeremony {
       // The winning call of this intent ends the provider sessions; this one
       // must not end a session opened after that completion.
       return;
+    }
+    if (ceremony === 'PASSWORD_RECOVERY') {
+      await this.deps.afterRecovery?.(claim.userId).catch(() => undefined);
     }
     await this.revokeProviderSessions(ceremony, claim.userId, claim.linkId);
   }

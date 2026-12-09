@@ -40,7 +40,7 @@ class SecurityKeysAndSupplyChainApi {
   /// Returns a [Future] containing a [Response] with a [SecurityKeysSupplyChainControllerRequestRotation200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SecurityKeysSupplyChainControllerRequestRotation200Response>>
-  securityKeysSupplyChainControllerApproveRotation({
+      securityKeysSupplyChainControllerApproveRotation({
     required String id,
     required String idempotencyKey,
     required String idempotencyKey2,
@@ -53,11 +53,9 @@ class SecurityKeysAndSupplyChainApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/security/keys/rotations/{id}/approve'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -67,7 +65,11 @@ class SecurityKeysAndSupplyChainApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -79,13 +81,14 @@ class SecurityKeysAndSupplyChainApi {
 
     try {
       const _type = FullType(SecurityKeysApproveDto);
-      _bodyData = _serializers.serialize(
-        securityKeysApproveDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(securityKeysApproveDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -110,8 +113,7 @@ class SecurityKeysAndSupplyChainApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                SecurityKeysSupplyChainControllerRequestRotation200Response,
-              ),
+                  SecurityKeysSupplyChainControllerRequestRotation200Response),
             ) as SecurityKeysSupplyChainControllerRequestRotation200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -124,8 +126,7 @@ class SecurityKeysAndSupplyChainApi {
     }
 
     return Response<
-      SecurityKeysSupplyChainControllerRequestRotation200Response
-    >(
+        SecurityKeysSupplyChainControllerRequestRotation200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -154,7 +155,7 @@ class SecurityKeysAndSupplyChainApi {
   /// Returns a [Future] containing a [Response] with a [SecurityKeysSupplyChainControllerListKeys200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SecurityKeysSupplyChainControllerListKeys200Response>>
-  securityKeysSupplyChainControllerListKeys({
+      securityKeysSupplyChainControllerListKeys({
     String? purpose,
     num? limit = 25,
     String? cursor,
@@ -168,10 +169,16 @@ class SecurityKeysAndSupplyChainApi {
     final _path = r'/api/v1/security/keys';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -180,23 +187,14 @@ class SecurityKeysAndSupplyChainApi {
 
     final _queryParameters = <String, dynamic>{
       if (purpose != null)
-        r'purpose': encodeQueryParameter(
-          _serializers,
-          purpose,
-          const FullType(String),
-        ),
+        r'purpose':
+            encodeQueryParameter(_serializers, purpose, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -217,8 +215,7 @@ class SecurityKeysAndSupplyChainApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                SecurityKeysSupplyChainControllerListKeys200Response,
-              ),
+                  SecurityKeysSupplyChainControllerListKeys200Response),
             ) as SecurityKeysSupplyChainControllerListKeys200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -257,7 +254,7 @@ class SecurityKeysAndSupplyChainApi {
   /// Returns a [Future] containing a [Response] with a [SecurityKeysSupplyChainControllerReleaseEvidence200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SecurityKeysSupplyChainControllerReleaseEvidence200Response>>
-  securityKeysSupplyChainControllerReleaseEvidence({
+      securityKeysSupplyChainControllerReleaseEvidence({
     required String surface,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -269,10 +266,16 @@ class SecurityKeysAndSupplyChainApi {
     final _path = r'/api/v1/security/release-evidence';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -280,11 +283,8 @@ class SecurityKeysAndSupplyChainApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'surface': encodeQueryParameter(
-        _serializers,
-        surface,
-        const FullType(String),
-      ),
+      r'surface':
+          encodeQueryParameter(_serializers, surface, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -305,8 +305,7 @@ class SecurityKeysAndSupplyChainApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                SecurityKeysSupplyChainControllerReleaseEvidence200Response,
-              ),
+                  SecurityKeysSupplyChainControllerReleaseEvidence200Response),
             ) as SecurityKeysSupplyChainControllerReleaseEvidence200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -319,8 +318,7 @@ class SecurityKeysAndSupplyChainApi {
     }
 
     return Response<
-      SecurityKeysSupplyChainControllerReleaseEvidence200Response
-    >(
+        SecurityKeysSupplyChainControllerReleaseEvidence200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -349,7 +347,7 @@ class SecurityKeysAndSupplyChainApi {
   /// Returns a [Future] containing a [Response] with a [SecurityKeysSupplyChainControllerRequestRotation200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SecurityKeysSupplyChainControllerRequestRotation200Response>>
-  securityKeysSupplyChainControllerRequestRotation({
+      securityKeysSupplyChainControllerRequestRotation({
     required String idempotencyKey,
     required String idempotencyKey2,
     required SecurityKeysRotateDto securityKeysRotateDto,
@@ -370,7 +368,11 @@ class SecurityKeysAndSupplyChainApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -382,13 +384,14 @@ class SecurityKeysAndSupplyChainApi {
 
     try {
       const _type = FullType(SecurityKeysRotateDto);
-      _bodyData = _serializers.serialize(
-        securityKeysRotateDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(securityKeysRotateDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -413,8 +416,7 @@ class SecurityKeysAndSupplyChainApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                SecurityKeysSupplyChainControllerRequestRotation200Response,
-              ),
+                  SecurityKeysSupplyChainControllerRequestRotation200Response),
             ) as SecurityKeysSupplyChainControllerRequestRotation200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -427,8 +429,7 @@ class SecurityKeysAndSupplyChainApi {
     }
 
     return Response<
-      SecurityKeysSupplyChainControllerRequestRotation200Response
-    >(
+        SecurityKeysSupplyChainControllerRequestRotation200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

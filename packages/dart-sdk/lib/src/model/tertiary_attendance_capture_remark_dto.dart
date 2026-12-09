@@ -20,10 +20,8 @@ part 'tertiary_attendance_capture_remark_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryAttendanceCaptureRemarkDto
     implements
-        Built<
-          TertiaryAttendanceCaptureRemarkDto,
-          TertiaryAttendanceCaptureRemarkDtoBuilder
-        > {
+        Built<TertiaryAttendanceCaptureRemarkDto,
+            TertiaryAttendanceCaptureRemarkDtoBuilder> {
   /// ADR-006 leaf school of the record
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
@@ -49,9 +47,9 @@ abstract class TertiaryAttendanceCaptureRemarkDto
 
   TertiaryAttendanceCaptureRemarkDto._();
 
-  factory TertiaryAttendanceCaptureRemarkDto([
-    void updates(TertiaryAttendanceCaptureRemarkDtoBuilder b),
-  ]) = _$TertiaryAttendanceCaptureRemarkDto;
+  factory TertiaryAttendanceCaptureRemarkDto(
+          [void updates(TertiaryAttendanceCaptureRemarkDtoBuilder b)]) =
+      _$TertiaryAttendanceCaptureRemarkDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryAttendanceCaptureRemarkDtoBuilder b) => b;
@@ -66,7 +64,7 @@ class _$TertiaryAttendanceCaptureRemarkDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceCaptureRemarkDto,
-    _$TertiaryAttendanceCaptureRemarkDto,
+    _$TertiaryAttendanceCaptureRemarkDto
   ];
 
   @override
@@ -117,11 +115,9 @@ class _$TertiaryAttendanceCaptureRemarkDtoSerializer
     TertiaryAttendanceCaptureRemarkDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -21,9 +21,8 @@ part 'boarding_return_reconciliation_controller_resolve_discrepancy200_response.
 abstract class BoardingReturnReconciliationControllerResolveDiscrepancy200Response
     implements
         Built<
-          BoardingReturnReconciliationControllerResolveDiscrepancy200Response,
-          BoardingReturnReconciliationControllerResolveDiscrepancy200ResponseBuilder
-        > {
+            BoardingReturnReconciliationControllerResolveDiscrepancy200Response,
+            BoardingReturnReconciliationControllerResolveDiscrepancy200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,36 +37,33 @@ abstract class BoardingReturnReconciliationControllerResolveDiscrepancy200Respon
 
   BoardingReturnReconciliationControllerResolveDiscrepancy200Response._();
 
-  factory BoardingReturnReconciliationControllerResolveDiscrepancy200Response([
-    void updates(
-      BoardingReturnReconciliationControllerResolveDiscrepancy200ResponseBuilder
-      b,
-    ),
-  ]) = _$BoardingReturnReconciliationControllerResolveDiscrepancy200Response;
+  factory BoardingReturnReconciliationControllerResolveDiscrepancy200Response(
+          [void updates(
+              BoardingReturnReconciliationControllerResolveDiscrepancy200ResponseBuilder
+                  b)]) =
+      _$BoardingReturnReconciliationControllerResolveDiscrepancy200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    BoardingReturnReconciliationControllerResolveDiscrepancy200ResponseBuilder
-    b,
-  ) => b;
+          BoardingReturnReconciliationControllerResolveDiscrepancy200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    BoardingReturnReconciliationControllerResolveDiscrepancy200Response
-  >
-  get serializer =>
-      _$BoardingReturnReconciliationControllerResolveDiscrepancy200ResponseSerializer();
+          BoardingReturnReconciliationControllerResolveDiscrepancy200Response>
+      get serializer =>
+          _$BoardingReturnReconciliationControllerResolveDiscrepancy200ResponseSerializer();
 }
 
 class _$BoardingReturnReconciliationControllerResolveDiscrepancy200ResponseSerializer
     implements
         PrimitiveSerializer<
-          BoardingReturnReconciliationControllerResolveDiscrepancy200Response
-        > {
+            BoardingReturnReconciliationControllerResolveDiscrepancy200Response> {
   @override
   final Iterable<Type> types = const [
     BoardingReturnReconciliationControllerResolveDiscrepancy200Response,
-    _$BoardingReturnReconciliationControllerResolveDiscrepancy200Response,
+    _$BoardingReturnReconciliationControllerResolveDiscrepancy200Response
   ];
 
   @override
@@ -77,7 +73,7 @@ class _$BoardingReturnReconciliationControllerResolveDiscrepancy200ResponseSeria
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
     BoardingReturnReconciliationControllerResolveDiscrepancy200Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -110,14 +106,12 @@ class _$BoardingReturnReconciliationControllerResolveDiscrepancy200ResponseSeria
   Object serialize(
     Serializers serializers,
     BoardingReturnReconciliationControllerResolveDiscrepancy200Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -126,7 +120,7 @@ class _$BoardingReturnReconciliationControllerResolveDiscrepancy200ResponseSeria
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required BoardingReturnReconciliationControllerResolveDiscrepancy200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -171,7 +165,7 @@ class _$BoardingReturnReconciliationControllerResolveDiscrepancy200ResponseSeria
 
   @override
   BoardingReturnReconciliationControllerResolveDiscrepancy200Response
-  deserialize(
+      deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,

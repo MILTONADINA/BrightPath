@@ -19,10 +19,8 @@ part 'recruitment_conversion_side_effects_dto.g.dart';
 @BuiltValue()
 abstract class RecruitmentConversionSideEffectsDto
     implements
-        Built<
-          RecruitmentConversionSideEffectsDto,
-          RecruitmentConversionSideEffectsDtoBuilder
-        > {
+        Built<RecruitmentConversionSideEffectsDto,
+            RecruitmentConversionSideEffectsDtoBuilder> {
   @BuiltValueField(wireName: r'roleGrants')
   RecruitmentConversionSideEffectsDtoRoleGrantsEnum get roleGrants;
   // enum roleGrantsEnum {  0,  };
@@ -41,9 +39,9 @@ abstract class RecruitmentConversionSideEffectsDto
 
   RecruitmentConversionSideEffectsDto._();
 
-  factory RecruitmentConversionSideEffectsDto([
-    void updates(RecruitmentConversionSideEffectsDtoBuilder b),
-  ]) = _$RecruitmentConversionSideEffectsDto;
+  factory RecruitmentConversionSideEffectsDto(
+          [void updates(RecruitmentConversionSideEffectsDtoBuilder b)]) =
+      _$RecruitmentConversionSideEffectsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecruitmentConversionSideEffectsDtoBuilder b) => b;
@@ -58,7 +56,7 @@ class _$RecruitmentConversionSideEffectsDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecruitmentConversionSideEffectsDto,
-    _$RecruitmentConversionSideEffectsDto,
+    _$RecruitmentConversionSideEffectsDto
   ];
 
   @override
@@ -72,30 +70,26 @@ class _$RecruitmentConversionSideEffectsDtoSerializer
     yield r'roleGrants';
     yield serializers.serialize(
       object.roleGrants,
-      specifiedType: const FullType(
-        RecruitmentConversionSideEffectsDtoRoleGrantsEnum,
-      ),
+      specifiedType:
+          const FullType(RecruitmentConversionSideEffectsDtoRoleGrantsEnum),
     );
     yield r'sessions';
     yield serializers.serialize(
       object.sessions,
-      specifiedType: const FullType(
-        RecruitmentConversionSideEffectsDtoSessionsEnum,
-      ),
+      specifiedType:
+          const FullType(RecruitmentConversionSideEffectsDtoSessionsEnum),
     );
     yield r'accounts';
     yield serializers.serialize(
       object.accounts,
-      specifiedType: const FullType(
-        RecruitmentConversionSideEffectsDtoAccountsEnum,
-      ),
+      specifiedType:
+          const FullType(RecruitmentConversionSideEffectsDtoAccountsEnum),
     );
     yield r'payees';
     yield serializers.serialize(
       object.payees,
-      specifiedType: const FullType(
-        RecruitmentConversionSideEffectsDtoPayeesEnum,
-      ),
+      specifiedType:
+          const FullType(RecruitmentConversionSideEffectsDtoPayeesEnum),
     );
   }
 
@@ -105,11 +99,9 @@ class _$RecruitmentConversionSideEffectsDtoSerializer
     RecruitmentConversionSideEffectsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -128,35 +120,31 @@ class _$RecruitmentConversionSideEffectsDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              RecruitmentConversionSideEffectsDtoRoleGrantsEnum,
-            ),
+                RecruitmentConversionSideEffectsDtoRoleGrantsEnum),
           ) as RecruitmentConversionSideEffectsDtoRoleGrantsEnum;
           result.roleGrants = valueDes;
           break;
         case r'sessions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecruitmentConversionSideEffectsDtoSessionsEnum,
-            ),
+            specifiedType:
+                const FullType(RecruitmentConversionSideEffectsDtoSessionsEnum),
           ) as RecruitmentConversionSideEffectsDtoSessionsEnum;
           result.sessions = valueDes;
           break;
         case r'accounts':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecruitmentConversionSideEffectsDtoAccountsEnum,
-            ),
+            specifiedType:
+                const FullType(RecruitmentConversionSideEffectsDtoAccountsEnum),
           ) as RecruitmentConversionSideEffectsDtoAccountsEnum;
           result.accounts = valueDes;
           break;
         case r'payees':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecruitmentConversionSideEffectsDtoPayeesEnum,
-            ),
+            specifiedType:
+                const FullType(RecruitmentConversionSideEffectsDtoPayeesEnum),
           ) as RecruitmentConversionSideEffectsDtoPayeesEnum;
           result.payees = valueDes;
           break;
@@ -195,17 +183,17 @@ class RecruitmentConversionSideEffectsDtoRoleGrantsEnum extends EnumClass {
       _$recruitmentConversionSideEffectsDtoRoleGrantsEnum_n0;
 
   static Serializer<RecruitmentConversionSideEffectsDtoRoleGrantsEnum>
-  get serializer =>
-      _$recruitmentConversionSideEffectsDtoRoleGrantsEnumSerializer;
+      get serializer =>
+          _$recruitmentConversionSideEffectsDtoRoleGrantsEnumSerializer;
 
   const RecruitmentConversionSideEffectsDtoRoleGrantsEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecruitmentConversionSideEffectsDtoRoleGrantsEnum>
-  get values => _$recruitmentConversionSideEffectsDtoRoleGrantsEnumValues;
+      get values => _$recruitmentConversionSideEffectsDtoRoleGrantsEnumValues;
   static RecruitmentConversionSideEffectsDtoRoleGrantsEnum valueOf(
-    String name,
-  ) => _$recruitmentConversionSideEffectsDtoRoleGrantsEnumValueOf(name);
+          String name) =>
+      _$recruitmentConversionSideEffectsDtoRoleGrantsEnumValueOf(name);
 }
 
 class RecruitmentConversionSideEffectsDtoSessionsEnum extends EnumClass {
@@ -214,10 +202,11 @@ class RecruitmentConversionSideEffectsDtoSessionsEnum extends EnumClass {
       _$recruitmentConversionSideEffectsDtoSessionsEnum_n0;
 
   static Serializer<RecruitmentConversionSideEffectsDtoSessionsEnum>
-  get serializer => _$recruitmentConversionSideEffectsDtoSessionsEnumSerializer;
+      get serializer =>
+          _$recruitmentConversionSideEffectsDtoSessionsEnumSerializer;
 
   const RecruitmentConversionSideEffectsDtoSessionsEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecruitmentConversionSideEffectsDtoSessionsEnum> get values =>
       _$recruitmentConversionSideEffectsDtoSessionsEnumValues;
@@ -231,10 +220,11 @@ class RecruitmentConversionSideEffectsDtoAccountsEnum extends EnumClass {
       _$recruitmentConversionSideEffectsDtoAccountsEnum_n0;
 
   static Serializer<RecruitmentConversionSideEffectsDtoAccountsEnum>
-  get serializer => _$recruitmentConversionSideEffectsDtoAccountsEnumSerializer;
+      get serializer =>
+          _$recruitmentConversionSideEffectsDtoAccountsEnumSerializer;
 
   const RecruitmentConversionSideEffectsDtoAccountsEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecruitmentConversionSideEffectsDtoAccountsEnum> get values =>
       _$recruitmentConversionSideEffectsDtoAccountsEnumValues;
@@ -248,10 +238,11 @@ class RecruitmentConversionSideEffectsDtoPayeesEnum extends EnumClass {
       _$recruitmentConversionSideEffectsDtoPayeesEnum_n0;
 
   static Serializer<RecruitmentConversionSideEffectsDtoPayeesEnum>
-  get serializer => _$recruitmentConversionSideEffectsDtoPayeesEnumSerializer;
+      get serializer =>
+          _$recruitmentConversionSideEffectsDtoPayeesEnumSerializer;
 
   const RecruitmentConversionSideEffectsDtoPayeesEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecruitmentConversionSideEffectsDtoPayeesEnum> get values =>
       _$recruitmentConversionSideEffectsDtoPayeesEnumValues;

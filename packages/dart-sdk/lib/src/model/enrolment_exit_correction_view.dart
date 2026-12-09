@@ -48,9 +48,9 @@ abstract class EnrolmentExitCorrectionView
 
   EnrolmentExitCorrectionView._();
 
-  factory EnrolmentExitCorrectionView([
-    void updates(EnrolmentExitCorrectionViewBuilder b),
-  ]) = _$EnrolmentExitCorrectionView;
+  factory EnrolmentExitCorrectionView(
+          [void updates(EnrolmentExitCorrectionViewBuilder b)]) =
+      _$EnrolmentExitCorrectionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EnrolmentExitCorrectionViewBuilder b) => b;
@@ -65,7 +65,7 @@ class _$EnrolmentExitCorrectionViewSerializer
   @override
   final Iterable<Type> types = const [
     EnrolmentExitCorrectionView,
-    _$EnrolmentExitCorrectionView,
+    _$EnrolmentExitCorrectionView
   ];
 
   @override
@@ -102,9 +102,8 @@ class _$EnrolmentExitCorrectionViewSerializer
       yield r'reason_code';
       yield serializers.serialize(
         object.reasonCode,
-        specifiedType: const FullType.nullable(
-          EnrolmentExitCorrectionViewReasonCodeEnum,
-        ),
+        specifiedType:
+            const FullType.nullable(EnrolmentExitCorrectionViewReasonCodeEnum),
       );
     }
     if (object.reasonText != null) {
@@ -127,11 +126,9 @@ class _$EnrolmentExitCorrectionViewSerializer
     EnrolmentExitCorrectionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -179,8 +176,7 @@ class _$EnrolmentExitCorrectionViewSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              EnrolmentExitCorrectionViewReasonCodeEnum,
-            ),
+                EnrolmentExitCorrectionViewReasonCodeEnum),
           ) as EnrolmentExitCorrectionViewReasonCodeEnum?;
           if (valueDes == null) continue;
           result.reasonCode = valueDes;

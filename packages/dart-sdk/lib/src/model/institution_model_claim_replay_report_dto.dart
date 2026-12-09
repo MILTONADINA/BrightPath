@@ -20,10 +20,8 @@ part 'institution_model_claim_replay_report_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelClaimReplayReportDto
     implements
-        Built<
-          InstitutionModelClaimReplayReportDto,
-          InstitutionModelClaimReplayReportDtoBuilder
-        > {
+        Built<InstitutionModelClaimReplayReportDto,
+            InstitutionModelClaimReplayReportDtoBuilder> {
   /// Claims scanned on this page
   @BuiltValueField(wireName: r'scanned')
   int get scanned;
@@ -39,9 +37,9 @@ abstract class InstitutionModelClaimReplayReportDto
 
   InstitutionModelClaimReplayReportDto._();
 
-  factory InstitutionModelClaimReplayReportDto([
-    void updates(InstitutionModelClaimReplayReportDtoBuilder b),
-  ]) = _$InstitutionModelClaimReplayReportDto;
+  factory InstitutionModelClaimReplayReportDto(
+          [void updates(InstitutionModelClaimReplayReportDtoBuilder b)]) =
+      _$InstitutionModelClaimReplayReportDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelClaimReplayReportDtoBuilder b) => b;
@@ -56,7 +54,7 @@ class _$InstitutionModelClaimReplayReportDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelClaimReplayReportDto,
-    _$InstitutionModelClaimReplayReportDto,
+    _$InstitutionModelClaimReplayReportDto
   ];
 
   @override
@@ -85,9 +83,8 @@ class _$InstitutionModelClaimReplayReportDtoSerializer
     yield r'refusals';
     yield serializers.serialize(
       object.refusals,
-      specifiedType: const FullType(BuiltList, [
-        FullType(InstitutionModelClaimReplayRefusalDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(InstitutionModelClaimReplayRefusalDto)]),
     );
   }
 
@@ -97,11 +94,9 @@ class _$InstitutionModelClaimReplayReportDtoSerializer
     InstitutionModelClaimReplayReportDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -140,9 +135,8 @@ class _$InstitutionModelClaimReplayReportDtoSerializer
         case r'refusals':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(InstitutionModelClaimReplayRefusalDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(InstitutionModelClaimReplayRefusalDto)]),
           ) as BuiltList<InstitutionModelClaimReplayRefusalDto>;
           result.refusals.replace(valueDes);
           break;

@@ -20,10 +20,8 @@ part 'passkey_controller_registration_options200_response.g.dart';
 @BuiltValue()
 abstract class PasskeyControllerRegistrationOptions200Response
     implements
-        Built<
-          PasskeyControllerRegistrationOptions200Response,
-          PasskeyControllerRegistrationOptions200ResponseBuilder
-        > {
+        Built<PasskeyControllerRegistrationOptions200Response,
+            PasskeyControllerRegistrationOptions200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class PasskeyControllerRegistrationOptions200Response
 
   PasskeyControllerRegistrationOptions200Response._();
 
-  factory PasskeyControllerRegistrationOptions200Response([
-    void updates(PasskeyControllerRegistrationOptions200ResponseBuilder b),
-  ]) = _$PasskeyControllerRegistrationOptions200Response;
+  factory PasskeyControllerRegistrationOptions200Response(
+          [void updates(
+              PasskeyControllerRegistrationOptions200ResponseBuilder b)]) =
+      _$PasskeyControllerRegistrationOptions200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    PasskeyControllerRegistrationOptions200ResponseBuilder b,
-  ) => b;
+          PasskeyControllerRegistrationOptions200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PasskeyControllerRegistrationOptions200Response>
-  get serializer =>
-      _$PasskeyControllerRegistrationOptions200ResponseSerializer();
+      get serializer =>
+          _$PasskeyControllerRegistrationOptions200ResponseSerializer();
 }
 
 class _$PasskeyControllerRegistrationOptions200ResponseSerializer
@@ -59,7 +58,7 @@ class _$PasskeyControllerRegistrationOptions200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     PasskeyControllerRegistrationOptions200Response,
-    _$PasskeyControllerRegistrationOptions200Response,
+    _$PasskeyControllerRegistrationOptions200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$PasskeyControllerRegistrationOptions200ResponseSerializer
     PasskeyControllerRegistrationOptions200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

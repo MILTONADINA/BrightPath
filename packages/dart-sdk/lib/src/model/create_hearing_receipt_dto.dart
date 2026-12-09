@@ -44,9 +44,9 @@ abstract class CreateHearingReceiptDto
 
   CreateHearingReceiptDto._();
 
-  factory CreateHearingReceiptDto([
-    void updates(CreateHearingReceiptDtoBuilder b),
-  ]) = _$CreateHearingReceiptDto;
+  factory CreateHearingReceiptDto(
+          [void updates(CreateHearingReceiptDtoBuilder b)]) =
+      _$CreateHearingReceiptDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateHearingReceiptDtoBuilder b) =>
@@ -62,7 +62,7 @@ class _$CreateHearingReceiptDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateHearingReceiptDto,
-    _$CreateHearingReceiptDto,
+    _$CreateHearingReceiptDto
   ];
 
   @override
@@ -112,11 +112,9 @@ class _$CreateHearingReceiptDtoSerializer
     CreateHearingReceiptDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -141,9 +139,8 @@ class _$CreateHearingReceiptDtoSerializer
         case r'receipt_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CreateHearingReceiptDtoReceiptKindEnum,
-            ),
+            specifiedType:
+                const FullType(CreateHearingReceiptDtoReceiptKindEnum),
           ) as CreateHearingReceiptDtoReceiptKindEnum;
           result.receiptKind = valueDes;
           break;

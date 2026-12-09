@@ -1,0 +1,10 @@
+
+> @brightpath/portal@1.0.0 typecheck /Users/milto/Projects/BrightPath-runtime/work/w-salv-pf-g5-8-unsaved-input-1206/apps/portal
+> bash ../../scripts/portal-typecheck-ratchet.sh
+
+FAIL: portal app tsc exit/diagnostic transcript is inconsistent (exit 1, 0 parsed errors).
+undefined
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command was killed with SIGTERM (Termination): tsc --pretty false -p tsconfig.app.json --noEmit --listFiles --tsBuildInfoFile /var/folders/s6/3_bslrcn07bbyv1133s8kfkw0000gn/T/tmp.5vPH8hSRx7/app.tsbuildinfo
+/Users/milto/Projects/BrightPath-runtime/work/w-salv-pf-g5-8-unsaved-input-1206/apps/portal:
+ ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @brightpath/portal@1.0.0 typecheck: `bash ../../scripts/portal-typecheck-ratchet.sh`
+Exit status 1

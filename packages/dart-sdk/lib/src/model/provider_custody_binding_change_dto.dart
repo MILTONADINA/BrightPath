@@ -18,10 +18,8 @@ part 'provider_custody_binding_change_dto.g.dart';
 @BuiltValue()
 abstract class ProviderCustodyBindingChangeDto
     implements
-        Built<
-          ProviderCustodyBindingChangeDto,
-          ProviderCustodyBindingChangeDtoBuilder
-        > {
+        Built<ProviderCustodyBindingChangeDto,
+            ProviderCustodyBindingChangeDtoBuilder> {
   /// New provider account reference
   @BuiltValueField(wireName: r'account_ref')
   String? get accountRef;
@@ -40,9 +38,9 @@ abstract class ProviderCustodyBindingChangeDto
 
   ProviderCustodyBindingChangeDto._();
 
-  factory ProviderCustodyBindingChangeDto([
-    void updates(ProviderCustodyBindingChangeDtoBuilder b),
-  ]) = _$ProviderCustodyBindingChangeDto;
+  factory ProviderCustodyBindingChangeDto(
+          [void updates(ProviderCustodyBindingChangeDtoBuilder b)]) =
+      _$ProviderCustodyBindingChangeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderCustodyBindingChangeDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$ProviderCustodyBindingChangeDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProviderCustodyBindingChangeDto,
-    _$ProviderCustodyBindingChangeDto,
+    _$ProviderCustodyBindingChangeDto
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$ProviderCustodyBindingChangeDtoSerializer
     ProviderCustodyBindingChangeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

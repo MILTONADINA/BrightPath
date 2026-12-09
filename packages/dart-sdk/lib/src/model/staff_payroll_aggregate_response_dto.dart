@@ -19,10 +19,8 @@ part 'staff_payroll_aggregate_response_dto.g.dart';
 @BuiltValue()
 abstract class StaffPayrollAggregateResponseDto
     implements
-        Built<
-          StaffPayrollAggregateResponseDto,
-          StaffPayrollAggregateResponseDtoBuilder
-        > {
+        Built<StaffPayrollAggregateResponseDto,
+            StaffPayrollAggregateResponseDtoBuilder> {
   @BuiltValueField(wireName: r'status')
   StaffPayrollAggregateResponseDtoStatusEnum get status;
   // enum statusEnum {  OK,  SUPPRESSED,  };
@@ -42,9 +40,9 @@ abstract class StaffPayrollAggregateResponseDto
 
   StaffPayrollAggregateResponseDto._();
 
-  factory StaffPayrollAggregateResponseDto([
-    void updates(StaffPayrollAggregateResponseDtoBuilder b),
-  ]) = _$StaffPayrollAggregateResponseDto;
+  factory StaffPayrollAggregateResponseDto(
+          [void updates(StaffPayrollAggregateResponseDtoBuilder b)]) =
+      _$StaffPayrollAggregateResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffPayrollAggregateResponseDtoBuilder b) => b;
@@ -59,7 +57,7 @@ class _$StaffPayrollAggregateResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffPayrollAggregateResponseDto,
-    _$StaffPayrollAggregateResponseDto,
+    _$StaffPayrollAggregateResponseDto
   ];
 
   @override
@@ -86,19 +84,16 @@ class _$StaffPayrollAggregateResponseDtoSerializer
       yield r'totals';
       yield serializers.serialize(
         object.totals,
-        specifiedType: const FullType(BuiltMap, [
-          FullType(String),
-          FullType(String),
-        ]),
+        specifiedType:
+            const FullType(BuiltMap, [FullType(String), FullType(String)]),
       );
     }
     if (object.reason != null) {
       yield r'reason';
       yield serializers.serialize(
         object.reason,
-        specifiedType: const FullType(
-          StaffPayrollAggregateResponseDtoReasonEnum,
-        ),
+        specifiedType:
+            const FullType(StaffPayrollAggregateResponseDtoReasonEnum),
       );
     }
   }
@@ -109,11 +104,9 @@ class _$StaffPayrollAggregateResponseDtoSerializer
     StaffPayrollAggregateResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -131,9 +124,8 @@ class _$StaffPayrollAggregateResponseDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              StaffPayrollAggregateResponseDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(StaffPayrollAggregateResponseDtoStatusEnum),
           ) as StaffPayrollAggregateResponseDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -147,19 +139,16 @@ class _$StaffPayrollAggregateResponseDtoSerializer
         case r'totals':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType(String),
-            ]),
+            specifiedType:
+                const FullType(BuiltMap, [FullType(String), FullType(String)]),
           ) as BuiltMap<String, String>;
           result.totals.replace(valueDes);
           break;
         case r'reason':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              StaffPayrollAggregateResponseDtoReasonEnum,
-            ),
+            specifiedType:
+                const FullType(StaffPayrollAggregateResponseDtoReasonEnum),
           ) as StaffPayrollAggregateResponseDtoReasonEnum;
           result.reason = valueDes;
           break;
@@ -201,7 +190,7 @@ class StaffPayrollAggregateResponseDtoStatusEnum extends EnumClass {
       _$staffPayrollAggregateResponseDtoStatusEnum_SUPPRESSED;
 
   static Serializer<StaffPayrollAggregateResponseDtoStatusEnum>
-  get serializer => _$staffPayrollAggregateResponseDtoStatusEnumSerializer;
+      get serializer => _$staffPayrollAggregateResponseDtoStatusEnumSerializer;
 
   const StaffPayrollAggregateResponseDtoStatusEnum._(String name) : super(name);
 
@@ -218,7 +207,7 @@ class StaffPayrollAggregateResponseDtoReasonEnum extends EnumClass {
       _$staffPayrollAggregateResponseDtoReasonEnum_SMALL_COHORT;
 
   static Serializer<StaffPayrollAggregateResponseDtoReasonEnum>
-  get serializer => _$staffPayrollAggregateResponseDtoReasonEnumSerializer;
+      get serializer => _$staffPayrollAggregateResponseDtoReasonEnumSerializer;
 
   const StaffPayrollAggregateResponseDtoReasonEnum._(String name) : super(name);
 

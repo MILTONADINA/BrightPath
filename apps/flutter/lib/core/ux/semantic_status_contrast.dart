@@ -1,7 +1,7 @@
 // Feature 40 FR-018 (BP-UX-THEME-CONTRACT-001): contrast proof for the
 // installed semantic status and focus token VALUES (never a mockup hex).
 // Thresholds mirror backend/src/common/ux/ux-theme-contract.helper.ts.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'semantic_status_tokens.dart';
 

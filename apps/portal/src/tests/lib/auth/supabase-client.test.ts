@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createDurableAuthStorage } from '@/lib/auth/durable-auth-storage';
 
@@ -14,55 +14,57 @@ function memoryStorage(initial: Record<string, string> = {}) {
   };
 }
 
-describe('durable Supabase auth storage', () => {
-  it('propagates a rejected session write instead of acknowledging persistence', () => {
+afterEach(() => vi.unstubAllGlobals());
+
+describe('durable non-credential browser storage', () => {
+  it('propagates a rejected write instead of acknowledging persistence', () => {
     const { storage } = memoryStorage();
     storage.setItem = () => {
       throw new DOMException('quota exceeded', 'QuotaExceededError');
     };
-    const adapter = createDurableAuthStorage(() => storage);
-
-    expect(() => adapter.setItem('auth-token', 'session')).toThrow(
+    vi.stubGlobal('localStorage', storage);
+    const adapter = createDurableAuthStorage();
+    expect(() => adapter.setItem('colorMode', 'dark')).toThrow(
       expect.objectContaining({
         name: 'AuthStoragePersistenceError',
         operation: 'write',
-        storageKey: 'auth-token',
-      }),
+        storageKey: 'colorMode',
+      })
     );
-    expect(storage.getItem('auth-token')).toBeNull();
+    expect(storage.getItem('brightpath-color-mode')).toBeNull();
   });
 
   it('rejects a removal that the durable store did not perform', () => {
-    const { storage } = memoryStorage({ 'auth-token': 'session' });
+    const { storage } = memoryStorage({ 'brightpath-color-mode': 'dark' });
     storage.removeItem = () => undefined;
-    const adapter = createDurableAuthStorage(() => storage);
-
-    expect(() => adapter.removeItem('auth-token')).toThrow(
+    vi.stubGlobal('localStorage', storage);
+    const adapter = createDurableAuthStorage();
+    expect(() => adapter.removeItem('colorMode')).toThrow(
       expect.objectContaining({
         name: 'AuthStoragePersistenceError',
         operation: 'remove',
-        storageKey: 'auth-token',
-      }),
+        storageKey: 'colorMode',
+      })
     );
-    expect(storage.getItem('auth-token')).toBe('session');
+    expect(storage.getItem('brightpath-color-mode')).toBe('dark');
   });
 
   it('reads the current durable value rather than a stale in-memory cache', () => {
-    const { storage, values } = memoryStorage({ 'auth-token': 'first-session' });
-    const adapter = createDurableAuthStorage(() => storage);
-
-    expect(adapter.getItem('auth-token')).toBe('first-session');
-    values.set('auth-token', 'session-from-another-tab');
-    expect(adapter.getItem('auth-token')).toBe('session-from-another-tab');
+    const { storage, values } = memoryStorage({ 'brightpath-color-mode': 'light' });
+    vi.stubGlobal('localStorage', storage);
+    const adapter = createDurableAuthStorage();
+    expect(adapter.getItem('colorMode')).toBe('light');
+    values.set('brightpath-color-mode', 'dark');
+    expect(adapter.getItem('colorMode')).toBe('dark');
   });
 
   it('acknowledges verified writes and removals', () => {
     const { storage } = memoryStorage();
-    const adapter = createDurableAuthStorage(() => storage);
-
-    adapter.setItem('auth-token', 'session');
-    expect(adapter.getItem('auth-token')).toBe('session');
-    adapter.removeItem('auth-token');
-    expect(adapter.getItem('auth-token')).toBeNull();
+    vi.stubGlobal('localStorage', storage);
+    const adapter = createDurableAuthStorage();
+    adapter.setItem('colorMode', 'dark');
+    expect(adapter.getItem('colorMode')).toBe('dark');
+    adapter.removeItem('colorMode');
+    expect(adapter.getItem('colorMode')).toBeNull();
   });
 });

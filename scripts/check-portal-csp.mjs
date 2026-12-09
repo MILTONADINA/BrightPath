@@ -19,12 +19,94 @@
 // backend/src/common/security-content/header-policy.helper.ts.
 
 import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
 import process from 'node:process';
-import { basename } from 'node:path';
+import { basename, dirname, extname, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+import { inventoryErrors } from './selfhost-portal-policy.mjs';
 
 export const AUTHORITATIVE_CONFIG = 'vercel.json';
 export const NON_AUTHORITATIVE_CONFIGS = ['apps/portal/vercel.json'];
 const PAGES_HEADERS_PATH = 'apps/portal/cloudflare/_headers';
+
+/** Local production-build conformance adapter, NOT deployed-response evidence
+ * (FR-009/FR-011/FR-012, INV-SEC-002). Serve unchanged artifact bytes with the
+ * canonical header inventory, never Playwright response overrides or a dev
+ * server. No backend proxy, provider traffic, authenticated data or write path.
+ */
+export async function startPortalPolicyBuildServer(dist) {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+  const config = JSON.parse(await readFile(resolve(root, AUTHORITATIVE_CONFIG), 'utf8'));
+  const errors = auditPortalCsp({ authoritative: config });
+  if (errors.length) throw new Error(errors.join('\n'));
+  for (const row of config.headers) {
+    if (!['/(.*)', '/assets/(.*)'].includes(row.source))
+      throw new Error(`unsupported local header route ${row.source}`);
+  }
+  const directory = resolve(dist);
+  await readFile(resolve(directory, 'index.html'));
+  const mime = {
+    '.html': 'text/html',
+    '.js': 'text/javascript',
+    '.css': 'text/css',
+    '.json': 'application/json',
+    '.svg': 'image/svg+xml',
+    '.png': 'image/png',
+    '.woff2': 'font/woff2',
+  };
+  const server = createServer(async (request, response) => {
+    try {
+      const url = new URL(request.url, 'http://localhost');
+      for (const row of config.headers) {
+        if (row.source === '/(.*)' || url.pathname.startsWith('/assets/')) {
+          for (const header of row.headers) response.setHeader(header.key, header.value);
+        }
+      }
+      if (
+        !['GET', 'HEAD'].includes(request.method) ||
+        /^\/(?:api|storage)(?:\/|$)/.test(url.pathname)
+      ) {
+        response.writeHead(request.method === 'POST' ? 405 : 404, { 'Cache-Control': 'no-store' });
+        response.end();
+        return;
+      }
+      const file = resolve(
+        directory,
+        url.pathname === '/' ? 'index.html' : `.${decodeURIComponent(url.pathname)}`
+      );
+      if (!file.startsWith(directory + sep)) throw new Error('outside build');
+      let body;
+      let extension = extname(file);
+      try {
+        body = await readFile(file);
+      } catch {
+        if (extension) {
+          response.writeHead(404, { 'Cache-Control': 'no-store' });
+          response.end();
+          return;
+        }
+        body = await readFile(resolve(directory, 'index.html'));
+        extension = '.html';
+      }
+      response.setHeader('Content-Type', mime[extension] ?? 'application/octet-stream');
+      if (!response.hasHeader('Cache-Control')) response.setHeader('Cache-Control', 'no-cache');
+      response.end(request.method === 'HEAD' ? undefined : body);
+    } catch {
+      response.writeHead(400, { 'Cache-Control': 'no-store' });
+      response.end();
+    }
+  });
+  await new Promise((ready, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', ready);
+  });
+  return {
+    origin: `http://127.0.0.1:${server.address().port}`,
+    close: () =>
+      new Promise((done, reject) => server.close((error) => (error ? reject(error) : done()))),
+  };
+}
 
 // ---------------------------------------------------------------------------
 // ROLLOUT SWITCH (feature 79 "Rollout, Migration & Feature Flags").
@@ -206,7 +288,8 @@ export function auditTargetPolicy(label, value, profileName) {
   if (typeof value !== 'string' || value.trim() === '') return [`${label}: empty policy value`];
 
   const { directives, duplicates } = parseDirectives(value);
-  for (const name of duplicates) errors.push(`${label}: directive ${name} is defined more than once`);
+  for (const name of duplicates)
+    errors.push(`${label}: directive ${name} is defined more than once`);
 
   const exactly = (name, expected) => {
     const sources = directives.get(name);
@@ -240,7 +323,9 @@ function targetSourceViolation(directive, source, admitted) {
   if (BROAD_SOURCES.has(source)) return 'broad network wildcard';
   if (source.includes('*')) return 'wildcard source';
   if (source === 'data:' || source === 'blob:') {
-    return PASSIVE_SCHEME_DIRECTIVES.has(directive) ? null : 'scheme source outside a passive directive';
+    return PASSIVE_SCHEME_DIRECTIVES.has(directive)
+      ? null
+      : 'scheme source outside a passive directive';
   }
   const origin = exactHttpsOrigin(source);
   if (!origin) return 'not an exact https origin';
@@ -256,13 +341,15 @@ export function auditLegacyEnforcedPolicy(label, value, targetValue) {
   const errors = [];
   if (typeof value !== 'string' || value.trim() === '') return [`${label}: empty policy value`];
   const { directives, duplicates } = parseDirectives(value);
-  for (const name of duplicates) errors.push(`${label}: directive ${name} is defined more than once`);
+  for (const name of duplicates)
+    errors.push(`${label}: directive ${name} is defined more than once`);
   const target = parseDirectives(targetValue ?? '').directives;
 
   const scripts = directives.get('script-src') ?? directives.get('default-src');
   if (!scripts) errors.push(`${label}: missing script-src`);
   for (const source of scripts ?? []) {
-    if (UNSAFE_SOURCES.has(source)) errors.push(`${label}: script-src contains an unsafe execution source`);
+    if (UNSAFE_SOURCES.has(source))
+      errors.push(`${label}: script-src contains an unsafe execution source`);
     if (BROAD_SOURCES.has(source) || source.includes('*')) {
       errors.push(`${label}: script-src contains a wildcard source`);
     }
@@ -280,7 +367,10 @@ export function auditLegacyEnforcedPolicy(label, value, targetValue) {
       errors.push(`${label}: ${name} is not permitted in the production policy (O-79-7)`);
       continue;
     }
-    const ceiling = new Set([...(LEGACY_ENFORCED_SOURCES[name] ?? []), ...(target.get(name) ?? [])]);
+    const ceiling = new Set([
+      ...(LEGACY_ENFORCED_SOURCES[name] ?? []),
+      ...(target.get(name) ?? []),
+    ]);
     for (const source of sources) {
       if (!ceiling.has(source)) {
         errors.push(`${label}: ${name} gained ${source}, outside the frozen step-5 legacy set`);
@@ -310,11 +400,18 @@ export function auditAttackerHostableSources(label, value) {
   const { directives } = parseDirectives(value ?? '');
   for (const [name, sources] of directives) {
     for (const source of sources) {
-      if ((name === 'script-src' || name === 'script-src-elem' || name === 'default-src') && publicPackageCdnHost(source)) {
-        errors.push(`${label}: ${name} ${source}: public package CDN serves attacker-published scripts (INV-SEC-085)`);
+      if (
+        (name === 'script-src' || name === 'script-src-elem' || name === 'default-src') &&
+        publicPackageCdnHost(source)
+      ) {
+        errors.push(
+          `${label}: ${name} ${source}: public package CDN serves attacker-published scripts (INV-SEC-085)`
+        );
       }
       if (ACTIVE_FETCH_DIRECTIVES.has(name) && source.includes('*')) {
-        errors.push(`${label}: ${name} ${source}: wildcard host admits attacker-registrable origins (INV-SEC-085)`);
+        errors.push(
+          `${label}: ${name} ${source}: wildcard host admits attacker-registrable origins (INV-SEC-085)`
+        );
       }
     }
   }
@@ -326,12 +423,14 @@ function auditSingleCatchAll(label, entries, kind, { required }) {
   if (required && entries.length !== 1) {
     errors.push(`${label}: expected exactly one ${kind} header, found ${entries.length}`);
   } else if (!required && entries.length !== 0) {
-    errors.push(`${label}: expected no ${kind} header at rollout step ${CSP_ROLLOUT_STEP}, found ${entries.length}`);
+    errors.push(
+      `${label}: expected no ${kind} header at rollout step ${CSP_ROLLOUT_STEP}, found ${entries.length}`
+    );
   }
   for (const entry of entries) {
     if (!CATCH_ALL_SOURCES.has(entry.source)) {
       errors.push(
-        `${label}: the ${kind} header is scoped to "${entry.source ?? '(no source)'}", not a catch-all route; most pages would receive no policy`,
+        `${label}: the ${kind} header is scoped to "${entry.source ?? '(no source)'}", not a catch-all route; most pages would receive no policy`
       );
     }
   }
@@ -358,27 +457,35 @@ export function auditPortalCsp({
   // second layer that can intersect the first.
   for (const { path, config } of nonAuthoritative) {
     if (config && Array.isArray(config.headers) && config.headers.length > 0) {
-      errors.push(`${path}: defines response headers; ${AUTHORITATIVE_CONFIG} is the only portal header layer`);
+      errors.push(
+        `${path}: defines response headers; ${AUTHORITATIVE_CONFIG} is the only portal header layer`
+      );
     }
   }
 
   const enforced = collectHeaders(authoritative, CSP_KEY);
   const reportOnly = collectHeaders(authoritative, CSP_REPORT_ONLY_KEY);
-  errors.push(...auditSingleCatchAll(label, enforced, 'Content-Security-Policy', { required: true }));
+  errors.push(
+    ...auditSingleCatchAll(label, enforced, 'Content-Security-Policy', { required: true })
+  );
   errors.push(
     ...auditSingleCatchAll(label, reportOnly, 'Content-Security-Policy-Report-Only', {
       required: rolloutStep === 5,
-    }),
+    })
   );
 
   if (rolloutStep === 5) {
     const target = reportOnly[0]?.value;
-    errors.push(...auditTargetPolicy(`${label} Content-Security-Policy-Report-Only`, target, profileName));
     errors.push(
-      ...auditLegacyEnforcedPolicy(`${label} Content-Security-Policy`, enforced[0]?.value, target),
+      ...auditTargetPolicy(`${label} Content-Security-Policy-Report-Only`, target, profileName)
+    );
+    errors.push(
+      ...auditLegacyEnforcedPolicy(`${label} Content-Security-Policy`, enforced[0]?.value, target)
     );
   } else {
-    errors.push(...auditTargetPolicy(`${label} Content-Security-Policy`, enforced[0]?.value, profileName));
+    errors.push(
+      ...auditTargetPolicy(`${label} Content-Security-Policy`, enforced[0]?.value, profileName)
+    );
   }
   for (const entry of enforced) {
     errors.push(...auditAttackerHostableSources(`${label} Content-Security-Policy`, entry.value));
@@ -393,7 +500,7 @@ export const TELEMETRY_HOSTS = ['posthog.com', 'sentry.io', 'ingest.sentry'];
 
 export function auditTelemetryHosts(path, raw) {
   return TELEMETRY_HOSTS.filter((host) => raw.includes(host)).map(
-    (host) => `${path}: names browser telemetry host "${host}" (telemetry is off)`,
+    (host) => `${path}: names browser telemetry host "${host}" (telemetry is off)`
   );
 }
 
@@ -414,8 +521,13 @@ async function main() {
     nonAuthoritative.push({ path, config: await readJson(path, errors) });
   }
   if (authoritative) errors.push(...auditPortalCsp({ authoritative, nonAuthoritative }));
+  errors.push(...inventoryErrors());
 
-  for (const headerPath of [AUTHORITATIVE_CONFIG, ...NON_AUTHORITATIVE_CONFIGS, PAGES_HEADERS_PATH]) {
+  for (const headerPath of [
+    AUTHORITATIVE_CONFIG,
+    ...NON_AUTHORITATIVE_CONFIGS,
+    PAGES_HEADERS_PATH,
+  ]) {
     try {
       errors.push(...auditTelemetryHosts(headerPath, await readFile(headerPath, 'utf8')));
     } catch (error) {
@@ -430,7 +542,7 @@ async function main() {
   }
   console.log(
     `PASS: portal CSP is singular in ${AUTHORITATIVE_CONFIG} (rollout step ${CSP_ROLLOUT_STEP}), ` +
-      `the target policy matches profile ${ACTIVE_PROFILE}, and no other portal header layer exists`,
+      `the target policy matches profile ${ACTIVE_PROFILE}, and no other portal header layer exists`
   );
 }
 
@@ -451,25 +563,92 @@ export function selftest() {
   const layer = (headers) => ({ headers: [{ source: '/(.*)', headers }] });
   const csp = (value) => ({ key: 'Content-Security-Policy', value });
   const reportOnly = (value) => ({ key: 'Content-Security-Policy-Report-Only', value });
-  const audit = (authoritative, extra = {}) =>
-    auditPortalCsp({ authoritative, ...extra }).length;
+  const audit = (authoritative, extra = {}) => auditPortalCsp({ authoritative, ...extra }).length;
   const expect = (name, ok) => ok || failures.push(name);
 
-  expect('a narrowed enforced policy at step 6 is clean', audit(layer([csp(target)]), { rolloutStep: 6 }) === 0);
-  expect('the frozen legacy policy plus the report-only target at step 5 is clean', audit(layer([csp(legacy), reportOnly(target)]), { rolloutStep: 5 }) === 0);
-  expect('unsafe-inline in script-src fails', audit(layer([csp(target.replace("script-src 'self'", "script-src 'self' 'unsafe-inline'"))]), { rolloutStep: 6 }) > 0);
-  expect('a public package CDN in script-src fails', audit(layer([csp(target.replace("script-src 'self'", "script-src 'self' https://cdn.jsdelivr.net"))]), { rolloutStep: 6 }) > 0);
-  expect('a wildcard connect-src host fails', audit(layer([csp(target.replace('connect-src', 'connect-src https://*.supabase.co'))]), { rolloutStep: 6 }) > 0);
-  expect('an origin the profile does not list fails', audit(layer([csp(target.replace('connect-src', 'connect-src https://evil.example'))]), { rolloutStep: 6 }) > 0);
-  expect('a legacy policy that gains a script source fails at step 5', audit(layer([csp(legacy.replace("script-src 'self'", "script-src 'self' https://evil.example")), reportOnly(target)]), { rolloutStep: 5 }) > 0);
-  expect('a policy scoped to a path nothing requests fails', audit({ headers: [{ source: '/never-requested/(.*)', headers: [csp(target)] }] }, { rolloutStep: 6 }) > 0);
-  expect('a second CSP header fails', audit(layer([csp(target), csp(target)]), { rolloutStep: 6 }) > 0);
-  expect('a duplicated directive fails', audit(layer([csp(`${target}; object-src 'none'`)]), { rolloutStep: 6 }) > 0);
-  expect('a report-uri directive fails', audit(layer([csp(`${target}; report-uri https://x.example/r`)]), { rolloutStep: 6 }) > 0);
-  expect('a header layer in the non-authoritative file fails', audit(layer([csp(target)]), { rolloutStep: 6, nonAuthoritative: [{ path: 'apps/portal/vercel.json', config: layer([csp(target)]) }] }) > 0);
-  expect('an unknown release profile fails closed', audit(layer([csp(target)]), { rolloutStep: 6, profileName: 'NOPE' }) > 0);
-  expect('an unknown rollout step fails closed', audit(layer([csp(target)]), { rolloutStep: 9 }) > 0);
-  expect('a telemetry host in a header file is reported', auditTelemetryHosts('x', 'connect-src https://o.sentry.io').length === 1);
+  expect(
+    'a narrowed enforced policy at step 6 is clean',
+    audit(layer([csp(target)]), { rolloutStep: 6 }) === 0
+  );
+  expect(
+    'the frozen legacy policy plus the report-only target at step 5 is clean',
+    audit(layer([csp(legacy), reportOnly(target)]), { rolloutStep: 5 }) === 0
+  );
+  expect(
+    'unsafe-inline in script-src fails',
+    audit(layer([csp(target.replace("script-src 'self'", "script-src 'self' 'unsafe-inline'"))]), {
+      rolloutStep: 6,
+    }) > 0
+  );
+  expect(
+    'a public package CDN in script-src fails',
+    audit(
+      layer([
+        csp(target.replace("script-src 'self'", "script-src 'self' https://cdn.jsdelivr.net")),
+      ]),
+      { rolloutStep: 6 }
+    ) > 0
+  );
+  expect(
+    'a wildcard connect-src host fails',
+    audit(layer([csp(target.replace('connect-src', 'connect-src https://*.supabase.co'))]), {
+      rolloutStep: 6,
+    }) > 0
+  );
+  expect(
+    'an origin the profile does not list fails',
+    audit(layer([csp(target.replace('connect-src', 'connect-src https://evil.example'))]), {
+      rolloutStep: 6,
+    }) > 0
+  );
+  expect(
+    'a legacy policy that gains a script source fails at step 5',
+    audit(
+      layer([
+        csp(legacy.replace("script-src 'self'", "script-src 'self' https://evil.example")),
+        reportOnly(target),
+      ]),
+      { rolloutStep: 5 }
+    ) > 0
+  );
+  expect(
+    'a policy scoped to a path nothing requests fails',
+    audit(
+      { headers: [{ source: '/never-requested/(.*)', headers: [csp(target)] }] },
+      { rolloutStep: 6 }
+    ) > 0
+  );
+  expect(
+    'a second CSP header fails',
+    audit(layer([csp(target), csp(target)]), { rolloutStep: 6 }) > 0
+  );
+  expect(
+    'a duplicated directive fails',
+    audit(layer([csp(`${target}; object-src 'none'`)]), { rolloutStep: 6 }) > 0
+  );
+  expect(
+    'a report-uri directive fails',
+    audit(layer([csp(`${target}; report-uri https://x.example/r`)]), { rolloutStep: 6 }) > 0
+  );
+  expect(
+    'a header layer in the non-authoritative file fails',
+    audit(layer([csp(target)]), {
+      rolloutStep: 6,
+      nonAuthoritative: [{ path: 'apps/portal/vercel.json', config: layer([csp(target)]) }],
+    }) > 0
+  );
+  expect(
+    'an unknown release profile fails closed',
+    audit(layer([csp(target)]), { rolloutStep: 6, profileName: 'NOPE' }) > 0
+  );
+  expect(
+    'an unknown rollout step fails closed',
+    audit(layer([csp(target)]), { rolloutStep: 9 }) > 0
+  );
+  expect(
+    'a telemetry host in a header file is reported',
+    auditTelemetryHosts('x', 'connect-src https://o.sentry.io').length === 1
+  );
   return failures;
 }
 
@@ -483,6 +662,22 @@ if (process.argv[1] && basename(process.argv[1]) === 'check-portal-csp.mjs') {
     for (const name of failures) console.error(`portal-csp: SELFTEST FAIL ${name}`);
     if (failures.length > 0) process.exit(1);
     console.log('portal-csp: SELFTEST PASS 15 hostile and clean header layers classified');
+    const selfhost = spawnSync(
+      process.execPath,
+      [fileURLToPath(new URL('./selfhost-portal-policy-selftest.mjs', import.meta.url))],
+      { stdio: 'inherit', timeout: 90000 }
+    );
+    if (selfhost.status !== 0) process.exit(1);
+    const inputs = spawnSync(
+      process.execPath,
+      [
+        '--test',
+        '--test-concurrency=1',
+        fileURLToPath(new URL('./selfhost-portal-policy-inputs.test.mjs', import.meta.url)),
+      ],
+      { stdio: 'inherit', timeout: 180000 }
+    );
+    if (inputs.status !== 0) process.exit(1);
   } else {
     await main();
   }

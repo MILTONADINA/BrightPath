@@ -29,10 +29,8 @@ part 'lms_offline_preload_authorize_dto.g.dart';
 @BuiltValue()
 abstract class LmsOfflinePreloadAuthorizeDto
     implements
-        Built<
-          LmsOfflinePreloadAuthorizeDto,
-          LmsOfflinePreloadAuthorizeDtoBuilder
-        > {
+        Built<LmsOfflinePreloadAuthorizeDto,
+            LmsOfflinePreloadAuthorizeDtoBuilder> {
   /// Logical-effect key
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -86,9 +84,9 @@ abstract class LmsOfflinePreloadAuthorizeDto
 
   LmsOfflinePreloadAuthorizeDto._();
 
-  factory LmsOfflinePreloadAuthorizeDto([
-    void updates(LmsOfflinePreloadAuthorizeDtoBuilder b),
-  ]) = _$LmsOfflinePreloadAuthorizeDto;
+  factory LmsOfflinePreloadAuthorizeDto(
+          [void updates(LmsOfflinePreloadAuthorizeDtoBuilder b)]) =
+      _$LmsOfflinePreloadAuthorizeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsOfflinePreloadAuthorizeDtoBuilder b) => b;
@@ -103,7 +101,7 @@ class _$LmsOfflinePreloadAuthorizeDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsOfflinePreloadAuthorizeDto,
-    _$LmsOfflinePreloadAuthorizeDto,
+    _$LmsOfflinePreloadAuthorizeDto
   ];
 
   @override
@@ -127,9 +125,8 @@ class _$LmsOfflinePreloadAuthorizeDtoSerializer
     yield r'resource_kind';
     yield serializers.serialize(
       object.resourceKind,
-      specifiedType: const FullType(
-        LmsOfflinePreloadAuthorizeDtoResourceKindEnum,
-      ),
+      specifiedType:
+          const FullType(LmsOfflinePreloadAuthorizeDtoResourceKindEnum),
     );
     yield r'resource_id';
     yield serializers.serialize(
@@ -210,11 +207,9 @@ class _$LmsOfflinePreloadAuthorizeDtoSerializer
     LmsOfflinePreloadAuthorizeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -246,9 +241,8 @@ class _$LmsOfflinePreloadAuthorizeDtoSerializer
         case r'resource_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsOfflinePreloadAuthorizeDtoResourceKindEnum,
-            ),
+            specifiedType:
+                const FullType(LmsOfflinePreloadAuthorizeDtoResourceKindEnum),
           ) as LmsOfflinePreloadAuthorizeDtoResourceKindEnum;
           result.resourceKind = valueDes;
           break;
@@ -364,10 +358,11 @@ class LmsOfflinePreloadAuthorizeDtoResourceKindEnum extends EnumClass {
       _$lmsOfflinePreloadAuthorizeDtoResourceKindEnum_courseMaterial;
 
   static Serializer<LmsOfflinePreloadAuthorizeDtoResourceKindEnum>
-  get serializer => _$lmsOfflinePreloadAuthorizeDtoResourceKindEnumSerializer;
+      get serializer =>
+          _$lmsOfflinePreloadAuthorizeDtoResourceKindEnumSerializer;
 
   const LmsOfflinePreloadAuthorizeDtoResourceKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LmsOfflinePreloadAuthorizeDtoResourceKindEnum> get values =>
       _$lmsOfflinePreloadAuthorizeDtoResourceKindEnumValues;

@@ -20,10 +20,8 @@ part 'asset_policy_versions_controller_publish_version201_response.g.dart';
 @BuiltValue()
 abstract class AssetPolicyVersionsControllerPublishVersion201Response
     implements
-        Built<
-          AssetPolicyVersionsControllerPublishVersion201Response,
-          AssetPolicyVersionsControllerPublishVersion201ResponseBuilder
-        > {
+        Built<AssetPolicyVersionsControllerPublishVersion201Response,
+            AssetPolicyVersionsControllerPublishVersion201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class AssetPolicyVersionsControllerPublishVersion201Response
 
   AssetPolicyVersionsControllerPublishVersion201Response._();
 
-  factory AssetPolicyVersionsControllerPublishVersion201Response([
-    void updates(
-      AssetPolicyVersionsControllerPublishVersion201ResponseBuilder b,
-    ),
-  ]) = _$AssetPolicyVersionsControllerPublishVersion201Response;
+  factory AssetPolicyVersionsControllerPublishVersion201Response(
+      [void updates(
+          AssetPolicyVersionsControllerPublishVersion201ResponseBuilder
+              b)]) = _$AssetPolicyVersionsControllerPublishVersion201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AssetPolicyVersionsControllerPublishVersion201ResponseBuilder b,
-  ) => b;
+          AssetPolicyVersionsControllerPublishVersion201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AssetPolicyVersionsControllerPublishVersion201Response>
-  get serializer =>
-      _$AssetPolicyVersionsControllerPublishVersion201ResponseSerializer();
+      get serializer =>
+          _$AssetPolicyVersionsControllerPublishVersion201ResponseSerializer();
 }
 
 class _$AssetPolicyVersionsControllerPublishVersion201ResponseSerializer
     implements
         PrimitiveSerializer<
-          AssetPolicyVersionsControllerPublishVersion201Response
-        > {
+            AssetPolicyVersionsControllerPublishVersion201Response> {
   @override
   final Iterable<Type> types = const [
     AssetPolicyVersionsControllerPublishVersion201Response,
-    _$AssetPolicyVersionsControllerPublishVersion201Response,
+    _$AssetPolicyVersionsControllerPublishVersion201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$AssetPolicyVersionsControllerPublishVersion201ResponseSerializer
     AssetPolicyVersionsControllerPublishVersion201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$AssetPolicyVersionsControllerPublishVersion201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AssetPolicyVersionsControllerPublishVersion201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

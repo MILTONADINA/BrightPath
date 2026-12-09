@@ -36,9 +36,9 @@ abstract class ResearchAuthorityStatusDto
 
   ResearchAuthorityStatusDto._();
 
-  factory ResearchAuthorityStatusDto([
-    void updates(ResearchAuthorityStatusDtoBuilder b),
-  ]) = _$ResearchAuthorityStatusDto;
+  factory ResearchAuthorityStatusDto(
+          [void updates(ResearchAuthorityStatusDtoBuilder b)]) =
+      _$ResearchAuthorityStatusDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ResearchAuthorityStatusDtoBuilder b) => b;
@@ -53,7 +53,7 @@ class _$ResearchAuthorityStatusDtoSerializer
   @override
   final Iterable<Type> types = const [
     ResearchAuthorityStatusDto,
-    _$ResearchAuthorityStatusDto,
+    _$ResearchAuthorityStatusDto
   ];
 
   @override
@@ -77,16 +77,14 @@ class _$ResearchAuthorityStatusDtoSerializer
     yield r'actions';
     yield serializers.serialize(
       object.actions,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ResearchAuthorityActionDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(ResearchAuthorityActionDto)]),
     );
     yield r'families';
     yield serializers.serialize(
       object.families,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ResearchAuthorityFamilyDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(ResearchAuthorityFamilyDto)]),
     );
   }
 
@@ -96,11 +94,9 @@ class _$ResearchAuthorityStatusDtoSerializer
     ResearchAuthorityStatusDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -132,18 +128,16 @@ class _$ResearchAuthorityStatusDtoSerializer
         case r'actions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ResearchAuthorityActionDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ResearchAuthorityActionDto)]),
           ) as BuiltList<ResearchAuthorityActionDto>;
           result.actions.replace(valueDes);
           break;
         case r'families':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ResearchAuthorityFamilyDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ResearchAuthorityFamilyDto)]),
           ) as BuiltList<ResearchAuthorityFamilyDto>;
           result.families.replace(valueDes);
           break;

@@ -20,10 +20,8 @@ part 'provider_webhook_delivery_controller_history200_response.g.dart';
 @BuiltValue()
 abstract class ProviderWebhookDeliveryControllerHistory200Response
     implements
-        Built<
-          ProviderWebhookDeliveryControllerHistory200Response,
-          ProviderWebhookDeliveryControllerHistory200ResponseBuilder
-        > {
+        Built<ProviderWebhookDeliveryControllerHistory200Response,
+            ProviderWebhookDeliveryControllerHistory200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class ProviderWebhookDeliveryControllerHistory200Response
 
   ProviderWebhookDeliveryControllerHistory200Response._();
 
-  factory ProviderWebhookDeliveryControllerHistory200Response([
-    void updates(ProviderWebhookDeliveryControllerHistory200ResponseBuilder b),
-  ]) = _$ProviderWebhookDeliveryControllerHistory200Response;
+  factory ProviderWebhookDeliveryControllerHistory200Response(
+          [void updates(
+              ProviderWebhookDeliveryControllerHistory200ResponseBuilder b)]) =
+      _$ProviderWebhookDeliveryControllerHistory200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ProviderWebhookDeliveryControllerHistory200ResponseBuilder b,
-  ) => b;
+          ProviderWebhookDeliveryControllerHistory200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ProviderWebhookDeliveryControllerHistory200Response>
-  get serializer =>
-      _$ProviderWebhookDeliveryControllerHistory200ResponseSerializer();
+      get serializer =>
+          _$ProviderWebhookDeliveryControllerHistory200ResponseSerializer();
 }
 
 class _$ProviderWebhookDeliveryControllerHistory200ResponseSerializer
     implements
         PrimitiveSerializer<
-          ProviderWebhookDeliveryControllerHistory200Response
-        > {
+            ProviderWebhookDeliveryControllerHistory200Response> {
   @override
   final Iterable<Type> types = const [
     ProviderWebhookDeliveryControllerHistory200Response,
-    _$ProviderWebhookDeliveryControllerHistory200Response,
+    _$ProviderWebhookDeliveryControllerHistory200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$ProviderWebhookDeliveryControllerHistory200ResponseSerializer
     ProviderWebhookDeliveryControllerHistory200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

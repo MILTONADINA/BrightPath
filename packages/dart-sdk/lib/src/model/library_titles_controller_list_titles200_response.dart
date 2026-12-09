@@ -20,10 +20,8 @@ part 'library_titles_controller_list_titles200_response.g.dart';
 @BuiltValue()
 abstract class LibraryTitlesControllerListTitles200Response
     implements
-        Built<
-          LibraryTitlesControllerListTitles200Response,
-          LibraryTitlesControllerListTitles200ResponseBuilder
-        > {
+        Built<LibraryTitlesControllerListTitles200Response,
+            LibraryTitlesControllerListTitles200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class LibraryTitlesControllerListTitles200Response
 
   LibraryTitlesControllerListTitles200Response._();
 
-  factory LibraryTitlesControllerListTitles200Response([
-    void updates(LibraryTitlesControllerListTitles200ResponseBuilder b),
-  ]) = _$LibraryTitlesControllerListTitles200Response;
+  factory LibraryTitlesControllerListTitles200Response(
+          [void updates(
+              LibraryTitlesControllerListTitles200ResponseBuilder b)]) =
+      _$LibraryTitlesControllerListTitles200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LibraryTitlesControllerListTitles200ResponseBuilder b,
-  ) => b;
+          LibraryTitlesControllerListTitles200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LibraryTitlesControllerListTitles200Response>
-  get serializer => _$LibraryTitlesControllerListTitles200ResponseSerializer();
+      get serializer =>
+          _$LibraryTitlesControllerListTitles200ResponseSerializer();
 }
 
 class _$LibraryTitlesControllerListTitles200ResponseSerializer
@@ -58,7 +58,7 @@ class _$LibraryTitlesControllerListTitles200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LibraryTitlesControllerListTitles200Response,
-    _$LibraryTitlesControllerListTitles200Response,
+    _$LibraryTitlesControllerListTitles200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$LibraryTitlesControllerListTitles200ResponseSerializer
     LibraryTitlesControllerListTitles200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

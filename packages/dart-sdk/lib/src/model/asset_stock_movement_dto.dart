@@ -70,9 +70,8 @@ abstract class AssetStockMovementDto
 
   AssetStockMovementDto._();
 
-  factory AssetStockMovementDto([
-    void updates(AssetStockMovementDtoBuilder b),
-  ]) = _$AssetStockMovementDto;
+  factory AssetStockMovementDto(
+      [void updates(AssetStockMovementDtoBuilder b)]) = _$AssetStockMovementDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetStockMovementDtoBuilder b) =>
@@ -88,7 +87,7 @@ class _$AssetStockMovementDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetStockMovementDto,
-    _$AssetStockMovementDto,
+    _$AssetStockMovementDto
   ];
 
   @override
@@ -179,11 +178,9 @@ class _$AssetStockMovementDtoSerializer
     AssetStockMovementDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -17,10 +17,8 @@ part 'provider_data_exchange_correction_dto.g.dart';
 @BuiltValue()
 abstract class ProviderDataExchangeCorrectionDto
     implements
-        Built<
-          ProviderDataExchangeCorrectionDto,
-          ProviderDataExchangeCorrectionDtoBuilder
-        > {
+        Built<ProviderDataExchangeCorrectionDto,
+            ProviderDataExchangeCorrectionDtoBuilder> {
   @BuiltValueField(wireName: r'field')
   String get field;
 
@@ -32,9 +30,9 @@ abstract class ProviderDataExchangeCorrectionDto
 
   ProviderDataExchangeCorrectionDto._();
 
-  factory ProviderDataExchangeCorrectionDto([
-    void updates(ProviderDataExchangeCorrectionDtoBuilder b),
-  ]) = _$ProviderDataExchangeCorrectionDto;
+  factory ProviderDataExchangeCorrectionDto(
+          [void updates(ProviderDataExchangeCorrectionDtoBuilder b)]) =
+      _$ProviderDataExchangeCorrectionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderDataExchangeCorrectionDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$ProviderDataExchangeCorrectionDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProviderDataExchangeCorrectionDto,
-    _$ProviderDataExchangeCorrectionDto,
+    _$ProviderDataExchangeCorrectionDto
   ];
 
   @override
@@ -85,11 +83,9 @@ class _$ProviderDataExchangeCorrectionDtoSerializer
     ProviderDataExchangeCorrectionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -63,9 +63,9 @@ abstract class CreateResearchProjectDto
 
   CreateResearchProjectDto._();
 
-  factory CreateResearchProjectDto([
-    void updates(CreateResearchProjectDtoBuilder b),
-  ]) = _$CreateResearchProjectDto;
+  factory CreateResearchProjectDto(
+          [void updates(CreateResearchProjectDtoBuilder b)]) =
+      _$CreateResearchProjectDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateResearchProjectDtoBuilder b) => b;
@@ -80,7 +80,7 @@ class _$CreateResearchProjectDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateResearchProjectDto,
-    _$CreateResearchProjectDto,
+    _$CreateResearchProjectDto
   ];
 
   @override
@@ -154,11 +154,9 @@ class _$CreateResearchProjectDtoSerializer
     CreateResearchProjectDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

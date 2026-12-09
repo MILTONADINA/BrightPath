@@ -36,10 +36,13 @@ export function formatInvoiceTotalsByCurrency(
 ): string {
   const totals = invoices.reduce<Record<string, string>>((result, invoice) => {
     if (invoice.status === status) {
-      result[invoice.currency] = sumExactMoney(
-        [result[invoice.currency] ?? "0.00", invoice.amount],
-        `${invoice.currency} invoice total`,
-      );
+      return {
+        ...result,
+        [invoice.currency]: sumExactMoney(
+          [result[invoice.currency] ?? '0.00', invoice.amount],
+          `${invoice.currency} invoice total`
+        ),
+      };
     }
     return result;
   }, {});

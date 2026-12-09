@@ -1,0 +1,22 @@
+{
+  "clause": "INV-SEC-111",
+  "policy": "Shrink-only. Each entry is a spreadsheet/CSV producer that does not import the formula guard, with the reason it is admitted. Remove an entry when its file imports the guard; a stale entry fails the gate, and the ceiling MAX_EXCEPTIONS in scripts/check-export-formula-guard.mjs may only fall.",
+  "entries": [
+    {
+      "path": "apps/portal/src/lib/templates/csv-template-classes.ts",
+      "reason": "Import template built only from developer-authored constants; no stored or user-supplied value reaches a cell."
+    },
+    {
+      "path": "apps/portal/src/lib/templates/csv-template-fees.ts",
+      "reason": "Import template built only from developer-authored constants; no stored or user-supplied value reaches a cell."
+    },
+    {
+      "path": "apps/portal/src/lib/templates/csv-template-staff.ts",
+      "reason": "Import template built only from developer-authored constants; no stored or user-supplied value reaches a cell (the '+254' sample phones are intentional import input)."
+    },
+    {
+      "path": "apps/portal/src/lib/templates/csv-template-students.ts",
+      "reason": "Import template built only from developer-authored constants; no stored or user-supplied value reaches a cell (the '+254' sample phones are intentional import input)."
+    }
+  ]
+}

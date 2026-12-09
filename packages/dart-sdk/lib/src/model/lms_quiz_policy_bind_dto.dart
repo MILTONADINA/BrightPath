@@ -124,7 +124,7 @@ class _$LmsQuizPolicyBindDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsQuizPolicyBindDto,
-    _$LmsQuizPolicyBindDto,
+    _$LmsQuizPolicyBindDto
   ];
 
   @override
@@ -250,11 +250,9 @@ class _$LmsQuizPolicyBindDtoSerializer
     LmsQuizPolicyBindDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -363,9 +361,8 @@ class _$LmsQuizPolicyBindDtoSerializer
         case r'explanation_policy':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsQuizPolicyBindDtoExplanationPolicyEnum,
-            ),
+            specifiedType:
+                const FullType(LmsQuizPolicyBindDtoExplanationPolicyEnum),
           ) as LmsQuizPolicyBindDtoExplanationPolicyEnum;
           result.explanationPolicy = valueDes;
           break;

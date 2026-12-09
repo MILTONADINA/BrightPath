@@ -20,16 +20,14 @@ part 'university_registration_coverage_view.g.dart';
 @BuiltValue()
 abstract class UniversityRegistrationCoverageView
     implements
-        Built<
-          UniversityRegistrationCoverageView,
-          UniversityRegistrationCoverageViewBuilder
-        > {
+        Built<UniversityRegistrationCoverageView,
+            UniversityRegistrationCoverageViewBuilder> {
   @BuiltValueField(wireName: r'registrationApproved')
   bool get registrationApproved;
 
   @BuiltValueField(wireName: r'activatedFamilies')
   BuiltList<UniversityRegistrationCoverageViewActivatedFamiliesEnum>
-  get activatedFamilies;
+      get activatedFamilies;
   // enum activatedFamiliesEnum {  registration,  timetable,  attendance,  progression,  examination,  };
 
   @BuiltValueField(wireName: r'coverage')
@@ -41,9 +39,9 @@ abstract class UniversityRegistrationCoverageView
 
   UniversityRegistrationCoverageView._();
 
-  factory UniversityRegistrationCoverageView([
-    void updates(UniversityRegistrationCoverageViewBuilder b),
-  ]) = _$UniversityRegistrationCoverageView;
+  factory UniversityRegistrationCoverageView(
+          [void updates(UniversityRegistrationCoverageViewBuilder b)]) =
+      _$UniversityRegistrationCoverageView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityRegistrationCoverageViewBuilder b) => b;
@@ -58,7 +56,7 @@ class _$UniversityRegistrationCoverageViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityRegistrationCoverageView,
-    _$UniversityRegistrationCoverageView,
+    _$UniversityRegistrationCoverageView
   ];
 
   @override
@@ -77,9 +75,8 @@ class _$UniversityRegistrationCoverageViewSerializer
     yield r'activatedFamilies';
     yield serializers.serialize(
       object.activatedFamilies,
-      specifiedType: const FullType(BuiltList, [
-        FullType(UniversityRegistrationCoverageViewActivatedFamiliesEnum),
-      ]),
+      specifiedType: const FullType(BuiltList,
+          [FullType(UniversityRegistrationCoverageViewActivatedFamiliesEnum)]),
     );
     yield r'coverage';
     yield serializers.serialize(
@@ -99,11 +96,9 @@ class _$UniversityRegistrationCoverageViewSerializer
     UniversityRegistrationCoverageView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -126,25 +121,20 @@ class _$UniversityRegistrationCoverageViewSerializer
           result.registrationApproved = valueDes;
           break;
         case r'activatedFamilies':
-          final valueDes =
-              serializers.deserialize(
-                value,
-                specifiedType: const FullType(BuiltList, [
-                  FullType(
-                    UniversityRegistrationCoverageViewActivatedFamiliesEnum,
-                  ),
-                ]),
-              ) as BuiltList<
-                UniversityRegistrationCoverageViewActivatedFamiliesEnum
-              >;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(UniversityRegistrationCoverageViewActivatedFamiliesEnum)
+            ]),
+          ) as BuiltList<
+              UniversityRegistrationCoverageViewActivatedFamiliesEnum>;
           result.activatedFamilies.replace(valueDes);
           break;
         case r'coverage':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityRegistrationCoverageFamiliesView,
-            ),
+            specifiedType:
+                const FullType(UniversityRegistrationCoverageFamiliesView),
           ) as UniversityRegistrationCoverageFamiliesView;
           result.coverage.replace(valueDes);
           break;
@@ -188,35 +178,36 @@ class UniversityRegistrationCoverageViewActivatedFamiliesEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'registration')
   static const UniversityRegistrationCoverageViewActivatedFamiliesEnum
-  registration =
+      registration =
       _$universityRegistrationCoverageViewActivatedFamiliesEnum_registration;
   @BuiltValueEnumConst(wireName: r'timetable')
   static const UniversityRegistrationCoverageViewActivatedFamiliesEnum
-  timetable =
+      timetable =
       _$universityRegistrationCoverageViewActivatedFamiliesEnum_timetable;
   @BuiltValueEnumConst(wireName: r'attendance')
   static const UniversityRegistrationCoverageViewActivatedFamiliesEnum
-  attendance =
+      attendance =
       _$universityRegistrationCoverageViewActivatedFamiliesEnum_attendance;
   @BuiltValueEnumConst(wireName: r'progression')
   static const UniversityRegistrationCoverageViewActivatedFamiliesEnum
-  progression =
+      progression =
       _$universityRegistrationCoverageViewActivatedFamiliesEnum_progression;
   @BuiltValueEnumConst(wireName: r'examination')
   static const UniversityRegistrationCoverageViewActivatedFamiliesEnum
-  examination =
+      examination =
       _$universityRegistrationCoverageViewActivatedFamiliesEnum_examination;
 
   static Serializer<UniversityRegistrationCoverageViewActivatedFamiliesEnum>
-  get serializer =>
-      _$universityRegistrationCoverageViewActivatedFamiliesEnumSerializer;
+      get serializer =>
+          _$universityRegistrationCoverageViewActivatedFamiliesEnumSerializer;
 
   const UniversityRegistrationCoverageViewActivatedFamiliesEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UniversityRegistrationCoverageViewActivatedFamiliesEnum>
-  get values => _$universityRegistrationCoverageViewActivatedFamiliesEnumValues;
+      get values =>
+          _$universityRegistrationCoverageViewActivatedFamiliesEnumValues;
   static UniversityRegistrationCoverageViewActivatedFamiliesEnum valueOf(
-    String name,
-  ) => _$universityRegistrationCoverageViewActivatedFamiliesEnumValueOf(name);
+          String name) =>
+      _$universityRegistrationCoverageViewActivatedFamiliesEnumValueOf(name);
 }

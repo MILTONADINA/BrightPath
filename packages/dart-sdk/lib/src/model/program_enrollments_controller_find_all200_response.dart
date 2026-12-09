@@ -20,10 +20,8 @@ part 'program_enrollments_controller_find_all200_response.g.dart';
 @BuiltValue()
 abstract class ProgramEnrollmentsControllerFindAll200Response
     implements
-        Built<
-          ProgramEnrollmentsControllerFindAll200Response,
-          ProgramEnrollmentsControllerFindAll200ResponseBuilder
-        > {
+        Built<ProgramEnrollmentsControllerFindAll200Response,
+            ProgramEnrollmentsControllerFindAll200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class ProgramEnrollmentsControllerFindAll200Response
 
   ProgramEnrollmentsControllerFindAll200Response._();
 
-  factory ProgramEnrollmentsControllerFindAll200Response([
-    void updates(ProgramEnrollmentsControllerFindAll200ResponseBuilder b),
-  ]) = _$ProgramEnrollmentsControllerFindAll200Response;
+  factory ProgramEnrollmentsControllerFindAll200Response(
+          [void updates(
+              ProgramEnrollmentsControllerFindAll200ResponseBuilder b)]) =
+      _$ProgramEnrollmentsControllerFindAll200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ProgramEnrollmentsControllerFindAll200ResponseBuilder b,
-  ) => b;
+          ProgramEnrollmentsControllerFindAll200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ProgramEnrollmentsControllerFindAll200Response>
-  get serializer =>
-      _$ProgramEnrollmentsControllerFindAll200ResponseSerializer();
+      get serializer =>
+          _$ProgramEnrollmentsControllerFindAll200ResponseSerializer();
 }
 
 class _$ProgramEnrollmentsControllerFindAll200ResponseSerializer
@@ -59,7 +58,7 @@ class _$ProgramEnrollmentsControllerFindAll200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ProgramEnrollmentsControllerFindAll200Response,
-    _$ProgramEnrollmentsControllerFindAll200Response,
+    _$ProgramEnrollmentsControllerFindAll200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$ProgramEnrollmentsControllerFindAll200ResponseSerializer
     ProgramEnrollmentsControllerFindAll200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

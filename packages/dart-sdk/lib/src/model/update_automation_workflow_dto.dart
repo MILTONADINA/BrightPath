@@ -44,9 +44,9 @@ abstract class UpdateAutomationWorkflowDto
 
   UpdateAutomationWorkflowDto._();
 
-  factory UpdateAutomationWorkflowDto([
-    void updates(UpdateAutomationWorkflowDtoBuilder b),
-  ]) = _$UpdateAutomationWorkflowDto;
+  factory UpdateAutomationWorkflowDto(
+          [void updates(UpdateAutomationWorkflowDtoBuilder b)]) =
+      _$UpdateAutomationWorkflowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateAutomationWorkflowDtoBuilder b) => b;
@@ -61,7 +61,7 @@ class _$UpdateAutomationWorkflowDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateAutomationWorkflowDto,
-    _$UpdateAutomationWorkflowDto,
+    _$UpdateAutomationWorkflowDto
   ];
 
   @override
@@ -90,9 +90,8 @@ class _$UpdateAutomationWorkflowDtoSerializer
       yield r'trigger_type';
       yield serializers.serialize(
         object.triggerType,
-        specifiedType: const FullType(
-          UpdateAutomationWorkflowDtoTriggerTypeEnum,
-        ),
+        specifiedType:
+            const FullType(UpdateAutomationWorkflowDtoTriggerTypeEnum),
       );
     }
     if (object.triggerConfig != null) {
@@ -124,11 +123,9 @@ class _$UpdateAutomationWorkflowDtoSerializer
     UpdateAutomationWorkflowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -160,9 +157,8 @@ class _$UpdateAutomationWorkflowDtoSerializer
         case r'trigger_type':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UpdateAutomationWorkflowDtoTriggerTypeEnum,
-            ),
+            specifiedType:
+                const FullType(UpdateAutomationWorkflowDtoTriggerTypeEnum),
           ) as UpdateAutomationWorkflowDtoTriggerTypeEnum;
           result.triggerType = valueDes;
           break;
@@ -228,7 +224,7 @@ class UpdateAutomationWorkflowDtoTriggerTypeEnum extends EnumClass {
       _$updateAutomationWorkflowDtoTriggerTypeEnum_manual;
 
   static Serializer<UpdateAutomationWorkflowDtoTriggerTypeEnum>
-  get serializer => _$updateAutomationWorkflowDtoTriggerTypeEnumSerializer;
+      get serializer => _$updateAutomationWorkflowDtoTriggerTypeEnumSerializer;
 
   const UpdateAutomationWorkflowDtoTriggerTypeEnum._(String name) : super(name);
 

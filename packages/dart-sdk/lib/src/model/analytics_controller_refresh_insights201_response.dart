@@ -20,10 +20,8 @@ part 'analytics_controller_refresh_insights201_response.g.dart';
 @BuiltValue()
 abstract class AnalyticsControllerRefreshInsights201Response
     implements
-        Built<
-          AnalyticsControllerRefreshInsights201Response,
-          AnalyticsControllerRefreshInsights201ResponseBuilder
-        > {
+        Built<AnalyticsControllerRefreshInsights201Response,
+            AnalyticsControllerRefreshInsights201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class AnalyticsControllerRefreshInsights201Response
 
   AnalyticsControllerRefreshInsights201Response._();
 
-  factory AnalyticsControllerRefreshInsights201Response([
-    void updates(AnalyticsControllerRefreshInsights201ResponseBuilder b),
-  ]) = _$AnalyticsControllerRefreshInsights201Response;
+  factory AnalyticsControllerRefreshInsights201Response(
+          [void updates(
+              AnalyticsControllerRefreshInsights201ResponseBuilder b)]) =
+      _$AnalyticsControllerRefreshInsights201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AnalyticsControllerRefreshInsights201ResponseBuilder b,
-  ) => b;
+          AnalyticsControllerRefreshInsights201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AnalyticsControllerRefreshInsights201Response>
-  get serializer => _$AnalyticsControllerRefreshInsights201ResponseSerializer();
+      get serializer =>
+          _$AnalyticsControllerRefreshInsights201ResponseSerializer();
 }
 
 class _$AnalyticsControllerRefreshInsights201ResponseSerializer
@@ -58,7 +58,7 @@ class _$AnalyticsControllerRefreshInsights201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AnalyticsControllerRefreshInsights201Response,
-    _$AnalyticsControllerRefreshInsights201Response,
+    _$AnalyticsControllerRefreshInsights201Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$AnalyticsControllerRefreshInsights201ResponseSerializer
     AnalyticsControllerRefreshInsights201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

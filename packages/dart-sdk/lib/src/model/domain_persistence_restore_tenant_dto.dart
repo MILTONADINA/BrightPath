@@ -16,10 +16,8 @@ part 'domain_persistence_restore_tenant_dto.g.dart';
 @BuiltValue()
 abstract class DomainPersistenceRestoreTenantDto
     implements
-        Built<
-          DomainPersistenceRestoreTenantDto,
-          DomainPersistenceRestoreTenantDtoBuilder
-        > {
+        Built<DomainPersistenceRestoreTenantDto,
+            DomainPersistenceRestoreTenantDtoBuilder> {
   @BuiltValueField(wireName: r'reason')
   String get reason;
 
@@ -28,9 +26,9 @@ abstract class DomainPersistenceRestoreTenantDto
 
   DomainPersistenceRestoreTenantDto._();
 
-  factory DomainPersistenceRestoreTenantDto([
-    void updates(DomainPersistenceRestoreTenantDtoBuilder b),
-  ]) = _$DomainPersistenceRestoreTenantDto;
+  factory DomainPersistenceRestoreTenantDto(
+          [void updates(DomainPersistenceRestoreTenantDtoBuilder b)]) =
+      _$DomainPersistenceRestoreTenantDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DomainPersistenceRestoreTenantDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$DomainPersistenceRestoreTenantDtoSerializer
   @override
   final Iterable<Type> types = const [
     DomainPersistenceRestoreTenantDto,
-    _$DomainPersistenceRestoreTenantDto,
+    _$DomainPersistenceRestoreTenantDto
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$DomainPersistenceRestoreTenantDtoSerializer
     DomainPersistenceRestoreTenantDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

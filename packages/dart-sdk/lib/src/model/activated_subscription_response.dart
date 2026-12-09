@@ -17,10 +17,8 @@ part 'activated_subscription_response.g.dart';
 @BuiltValue()
 abstract class ActivatedSubscriptionResponse
     implements
-        Built<
-          ActivatedSubscriptionResponse,
-          ActivatedSubscriptionResponseBuilder
-        > {
+        Built<ActivatedSubscriptionResponse,
+            ActivatedSubscriptionResponseBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -32,9 +30,9 @@ abstract class ActivatedSubscriptionResponse
 
   ActivatedSubscriptionResponse._();
 
-  factory ActivatedSubscriptionResponse([
-    void updates(ActivatedSubscriptionResponseBuilder b),
-  ]) = _$ActivatedSubscriptionResponse;
+  factory ActivatedSubscriptionResponse(
+          [void updates(ActivatedSubscriptionResponseBuilder b)]) =
+      _$ActivatedSubscriptionResponse;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ActivatedSubscriptionResponseBuilder b) => b;
@@ -49,7 +47,7 @@ class _$ActivatedSubscriptionResponseSerializer
   @override
   final Iterable<Type> types = const [
     ActivatedSubscriptionResponse,
-    _$ActivatedSubscriptionResponse,
+    _$ActivatedSubscriptionResponse
   ];
 
   @override
@@ -85,11 +83,9 @@ class _$ActivatedSubscriptionResponseSerializer
     ActivatedSubscriptionResponse object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

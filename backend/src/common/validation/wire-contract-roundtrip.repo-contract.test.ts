@@ -26,6 +26,7 @@ interface Mapping {
   property: string;
   dtoFile: string;
   projected: boolean;
+  decimalScale?: number;
 }
 interface Inventory {
   totals: { fields: number; mappedFields: number };
@@ -143,6 +144,19 @@ describe('INV-VERIFY-078 wire-contract round trip', () => {
     };
   }>('backend/openapi.json');
 
+  it('declares the runtime helper imported by the real response path as a production dependency', () => {
+    const manifest = readJson<{ dependencies: Record<string, string> }>(
+      'backend/package.json',
+    );
+    const lock = readJson<{
+      packages: Record<string, { dependencies?: Record<string, string> }>;
+    }>('backend/package-lock.json');
+    expect(manifest.dependencies.tslib).toEqual(expect.any(String));
+    expect(lock.packages[''].dependencies?.tslib).toBe(
+      manifest.dependencies.tslib,
+    );
+  });
+
   it('walks a non-empty, floor-respecting inventory (fails closed)', () => {
     expect(inventory.mapped.length).toBeGreaterThan(0);
     expect(inventory.totals.fields).toBeGreaterThanOrEqual(
@@ -161,7 +175,9 @@ describe('INV-VERIFY-078 wire-contract round trip', () => {
         openapi.components.schemas[m.dto]?.properties?.[m.property];
       const value =
         m.kind === 'Decimal'
-          ? new Prisma.Decimal('10.50')
+          ? new Prisma.Decimal(
+              m.decimalScale === 0 ? '90071992547409931234' : '10.50',
+            )
           : new Date(DATE_INPUT);
       const observed = await throughRealResponsePath(m, value);
       rounds += 1;

@@ -23,10 +23,8 @@ part 'university_research_school_time_policy_view.g.dart';
 @BuiltValue()
 abstract class UniversityResearchSchoolTimePolicyView
     implements
-        Built<
-          UniversityResearchSchoolTimePolicyView,
-          UniversityResearchSchoolTimePolicyViewBuilder
-        > {
+        Built<UniversityResearchSchoolTimePolicyView,
+            UniversityResearchSchoolTimePolicyViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -57,9 +55,9 @@ abstract class UniversityResearchSchoolTimePolicyView
 
   UniversityResearchSchoolTimePolicyView._();
 
-  factory UniversityResearchSchoolTimePolicyView([
-    void updates(UniversityResearchSchoolTimePolicyViewBuilder b),
-  ]) = _$UniversityResearchSchoolTimePolicyView;
+  factory UniversityResearchSchoolTimePolicyView(
+          [void updates(UniversityResearchSchoolTimePolicyViewBuilder b)]) =
+      _$UniversityResearchSchoolTimePolicyView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityResearchSchoolTimePolicyViewBuilder b) => b;
@@ -74,7 +72,7 @@ class _$UniversityResearchSchoolTimePolicyViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityResearchSchoolTimePolicyView,
-    _$UniversityResearchSchoolTimePolicyView,
+    _$UniversityResearchSchoolTimePolicyView
   ];
 
   @override
@@ -138,11 +136,9 @@ class _$UniversityResearchSchoolTimePolicyViewSerializer
     UniversityResearchSchoolTimePolicyView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

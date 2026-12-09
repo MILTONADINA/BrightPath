@@ -35,9 +35,9 @@ abstract class TertiaryWaitlistOfferView
 
   TertiaryWaitlistOfferView._();
 
-  factory TertiaryWaitlistOfferView([
-    void updates(TertiaryWaitlistOfferViewBuilder b),
-  ]) = _$TertiaryWaitlistOfferView;
+  factory TertiaryWaitlistOfferView(
+          [void updates(TertiaryWaitlistOfferViewBuilder b)]) =
+      _$TertiaryWaitlistOfferView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryWaitlistOfferViewBuilder b) => b;
@@ -52,7 +52,7 @@ class _$TertiaryWaitlistOfferViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryWaitlistOfferView,
-    _$TertiaryWaitlistOfferView,
+    _$TertiaryWaitlistOfferView
   ];
 
   @override
@@ -81,9 +81,8 @@ class _$TertiaryWaitlistOfferViewSerializer
     yield r'response_history';
     yield serializers.serialize(
       object.responseHistory,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryWaitlistHistoryEventView),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(TertiaryWaitlistHistoryEventView)]),
     );
   }
 
@@ -93,11 +92,9 @@ class _$TertiaryWaitlistOfferViewSerializer
     TertiaryWaitlistOfferView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -136,9 +133,8 @@ class _$TertiaryWaitlistOfferViewSerializer
         case r'response_history':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryWaitlistHistoryEventView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TertiaryWaitlistHistoryEventView)]),
           ) as BuiltList<TertiaryWaitlistHistoryEventView>;
           result.responseHistory.replace(valueDes);
           break;

@@ -18,10 +18,8 @@ part 'api_dto_errors_database_function_health_dto.g.dart';
 @BuiltValue()
 abstract class ApiDtoErrorsDatabaseFunctionHealthDto
     implements
-        Built<
-          ApiDtoErrorsDatabaseFunctionHealthDto,
-          ApiDtoErrorsDatabaseFunctionHealthDtoBuilder
-        > {
+        Built<ApiDtoErrorsDatabaseFunctionHealthDto,
+            ApiDtoErrorsDatabaseFunctionHealthDtoBuilder> {
   @BuiltValueField(wireName: r'name')
   String get name;
 
@@ -36,9 +34,9 @@ abstract class ApiDtoErrorsDatabaseFunctionHealthDto
 
   ApiDtoErrorsDatabaseFunctionHealthDto._();
 
-  factory ApiDtoErrorsDatabaseFunctionHealthDto([
-    void updates(ApiDtoErrorsDatabaseFunctionHealthDtoBuilder b),
-  ]) = _$ApiDtoErrorsDatabaseFunctionHealthDto;
+  factory ApiDtoErrorsDatabaseFunctionHealthDto(
+          [void updates(ApiDtoErrorsDatabaseFunctionHealthDtoBuilder b)]) =
+      _$ApiDtoErrorsDatabaseFunctionHealthDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApiDtoErrorsDatabaseFunctionHealthDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$ApiDtoErrorsDatabaseFunctionHealthDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiDtoErrorsDatabaseFunctionHealthDto,
-    _$ApiDtoErrorsDatabaseFunctionHealthDto,
+    _$ApiDtoErrorsDatabaseFunctionHealthDto
   ];
 
   @override
@@ -92,11 +90,9 @@ class _$ApiDtoErrorsDatabaseFunctionHealthDtoSerializer
     ApiDtoErrorsDatabaseFunctionHealthDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

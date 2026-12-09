@@ -28,9 +28,9 @@ abstract class ConfiguredSessionPageDto
 
   ConfiguredSessionPageDto._();
 
-  factory ConfiguredSessionPageDto([
-    void updates(ConfiguredSessionPageDtoBuilder b),
-  ]) = _$ConfiguredSessionPageDto;
+  factory ConfiguredSessionPageDto(
+          [void updates(ConfiguredSessionPageDtoBuilder b)]) =
+      _$ConfiguredSessionPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConfiguredSessionPageDtoBuilder b) => b;
@@ -45,7 +45,7 @@ class _$ConfiguredSessionPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     ConfiguredSessionPageDto,
-    _$ConfiguredSessionPageDto,
+    _$ConfiguredSessionPageDto
   ];
 
   @override
@@ -59,9 +59,8 @@ class _$ConfiguredSessionPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ConfiguredSessionViewDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(ConfiguredSessionViewDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -76,11 +75,9 @@ class _$ConfiguredSessionPageDtoSerializer
     ConfiguredSessionPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -98,9 +95,8 @@ class _$ConfiguredSessionPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ConfiguredSessionViewDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(ConfiguredSessionViewDto)]),
           ) as BuiltList<ConfiguredSessionViewDto>;
           result.data.replace(valueDes);
           break;

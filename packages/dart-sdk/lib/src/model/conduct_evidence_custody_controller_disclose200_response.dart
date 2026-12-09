@@ -20,10 +20,8 @@ part 'conduct_evidence_custody_controller_disclose200_response.g.dart';
 @BuiltValue()
 abstract class ConductEvidenceCustodyControllerDisclose200Response
     implements
-        Built<
-          ConductEvidenceCustodyControllerDisclose200Response,
-          ConductEvidenceCustodyControllerDisclose200ResponseBuilder
-        > {
+        Built<ConductEvidenceCustodyControllerDisclose200Response,
+            ConductEvidenceCustodyControllerDisclose200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class ConductEvidenceCustodyControllerDisclose200Response
 
   ConductEvidenceCustodyControllerDisclose200Response._();
 
-  factory ConductEvidenceCustodyControllerDisclose200Response([
-    void updates(ConductEvidenceCustodyControllerDisclose200ResponseBuilder b),
-  ]) = _$ConductEvidenceCustodyControllerDisclose200Response;
+  factory ConductEvidenceCustodyControllerDisclose200Response(
+          [void updates(
+              ConductEvidenceCustodyControllerDisclose200ResponseBuilder b)]) =
+      _$ConductEvidenceCustodyControllerDisclose200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ConductEvidenceCustodyControllerDisclose200ResponseBuilder b,
-  ) => b;
+          ConductEvidenceCustodyControllerDisclose200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ConductEvidenceCustodyControllerDisclose200Response>
-  get serializer =>
-      _$ConductEvidenceCustodyControllerDisclose200ResponseSerializer();
+      get serializer =>
+          _$ConductEvidenceCustodyControllerDisclose200ResponseSerializer();
 }
 
 class _$ConductEvidenceCustodyControllerDisclose200ResponseSerializer
     implements
         PrimitiveSerializer<
-          ConductEvidenceCustodyControllerDisclose200Response
-        > {
+            ConductEvidenceCustodyControllerDisclose200Response> {
   @override
   final Iterable<Type> types = const [
     ConductEvidenceCustodyControllerDisclose200Response,
-    _$ConductEvidenceCustodyControllerDisclose200Response,
+    _$ConductEvidenceCustodyControllerDisclose200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$ConductEvidenceCustodyControllerDisclose200ResponseSerializer
     ConductEvidenceCustodyControllerDisclose200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -18,10 +18,8 @@ part 'employment_relationships_duplicate_signal_dto.g.dart';
 @BuiltValue()
 abstract class EmploymentRelationshipsDuplicateSignalDto
     implements
-        Built<
-          EmploymentRelationshipsDuplicateSignalDto,
-          EmploymentRelationshipsDuplicateSignalDtoBuilder
-        > {
+        Built<EmploymentRelationshipsDuplicateSignalDto,
+            EmploymentRelationshipsDuplicateSignalDtoBuilder> {
   /// Opaque staff directory id (lower of the pair)
   @BuiltValueField(wireName: r'left_staff_id')
   String get leftStaffId;
@@ -32,14 +30,14 @@ abstract class EmploymentRelationshipsDuplicateSignalDto
 
   @BuiltValueField(wireName: r'matching_classes')
   BuiltList<EmploymentRelationshipsDuplicateSignalDtoMatchingClassesEnum>
-  get matchingClasses;
+      get matchingClasses;
   // enum matchingClassesEnum {  email,  name,  phone,  national_id,  };
 
   EmploymentRelationshipsDuplicateSignalDto._();
 
-  factory EmploymentRelationshipsDuplicateSignalDto([
-    void updates(EmploymentRelationshipsDuplicateSignalDtoBuilder b),
-  ]) = _$EmploymentRelationshipsDuplicateSignalDto;
+  factory EmploymentRelationshipsDuplicateSignalDto(
+          [void updates(EmploymentRelationshipsDuplicateSignalDtoBuilder b)]) =
+      _$EmploymentRelationshipsDuplicateSignalDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentRelationshipsDuplicateSignalDtoBuilder b) =>
@@ -55,7 +53,7 @@ class _$EmploymentRelationshipsDuplicateSignalDtoSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentRelationshipsDuplicateSignalDto,
-    _$EmploymentRelationshipsDuplicateSignalDto,
+    _$EmploymentRelationshipsDuplicateSignalDto
   ];
 
   @override
@@ -80,7 +78,7 @@ class _$EmploymentRelationshipsDuplicateSignalDtoSerializer
     yield serializers.serialize(
       object.matchingClasses,
       specifiedType: const FullType(BuiltList, [
-        FullType(EmploymentRelationshipsDuplicateSignalDtoMatchingClassesEnum),
+        FullType(EmploymentRelationshipsDuplicateSignalDtoMatchingClassesEnum)
       ]),
     );
   }
@@ -91,11 +89,9 @@ class _$EmploymentRelationshipsDuplicateSignalDtoSerializer
     EmploymentRelationshipsDuplicateSignalDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -125,17 +121,14 @@ class _$EmploymentRelationshipsDuplicateSignalDtoSerializer
           result.rightStaffId = valueDes;
           break;
         case r'matching_classes':
-          final valueDes =
-              serializers.deserialize(
-                value,
-                specifiedType: const FullType(BuiltList, [
-                  FullType(
-                    EmploymentRelationshipsDuplicateSignalDtoMatchingClassesEnum,
-                  ),
-                ]),
-              ) as BuiltList<
-                EmploymentRelationshipsDuplicateSignalDtoMatchingClassesEnum
-              >;
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(
+                  EmploymentRelationshipsDuplicateSignalDtoMatchingClassesEnum)
+            ]),
+          ) as BuiltList<
+              EmploymentRelationshipsDuplicateSignalDtoMatchingClassesEnum>;
           result.matchingClasses.replace(valueDes);
           break;
         default:
@@ -171,35 +164,35 @@ class EmploymentRelationshipsDuplicateSignalDtoMatchingClassesEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'email')
   static const EmploymentRelationshipsDuplicateSignalDtoMatchingClassesEnum
-  email = _$employmentRelationshipsDuplicateSignalDtoMatchingClassesEnum_email;
+      email =
+      _$employmentRelationshipsDuplicateSignalDtoMatchingClassesEnum_email;
   @BuiltValueEnumConst(wireName: r'name')
   static const EmploymentRelationshipsDuplicateSignalDtoMatchingClassesEnum
-  personName =
+      personName =
       _$employmentRelationshipsDuplicateSignalDtoMatchingClassesEnum_personName;
   @BuiltValueEnumConst(wireName: r'phone')
   static const EmploymentRelationshipsDuplicateSignalDtoMatchingClassesEnum
-  phone = _$employmentRelationshipsDuplicateSignalDtoMatchingClassesEnum_phone;
+      phone =
+      _$employmentRelationshipsDuplicateSignalDtoMatchingClassesEnum_phone;
   @BuiltValueEnumConst(wireName: r'national_id')
   static const EmploymentRelationshipsDuplicateSignalDtoMatchingClassesEnum
-  nationalId =
+      nationalId =
       _$employmentRelationshipsDuplicateSignalDtoMatchingClassesEnum_nationalId;
 
   static Serializer<
-    EmploymentRelationshipsDuplicateSignalDtoMatchingClassesEnum
-  >
-  get serializer =>
-      _$employmentRelationshipsDuplicateSignalDtoMatchingClassesEnumSerializer;
+          EmploymentRelationshipsDuplicateSignalDtoMatchingClassesEnum>
+      get serializer =>
+          _$employmentRelationshipsDuplicateSignalDtoMatchingClassesEnumSerializer;
 
   const EmploymentRelationshipsDuplicateSignalDtoMatchingClassesEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<EmploymentRelationshipsDuplicateSignalDtoMatchingClassesEnum>
-  get values =>
-      _$employmentRelationshipsDuplicateSignalDtoMatchingClassesEnumValues;
+      get values =>
+          _$employmentRelationshipsDuplicateSignalDtoMatchingClassesEnumValues;
   static EmploymentRelationshipsDuplicateSignalDtoMatchingClassesEnum valueOf(
-    String name,
-  ) => _$employmentRelationshipsDuplicateSignalDtoMatchingClassesEnumValueOf(
-    name,
-  );
+          String name) =>
+      _$employmentRelationshipsDuplicateSignalDtoMatchingClassesEnumValueOf(
+          name);
 }

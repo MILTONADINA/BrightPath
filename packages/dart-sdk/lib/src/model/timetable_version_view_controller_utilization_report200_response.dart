@@ -20,10 +20,8 @@ part 'timetable_version_view_controller_utilization_report200_response.g.dart';
 @BuiltValue()
 abstract class TimetableVersionViewControllerUtilizationReport200Response
     implements
-        Built<
-          TimetableVersionViewControllerUtilizationReport200Response,
-          TimetableVersionViewControllerUtilizationReport200ResponseBuilder
-        > {
+        Built<TimetableVersionViewControllerUtilizationReport200Response,
+            TimetableVersionViewControllerUtilizationReport200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class TimetableVersionViewControllerUtilizationReport200Response
 
   TimetableVersionViewControllerUtilizationReport200Response._();
 
-  factory TimetableVersionViewControllerUtilizationReport200Response([
-    void updates(
-      TimetableVersionViewControllerUtilizationReport200ResponseBuilder b,
-    ),
-  ]) = _$TimetableVersionViewControllerUtilizationReport200Response;
+  factory TimetableVersionViewControllerUtilizationReport200Response(
+          [void updates(
+              TimetableVersionViewControllerUtilizationReport200ResponseBuilder
+                  b)]) =
+      _$TimetableVersionViewControllerUtilizationReport200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TimetableVersionViewControllerUtilizationReport200ResponseBuilder b,
-  ) => b;
+          TimetableVersionViewControllerUtilizationReport200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TimetableVersionViewControllerUtilizationReport200Response>
-  get serializer =>
-      _$TimetableVersionViewControllerUtilizationReport200ResponseSerializer();
+      get serializer =>
+          _$TimetableVersionViewControllerUtilizationReport200ResponseSerializer();
 }
 
 class _$TimetableVersionViewControllerUtilizationReport200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TimetableVersionViewControllerUtilizationReport200Response
-        > {
+            TimetableVersionViewControllerUtilizationReport200Response> {
   @override
   final Iterable<Type> types = const [
     TimetableVersionViewControllerUtilizationReport200Response,
-    _$TimetableVersionViewControllerUtilizationReport200Response,
+    _$TimetableVersionViewControllerUtilizationReport200Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$TimetableVersionViewControllerUtilizationReport200ResponseSerializer
     TimetableVersionViewControllerUtilizationReport200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$TimetableVersionViewControllerUtilizationReport200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TimetableVersionViewControllerUtilizationReport200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

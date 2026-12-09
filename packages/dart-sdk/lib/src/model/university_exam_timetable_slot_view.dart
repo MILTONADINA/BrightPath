@@ -32,10 +32,8 @@ part 'university_exam_timetable_slot_view.g.dart';
 @BuiltValue()
 abstract class UniversityExamTimetableSlotView
     implements
-        Built<
-          UniversityExamTimetableSlotView,
-          UniversityExamTimetableSlotViewBuilder
-        > {
+        Built<UniversityExamTimetableSlotView,
+            UniversityExamTimetableSlotViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -95,9 +93,9 @@ abstract class UniversityExamTimetableSlotView
 
   UniversityExamTimetableSlotView._();
 
-  factory UniversityExamTimetableSlotView([
-    void updates(UniversityExamTimetableSlotViewBuilder b),
-  ]) = _$UniversityExamTimetableSlotView;
+  factory UniversityExamTimetableSlotView(
+          [void updates(UniversityExamTimetableSlotViewBuilder b)]) =
+      _$UniversityExamTimetableSlotView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityExamTimetableSlotViewBuilder b) => b;
@@ -112,7 +110,7 @@ class _$UniversityExamTimetableSlotViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamTimetableSlotView,
-    _$UniversityExamTimetableSlotView,
+    _$UniversityExamTimetableSlotView
   ];
 
   @override
@@ -247,11 +245,9 @@ class _$UniversityExamTimetableSlotViewSerializer
     UniversityExamTimetableSlotView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

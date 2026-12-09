@@ -25,10 +25,8 @@ part 'admissions_capacity_reservation_view.g.dart';
 @BuiltValue()
 abstract class AdmissionsCapacityReservationView
     implements
-        Built<
-          AdmissionsCapacityReservationView,
-          AdmissionsCapacityReservationViewBuilder
-        > {
+        Built<AdmissionsCapacityReservationView,
+            AdmissionsCapacityReservationViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -64,9 +62,9 @@ abstract class AdmissionsCapacityReservationView
 
   AdmissionsCapacityReservationView._();
 
-  factory AdmissionsCapacityReservationView([
-    void updates(AdmissionsCapacityReservationViewBuilder b),
-  ]) = _$AdmissionsCapacityReservationView;
+  factory AdmissionsCapacityReservationView(
+          [void updates(AdmissionsCapacityReservationViewBuilder b)]) =
+      _$AdmissionsCapacityReservationView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsCapacityReservationViewBuilder b) => b;
@@ -81,7 +79,7 @@ class _$AdmissionsCapacityReservationViewSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsCapacityReservationView,
-    _$AdmissionsCapacityReservationView,
+    _$AdmissionsCapacityReservationView
   ];
 
   @override
@@ -155,11 +153,9 @@ class _$AdmissionsCapacityReservationViewSerializer
     AdmissionsCapacityReservationView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

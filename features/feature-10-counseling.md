@@ -81,7 +81,17 @@
 
 - **FR-007** (`BP-COUNSEL-CASE-NOTE-001`, `BP-COUNSEL-CASE-PRIVACY-001`, `BP-COUNSEL-DISCLOSE-001`, `BP-COUNSEL-REFERRAL-001`, `BP-COUNSEL-SAFEGUARDING-EVIDENCE-001`, `BP-COUNSEL-SUPPORT-PLAN-001`): Every counseling operation MUST be authorized by an explicit capability plus a current case assignment or purpose, never by a role label such as COUNSELOR, PRINCIPAL, SENIOR_MASTER or ADMIN (CLAUDE.md rule 8; `docs/architecture/RBAC.md`).
 - **FR-008**: Every counseling read, write and denial MUST emit an audit fact that carries category, scope and purpose but no note text, risk label or learner free text (INV-AUTHZ audit minimization; `BP-AUDIT-WRITE-001`).
-- **FR-009** (`BP-BLUEPRINT-0160-001`, `BP-RELEASE-AC-001`): Until an accepted release profile enables a counseling operation, its routes, navigation, SDK operations and jobs MUST be absent from the production artifact (owner decision LB-06-F15), and the guard MUST still deny a compiled-but-not-enabled operation.
+- **FR-009** (`BP-BLUEPRINT-0160-001`, `BP-BLUEPRINT-0171-001`, `BP-RELEASE-AC-001`): Until an accepted release profile enables a counseling operation, its routes, navigation, SDK operations and jobs MUST be absent from the production artifact (owner decision LB-06-F15), and the guard MUST still deny a compiled-but-not-enabled operation.
+
+  Requirement mapping is conjunctive (`req_all`), per CTO-PLAN100-RULINGS-001:
+  `BP-BLUEPRINT-0160-AC-001` owns the family admission/direct-invocation boundary;
+  `BP-BLUEPRINT-0171-AC-001` owns the complete unavailable/unadvertised surface
+  pending atomic admission. The exclusion proof is
+  `backend/src/counseling/FR-009.release-artifact-absence.spec.ts` together with
+  `apps/portal/src/tests/release/counseling-artifact.FR-009.test.ts` and the
+  existing counselor-entry bundle/development controls. It proves exclusion
+  for FIRST_SCHOOL_PORTAL_V1, not a full-platform counseling success path,
+  requirement admission, profile approval or release readiness.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 

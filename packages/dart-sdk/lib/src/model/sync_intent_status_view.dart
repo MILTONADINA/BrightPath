@@ -55,7 +55,7 @@ class _$SyncIntentStatusViewSerializer
   @override
   final Iterable<Type> types = const [
     SyncIntentStatusView,
-    _$SyncIntentStatusView,
+    _$SyncIntentStatusView
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$SyncIntentStatusViewSerializer
     SyncIntentStatusView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

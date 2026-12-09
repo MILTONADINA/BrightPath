@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { confirmedEmailQuery } from './identity-confirmed-email.spec-helper';
 import { ErrorCode } from '../common/errors/error-codes';
 import { issueIdentityInvitation } from './identity-invitation-issue.helper';
 import { acceptIdentityInvitation } from './identity-invitation-accept.helper';
@@ -66,6 +67,8 @@ const INVITEE_EMAIL = INVITEE;
 function mirrorTables(tenantId: string | null, email = INVITEE_EMAIL) {
   const publicUsers = table([], [['id'], ['email']]);
   return {
+    // AUTH-004: the provider-confirmed address read in the accept transaction.
+    $queryRaw: confirmedEmailQuery(INVITEE_EMAIL),
     profiles: table(
       [
         {
@@ -479,6 +482,8 @@ describe('BP-INVITATION-ACCEPT-001 FR-026 every observable refusal is indistingu
           session,
           { effective_to: new Date(NOW.getTime() - HOUR) },
         ];
+      case 'unconfirmed_contact':
+        return [pending(), session, {}];
       case 'unknown_token':
         return [null, session, {}];
     }
@@ -489,6 +494,9 @@ describe('BP-INVITATION-ACCEPT-001 FR-026 every observable refusal is indistingu
     for (const reason of INVITATION_REFUSAL_REASONS) {
       const h = harness();
       const [row, s, grant] = scenario(reason);
+      // AUTH-004: the provider holds no confirmed address for the subject.
+      if (reason === 'unconfirmed_contact')
+        h.tx.$queryRaw.mockResolvedValue([]);
       answers.set(reason, await accept(h, row, s, grant));
       if (reason === 'unknown_token') {
         expect(h.refusals).toEqual([]);
@@ -513,6 +521,8 @@ describe('BP-INVITATION-ACCEPT-001 FR-026 every observable refusal is indistingu
       for (let i = 0; i < 100; i += 1) {
         const h = harness();
         const [row, s, grant] = scenario(reason);
+        if (reason === 'unconfirmed_contact')
+          h.tx.$queryRaw.mockResolvedValue([]);
         const started = performance.now();
         await accept(h, row, s, grant, FLOOR_MS);
         samples.push(performance.now() - started);

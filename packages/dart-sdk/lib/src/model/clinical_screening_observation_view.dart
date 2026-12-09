@@ -21,10 +21,8 @@ part 'clinical_screening_observation_view.g.dart';
 @BuiltValue()
 abstract class ClinicalScreeningObservationView
     implements
-        Built<
-          ClinicalScreeningObservationView,
-          ClinicalScreeningObservationViewBuilder
-        > {
+        Built<ClinicalScreeningObservationView,
+            ClinicalScreeningObservationViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -45,9 +43,9 @@ abstract class ClinicalScreeningObservationView
 
   ClinicalScreeningObservationView._();
 
-  factory ClinicalScreeningObservationView([
-    void updates(ClinicalScreeningObservationViewBuilder b),
-  ]) = _$ClinicalScreeningObservationView;
+  factory ClinicalScreeningObservationView(
+          [void updates(ClinicalScreeningObservationViewBuilder b)]) =
+      _$ClinicalScreeningObservationView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ClinicalScreeningObservationViewBuilder b) => b;
@@ -62,7 +60,7 @@ class _$ClinicalScreeningObservationViewSerializer
   @override
   final Iterable<Type> types = const [
     ClinicalScreeningObservationView,
-    _$ClinicalScreeningObservationView,
+    _$ClinicalScreeningObservationView
   ];
 
   @override
@@ -111,11 +109,9 @@ class _$ClinicalScreeningObservationViewSerializer
     ClinicalScreeningObservationView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

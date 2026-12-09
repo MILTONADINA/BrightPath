@@ -20,10 +20,8 @@ part 'tertiary_course_draft_controller_create_version200_response.g.dart';
 @BuiltValue()
 abstract class TertiaryCourseDraftControllerCreateVersion200Response
     implements
-        Built<
-          TertiaryCourseDraftControllerCreateVersion200Response,
-          TertiaryCourseDraftControllerCreateVersion200ResponseBuilder
-        > {
+        Built<TertiaryCourseDraftControllerCreateVersion200Response,
+            TertiaryCourseDraftControllerCreateVersion200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class TertiaryCourseDraftControllerCreateVersion200Response
 
   TertiaryCourseDraftControllerCreateVersion200Response._();
 
-  factory TertiaryCourseDraftControllerCreateVersion200Response([
-    void updates(
-      TertiaryCourseDraftControllerCreateVersion200ResponseBuilder b,
-    ),
-  ]) = _$TertiaryCourseDraftControllerCreateVersion200Response;
+  factory TertiaryCourseDraftControllerCreateVersion200Response(
+      [void updates(
+          TertiaryCourseDraftControllerCreateVersion200ResponseBuilder
+              b)]) = _$TertiaryCourseDraftControllerCreateVersion200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryCourseDraftControllerCreateVersion200ResponseBuilder b,
-  ) => b;
+          TertiaryCourseDraftControllerCreateVersion200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryCourseDraftControllerCreateVersion200Response>
-  get serializer =>
-      _$TertiaryCourseDraftControllerCreateVersion200ResponseSerializer();
+      get serializer =>
+          _$TertiaryCourseDraftControllerCreateVersion200ResponseSerializer();
 }
 
 class _$TertiaryCourseDraftControllerCreateVersion200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TertiaryCourseDraftControllerCreateVersion200Response
-        > {
+            TertiaryCourseDraftControllerCreateVersion200Response> {
   @override
   final Iterable<Type> types = const [
     TertiaryCourseDraftControllerCreateVersion200Response,
-    _$TertiaryCourseDraftControllerCreateVersion200Response,
+    _$TertiaryCourseDraftControllerCreateVersion200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$TertiaryCourseDraftControllerCreateVersion200ResponseSerializer
     TertiaryCourseDraftControllerCreateVersion200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$TertiaryCourseDraftControllerCreateVersion200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TertiaryCourseDraftControllerCreateVersion200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

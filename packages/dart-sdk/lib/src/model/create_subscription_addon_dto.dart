@@ -37,9 +37,9 @@ abstract class CreateSubscriptionAddonDto
 
   CreateSubscriptionAddonDto._();
 
-  factory CreateSubscriptionAddonDto([
-    void updates(CreateSubscriptionAddonDtoBuilder b),
-  ]) = _$CreateSubscriptionAddonDto;
+  factory CreateSubscriptionAddonDto(
+          [void updates(CreateSubscriptionAddonDtoBuilder b)]) =
+      _$CreateSubscriptionAddonDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateSubscriptionAddonDtoBuilder b) => b;
@@ -54,7 +54,7 @@ class _$CreateSubscriptionAddonDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateSubscriptionAddonDto,
-    _$CreateSubscriptionAddonDto,
+    _$CreateSubscriptionAddonDto
   ];
 
   @override
@@ -97,11 +97,9 @@ class _$CreateSubscriptionAddonDtoSerializer
     CreateSubscriptionAddonDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -65,9 +65,9 @@ abstract class AssetCustodyHandoverRowDto
 
   AssetCustodyHandoverRowDto._();
 
-  factory AssetCustodyHandoverRowDto([
-    void updates(AssetCustodyHandoverRowDtoBuilder b),
-  ]) = _$AssetCustodyHandoverRowDto;
+  factory AssetCustodyHandoverRowDto(
+          [void updates(AssetCustodyHandoverRowDtoBuilder b)]) =
+      _$AssetCustodyHandoverRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetCustodyHandoverRowDtoBuilder b) => b;
@@ -82,7 +82,7 @@ class _$AssetCustodyHandoverRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetCustodyHandoverRowDto,
-    _$AssetCustodyHandoverRowDto,
+    _$AssetCustodyHandoverRowDto
   ];
 
   @override
@@ -165,11 +165,9 @@ class _$AssetCustodyHandoverRowDtoSerializer
     AssetCustodyHandoverRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

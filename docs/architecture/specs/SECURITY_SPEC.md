@@ -32,6 +32,17 @@ on the actual Vercel path, including its proxy/CDN behavior:
   isolation/resource policy. COOP, COEP and CORP are not enabled or weakened
   merely because a native client exists—native HTTP clients do not depend on
   browser cross-origin resource policy;
+- the static portal host policy is `Cross-Origin-Embedder-Policy:
+  credentialless`, matching repository-root `vercel.json` on both self-hosted
+  origins (CTO T03 decision). It applies to portal HTML, SPA fallbacks, assets
+  and portal-host error/service-worker responses, not proxied JSON API, Auth
+  or Storage responses. No broader `require-corp` requirement is inferred.
+  Enforced by the FR-009/FR-012 evaluator and drift tests in
+  `backend/src/common/security-content/fr-009-header-policy.spec.ts`, the
+  self-hosted inventory in gate `[29]`, real Caddy portal response probes in
+  `deploy/selfhost/tests/regression.sh`, and local browser preservation cases
+  in `apps/portal/e2e/selfhost-headers.spec.ts`. This is policy, not deployed
+  release evidence;
 - HSTS is enabled only for approved HTTPS hostnames. `includeSubDomains` and
   preload eligibility require evidence that every affected hostname is HTTPS
   owned and recoverable; sending a header is not proof of preload enrollment;
@@ -99,6 +110,46 @@ limit (120 provider-bound attempts at planning values) can fall across a
 window boundary. A morning rush of staff behind one school NAT must reach the
 credential check; a single identifier stays bounded.
 
+### 1.2.1 Provider-direct Auth controls (SEC-058..065)
+
+Native password and refresh grants remain provider-direct; the BFF's counters
+and login events do not cover them. INV-SEC-146 and
+[`PROVIDER_AUTH_SETTINGS.md`](../../ops/PROVIDER_AUTH_SETTINGS.md) define the
+required self-host literals, hosted configuration, outside-in probe, independent
+per-identifier failure alert and residual risks. Provider per-address limits have
+a burst of 30 and are not an account-keyed five-attempt lockout. Before native
+activation, the security-operations owner MUST prove a provider-log alert for
+five failures per normalized identifier in 900 s across addresses, without PII
+or credentials in the alert. An alert detects but does not block distributed
+guessing; its delivery is not established by BFF login telemetry or config tests.
+
+Production Bearer requests MUST consult provider-owned `auth.sessions` by the
+verified subject AND session UUID before business scope, in addition to uncached
+BrightPath revocation. Feature 42 FR-015 prohibits a cross-request positive
+liveness cache. Read failure or a 1000 ms application wait timeout denies access;
+provider-only logout is refused at the next check, not at JWT expiry. Native
+logout keeps using the backend cutoff before provider I/O (ADR-012 F10).
+The O2 recorded access lifetime remains 3600 s; it is not a revocation control.
+
+Self-host public Auth MUST be an exact method/path allowlist for native token,
+logout and user hydration, verification JWKS and deployment settings only.
+Recovery/OTP/factor/admin ceremonies go through NestJS and its private provider
+transport; public provider password update is refused. Case variants/unknown
+routes MUST NOT reach a dashboard or a Basic-auth challenge. Foreign and literal
+null Origins on Auth/Storage are refused without CORS grants; absent Origin
+preserves native HTTP and the exact portal origin preserves same-origin byte
+capabilities. Hosted uniform recovery replies and CORS restrictions are not
+claimed when the provider exposes no supported setting. Hosted enumeration,
+distributed guessing and provider refresh-parent reuse exceptions remain named
+owner-gated residuals; CAPTCHA cannot be claimed without an approved native flow.
+Provider MFA-level claims alone MUST NOT establish backend step-up (section 1.6).
+
+Acceptance: parsed compose/Envoy tests plus real isolated Caddy HTTP tests,
+the bounded probe/parser suite, production bearer liveness and provider-only
+MFA-claim tests MUST fail when each respective protection is removed. Stack-only
+behavior, provider alert delivery and p50/p95 added latency require the exact
+synthetic-principal probes in the settings runbook before release.
+
 ### 1.3 Surface-Specific Session and CSRF Boundary
 
 Flutter and authorized non-browser clients use an explicit `Authorization:
@@ -161,11 +212,21 @@ The web portal target is cookie-authenticated under
 required** for every unsafe portal request. The browser sends only an opaque
 host-only session cookie, while the backend requires all of:
 
-- a same-origin `/api` route and exact allowed `Origin`;
+- a same-origin `/api` route and exact allowed `Origin` (ADR-005 decision 5,
+  `INV-SEC-142`: generate Vercel routing from deployment-day `BACKEND_ORIGIN`
+  before config ingestion, API before SPA, `/api/v1` preserved, canonical
+  header policy unchanged);
 - valid Fetch Metadata for the intended navigation/request class;
 - a session-bound, unpredictable CSRF value in a custom header;
 - an explicit non-wildcard credentialed-CORS policy; and
 - rejection of ambiguous cookie-plus-Bearer credentials.
+
+SEC-039 / ADR-005 decision 8 and AUTH-WEB-AC-011 apply this custody rule to
+every web authentication flow: no authentication, session or support-elevation
+credential in browser-readable storage, response bodies or readable cookies.
+Support authority belongs to the durable BFF session, never a page-attached
+header. Non-credential display state cannot authorize a copied session. Native
+contracts remain separate and cannot redeem web-only elevation identifiers.
 
 The portal's current `localStorage`-persisted Supabase session is a documented
 non-conformance, not evidence that the API can remain JWT-only. The BFF may not
@@ -202,6 +263,46 @@ credentials, opaque IDs, filenames, serialized contracts and evidence bytes
 must never be silently rewritten before verification; validate or reject them.
 Logs, error details and exports apply their own sink-specific encoding and
 redaction.
+
+### Machine credential intake (SEC-055 / SEC-056 / SEC-057)
+
+`INV-SEC-143` governs the closed metadata-derived machine-route catalogue.
+The user-session/BFF resolver never claims a credential on those routes.
+This is not `@Public` or release admission: every route retains its own
+authenticator and all release, operation and resource predicates.
+
+| Feature contract | Boundary acceptance criterion | Regression proof |
+| --- | --- | --- |
+| Scheduled jobs and identity hooks | The configured bearer reaches an enabled handler through the production global chain; wrong, absent, duplicate, cookie and valid user-JWT credentials do not. Disabled operations stay disabled. | `backend/src/common/guards/machine-routes.http.spec.ts` |
+| Feature 55 FR-002/003, feature 09 FR-013, feature 72 FR-003 | Provider-owned Bearer headers never invoke user-session verification. Wire authentication/intake refusals project internal reason codes to the registered fixed-size 401 `AUTH.MACHINE.REFUSED`; provider constant ACKs, verified conflicts, rate limits and internal retry failures retain their contracts. | `backend/src/common/guards/machine-routes.http.spec.ts` |
+| Feature 86 FR-009 / US-86.8 | The attendance adapter authenticates the capped exact raw bytes before JSON or DTO validation; absent/unknown adapters give the same machine refusal and never create presence. | `backend/src/common/guards/machine-routes.http.spec.ts`; `backend/src/attendance/tertiary-feature-phone.service.spec.ts` |
+
+#### First-cohort upload decision (production concern 33)
+
+CTO-delegated decision, 2026-12-08: the first release does not use a third-party
+malware-scanning service. This is not a claim that a magic-byte check detects
+malware, validates an entire document, or distinguishes every ZIP/OOXML subtype.
+Existing scan/promotion admission remains fail-closed; this decision does not
+enable a scanner adapter or make quarantined files usable.
+
+Uploads are restricted to the purpose-specific allowed types and size ceilings.
+Confirmation checks actual byte signatures against the declared type and exact
+reserved size, rechecks purpose admission, and normalizes display filenames
+without changing canonical request digests or bytes (INV-STORAGE-031). Files
+must be served only as attachments with `X-Content-Type-Options: nosniff` from
+a separate private storage origin/bucket, never rendered inline as HTML.
+
+| Acceptance criterion | Proof / remaining work |
+| --- | --- |
+| SEC-UPLOAD-AC-001: HTML/executable/wrong raster declared as PNG cannot confirm | `backend/src/files/upload-content-contract.spec.ts`; `backend/src/files/lifecycle/upload-content-contract.spec.ts` |
+| SEC-UPLOAD-AC-002: exact size and current purpose limits hold at confirmation | Same behavioural suites; INV-STORAGE-031 |
+| SEC-UPLOAD-AC-003: filename is normalized display metadata, not a storage address | `backend/src/files/upload-content-contract.spec.ts`, both filename-bearing reservations |
+| SEC-UPLOAD-AC-004: attachment plus nosniff on byte responses | Existing `backend/src/files/files-proxy.controller.spec.ts` exercises streamed bytes and both headers; provider-hosted header parity and all-path separate-origin enforcement remain OPEN |
+
+OPEN serving gaps are recorded in `docs/audit/PC_JOBS_UPLOAD_20261208.md`.
+Local proxy-header evidence is not proof of the provider's hosted response.
+The separate storage authorization/lifecycle work is not changed by this decision.
+
 
 ### 1.5 Idempotency Keys
 

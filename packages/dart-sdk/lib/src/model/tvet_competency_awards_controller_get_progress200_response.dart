@@ -20,10 +20,8 @@ part 'tvet_competency_awards_controller_get_progress200_response.g.dart';
 @BuiltValue()
 abstract class TvetCompetencyAwardsControllerGetProgress200Response
     implements
-        Built<
-          TvetCompetencyAwardsControllerGetProgress200Response,
-          TvetCompetencyAwardsControllerGetProgress200ResponseBuilder
-        > {
+        Built<TvetCompetencyAwardsControllerGetProgress200Response,
+            TvetCompetencyAwardsControllerGetProgress200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class TvetCompetencyAwardsControllerGetProgress200Response
 
   TvetCompetencyAwardsControllerGetProgress200Response._();
 
-  factory TvetCompetencyAwardsControllerGetProgress200Response([
-    void updates(TvetCompetencyAwardsControllerGetProgress200ResponseBuilder b),
-  ]) = _$TvetCompetencyAwardsControllerGetProgress200Response;
+  factory TvetCompetencyAwardsControllerGetProgress200Response(
+          [void updates(
+              TvetCompetencyAwardsControllerGetProgress200ResponseBuilder b)]) =
+      _$TvetCompetencyAwardsControllerGetProgress200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TvetCompetencyAwardsControllerGetProgress200ResponseBuilder b,
-  ) => b;
+          TvetCompetencyAwardsControllerGetProgress200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TvetCompetencyAwardsControllerGetProgress200Response>
-  get serializer =>
-      _$TvetCompetencyAwardsControllerGetProgress200ResponseSerializer();
+      get serializer =>
+          _$TvetCompetencyAwardsControllerGetProgress200ResponseSerializer();
 }
 
 class _$TvetCompetencyAwardsControllerGetProgress200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TvetCompetencyAwardsControllerGetProgress200Response
-        > {
+            TvetCompetencyAwardsControllerGetProgress200Response> {
   @override
   final Iterable<Type> types = const [
     TvetCompetencyAwardsControllerGetProgress200Response,
-    _$TvetCompetencyAwardsControllerGetProgress200Response,
+    _$TvetCompetencyAwardsControllerGetProgress200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$TvetCompetencyAwardsControllerGetProgress200ResponseSerializer
     TvetCompetencyAwardsControllerGetProgress200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

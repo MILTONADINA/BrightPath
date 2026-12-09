@@ -20,10 +20,8 @@ part 'tenant_subscription_terms_controller_start_trial201_response.g.dart';
 @BuiltValue()
 abstract class TenantSubscriptionTermsControllerStartTrial201Response
     implements
-        Built<
-          TenantSubscriptionTermsControllerStartTrial201Response,
-          TenantSubscriptionTermsControllerStartTrial201ResponseBuilder
-        > {
+        Built<TenantSubscriptionTermsControllerStartTrial201Response,
+            TenantSubscriptionTermsControllerStartTrial201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class TenantSubscriptionTermsControllerStartTrial201Response
 
   TenantSubscriptionTermsControllerStartTrial201Response._();
 
-  factory TenantSubscriptionTermsControllerStartTrial201Response([
-    void updates(
-      TenantSubscriptionTermsControllerStartTrial201ResponseBuilder b,
-    ),
-  ]) = _$TenantSubscriptionTermsControllerStartTrial201Response;
+  factory TenantSubscriptionTermsControllerStartTrial201Response(
+      [void updates(
+          TenantSubscriptionTermsControllerStartTrial201ResponseBuilder
+              b)]) = _$TenantSubscriptionTermsControllerStartTrial201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TenantSubscriptionTermsControllerStartTrial201ResponseBuilder b,
-  ) => b;
+          TenantSubscriptionTermsControllerStartTrial201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TenantSubscriptionTermsControllerStartTrial201Response>
-  get serializer =>
-      _$TenantSubscriptionTermsControllerStartTrial201ResponseSerializer();
+      get serializer =>
+          _$TenantSubscriptionTermsControllerStartTrial201ResponseSerializer();
 }
 
 class _$TenantSubscriptionTermsControllerStartTrial201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TenantSubscriptionTermsControllerStartTrial201Response
-        > {
+            TenantSubscriptionTermsControllerStartTrial201Response> {
   @override
   final Iterable<Type> types = const [
     TenantSubscriptionTermsControllerStartTrial201Response,
-    _$TenantSubscriptionTermsControllerStartTrial201Response,
+    _$TenantSubscriptionTermsControllerStartTrial201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$TenantSubscriptionTermsControllerStartTrial201ResponseSerializer
     TenantSubscriptionTermsControllerStartTrial201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$TenantSubscriptionTermsControllerStartTrial201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TenantSubscriptionTermsControllerStartTrial201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

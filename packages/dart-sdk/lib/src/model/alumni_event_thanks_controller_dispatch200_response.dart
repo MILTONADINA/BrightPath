@@ -20,10 +20,8 @@ part 'alumni_event_thanks_controller_dispatch200_response.g.dart';
 @BuiltValue()
 abstract class AlumniEventThanksControllerDispatch200Response
     implements
-        Built<
-          AlumniEventThanksControllerDispatch200Response,
-          AlumniEventThanksControllerDispatch200ResponseBuilder
-        > {
+        Built<AlumniEventThanksControllerDispatch200Response,
+            AlumniEventThanksControllerDispatch200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AlumniEventThanksControllerDispatch200Response
 
   AlumniEventThanksControllerDispatch200Response._();
 
-  factory AlumniEventThanksControllerDispatch200Response([
-    void updates(AlumniEventThanksControllerDispatch200ResponseBuilder b),
-  ]) = _$AlumniEventThanksControllerDispatch200Response;
+  factory AlumniEventThanksControllerDispatch200Response(
+          [void updates(
+              AlumniEventThanksControllerDispatch200ResponseBuilder b)]) =
+      _$AlumniEventThanksControllerDispatch200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniEventThanksControllerDispatch200ResponseBuilder b,
-  ) => b;
+          AlumniEventThanksControllerDispatch200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniEventThanksControllerDispatch200Response>
-  get serializer =>
-      _$AlumniEventThanksControllerDispatch200ResponseSerializer();
+      get serializer =>
+          _$AlumniEventThanksControllerDispatch200ResponseSerializer();
 }
 
 class _$AlumniEventThanksControllerDispatch200ResponseSerializer
@@ -59,7 +58,7 @@ class _$AlumniEventThanksControllerDispatch200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AlumniEventThanksControllerDispatch200Response,
-    _$AlumniEventThanksControllerDispatch200Response,
+    _$AlumniEventThanksControllerDispatch200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AlumniEventThanksControllerDispatch200ResponseSerializer
     AlumniEventThanksControllerDispatch200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

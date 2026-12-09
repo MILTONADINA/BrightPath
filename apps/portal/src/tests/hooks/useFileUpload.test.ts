@@ -23,6 +23,7 @@ vi.mock('@/lib/production-logger', () => ({
 Object.defineProperty(navigator, 'onLine', { value: true, writable: true });
 
 import { useFileUpload } from '@/hooks/useFileUpload';
+import * as storageApi from '@/lib/api/storage';
 
 describe('useFileUpload', () => {
   it('returns expected shape', () => {
@@ -70,7 +71,9 @@ describe('useFileUpload', () => {
 
   it('downloadFile returns a Promise', async () => {
     const { result } = renderHook(() => useFileUpload());
-    const ret = result.current.downloadFile('bucket', 'path/to/file.pdf');
+    const ret = result.current.downloadFile({ reservationId: 'reservation-1' });
     expect(ret).toBeInstanceOf(Promise);
+    expect(await ret).toBeInstanceOf(Blob);
+    expect(storageApi.downloadFile).toHaveBeenCalledWith({ reservationId: 'reservation-1' });
   });
 });

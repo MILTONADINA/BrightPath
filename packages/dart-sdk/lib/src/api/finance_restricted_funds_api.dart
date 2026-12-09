@@ -35,9 +35,9 @@ class FinanceRestrictedFundsApi {
   /// Returns a [Future] containing a [Response] with a [RestrictedFundAllocationsControllerAllocate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RestrictedFundAllocationsControllerAllocate201Response>>
-  restrictedFundAllocationsControllerAllocate({
+      restrictedFundAllocationsControllerAllocate({
     required RestrictedFundAllocationCreateDto
-    restrictedFundAllocationCreateDto,
+        restrictedFundAllocationCreateDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -48,10 +48,16 @@ class FinanceRestrictedFundsApi {
     final _path = r'/api/v1/finance/fund-allocations';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -63,13 +69,14 @@ class FinanceRestrictedFundsApi {
 
     try {
       const _type = FullType(RestrictedFundAllocationCreateDto);
-      _bodyData = _serializers.serialize(
-        restrictedFundAllocationCreateDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(restrictedFundAllocationCreateDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -94,8 +101,7 @@ class FinanceRestrictedFundsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                RestrictedFundAllocationsControllerAllocate201Response,
-              ),
+                  RestrictedFundAllocationsControllerAllocate201Response),
             ) as RestrictedFundAllocationsControllerAllocate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -135,10 +141,10 @@ class FinanceRestrictedFundsApi {
   /// Returns a [Future] containing a [Response] with a [RestrictedFundAllocationsControllerAllocate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RestrictedFundAllocationsControllerAllocate201Response>>
-  restrictedFundAllocationsControllerCorrect({
+      restrictedFundAllocationsControllerCorrect({
     required String id,
     required RestrictedFundAllocationCorrectionDto
-    restrictedFundAllocationCorrectionDto,
+        restrictedFundAllocationCorrectionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -148,21 +154,21 @@ class FinanceRestrictedFundsApi {
   }) async {
     final _path = r'/api/v1/finance/fund-allocations/{id}/corrections'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -174,13 +180,14 @@ class FinanceRestrictedFundsApi {
 
     try {
       const _type = FullType(RestrictedFundAllocationCorrectionDto);
-      _bodyData = _serializers.serialize(
-        restrictedFundAllocationCorrectionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(restrictedFundAllocationCorrectionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -205,8 +212,7 @@ class FinanceRestrictedFundsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                RestrictedFundAllocationsControllerAllocate201Response,
-              ),
+                  RestrictedFundAllocationsControllerAllocate201Response),
             ) as RestrictedFundAllocationsControllerAllocate201Response;
     } catch (error, stackTrace) {
       throw DioException(

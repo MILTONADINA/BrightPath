@@ -32,9 +32,8 @@ abstract class SafetyActionRecordDto
 
   SafetyActionRecordDto._();
 
-  factory SafetyActionRecordDto([
-    void updates(SafetyActionRecordDtoBuilder b),
-  ]) = _$SafetyActionRecordDto;
+  factory SafetyActionRecordDto(
+      [void updates(SafetyActionRecordDtoBuilder b)]) = _$SafetyActionRecordDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SafetyActionRecordDtoBuilder b) => b;
@@ -49,7 +48,7 @@ class _$SafetyActionRecordDtoSerializer
   @override
   final Iterable<Type> types = const [
     SafetyActionRecordDto,
-    _$SafetyActionRecordDto,
+    _$SafetyActionRecordDto
   ];
 
   @override
@@ -88,11 +87,9 @@ class _$SafetyActionRecordDtoSerializer
     SafetyActionRecordDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

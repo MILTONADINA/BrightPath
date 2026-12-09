@@ -65,9 +65,9 @@ abstract class EmploymentLinkageRecordView
 
   EmploymentLinkageRecordView._();
 
-  factory EmploymentLinkageRecordView([
-    void updates(EmploymentLinkageRecordViewBuilder b),
-  ]) = _$EmploymentLinkageRecordView;
+  factory EmploymentLinkageRecordView(
+          [void updates(EmploymentLinkageRecordViewBuilder b)]) =
+      _$EmploymentLinkageRecordView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentLinkageRecordViewBuilder b) => b;
@@ -82,7 +82,7 @@ class _$EmploymentLinkageRecordViewSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentLinkageRecordView,
-    _$EmploymentLinkageRecordView,
+    _$EmploymentLinkageRecordView
   ];
 
   @override
@@ -161,11 +161,9 @@ class _$EmploymentLinkageRecordViewSerializer
     EmploymentLinkageRecordView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

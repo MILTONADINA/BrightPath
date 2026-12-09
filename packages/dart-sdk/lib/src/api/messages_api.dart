@@ -40,7 +40,7 @@ class MessagesApi {
   /// Returns a [Future] containing a [Response] with a [MessageVersionsControllerEdit201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<MessageVersionsControllerEdit201Response>>
-  messageVersionsControllerEdit({
+      messageVersionsControllerEdit({
     required String messageId,
     required String idempotencyKey,
     required DurableProcessEditMessageDto durableProcessEditMessageDto,
@@ -52,15 +52,9 @@ class MessagesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/messages/{messageId}/versions'.replaceAll(
-      '{'
-      r'messageId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        messageId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'messageId' '}',
+        encodeQueryParameter(_serializers, messageId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -69,7 +63,11 @@ class MessagesApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -81,13 +79,14 @@ class MessagesApi {
 
     try {
       const _type = FullType(DurableProcessEditMessageDto);
-      _bodyData = _serializers.serialize(
-        durableProcessEditMessageDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(durableProcessEditMessageDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -111,9 +110,8 @@ class MessagesApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                MessageVersionsControllerEdit201Response,
-              ),
+              specifiedType:
+                  const FullType(MessageVersionsControllerEdit201Response),
             ) as MessageVersionsControllerEdit201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -154,7 +152,7 @@ class MessagesApi {
   /// Returns a [Future] containing a [Response] with a [MessageVersionsControllerHistory200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<MessageVersionsControllerHistory200Response>>
-  messageVersionsControllerHistory({
+      messageVersionsControllerHistory({
     required String messageId,
     num? beforeVersion,
     num? limit = 25,
@@ -166,21 +164,21 @@ class MessagesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/messages/{messageId}/versions'.replaceAll(
-      '{'
-      r'messageId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        messageId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'messageId' '}',
+        encodeQueryParameter(_serializers, messageId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -190,16 +188,10 @@ class MessagesApi {
     final _queryParameters = <String, dynamic>{
       if (beforeVersion != null)
         r'before_version': encodeQueryParameter(
-          _serializers,
-          beforeVersion,
-          const FullType(num),
-        ),
+            _serializers, beforeVersion, const FullType(num)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -219,9 +211,8 @@ class MessagesApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                MessageVersionsControllerHistory200Response,
-              ),
+              specifiedType:
+                  const FullType(MessageVersionsControllerHistory200Response),
             ) as MessageVersionsControllerHistory200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -262,7 +253,7 @@ class MessagesApi {
   /// Returns a [Future] containing a [Response] with a [MessageVersionsControllerRetract200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<MessageVersionsControllerRetract200Response>>
-  messageVersionsControllerRetract({
+      messageVersionsControllerRetract({
     required String messageId,
     required String idempotencyKey,
     required DurableProcessRetractMessageDto durableProcessRetractMessageDto,
@@ -274,15 +265,9 @@ class MessagesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/messages/{messageId}/retract'.replaceAll(
-      '{'
-      r'messageId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        messageId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'messageId' '}',
+        encodeQueryParameter(_serializers, messageId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -291,7 +276,11 @@ class MessagesApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -303,13 +292,14 @@ class MessagesApi {
 
     try {
       const _type = FullType(DurableProcessRetractMessageDto);
-      _bodyData = _serializers.serialize(
-        durableProcessRetractMessageDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(durableProcessRetractMessageDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -333,9 +323,8 @@ class MessagesApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                MessageVersionsControllerRetract200Response,
-              ),
+              specifiedType:
+                  const FullType(MessageVersionsControllerRetract200Response),
             ) as MessageVersionsControllerRetract200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -373,7 +362,7 @@ class MessagesApi {
   /// Returns a [Future] containing a [Response] with a [MessagesControllerGetStats200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<MessagesControllerGetStats200Response>>
-  messagesControllerGetStats({
+      messagesControllerGetStats({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -384,10 +373,16 @@ class MessagesApi {
     final _path = r'/api/v1/communication/messages/stats';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -410,9 +405,8 @@ class MessagesApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                MessagesControllerGetStats200Response,
-              ),
+              specifiedType:
+                  const FullType(MessagesControllerGetStats200Response),
             ) as MessagesControllerGetStats200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -460,17 +454,21 @@ class MessagesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/communication/messages/{id}/thread'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -512,17 +510,21 @@ class MessagesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/communication/messages/{id}/read'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -564,17 +566,21 @@ class MessagesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/communication/messages/{id}/unread'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -616,17 +622,21 @@ class MessagesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/communication/messages/{id}/read'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },

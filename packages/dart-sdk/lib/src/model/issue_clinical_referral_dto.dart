@@ -42,9 +42,9 @@ abstract class IssueClinicalReferralDto
 
   IssueClinicalReferralDto._();
 
-  factory IssueClinicalReferralDto([
-    void updates(IssueClinicalReferralDtoBuilder b),
-  ]) = _$IssueClinicalReferralDto;
+  factory IssueClinicalReferralDto(
+          [void updates(IssueClinicalReferralDtoBuilder b)]) =
+      _$IssueClinicalReferralDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IssueClinicalReferralDtoBuilder b) => b;
@@ -59,7 +59,7 @@ class _$IssueClinicalReferralDtoSerializer
   @override
   final Iterable<Type> types = const [
     IssueClinicalReferralDto,
-    _$IssueClinicalReferralDto,
+    _$IssueClinicalReferralDto
   ];
 
   @override
@@ -103,11 +103,9 @@ class _$IssueClinicalReferralDtoSerializer
     IssueClinicalReferralDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

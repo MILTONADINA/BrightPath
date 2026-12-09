@@ -20,10 +20,8 @@ part 'tertiary_waitlist_controller_join201_response.g.dart';
 @BuiltValue()
 abstract class TertiaryWaitlistControllerJoin201Response
     implements
-        Built<
-          TertiaryWaitlistControllerJoin201Response,
-          TertiaryWaitlistControllerJoin201ResponseBuilder
-        > {
+        Built<TertiaryWaitlistControllerJoin201Response,
+            TertiaryWaitlistControllerJoin201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class TertiaryWaitlistControllerJoin201Response
 
   TertiaryWaitlistControllerJoin201Response._();
 
-  factory TertiaryWaitlistControllerJoin201Response([
-    void updates(TertiaryWaitlistControllerJoin201ResponseBuilder b),
-  ]) = _$TertiaryWaitlistControllerJoin201Response;
+  factory TertiaryWaitlistControllerJoin201Response(
+          [void updates(TertiaryWaitlistControllerJoin201ResponseBuilder b)]) =
+      _$TertiaryWaitlistControllerJoin201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryWaitlistControllerJoin201ResponseBuilder b) =>
@@ -56,7 +54,7 @@ class _$TertiaryWaitlistControllerJoin201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryWaitlistControllerJoin201Response,
-    _$TertiaryWaitlistControllerJoin201Response,
+    _$TertiaryWaitlistControllerJoin201Response
   ];
 
   @override
@@ -99,11 +97,9 @@ class _$TertiaryWaitlistControllerJoin201ResponseSerializer
     TertiaryWaitlistControllerJoin201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -1,0 +1,56 @@
+# Migration candidate only; NOT an enabled gate until the residual census is zero.
+# INV-SEC-070 / ADR-012 4.7: count sink references independently of key spelling.
+rules:
+  - id: p35-browser-storage-sink-measurement
+    languages: [ts]
+    severity: ERROR
+    message: Browser storage reference outside the proposed single owner.
+    paths:
+      include: ['apps/portal/src']
+      exclude:
+        - '**/*.test.*'
+        - '**/*.spec.*'
+        - '**/tests/**'
+        - 'apps/portal/src/lib/auth/durable-auth-storage.ts'
+    pattern-either:
+      - patterns:
+          - pattern: $STORE
+          - metavariable-regex:
+              metavariable: $STORE
+              regex: '^(localStorage|sessionStorage|indexedDB)$'
+      - patterns:
+          - pattern: $GLOBAL.$STORE
+          - metavariable-regex:
+              metavariable: $GLOBAL
+              regex: '^(window|globalThis|self)$'
+          - metavariable-regex:
+              metavariable: $STORE
+              regex: '^(localStorage|sessionStorage|indexedDB)$'
+      - patterns:
+          - pattern: $GLOBAL["$STORE"]
+          - metavariable-regex:
+              metavariable: $GLOBAL
+              regex: '^(window|globalThis|self)$'
+          - metavariable-regex:
+              metavariable: $STORE
+              regex: '^(localStorage|sessionStorage|indexedDB)$'
+      - patterns:
+          - pattern-either:
+              - pattern: 'const { ..., localStorage: $ALIAS, ... } = $GLOBAL;'
+              - pattern: 'const { ..., sessionStorage: $ALIAS, ... } = $GLOBAL;'
+              - pattern: 'const { ..., indexedDB: $ALIAS, ... } = $GLOBAL;'
+              - pattern: 'const { ..., localStorage, ... } = $GLOBAL;'
+              - pattern: 'const { ..., sessionStorage, ... } = $GLOBAL;'
+              - pattern: 'const { ..., indexedDB, ... } = $GLOBAL;'
+              - pattern: 'let { ..., localStorage: $ALIAS, ... } = $GLOBAL;'
+              - pattern: 'let { ..., sessionStorage: $ALIAS, ... } = $GLOBAL;'
+              - pattern: 'let { ..., indexedDB: $ALIAS, ... } = $GLOBAL;'
+              - pattern: 'let { ..., localStorage, ... } = $GLOBAL;'
+              - pattern: 'let { ..., sessionStorage, ... } = $GLOBAL;'
+              - pattern: 'let { ..., indexedDB, ... } = $GLOBAL;'
+              - pattern: 'var { ..., localStorage: $ALIAS, ... } = $GLOBAL;'
+              - pattern: 'var { ..., sessionStorage: $ALIAS, ... } = $GLOBAL;'
+              - pattern: 'var { ..., indexedDB: $ALIAS, ... } = $GLOBAL;'
+          - metavariable-regex:
+              metavariable: $GLOBAL
+              regex: '^(window|globalThis|self)$'

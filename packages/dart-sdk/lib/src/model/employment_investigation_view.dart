@@ -53,9 +53,9 @@ abstract class EmploymentInvestigationView
 
   EmploymentInvestigationView._();
 
-  factory EmploymentInvestigationView([
-    void updates(EmploymentInvestigationViewBuilder b),
-  ]) = _$EmploymentInvestigationView;
+  factory EmploymentInvestigationView(
+          [void updates(EmploymentInvestigationViewBuilder b)]) =
+      _$EmploymentInvestigationView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentInvestigationViewBuilder b) => b;
@@ -70,7 +70,7 @@ class _$EmploymentInvestigationViewSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentInvestigationView,
-    _$EmploymentInvestigationView,
+    _$EmploymentInvestigationView
   ];
 
   @override
@@ -134,11 +134,9 @@ class _$EmploymentInvestigationViewSerializer
     EmploymentInvestigationView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

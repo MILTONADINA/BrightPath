@@ -16,10 +16,8 @@ part 'admin_controller_cleanup_test_data200_response.g.dart';
 @BuiltValue()
 abstract class AdminControllerCleanupTestData200Response
     implements
-        Built<
-          AdminControllerCleanupTestData200Response,
-          AdminControllerCleanupTestData200ResponseBuilder
-        > {
+        Built<AdminControllerCleanupTestData200Response,
+            AdminControllerCleanupTestData200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -28,9 +26,9 @@ abstract class AdminControllerCleanupTestData200Response
 
   AdminControllerCleanupTestData200Response._();
 
-  factory AdminControllerCleanupTestData200Response([
-    void updates(AdminControllerCleanupTestData200ResponseBuilder b),
-  ]) = _$AdminControllerCleanupTestData200Response;
+  factory AdminControllerCleanupTestData200Response(
+          [void updates(AdminControllerCleanupTestData200ResponseBuilder b)]) =
+      _$AdminControllerCleanupTestData200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdminControllerCleanupTestData200ResponseBuilder b) =>
@@ -46,7 +44,7 @@ class _$AdminControllerCleanupTestData200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AdminControllerCleanupTestData200Response,
-    _$AdminControllerCleanupTestData200Response,
+    _$AdminControllerCleanupTestData200Response
   ];
 
   @override
@@ -75,11 +73,9 @@ class _$AdminControllerCleanupTestData200ResponseSerializer
     AdminControllerCleanupTestData200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

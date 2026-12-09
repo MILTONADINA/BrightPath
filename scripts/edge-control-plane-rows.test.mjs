@@ -3,7 +3,23 @@
 // operations). Pure verdict fixtures plus one run over the real tree.
 
 import assert from 'node:assert/strict';
-import { fixtureRestoreProof } from './revert-proof-fixture.mjs';
+import { fixtureRestoreProof, guardRemovalProof } from './revert-proof-fixture.mjs';
+
+test('G6.2 catalogue enforcement removal fails the existing NO_ROW assertion and restores', (t) => {
+  guardRemovalProof(t, {
+    testFile: import.meta.url,
+    checker: 'check-edge-control-plane-rows.mjs',
+    testName: 'fixture: a new Edge Function with no row and no allowlist entry fails',
+    needle:
+      "if (!rowBindings.has(id) && !listed.has(id)) failures.push({ defect: 'NO_ROW', subject: id });",
+    replacement: 'if (!rowBindings.has(id) && !listed.has(id)) void id;',
+    dependencies: [
+      'shrink-only-ratchet.mjs',
+      'generate-operation-catalogue.mjs',
+      'check-release-catalogue.mjs',
+    ],
+  });
+});
 
 test('G6.2 catalogue disk fixture rejects an uncovered Edge operation and restores', (t) => {
   fixtureRestoreProof(t, 'edge-control-plane-rows',

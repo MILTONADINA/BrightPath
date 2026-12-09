@@ -186,8 +186,10 @@ Three decisions, accepted by the CTO:
    `needs.<id>.outputs` of a job whose `outputs:` expose a secret, deploy-*, backup-database, branch-protection-check, pr-spec-contract, and any
    job that uses the `secrets` context other than `secrets.GITHUB_TOKEN` in any
    spelling (`secrets.X`, `secrets['X']`, `toJSON(secrets)`, a bare `secrets`,
-   a `secrets:` block or `secrets: inherit`), or requests `id-token: write` or
-   `write-all` permissions. A reusable-workflow call (`uses:`) that is itself
+   a `secrets:` block or `secrets: inherit`), or whose effective token requests
+   any write permission (including `id-token: write`) or `write-all`. A job-level
+   permission mapping replaces the workflow mapping; an empty mapping grants
+   no token permissions. A reusable-workflow call (`uses:`) that is itself
    privileged by any of those (not by workflow name) makes every job of the
    callee privileged, transitively; a remote callee is refused because it cannot
    be inspected. `post-deploy-smoke`, called by the deploy workflows with only a
@@ -256,6 +258,15 @@ by `.github/workflows/branch-protection-check.yml`, which fails when
 write tokens or secrets. If that verifier is red or has not run, treat the
 runner as exposed to fork code. Never make the repo public while the variable
 is set, and never register runners at org level shared with other repos.
+
+Repository-only posture proof: `python3 -B scripts/security-build-posture.py
+--workflows` checks the entire workflow corpus with the immutable-action and
+privileged-runner guards, then executes the shipped governance verifier against
+synthetic fork-policy and misplaced governance-credential API responses. It is
+also run by `scripts/privileged-runner-rule.test.mjs`. It does not inspect real
+account settings, host credentials, runner VM egress or production credentials.
+The supply-chain guard carries no floating-action exception: every workflow
+`uses:` reference must be a full commit SHA or the guard fails.
 
 ## Start at login (launchd)
 

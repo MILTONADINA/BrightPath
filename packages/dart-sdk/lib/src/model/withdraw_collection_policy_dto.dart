@@ -33,9 +33,9 @@ abstract class WithdrawCollectionPolicyDto
 
   WithdrawCollectionPolicyDto._();
 
-  factory WithdrawCollectionPolicyDto([
-    void updates(WithdrawCollectionPolicyDtoBuilder b),
-  ]) = _$WithdrawCollectionPolicyDto;
+  factory WithdrawCollectionPolicyDto(
+          [void updates(WithdrawCollectionPolicyDtoBuilder b)]) =
+      _$WithdrawCollectionPolicyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WithdrawCollectionPolicyDtoBuilder b) => b;
@@ -50,7 +50,7 @@ class _$WithdrawCollectionPolicyDtoSerializer
   @override
   final Iterable<Type> types = const [
     WithdrawCollectionPolicyDto,
-    _$WithdrawCollectionPolicyDto,
+    _$WithdrawCollectionPolicyDto
   ];
 
   @override
@@ -69,9 +69,8 @@ class _$WithdrawCollectionPolicyDtoSerializer
     yield r'collection_code';
     yield serializers.serialize(
       object.collectionCode,
-      specifiedType: const FullType(
-        WithdrawCollectionPolicyDtoCollectionCodeEnum,
-      ),
+      specifiedType:
+          const FullType(WithdrawCollectionPolicyDtoCollectionCodeEnum),
     );
     yield r'policy_ref';
     yield serializers.serialize(
@@ -86,11 +85,9 @@ class _$WithdrawCollectionPolicyDtoSerializer
     WithdrawCollectionPolicyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -115,9 +112,8 @@ class _$WithdrawCollectionPolicyDtoSerializer
         case r'collection_code':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              WithdrawCollectionPolicyDtoCollectionCodeEnum,
-            ),
+            specifiedType:
+                const FullType(WithdrawCollectionPolicyDtoCollectionCodeEnum),
           ) as WithdrawCollectionPolicyDtoCollectionCodeEnum;
           result.collectionCode = valueDes;
           break;
@@ -160,14 +156,15 @@ class _$WithdrawCollectionPolicyDtoSerializer
 class WithdrawCollectionPolicyDtoCollectionCodeEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'participation.indicators')
   static const WithdrawCollectionPolicyDtoCollectionCodeEnum
-  participationPeriodIndicators =
+      participationPeriodIndicators =
       _$withdrawCollectionPolicyDtoCollectionCodeEnum_participationPeriodIndicators;
 
   static Serializer<WithdrawCollectionPolicyDtoCollectionCodeEnum>
-  get serializer => _$withdrawCollectionPolicyDtoCollectionCodeEnumSerializer;
+      get serializer =>
+          _$withdrawCollectionPolicyDtoCollectionCodeEnumSerializer;
 
   const WithdrawCollectionPolicyDtoCollectionCodeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<WithdrawCollectionPolicyDtoCollectionCodeEnum> get values =>
       _$withdrawCollectionPolicyDtoCollectionCodeEnumValues;

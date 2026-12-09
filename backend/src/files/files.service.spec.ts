@@ -37,6 +37,17 @@ describe('FilesService', () => {
   let seq = 0;
   let reservedPathOverride: string | undefined;
   let lastConfirmedPath: string | undefined;
+  let reservedContent = { mime: 'image/jpeg', size: 1024 };
+  const contentBlob = (mime: string, size: number): Blob => {
+    reservedContent = { mime, size };
+    const bytes = new Uint8Array(size);
+    const head =
+      mime === 'image/jpeg'
+        ? [0xff, 0xd8, 0xff]
+        : [0x25, 0x50, 0x44, 0x46, 0x2d];
+    bytes.set(head);
+    return new Blob([bytes]);
+  };
   const mockPrismaService = {
     file_records: {
       create: jest.fn(({ data }: { data: Partial<FileRow> }) => {
@@ -83,6 +94,24 @@ describe('FilesService', () => {
           if (row) Object.assign(row, data);
           return Promise.resolve(row);
         },
+      ), // AZ-012: soft-delete is one conditional updateMany (tenant + school +
+      // not-yet-deleted). The default caller is a tenant-wide admin, so the
+      // school predicate is empty here; the scope itself is proven in
+      // files-management-scope.az-012.spec.ts.
+      updateMany: jest.fn(
+        ({
+          where,
+          data,
+        }: {
+          where: { id: string; tenant_id: string; deleted_at: null };
+          data: Partial<FileRow>;
+        }) => {
+          const row = rows.get(where.id);
+          if (!row || row.tenant_id !== where.tenant_id || row.deleted_at)
+            return Promise.resolve({ count: 0 });
+          Object.assign(row, data);
+          return Promise.resolve({ count: 1 });
+        },
       ),
     },
     file_upload_intents: {
@@ -96,6 +125,8 @@ describe('FilesService', () => {
         Promise.resolve({
           id: 'intent-active',
           file_name: 'issued-file.pdf',
+          mime_type: reservedContent.mime,
+          size_bytes: BigInt(reservedContent.size),
           category: where.category,
           path: reservedPathOverride ?? lastConfirmedPath,
           organization_id: null,
@@ -282,9 +313,10 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest
-              .fn()
-              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest.fn().mockResolvedValue({
+              data: contentBlob('image/jpeg', 1024),
+              error: null,
+            }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -326,9 +358,10 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest
-              .fn()
-              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest.fn().mockResolvedValue({
+              data: contentBlob('application/pdf', 2048),
+              error: null,
+            }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -538,9 +571,10 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest
-              .fn()
-              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest.fn().mockResolvedValue({
+              data: contentBlob('image/jpeg', 2048),
+              error: null,
+            }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -582,9 +616,10 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest
-              .fn()
-              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest.fn().mockResolvedValue({
+              data: contentBlob('application/pdf', 2048),
+              error: null,
+            }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -626,9 +661,10 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest
-              .fn()
-              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest.fn().mockResolvedValue({
+              data: contentBlob('application/pdf', 2048),
+              error: null,
+            }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -684,9 +720,10 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest
-              .fn()
-              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest.fn().mockResolvedValue({
+              data: contentBlob('application/pdf', 2048),
+              error: null,
+            }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -731,9 +768,10 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest
-              .fn()
-              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest.fn().mockResolvedValue({
+              data: contentBlob('application/pdf', 2048),
+              error: null,
+            }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -778,9 +816,10 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest
-              .fn()
-              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest.fn().mockResolvedValue({
+              data: contentBlob('application/pdf', 2048),
+              error: null,
+            }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -919,9 +958,10 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest
-              .fn()
-              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest.fn().mockResolvedValue({
+              data: contentBlob('application/pdf', 2048),
+              error: null,
+            }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -966,9 +1006,10 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest
-              .fn()
-              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest.fn().mockResolvedValue({
+              data: contentBlob('application/pdf', 2048),
+              error: null,
+            }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -1192,9 +1233,10 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest
-              .fn()
-              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest.fn().mockResolvedValue({
+              data: contentBlob('application/pdf', 9999),
+              error: null,
+            }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -1229,9 +1271,10 @@ describe('FilesService', () => {
         storage: {
           from: jest.fn().mockReturnValue({
             // Feature 73 FR-008: confirmation hashes the stored bytes.
-            download: jest
-              .fn()
-              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            download: jest.fn().mockResolvedValue({
+              data: contentBlob('application/pdf', 2048),
+              error: null,
+            }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -1430,6 +1473,7 @@ describe('FilesService', () => {
       scan: jest.fn().mockResolvedValue('clean'),
     };
     const PATH = 'tenant-1/document/2026/report.pdf';
+    const APPROVED_BYTES = '%PDF-1.7\nbody!';
 
     const bucket = {
       list: jest.fn((dir: string, opts: { search: string }) => {
@@ -1464,6 +1508,15 @@ describe('FilesService', () => {
         }
         objects.set(to, { ...objects.get(from)! });
         return Promise.resolve({ data: { path: to }, error: null });
+      }),
+      upload: jest.fn((path: string, bytes: Buffer) => {
+        if (objects.has(path))
+          return Promise.resolve({ error: { message: 'exists' } });
+        objects.set(path, {
+          bytes: bytes.toString(),
+          etag: 'promoted-version',
+        });
+        return Promise.resolve({ error: null });
       }),
       remove: jest.fn().mockResolvedValue({ data: null, error: null }),
       createSignedUrl: jest.fn().mockResolvedValue({
@@ -1517,6 +1570,8 @@ describe('FilesService', () => {
         findFirst: jest.fn().mockResolvedValue({
           id: 'intent-1',
           file_name: 'report.pdf',
+          mime_type: 'application/pdf',
+          size_bytes: BigInt(APPROVED_BYTES.length),
           category: 'document',
           path: PATH,
           organization_id: null,
@@ -1534,7 +1589,7 @@ describe('FilesService', () => {
     };
 
     beforeEach(() => {
-      objects = new Map([[PATH, { bytes: 'approved-bytes', etag: 'etag-1' }]]);
+      objects = new Map([[PATH, { bytes: APPROVED_BYTES, etag: 'etag-1' }]]);
       records = new Map();
       const storage = new FilesStorageService(supabase as any, prisma);
       svc = new FilesService(supabase as any, prisma, storage, {} as any);
@@ -1548,7 +1603,7 @@ describe('FilesService', () => {
         'user-1',
         'report.pdf',
         'application/pdf',
-        14,
+        APPROVED_BYTES.length,
       );
 
     it('FilesService confirmUpload quarantines the exact confirmed object version and refuses promotion after a staging overwrite', async () => {
@@ -1558,7 +1613,7 @@ describe('FilesService', () => {
       const row = records.get(confirmed.id)!;
       expect(row.lifecycle_state).toBe('QUARANTINED');
       expect(row.confirmed_hash).toBe(
-        createHash('sha256').update('approved-bytes').digest('hex'),
+        createHash('sha256').update(APPROVED_BYTES).digest('hex'),
       );
       expect(row.confirmed_version).toBe('etag-1');
 

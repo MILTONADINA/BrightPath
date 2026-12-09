@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A calm, compact empty state for dashboard cards/sections. No fake data —
 /// shown when a provider returns no rows.

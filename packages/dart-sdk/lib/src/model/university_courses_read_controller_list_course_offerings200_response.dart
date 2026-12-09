@@ -20,10 +20,8 @@ part 'university_courses_read_controller_list_course_offerings200_response.g.dar
 @BuiltValue()
 abstract class UniversityCoursesReadControllerListCourseOfferings200Response
     implements
-        Built<
-          UniversityCoursesReadControllerListCourseOfferings200Response,
-          UniversityCoursesReadControllerListCourseOfferings200ResponseBuilder
-        > {
+        Built<UniversityCoursesReadControllerListCourseOfferings200Response,
+            UniversityCoursesReadControllerListCourseOfferings200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class UniversityCoursesReadControllerListCourseOfferings200Response
 
   UniversityCoursesReadControllerListCourseOfferings200Response._();
 
-  factory UniversityCoursesReadControllerListCourseOfferings200Response([
-    void updates(
-      UniversityCoursesReadControllerListCourseOfferings200ResponseBuilder b,
-    ),
-  ]) = _$UniversityCoursesReadControllerListCourseOfferings200Response;
+  factory UniversityCoursesReadControllerListCourseOfferings200Response(
+          [void updates(
+              UniversityCoursesReadControllerListCourseOfferings200ResponseBuilder
+                  b)]) =
+      _$UniversityCoursesReadControllerListCourseOfferings200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityCoursesReadControllerListCourseOfferings200ResponseBuilder b,
-  ) => b;
+          UniversityCoursesReadControllerListCourseOfferings200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    UniversityCoursesReadControllerListCourseOfferings200Response
-  >
-  get serializer =>
-      _$UniversityCoursesReadControllerListCourseOfferings200ResponseSerializer();
+          UniversityCoursesReadControllerListCourseOfferings200Response>
+      get serializer =>
+          _$UniversityCoursesReadControllerListCourseOfferings200ResponseSerializer();
 }
 
 class _$UniversityCoursesReadControllerListCourseOfferings200ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityCoursesReadControllerListCourseOfferings200Response
-        > {
+            UniversityCoursesReadControllerListCourseOfferings200Response> {
   @override
   final Iterable<Type> types = const [
     UniversityCoursesReadControllerListCourseOfferings200Response,
-    _$UniversityCoursesReadControllerListCourseOfferings200Response,
+    _$UniversityCoursesReadControllerListCourseOfferings200Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$UniversityCoursesReadControllerListCourseOfferings200ResponseSerializer
     UniversityCoursesReadControllerListCourseOfferings200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$UniversityCoursesReadControllerListCourseOfferings200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityCoursesReadControllerListCourseOfferings200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

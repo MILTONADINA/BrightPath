@@ -151,7 +151,7 @@ describe('DocumentsManagerController', () => {
       tenant_id: 't1',
       title: 'Report',
       file_url:
-        'https://x.test/storage/v1/object/public/uploads/t1/documents/k.pdf',
+        'https://x.test/storage/v1/object/public/file-promoted/t1/documents/k.pdf',
       uploaded_by: 'u9',
       access_level: 'public',
     };

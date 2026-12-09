@@ -21,10 +21,8 @@ part 'result_mapping_controller_list_mappings200_response.g.dart';
 @BuiltValue()
 abstract class ResultMappingControllerListMappings200Response
     implements
-        Built<
-          ResultMappingControllerListMappings200Response,
-          ResultMappingControllerListMappings200ResponseBuilder
-        > {
+        Built<ResultMappingControllerListMappings200Response,
+            ResultMappingControllerListMappings200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,19 +37,20 @@ abstract class ResultMappingControllerListMappings200Response
 
   ResultMappingControllerListMappings200Response._();
 
-  factory ResultMappingControllerListMappings200Response([
-    void updates(ResultMappingControllerListMappings200ResponseBuilder b),
-  ]) = _$ResultMappingControllerListMappings200Response;
+  factory ResultMappingControllerListMappings200Response(
+          [void updates(
+              ResultMappingControllerListMappings200ResponseBuilder b)]) =
+      _$ResultMappingControllerListMappings200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ResultMappingControllerListMappings200ResponseBuilder b,
-  ) => b;
+          ResultMappingControllerListMappings200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ResultMappingControllerListMappings200Response>
-  get serializer =>
-      _$ResultMappingControllerListMappings200ResponseSerializer();
+      get serializer =>
+          _$ResultMappingControllerListMappings200ResponseSerializer();
 }
 
 class _$ResultMappingControllerListMappings200ResponseSerializer
@@ -60,7 +59,7 @@ class _$ResultMappingControllerListMappings200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ResultMappingControllerListMappings200Response,
-    _$ResultMappingControllerListMappings200Response,
+    _$ResultMappingControllerListMappings200Response
   ];
 
   @override
@@ -79,9 +78,8 @@ class _$ResultMappingControllerListMappings200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ResultMappingRowResponseDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(ResultMappingRowResponseDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -105,11 +103,9 @@ class _$ResultMappingControllerListMappings200ResponseSerializer
     ResultMappingControllerListMappings200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,9 +130,8 @@ class _$ResultMappingControllerListMappings200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ResultMappingRowResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ResultMappingRowResponseDto)]),
           ) as BuiltList<ResultMappingRowResponseDto>;
           result.data.replace(valueDes);
           break;

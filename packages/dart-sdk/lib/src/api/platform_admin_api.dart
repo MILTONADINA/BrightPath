@@ -67,7 +67,7 @@ class PlatformAdminApi {
   /// Returns a [Future] containing a [Response] with a [FullPlatformCoverageControllerCensus200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<FullPlatformCoverageControllerCensus200Response>>
-  fullPlatformCoverageControllerCensus({
+      fullPlatformCoverageControllerCensus({
     num? limit = 25,
     String? cursor,
     CancelToken? cancelToken,
@@ -80,10 +80,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/coverage/census';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -92,17 +98,11 @@ class PlatformAdminApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -123,8 +123,7 @@ class PlatformAdminApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                FullPlatformCoverageControllerCensus200Response,
-              ),
+                  FullPlatformCoverageControllerCensus200Response),
             ) as FullPlatformCoverageControllerCensus200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -163,7 +162,7 @@ class PlatformAdminApi {
   /// Returns a [Future] containing a [Response] with a [FullPlatformCoverageControllerFamily200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<FullPlatformCoverageControllerFamily200Response>>
-  fullPlatformCoverageControllerFamily({
+      fullPlatformCoverageControllerFamily({
     required String familyId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -173,21 +172,21 @@ class PlatformAdminApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/platform/coverage/families/{familyId}'.replaceAll(
-      '{'
-      r'familyId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        familyId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'familyId' '}',
+        encodeQueryParameter(_serializers, familyId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -211,8 +210,7 @@ class PlatformAdminApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                FullPlatformCoverageControllerFamily200Response,
-              ),
+                  FullPlatformCoverageControllerFamily200Response),
             ) as FullPlatformCoverageControllerFamily200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -270,10 +268,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/audit-logs';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -282,31 +286,19 @@ class PlatformAdminApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (before != null)
-        r'before': encodeQueryParameter(
-          _serializers,
-          before,
-          const FullType(String),
-        ),
+        r'before':
+            encodeQueryParameter(_serializers, before, const FullType(String)),
       if (page != null)
         r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
-        r'sort': encodeQueryParameter(
-          _serializers,
-          sort,
-          const FullType(String),
-        ),
+        r'sort':
+            encodeQueryParameter(_serializers, sort, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -345,10 +337,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/scheduled-jobs';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -400,10 +398,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/audit-logs/security';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -412,31 +416,19 @@ class PlatformAdminApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (before != null)
-        r'before': encodeQueryParameter(
-          _serializers,
-          before,
-          const FullType(String),
-        ),
+        r'before':
+            encodeQueryParameter(_serializers, before, const FullType(String)),
       if (page != null)
         r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
-        r'sort': encodeQueryParameter(
-          _serializers,
-          sort,
-          const FullType(String),
-        ),
+        r'sort':
+            encodeQueryParameter(_serializers, sort, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -489,10 +481,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/support-tickets';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -501,43 +499,25 @@ class PlatformAdminApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (before != null)
-        r'before': encodeQueryParameter(
-          _serializers,
-          before,
-          const FullType(String),
-        ),
+        r'before':
+            encodeQueryParameter(_serializers, before, const FullType(String)),
       if (page != null)
         r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
-        r'sort': encodeQueryParameter(
-          _serializers,
-          sort,
-          const FullType(String),
-        ),
+        r'sort':
+            encodeQueryParameter(_serializers, sort, const FullType(String)),
       if (status != null)
-        r'status': encodeQueryParameter(
-          _serializers,
-          status,
-          const FullType(String),
-        ),
+        r'status':
+            encodeQueryParameter(_serializers, status, const FullType(String)),
       if (search != null)
-        r'search': encodeQueryParameter(
-          _serializers,
-          search,
-          const FullType(String),
-        ),
+        r'search':
+            encodeQueryParameter(_serializers, search, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -572,7 +552,7 @@ class PlatformAdminApi {
   /// Returns a [Future] containing a [Response] with a [PlatformAdminControllerGetTransferRequests200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PlatformAdminControllerGetTransferRequests200Response>>
-  platformAdminControllerGetTransferRequests({
+      platformAdminControllerGetTransferRequests({
     int? limit = 25,
     String? after,
     String? before,
@@ -589,10 +569,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/transfer-requests';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -601,37 +587,22 @@ class PlatformAdminApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (before != null)
-        r'before': encodeQueryParameter(
-          _serializers,
-          before,
-          const FullType(String),
-        ),
+        r'before':
+            encodeQueryParameter(_serializers, before, const FullType(String)),
       if (page != null)
         r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
-        r'sort': encodeQueryParameter(
-          _serializers,
-          sort,
-          const FullType(String),
-        ),
+        r'sort':
+            encodeQueryParameter(_serializers, sort, const FullType(String)),
       if (status != null)
-        r'status': encodeQueryParameter(
-          _serializers,
-          status,
-          const FullType(String),
-        ),
+        r'status':
+            encodeQueryParameter(_serializers, status, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -652,8 +623,7 @@ class PlatformAdminApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                PlatformAdminControllerGetTransferRequests200Response,
-              ),
+                  PlatformAdminControllerGetTransferRequests200Response),
             ) as PlatformAdminControllerGetTransferRequests200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -703,17 +673,21 @@ class PlatformAdminApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/platform/transfer-requests/{id}/review'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -725,13 +699,14 @@ class PlatformAdminApi {
 
     try {
       const _type = FullType(ReviewTransferRequestDto);
-      _bodyData = _serializers.serialize(
-        reviewTransferRequestDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(reviewTransferRequestDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -776,17 +751,21 @@ class PlatformAdminApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/platform/scheduled-jobs/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -798,13 +777,14 @@ class PlatformAdminApi {
 
     try {
       const _type = FullType(UpdateScheduledJobDto);
-      _bodyData = _serializers.serialize(
-        updateScheduledJobDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updateScheduledJobDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -849,17 +829,21 @@ class PlatformAdminApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/platform/support-tickets/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -871,13 +855,14 @@ class PlatformAdminApi {
 
     try {
       const _type = FullType(UpdateSupportTicketDto);
-      _bodyData = _serializers.serialize(
-        updateSupportTicketDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updateSupportTicketDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -922,10 +907,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/bulk/feature';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -940,7 +931,10 @@ class PlatformAdminApi {
       _bodyData = _serializers.serialize(bulkFeatureDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -985,10 +979,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/bulk/email';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1003,7 +1003,10 @@ class PlatformAdminApi {
       _bodyData = _serializers.serialize(bulkEmailDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1048,10 +1051,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/bulk/plan';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1066,7 +1075,10 @@ class PlatformAdminApi {
       _bodyData = _serializers.serialize(bulkPlanDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1109,10 +1121,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/integrations/health';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1144,7 +1162,7 @@ class PlatformAdminApi {
   /// Returns a [Future] containing a [Response] with a [PlatformControllerGetPaymentIssues200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PlatformControllerGetPaymentIssues200Response>>
-  platformControllerGetPaymentIssues({
+      platformControllerGetPaymentIssues({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1155,10 +1173,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/payment-issues';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1181,9 +1205,8 @@ class PlatformAdminApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                PlatformControllerGetPaymentIssues200Response,
-              ),
+              specifiedType:
+                  const FullType(PlatformControllerGetPaymentIssues200Response),
             ) as PlatformControllerGetPaymentIssues200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1221,7 +1244,7 @@ class PlatformAdminApi {
   /// Returns a [Future] containing a [Response] with a [PlatformControllerGetPlatformMetrics200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PlatformControllerGetPlatformMetrics200Response>>
-  platformControllerGetPlatformMetrics({
+      platformControllerGetPlatformMetrics({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1232,10 +1255,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/metrics';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1259,8 +1288,7 @@ class PlatformAdminApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                PlatformControllerGetPlatformMetrics200Response,
-              ),
+                  PlatformControllerGetPlatformMetrics200Response),
             ) as PlatformControllerGetPlatformMetrics200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1300,7 +1328,7 @@ class PlatformAdminApi {
   /// Returns a [Future] containing a [Response] with a [PlatformControllerGetPlatformRevenue200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PlatformControllerGetPlatformRevenue200Response>>
-  platformControllerGetPlatformRevenue({
+      platformControllerGetPlatformRevenue({
     required String startDate,
     required String endDate,
     CancelToken? cancelToken,
@@ -1313,10 +1341,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/revenue';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1324,16 +1358,10 @@ class PlatformAdminApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'startDate': encodeQueryParameter(
-        _serializers,
-        startDate,
-        const FullType(String),
-      ),
-      r'endDate': encodeQueryParameter(
-        _serializers,
-        endDate,
-        const FullType(String),
-      ),
+      r'startDate':
+          encodeQueryParameter(_serializers, startDate, const FullType(String)),
+      r'endDate':
+          encodeQueryParameter(_serializers, endDate, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1354,8 +1382,7 @@ class PlatformAdminApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                PlatformControllerGetPlatformRevenue200Response,
-              ),
+                  PlatformControllerGetPlatformRevenue200Response),
             ) as PlatformControllerGetPlatformRevenue200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1393,7 +1420,7 @@ class PlatformAdminApi {
   /// Returns a [Future] containing a [Response] with a [PlatformControllerGetPlatformStats200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PlatformControllerGetPlatformStats200Response>>
-  platformControllerGetPlatformStats({
+      platformControllerGetPlatformStats({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1404,10 +1431,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/stats';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1430,9 +1463,8 @@ class PlatformAdminApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                PlatformControllerGetPlatformStats200Response,
-              ),
+              specifiedType:
+                  const FullType(PlatformControllerGetPlatformStats200Response),
             ) as PlatformControllerGetPlatformStats200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1480,10 +1512,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/quota-breaches';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1525,21 +1563,21 @@ class PlatformAdminApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/platform/settings/{key}'.replaceAll(
-      '{'
-      r'key'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        key,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'key' '}',
+        encodeQueryParameter(_serializers, key, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1581,10 +1619,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/stripe-settings';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1628,21 +1672,21 @@ class PlatformAdminApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/platform/settings/{key}'.replaceAll(
-      '{'
-      r'key'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        key,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'key' '}',
+        encodeQueryParameter(_serializers, key, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PUT',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1654,13 +1698,14 @@ class PlatformAdminApi {
 
     try {
       const _type = FullType(SavePlatformSettingDto);
-      _bodyData = _serializers.serialize(
-        savePlatformSettingDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(savePlatformSettingDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1705,10 +1750,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/hod-audit/assign';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1723,7 +1774,10 @@ class PlatformAdminApi {
       _bodyData = _serializers.serialize(assignHodDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1766,21 +1820,21 @@ class PlatformAdminApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/platform/check-admin/{userId}'.replaceAll(
-      '{'
-      r'userId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        userId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'userId' '}',
+        encodeQueryParameter(_serializers, userId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1822,10 +1876,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/departments';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1867,10 +1927,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/hod-audit/orphaned';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1912,10 +1978,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/changelog';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1957,10 +2029,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/custom-reports';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1992,7 +2070,7 @@ class PlatformAdminApi {
   /// Returns a [Future] containing a [Response] with a [PlatformInsightsControllerGetDashboardMetrics200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PlatformInsightsControllerGetDashboardMetrics200Response>>
-  platformInsightsControllerGetDashboardMetrics({
+      platformInsightsControllerGetDashboardMetrics({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2003,10 +2081,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/dashboard/metrics';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2030,8 +2114,7 @@ class PlatformAdminApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                PlatformInsightsControllerGetDashboardMetrics200Response,
-              ),
+                  PlatformInsightsControllerGetDashboardMetrics200Response),
             ) as PlatformInsightsControllerGetDashboardMetrics200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2069,7 +2152,7 @@ class PlatformAdminApi {
   /// Returns a [Future] containing a [Response] with a [PlatformInsightsControllerGetMrr200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PlatformInsightsControllerGetMrr200Response>>
-  platformInsightsControllerGetMrr({
+      platformInsightsControllerGetMrr({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2080,10 +2163,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/revenue/mrr';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2106,9 +2195,8 @@ class PlatformAdminApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                PlatformInsightsControllerGetMrr200Response,
-              ),
+              specifiedType:
+                  const FullType(PlatformInsightsControllerGetMrr200Response),
             ) as PlatformInsightsControllerGetMrr200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2156,10 +2244,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/onboarding-status';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2225,10 +2319,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/audit-logs/search';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2237,73 +2337,40 @@ class PlatformAdminApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (before != null)
-        r'before': encodeQueryParameter(
-          _serializers,
-          before,
-          const FullType(String),
-        ),
+        r'before':
+            encodeQueryParameter(_serializers, before, const FullType(String)),
       if (page != null)
         r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
-        r'sort': encodeQueryParameter(
-          _serializers,
-          sort,
-          const FullType(String),
-        ),
+        r'sort':
+            encodeQueryParameter(_serializers, sort, const FullType(String)),
       if (action != null)
-        r'action': encodeQueryParameter(
-          _serializers,
-          action,
-          const FullType(String),
-        ),
+        r'action':
+            encodeQueryParameter(_serializers, action, const FullType(String)),
       if (entityType != null)
         r'entity_type': encodeQueryParameter(
-          _serializers,
-          entityType,
-          const FullType(String),
-        ),
+            _serializers, entityType, const FullType(String)),
       if (tenantId != null)
         r'tenant_id': encodeQueryParameter(
-          _serializers,
-          tenantId,
-          const FullType(String),
-        ),
+            _serializers, tenantId, const FullType(String)),
       if (userId != null)
-        r'user_id': encodeQueryParameter(
-          _serializers,
-          userId,
-          const FullType(String),
-        ),
+        r'user_id':
+            encodeQueryParameter(_serializers, userId, const FullType(String)),
       if (dateFrom != null)
         r'dateFrom': encodeQueryParameter(
-          _serializers,
-          dateFrom,
-          const FullType(String),
-        ),
+            _serializers, dateFrom, const FullType(String)),
       if (dateTo != null)
-        r'dateTo': encodeQueryParameter(
-          _serializers,
-          dateTo,
-          const FullType(String),
-        ),
+        r'dateTo':
+            encodeQueryParameter(_serializers, dateTo, const FullType(String)),
       if (search != null)
-        r'search': encodeQueryParameter(
-          _serializers,
-          search,
-          const FullType(String),
-        ),
+        r'search':
+            encodeQueryParameter(_serializers, search, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2344,10 +2411,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/policies';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2362,7 +2435,10 @@ class PlatformAdminApi {
       _bodyData = _serializers.serialize(createPolicyDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2405,17 +2481,21 @@ class PlatformAdminApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/platform/policies/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2457,10 +2537,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/policies';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2504,17 +2590,21 @@ class PlatformAdminApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/platform/policies/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2529,7 +2619,10 @@ class PlatformAdminApi {
       _bodyData = _serializers.serialize(updatePolicyDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2562,7 +2655,7 @@ class PlatformAdminApi {
   /// Returns a [Future] containing a [Response] with a [PlatformReleaseReadinessControllerGetReadiness200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PlatformReleaseReadinessControllerGetReadiness200Response>>
-  platformReleaseReadinessControllerGetReadiness({
+      platformReleaseReadinessControllerGetReadiness({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2573,10 +2666,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/release/readiness';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2600,8 +2699,7 @@ class PlatformAdminApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                PlatformReleaseReadinessControllerGetReadiness200Response,
-              ),
+                  PlatformReleaseReadinessControllerGetReadiness200Response),
             ) as PlatformReleaseReadinessControllerGetReadiness200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2649,10 +2747,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/audit-logs/actions';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2694,10 +2798,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/audit-logs/entity-types';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2741,10 +2851,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/dashboard/tenants';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2753,11 +2869,8 @@ class PlatformAdminApi {
 
     final _queryParameters = <String, dynamic>{
       if (search != null)
-        r'search': encodeQueryParameter(
-          _serializers,
-          search,
-          const FullType(String),
-        ),
+        r'search':
+            encodeQueryParameter(_serializers, search, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2786,7 +2899,7 @@ class PlatformAdminApi {
   /// Returns a [Future] containing a [Response] with a [PlatformRevenueControllerGetMonthlyRevenue200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PlatformRevenueControllerGetMonthlyRevenue200Response>>
-  platformRevenueControllerGetMonthlyRevenue({
+      platformRevenueControllerGetMonthlyRevenue({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2797,10 +2910,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/revenue/monthly';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2824,8 +2943,7 @@ class PlatformAdminApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                PlatformRevenueControllerGetMonthlyRevenue200Response,
-              ),
+                  PlatformRevenueControllerGetMonthlyRevenue200Response),
             ) as PlatformRevenueControllerGetMonthlyRevenue200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2863,7 +2981,7 @@ class PlatformAdminApi {
   /// Returns a [Future] containing a [Response] with a [PlatformRevenueControllerGetOutstanding200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PlatformRevenueControllerGetOutstanding200Response>>
-  platformRevenueControllerGetOutstanding({
+      platformRevenueControllerGetOutstanding({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2874,10 +2992,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/revenue/outstanding';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2901,8 +3025,7 @@ class PlatformAdminApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                PlatformRevenueControllerGetOutstanding200Response,
-              ),
+                  PlatformRevenueControllerGetOutstanding200Response),
             ) as PlatformRevenueControllerGetOutstanding200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2940,7 +3063,7 @@ class PlatformAdminApi {
   /// Returns a [Future] containing a [Response] with a [PlatformRevenueControllerGetPaymentIssues200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PlatformRevenueControllerGetPaymentIssues200Response>>
-  platformRevenueControllerGetPaymentIssues({
+      platformRevenueControllerGetPaymentIssues({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2951,10 +3074,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/dashboard/payment-issues';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2978,8 +3107,7 @@ class PlatformAdminApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                PlatformRevenueControllerGetPaymentIssues200Response,
-              ),
+                  PlatformRevenueControllerGetPaymentIssues200Response),
             ) as PlatformRevenueControllerGetPaymentIssues200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3017,7 +3145,7 @@ class PlatformAdminApi {
   /// Returns a [Future] containing a [Response] with a [PlatformRevenueControllerGetRevenueByCountry200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PlatformRevenueControllerGetRevenueByCountry200Response>>
-  platformRevenueControllerGetRevenueByCountry({
+      platformRevenueControllerGetRevenueByCountry({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -3028,10 +3156,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/revenue/by-country';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3055,8 +3189,7 @@ class PlatformAdminApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                PlatformRevenueControllerGetRevenueByCountry200Response,
-              ),
+                  PlatformRevenueControllerGetRevenueByCountry200Response),
             ) as PlatformRevenueControllerGetRevenueByCountry200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3094,7 +3227,7 @@ class PlatformAdminApi {
   /// Returns a [Future] containing a [Response] with a [PlatformRevenueControllerGetRevenueByPlan200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PlatformRevenueControllerGetRevenueByPlan200Response>>
-  platformRevenueControllerGetRevenueByPlan({
+      platformRevenueControllerGetRevenueByPlan({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -3105,10 +3238,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/revenue/by-plan';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3132,8 +3271,7 @@ class PlatformAdminApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                PlatformRevenueControllerGetRevenueByPlan200Response,
-              ),
+                  PlatformRevenueControllerGetRevenueByPlan200Response),
             ) as PlatformRevenueControllerGetRevenueByPlan200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3171,7 +3309,7 @@ class PlatformAdminApi {
   /// Returns a [Future] containing a [Response] with a [PlatformRevenueControllerGetTopTenants200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PlatformRevenueControllerGetTopTenants200Response>>
-  platformRevenueControllerGetTopTenants({
+      platformRevenueControllerGetTopTenants({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -3182,10 +3320,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/revenue/top-tenants';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3209,8 +3353,7 @@ class PlatformAdminApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                PlatformRevenueControllerGetTopTenants200Response,
-              ),
+                  PlatformRevenueControllerGetTopTenants200Response),
             ) as PlatformRevenueControllerGetTopTenants200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3261,31 +3404,25 @@ class PlatformAdminApi {
   }) async {
     final _path = r'/api/v1/platform/settings/{key}/items/{itemId}'
         .replaceAll(
-          '{'
-          r'key'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            key,
-            const FullType(String),
-          ).toString(),
-        )
+            '{' r'key' '}',
+            encodeQueryParameter(_serializers, key, const FullType(String))
+                .toString())
         .replaceAll(
-          '{'
-          r'itemId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            itemId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'itemId' '}',
+            encodeQueryParameter(_serializers, itemId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3332,31 +3469,25 @@ class PlatformAdminApi {
   }) async {
     final _path = r'/api/v1/platform/settings/{key}/items/{itemId}'
         .replaceAll(
-          '{'
-          r'key'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            key,
-            const FullType(String),
-          ).toString(),
-        )
+            '{' r'key' '}',
+            encodeQueryParameter(_serializers, key, const FullType(String))
+                .toString())
         .replaceAll(
-          '{'
-          r'itemId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            itemId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'itemId' '}',
+            encodeQueryParameter(_serializers, itemId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'PUT',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3368,13 +3499,14 @@ class PlatformAdminApi {
 
     try {
       const _type = FullType(SavePlatformSettingItemDto);
-      _bodyData = _serializers.serialize(
-        savePlatformSettingItemDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(savePlatformSettingItemDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3418,21 +3550,21 @@ class PlatformAdminApi {
   }) async {
     final _path = r'/api/v1/platform/tenants/{tenantId}/subscription'
         .replaceAll(
-          '{'
-          r'tenantId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            tenantId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'tenantId' '}',
+            encodeQueryParameter(_serializers, tenantId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3465,7 +3597,7 @@ class PlatformAdminApi {
   /// Returns a [Future] containing a [Response] with a [PlatformSubscriptionPlanMutationResponseDto] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PlatformSubscriptionPlanMutationResponseDto>>
-  platformSubscriptionsControllerUpsertSubscriptionPlan({
+      platformSubscriptionsControllerUpsertSubscriptionPlan({
     required UpsertSubscriptionPlanDto upsertSubscriptionPlanDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -3477,10 +3609,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/subscription-plans';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3492,13 +3630,14 @@ class PlatformAdminApi {
 
     try {
       const _type = FullType(UpsertSubscriptionPlanDto);
-      _bodyData = _serializers.serialize(
-        upsertSubscriptionPlanDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(upsertSubscriptionPlanDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3522,9 +3661,8 @@ class PlatformAdminApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                PlatformSubscriptionPlanMutationResponseDto,
-              ),
+              specifiedType:
+                  const FullType(PlatformSubscriptionPlanMutationResponseDto),
             ) as PlatformSubscriptionPlanMutationResponseDto;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3564,7 +3702,7 @@ class PlatformAdminApi {
   /// Throws [DioException] if API call or serialization fails
   @Deprecated('This operation has been deprecated')
   Future<Response<void>>
-  platformSubscriptionsControllerUpsertTenantSubscription({
+      platformSubscriptionsControllerUpsertTenantSubscription({
     required String tenantId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -3575,21 +3713,21 @@ class PlatformAdminApi {
   }) async {
     final _path = r'/api/v1/platform/tenants/{tenantId}/subscription'
         .replaceAll(
-          '{'
-          r'tenantId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            tenantId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'tenantId' '}',
+            encodeQueryParameter(_serializers, tenantId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3631,10 +3769,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/api-keys';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3678,10 +3822,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/system/activity';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3690,11 +3840,8 @@ class PlatformAdminApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -3723,7 +3870,7 @@ class PlatformAdminApi {
   /// Returns a [Future] containing a [Response] with a [PlatformSystemControllerGetSystemHealth200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PlatformSystemControllerGetSystemHealth200Response>>
-  platformSystemControllerGetSystemHealth({
+      platformSystemControllerGetSystemHealth({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -3734,10 +3881,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/system/health';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3761,8 +3914,7 @@ class PlatformAdminApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                PlatformSystemControllerGetSystemHealth200Response,
-              ),
+                  PlatformSystemControllerGetSystemHealth200Response),
             ) as PlatformSystemControllerGetSystemHealth200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3812,10 +3964,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/tenants';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3830,7 +3988,10 @@ class PlatformAdminApi {
       _bodyData = _serializers.serialize(createTenantDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3873,17 +4034,21 @@ class PlatformAdminApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/platform/tenants/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3915,7 +4080,7 @@ class PlatformAdminApi {
   /// Returns a [Future] containing a [Response] with a [PlatformTenantsControllerGetAllPlans200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PlatformTenantsControllerGetAllPlans200Response>>
-  platformTenantsControllerGetAllPlans({
+      platformTenantsControllerGetAllPlans({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -3926,10 +4091,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/plans';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3953,8 +4124,7 @@ class PlatformAdminApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                PlatformTenantsControllerGetAllPlans200Response,
-              ),
+                  PlatformTenantsControllerGetAllPlans200Response),
             ) as PlatformTenantsControllerGetAllPlans200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3992,7 +4162,7 @@ class PlatformAdminApi {
   /// Returns a [Future] containing a [Response] with a [PlatformTenantsControllerGetSubscriptionPlans200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PlatformTenantsControllerGetSubscriptionPlans200Response>>
-  platformTenantsControllerGetSubscriptionPlans({
+      platformTenantsControllerGetSubscriptionPlans({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -4003,10 +4173,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/subscription-plans';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4030,8 +4206,7 @@ class PlatformAdminApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                PlatformTenantsControllerGetSubscriptionPlans200Response,
-              ),
+                  PlatformTenantsControllerGetSubscriptionPlans200Response),
             ) as PlatformTenantsControllerGetSubscriptionPlans200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -4079,10 +4254,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/subscriptions/summary';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4124,17 +4305,21 @@ class PlatformAdminApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/platform/tenants/{id}/analytics'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4176,10 +4361,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/tenants/analytics-comparison';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4221,17 +4412,21 @@ class PlatformAdminApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/platform/tenants/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4273,10 +4468,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/tenants/counts-by-level';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4318,17 +4519,21 @@ class PlatformAdminApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/platform/tenants/{id}/principal-user'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4382,10 +4587,16 @@ class PlatformAdminApi {
     final _path = r'/api/v1/platform/tenants';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4394,37 +4605,22 @@ class PlatformAdminApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (before != null)
-        r'before': encodeQueryParameter(
-          _serializers,
-          before,
-          const FullType(String),
-        ),
+        r'before':
+            encodeQueryParameter(_serializers, before, const FullType(String)),
       if (page != null)
         r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
-        r'sort': encodeQueryParameter(
-          _serializers,
-          sort,
-          const FullType(String),
-        ),
+        r'sort':
+            encodeQueryParameter(_serializers, sort, const FullType(String)),
       if (search != null)
-        r'search': encodeQueryParameter(
-          _serializers,
-          search,
-          const FullType(String),
-        ),
+        r'search':
+            encodeQueryParameter(_serializers, search, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -4465,17 +4661,21 @@ class PlatformAdminApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/platform/tenants/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4490,7 +4690,10 @@ class PlatformAdminApi {
       _bodyData = _serializers.serialize(updateTenantDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,

@@ -20,10 +20,8 @@ part 'sync_conflict_read_controller_resolve201_response.g.dart';
 @BuiltValue()
 abstract class SyncConflictReadControllerResolve201Response
     implements
-        Built<
-          SyncConflictReadControllerResolve201Response,
-          SyncConflictReadControllerResolve201ResponseBuilder
-        > {
+        Built<SyncConflictReadControllerResolve201Response,
+            SyncConflictReadControllerResolve201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class SyncConflictReadControllerResolve201Response
 
   SyncConflictReadControllerResolve201Response._();
 
-  factory SyncConflictReadControllerResolve201Response([
-    void updates(SyncConflictReadControllerResolve201ResponseBuilder b),
-  ]) = _$SyncConflictReadControllerResolve201Response;
+  factory SyncConflictReadControllerResolve201Response(
+          [void updates(
+              SyncConflictReadControllerResolve201ResponseBuilder b)]) =
+      _$SyncConflictReadControllerResolve201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    SyncConflictReadControllerResolve201ResponseBuilder b,
-  ) => b;
+          SyncConflictReadControllerResolve201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SyncConflictReadControllerResolve201Response>
-  get serializer => _$SyncConflictReadControllerResolve201ResponseSerializer();
+      get serializer =>
+          _$SyncConflictReadControllerResolve201ResponseSerializer();
 }
 
 class _$SyncConflictReadControllerResolve201ResponseSerializer
@@ -58,7 +58,7 @@ class _$SyncConflictReadControllerResolve201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     SyncConflictReadControllerResolve201Response,
-    _$SyncConflictReadControllerResolve201Response,
+    _$SyncConflictReadControllerResolve201Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$SyncConflictReadControllerResolve201ResponseSerializer
     SyncConflictReadControllerResolve201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

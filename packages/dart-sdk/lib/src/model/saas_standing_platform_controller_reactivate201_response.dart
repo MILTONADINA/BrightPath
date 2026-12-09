@@ -20,10 +20,8 @@ part 'saas_standing_platform_controller_reactivate201_response.g.dart';
 @BuiltValue()
 abstract class SaasStandingPlatformControllerReactivate201Response
     implements
-        Built<
-          SaasStandingPlatformControllerReactivate201Response,
-          SaasStandingPlatformControllerReactivate201ResponseBuilder
-        > {
+        Built<SaasStandingPlatformControllerReactivate201Response,
+            SaasStandingPlatformControllerReactivate201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class SaasStandingPlatformControllerReactivate201Response
 
   SaasStandingPlatformControllerReactivate201Response._();
 
-  factory SaasStandingPlatformControllerReactivate201Response([
-    void updates(SaasStandingPlatformControllerReactivate201ResponseBuilder b),
-  ]) = _$SaasStandingPlatformControllerReactivate201Response;
+  factory SaasStandingPlatformControllerReactivate201Response(
+          [void updates(
+              SaasStandingPlatformControllerReactivate201ResponseBuilder b)]) =
+      _$SaasStandingPlatformControllerReactivate201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    SaasStandingPlatformControllerReactivate201ResponseBuilder b,
-  ) => b;
+          SaasStandingPlatformControllerReactivate201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SaasStandingPlatformControllerReactivate201Response>
-  get serializer =>
-      _$SaasStandingPlatformControllerReactivate201ResponseSerializer();
+      get serializer =>
+          _$SaasStandingPlatformControllerReactivate201ResponseSerializer();
 }
 
 class _$SaasStandingPlatformControllerReactivate201ResponseSerializer
     implements
         PrimitiveSerializer<
-          SaasStandingPlatformControllerReactivate201Response
-        > {
+            SaasStandingPlatformControllerReactivate201Response> {
   @override
   final Iterable<Type> types = const [
     SaasStandingPlatformControllerReactivate201Response,
-    _$SaasStandingPlatformControllerReactivate201Response,
+    _$SaasStandingPlatformControllerReactivate201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$SaasStandingPlatformControllerReactivate201ResponseSerializer
     SaasStandingPlatformControllerReactivate201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

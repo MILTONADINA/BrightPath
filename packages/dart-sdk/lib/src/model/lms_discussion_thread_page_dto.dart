@@ -32,7 +32,7 @@ abstract class LmsDiscussionThreadPageDto
   /// Exact thread capabilities the caller holds here; [] by default.
   @BuiltValueField(wireName: r'viewer_capabilities')
   BuiltList<LmsDiscussionThreadPageDtoViewerCapabilitiesEnum>
-  get viewerCapabilities;
+      get viewerCapabilities;
   // enum viewerCapabilitiesEnum {  lms.discussion.topic.draft,  lms.discussion.topic.publish,  lms.discussion.reply,  lms.discussion.read,  lms.discussion.moderation.read,  lms.discussion.report,  lms.discussion.quarantine,  lms.discussion.block,  lms.discussion.escalate,  lms.discussion.safeguarding.read,  lms.discussion.correct,  lms.discussion.appeal,  lms.discussion.pin,  lms.discussion.lock,  lms.discussion.reopen,  lms.discussion.endorse,  lms.discussion.retention.execute,  lms.unlocking.graph.write,  lms.unlocking.state.read,  lms.unlocking.override,  };
 
   @BuiltValueField(wireName: r'thread')
@@ -40,9 +40,9 @@ abstract class LmsDiscussionThreadPageDto
 
   LmsDiscussionThreadPageDto._();
 
-  factory LmsDiscussionThreadPageDto([
-    void updates(LmsDiscussionThreadPageDtoBuilder b),
-  ]) = _$LmsDiscussionThreadPageDto;
+  factory LmsDiscussionThreadPageDto(
+          [void updates(LmsDiscussionThreadPageDtoBuilder b)]) =
+      _$LmsDiscussionThreadPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsDiscussionThreadPageDtoBuilder b) => b;
@@ -57,7 +57,7 @@ class _$LmsDiscussionThreadPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsDiscussionThreadPageDto,
-    _$LmsDiscussionThreadPageDto,
+    _$LmsDiscussionThreadPageDto
   ];
 
   @override
@@ -71,25 +71,22 @@ class _$LmsDiscussionThreadPageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LmsDiscussionContributionViewDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(LmsDiscussionContributionViewDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
         ? null
         : serializers.serialize(
             object.nextCursor,
-            specifiedType: const FullType.nullable(
-              LmsDiscussionKeysetCursorDto,
-            ),
+            specifiedType:
+                const FullType.nullable(LmsDiscussionKeysetCursorDto),
           );
     yield r'viewer_capabilities';
     yield serializers.serialize(
       object.viewerCapabilities,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LmsDiscussionThreadPageDtoViewerCapabilitiesEnum),
-      ]),
+      specifiedType: const FullType(BuiltList,
+          [FullType(LmsDiscussionThreadPageDtoViewerCapabilitiesEnum)]),
     );
     yield r'thread';
     yield serializers.serialize(
@@ -104,11 +101,9 @@ class _$LmsDiscussionThreadPageDtoSerializer
     LmsDiscussionThreadPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -126,18 +121,16 @@ class _$LmsDiscussionThreadPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsDiscussionContributionViewDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(LmsDiscussionContributionViewDto)]),
           ) as BuiltList<LmsDiscussionContributionViewDto>;
           result.items.replace(valueDes);
           break;
         case r'next_cursor':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              LmsDiscussionKeysetCursorDto,
-            ),
+            specifiedType:
+                const FullType.nullable(LmsDiscussionKeysetCursorDto),
           ) as LmsDiscussionKeysetCursorDto?;
           if (valueDes == null) continue;
           result.nextCursor.replace(valueDes);
@@ -145,9 +138,8 @@ class _$LmsDiscussionThreadPageDtoSerializer
         case r'viewer_capabilities':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsDiscussionThreadPageDtoViewerCapabilitiesEnum),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(LmsDiscussionThreadPageDtoViewerCapabilitiesEnum)]),
           ) as BuiltList<LmsDiscussionThreadPageDtoViewerCapabilitiesEnum>;
           result.viewerCapabilities.replace(valueDes);
           break;
@@ -190,95 +182,95 @@ class _$LmsDiscussionThreadPageDtoSerializer
 class LmsDiscussionThreadPageDtoViewerCapabilitiesEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'lms.discussion.topic.draft')
   static const LmsDiscussionThreadPageDtoViewerCapabilitiesEnum
-  lmsPeriodDiscussionPeriodTopicPeriodDraft =
+      lmsPeriodDiscussionPeriodTopicPeriodDraft =
       _$lmsDiscussionThreadPageDtoViewerCapabilitiesEnum_lmsPeriodDiscussionPeriodTopicPeriodDraft;
   @BuiltValueEnumConst(wireName: r'lms.discussion.topic.publish')
   static const LmsDiscussionThreadPageDtoViewerCapabilitiesEnum
-  lmsPeriodDiscussionPeriodTopicPeriodPublish =
+      lmsPeriodDiscussionPeriodTopicPeriodPublish =
       _$lmsDiscussionThreadPageDtoViewerCapabilitiesEnum_lmsPeriodDiscussionPeriodTopicPeriodPublish;
   @BuiltValueEnumConst(wireName: r'lms.discussion.reply')
   static const LmsDiscussionThreadPageDtoViewerCapabilitiesEnum
-  lmsPeriodDiscussionPeriodReply =
+      lmsPeriodDiscussionPeriodReply =
       _$lmsDiscussionThreadPageDtoViewerCapabilitiesEnum_lmsPeriodDiscussionPeriodReply;
   @BuiltValueEnumConst(wireName: r'lms.discussion.read')
   static const LmsDiscussionThreadPageDtoViewerCapabilitiesEnum
-  lmsPeriodDiscussionPeriodRead =
+      lmsPeriodDiscussionPeriodRead =
       _$lmsDiscussionThreadPageDtoViewerCapabilitiesEnum_lmsPeriodDiscussionPeriodRead;
   @BuiltValueEnumConst(wireName: r'lms.discussion.moderation.read')
   static const LmsDiscussionThreadPageDtoViewerCapabilitiesEnum
-  lmsPeriodDiscussionPeriodModerationPeriodRead =
+      lmsPeriodDiscussionPeriodModerationPeriodRead =
       _$lmsDiscussionThreadPageDtoViewerCapabilitiesEnum_lmsPeriodDiscussionPeriodModerationPeriodRead;
   @BuiltValueEnumConst(wireName: r'lms.discussion.report')
   static const LmsDiscussionThreadPageDtoViewerCapabilitiesEnum
-  lmsPeriodDiscussionPeriodReport =
+      lmsPeriodDiscussionPeriodReport =
       _$lmsDiscussionThreadPageDtoViewerCapabilitiesEnum_lmsPeriodDiscussionPeriodReport;
   @BuiltValueEnumConst(wireName: r'lms.discussion.quarantine')
   static const LmsDiscussionThreadPageDtoViewerCapabilitiesEnum
-  lmsPeriodDiscussionPeriodQuarantine =
+      lmsPeriodDiscussionPeriodQuarantine =
       _$lmsDiscussionThreadPageDtoViewerCapabilitiesEnum_lmsPeriodDiscussionPeriodQuarantine;
   @BuiltValueEnumConst(wireName: r'lms.discussion.block')
   static const LmsDiscussionThreadPageDtoViewerCapabilitiesEnum
-  lmsPeriodDiscussionPeriodBlock =
+      lmsPeriodDiscussionPeriodBlock =
       _$lmsDiscussionThreadPageDtoViewerCapabilitiesEnum_lmsPeriodDiscussionPeriodBlock;
   @BuiltValueEnumConst(wireName: r'lms.discussion.escalate')
   static const LmsDiscussionThreadPageDtoViewerCapabilitiesEnum
-  lmsPeriodDiscussionPeriodEscalate =
+      lmsPeriodDiscussionPeriodEscalate =
       _$lmsDiscussionThreadPageDtoViewerCapabilitiesEnum_lmsPeriodDiscussionPeriodEscalate;
   @BuiltValueEnumConst(wireName: r'lms.discussion.safeguarding.read')
   static const LmsDiscussionThreadPageDtoViewerCapabilitiesEnum
-  lmsPeriodDiscussionPeriodSafeguardingPeriodRead =
+      lmsPeriodDiscussionPeriodSafeguardingPeriodRead =
       _$lmsDiscussionThreadPageDtoViewerCapabilitiesEnum_lmsPeriodDiscussionPeriodSafeguardingPeriodRead;
   @BuiltValueEnumConst(wireName: r'lms.discussion.correct')
   static const LmsDiscussionThreadPageDtoViewerCapabilitiesEnum
-  lmsPeriodDiscussionPeriodCorrect =
+      lmsPeriodDiscussionPeriodCorrect =
       _$lmsDiscussionThreadPageDtoViewerCapabilitiesEnum_lmsPeriodDiscussionPeriodCorrect;
   @BuiltValueEnumConst(wireName: r'lms.discussion.appeal')
   static const LmsDiscussionThreadPageDtoViewerCapabilitiesEnum
-  lmsPeriodDiscussionPeriodAppeal =
+      lmsPeriodDiscussionPeriodAppeal =
       _$lmsDiscussionThreadPageDtoViewerCapabilitiesEnum_lmsPeriodDiscussionPeriodAppeal;
   @BuiltValueEnumConst(wireName: r'lms.discussion.pin')
   static const LmsDiscussionThreadPageDtoViewerCapabilitiesEnum
-  lmsPeriodDiscussionPeriodPin =
+      lmsPeriodDiscussionPeriodPin =
       _$lmsDiscussionThreadPageDtoViewerCapabilitiesEnum_lmsPeriodDiscussionPeriodPin;
   @BuiltValueEnumConst(wireName: r'lms.discussion.lock')
   static const LmsDiscussionThreadPageDtoViewerCapabilitiesEnum
-  lmsPeriodDiscussionPeriodLock =
+      lmsPeriodDiscussionPeriodLock =
       _$lmsDiscussionThreadPageDtoViewerCapabilitiesEnum_lmsPeriodDiscussionPeriodLock;
   @BuiltValueEnumConst(wireName: r'lms.discussion.reopen')
   static const LmsDiscussionThreadPageDtoViewerCapabilitiesEnum
-  lmsPeriodDiscussionPeriodReopen =
+      lmsPeriodDiscussionPeriodReopen =
       _$lmsDiscussionThreadPageDtoViewerCapabilitiesEnum_lmsPeriodDiscussionPeriodReopen;
   @BuiltValueEnumConst(wireName: r'lms.discussion.endorse')
   static const LmsDiscussionThreadPageDtoViewerCapabilitiesEnum
-  lmsPeriodDiscussionPeriodEndorse =
+      lmsPeriodDiscussionPeriodEndorse =
       _$lmsDiscussionThreadPageDtoViewerCapabilitiesEnum_lmsPeriodDiscussionPeriodEndorse;
   @BuiltValueEnumConst(wireName: r'lms.discussion.retention.execute')
   static const LmsDiscussionThreadPageDtoViewerCapabilitiesEnum
-  lmsPeriodDiscussionPeriodRetentionPeriodExecute =
+      lmsPeriodDiscussionPeriodRetentionPeriodExecute =
       _$lmsDiscussionThreadPageDtoViewerCapabilitiesEnum_lmsPeriodDiscussionPeriodRetentionPeriodExecute;
   @BuiltValueEnumConst(wireName: r'lms.unlocking.graph.write')
   static const LmsDiscussionThreadPageDtoViewerCapabilitiesEnum
-  lmsPeriodUnlockingPeriodGraphPeriodWrite =
+      lmsPeriodUnlockingPeriodGraphPeriodWrite =
       _$lmsDiscussionThreadPageDtoViewerCapabilitiesEnum_lmsPeriodUnlockingPeriodGraphPeriodWrite;
   @BuiltValueEnumConst(wireName: r'lms.unlocking.state.read')
   static const LmsDiscussionThreadPageDtoViewerCapabilitiesEnum
-  lmsPeriodUnlockingPeriodStatePeriodRead =
+      lmsPeriodUnlockingPeriodStatePeriodRead =
       _$lmsDiscussionThreadPageDtoViewerCapabilitiesEnum_lmsPeriodUnlockingPeriodStatePeriodRead;
   @BuiltValueEnumConst(wireName: r'lms.unlocking.override')
   static const LmsDiscussionThreadPageDtoViewerCapabilitiesEnum
-  lmsPeriodUnlockingPeriodOverride =
+      lmsPeriodUnlockingPeriodOverride =
       _$lmsDiscussionThreadPageDtoViewerCapabilitiesEnum_lmsPeriodUnlockingPeriodOverride;
 
   static Serializer<LmsDiscussionThreadPageDtoViewerCapabilitiesEnum>
-  get serializer =>
-      _$lmsDiscussionThreadPageDtoViewerCapabilitiesEnumSerializer;
+      get serializer =>
+          _$lmsDiscussionThreadPageDtoViewerCapabilitiesEnumSerializer;
 
   const LmsDiscussionThreadPageDtoViewerCapabilitiesEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LmsDiscussionThreadPageDtoViewerCapabilitiesEnum>
-  get values => _$lmsDiscussionThreadPageDtoViewerCapabilitiesEnumValues;
+      get values => _$lmsDiscussionThreadPageDtoViewerCapabilitiesEnumValues;
   static LmsDiscussionThreadPageDtoViewerCapabilitiesEnum valueOf(
-    String name,
-  ) => _$lmsDiscussionThreadPageDtoViewerCapabilitiesEnumValueOf(name);
+          String name) =>
+      _$lmsDiscussionThreadPageDtoViewerCapabilitiesEnumValueOf(name);
 }

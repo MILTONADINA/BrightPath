@@ -38,9 +38,8 @@ abstract class OfflinePackRequestDto
 
   OfflinePackRequestDto._();
 
-  factory OfflinePackRequestDto([
-    void updates(OfflinePackRequestDtoBuilder b),
-  ]) = _$OfflinePackRequestDto;
+  factory OfflinePackRequestDto(
+      [void updates(OfflinePackRequestDtoBuilder b)]) = _$OfflinePackRequestDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(OfflinePackRequestDtoBuilder b) => b;
@@ -55,7 +54,7 @@ class _$OfflinePackRequestDtoSerializer
   @override
   final Iterable<Type> types = const [
     OfflinePackRequestDto,
-    _$OfflinePackRequestDto,
+    _$OfflinePackRequestDto
   ];
 
   @override
@@ -98,11 +97,9 @@ class _$OfflinePackRequestDtoSerializer
     OfflinePackRequestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

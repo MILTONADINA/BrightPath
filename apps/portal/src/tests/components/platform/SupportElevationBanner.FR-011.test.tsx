@@ -10,13 +10,18 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 
 const backendPost = vi.fn();
-vi.mock('@/lib/api/backendApi', () => ({ backendApi: { post: (...a: unknown[]) => backendPost(...a) } }));
+vi.mock('@/lib/api/backendApi', () => ({
+  backendApi: { post: (...a: unknown[]) => backendPost(...a) },
+}));
 vi.mock('@/lib/finance-authority-cache', () => ({ notifyFinanceAuthorityChanged: vi.fn() }));
 
+import { SupportElevationBanner } from '@/components/platform/SupportElevationBanner';
 import {
-  SupportElevationBanner,
-} from '@/components/platform/SupportElevationBanner';
-import { SUPPORT_ELEVATION_KEYS, endSupportElevation, formatRemaining, remainingMs } from '@/components/platform/SupportElevationBanner.helpers';
+  SUPPORT_ELEVATION_KEYS,
+  endSupportElevation,
+  formatRemaining,
+  remainingMs,
+} from '@/components/platform/SupportElevationBanner.helpers';
 import { ImpersonateUserDialog } from '@/components/platform/ImpersonateUserDialog';
 import { emitSupportElevationExpired, resetStepUpSignalsForTests } from '@/lib/api/step-up-signal';
 
@@ -36,7 +41,13 @@ describe('SupportElevationBanner — FR-011', () => {
   });
 
   it('shows remaining time and announces it politely', () => {
-    render(<SupportElevationBanner targetName="Jane" expiresAt="2026-11-12T10:15:00.000Z" onExit={vi.fn()} />);
+    render(
+      <SupportElevationBanner
+        targetName="Jane"
+        expiresAt="2026-11-12T10:15:00.000Z"
+        onExit={vi.fn()}
+      />
+    );
     const banner = screen.getByTestId('support-elevation-banner');
     expect(banner).toHaveAttribute('data-state', 'active');
     expect(within(banner).getByText('15:00 left')).toBeInTheDocument();
@@ -47,8 +58,16 @@ describe('SupportElevationBanner — FR-011', () => {
   });
 
   it('switches to an expired, action-blocking state when the server expiry passes', () => {
-    render(<SupportElevationBanner targetName="Jane" expiresAt="2026-11-12T10:00:05.000Z" onExit={vi.fn()} />);
-    act(() => { vi.advanceTimersByTime(6000); });
+    render(
+      <SupportElevationBanner
+        targetName="Jane"
+        expiresAt="2026-11-12T10:00:05.000Z"
+        onExit={vi.fn()}
+      />
+    );
+    act(() => {
+      vi.advanceTimersByTime(6000);
+    });
     expect(screen.getByTestId('support-elevation-banner')).toHaveAttribute('data-state', 'expired');
     expect(screen.getByTestId('support-elevation-expired-blocker')).toBeInTheDocument();
     expect(screen.getByTestId('support-elevation-live')).toHaveTextContent(/expired/i);
@@ -61,7 +80,13 @@ describe('SupportElevationBanner — FR-011', () => {
   });
 
   it('expires immediately when NestJS answers AUTH.SUPPORT_ELEVATION.EXPIRED, despite local time left', () => {
-    render(<SupportElevationBanner targetName="Jane" expiresAt="2026-11-12T11:00:00.000Z" onExit={vi.fn()} />);
+    render(
+      <SupportElevationBanner
+        targetName="Jane"
+        expiresAt="2026-11-12T11:00:00.000Z"
+        onExit={vi.fn()}
+      />
+    );
     act(() => emitSupportElevationExpired({ correlationId: 'req-9' }));
     expect(screen.getByTestId('support-elevation-banner')).toHaveAttribute('data-state', 'expired');
   });
@@ -83,17 +108,17 @@ describe('SupportElevationBanner — FR-011', () => {
   });
 
   it('ends idempotently: same Idempotency-Key and intent_id on retry, state cleared only on success', async () => {
-    sessionStorage.setItem(SUPPORT_ELEVATION_KEYS.token, 'impersonation_s1');
+    expect(sessionStorage.getItem('impersonation_token')).toBeNull();
     sessionStorage.setItem(SUPPORT_ELEVATION_KEYS.sessionId, 's1');
     backendPost.mockRejectedValueOnce(new Error('network')).mockResolvedValueOnce({ data: {} });
     await expect(endSupportElevation('s1')).rejects.toThrow('network');
-    expect(sessionStorage.getItem(SUPPORT_ELEVATION_KEYS.token)).toBe('impersonation_s1');
+    expect(sessionStorage.getItem(SUPPORT_ELEVATION_KEYS.sessionId)).toBe('s1');
     await endSupportElevation('s1');
     const [first, second] = backendPost.mock.calls;
-    expect(first[0]).toBe('/auth/impersonation/s1/end');
+    expect(first[0]).toBe('/auth/web-session/support-elevation/stop');
     expect(first[1].intent_id).toBe(first[2].headers['Idempotency-Key']);
     expect(second[1].intent_id).toBe(first[1].intent_id);
-    expect(sessionStorage.getItem(SUPPORT_ELEVATION_KEYS.token)).toBeNull();
+    expect(sessionStorage.getItem(SUPPORT_ELEVATION_KEYS.sessionId)).toBeNull();
   });
 });
 
@@ -103,7 +128,13 @@ describe('ImpersonateUserDialog — FR-011 start', () => {
     backendPost.mockReset();
   });
 
-  const props = { open: true, onClose: vi.fn(), targetUserId: 'u-1', targetUserName: 'Jane', targetTenantName: 'ABC School' };
+  const props = {
+    open: true,
+    onClose: vi.fn(),
+    targetUserId: 'u-1',
+    targetUserName: 'Jane',
+    targetTenantName: 'ABC School',
+  };
 
   it('requires a reason before starting', () => {
     render(<ImpersonateUserDialog {...props} />);
@@ -111,13 +142,25 @@ describe('ImpersonateUserDialog — FR-011 start', () => {
     expect(start).toBeDisabled();
     fireEvent.change(screen.getByLabelText(/reason/i), { target: { value: '   ' } });
     expect(start).toBeDisabled();
-    fireEvent.change(screen.getByLabelText(/reason/i), { target: { value: 'Ticket 42: fee display' } });
+    fireEvent.change(screen.getByLabelText(/reason/i), {
+      target: { value: 'Ticket 42: fee display' },
+    });
     expect(start).toBeEnabled();
   });
 
   it('sends Idempotency-Key and body intent_id, and stores the server expiry', async () => {
     backendPost.mockResolvedValue({
-      data: { session: { id: 's1', admin_id: 'a1', target_user_id: 'u-1', started_at: '2026-11-12T10:00:00Z', expires_at: '2026-11-12T10:30:00Z' }, token: 'impersonation_s1' },
+      data: {
+        elevated: true,
+        reason: 'Ticket 42',
+        session: {
+          id: 's1',
+          admin_id: 'a1',
+          target_user_id: 'u-1',
+          started_at: '2026-11-12T10:00:00Z',
+          expires_at: '2026-11-12T10:30:00Z',
+        },
+      },
     });
     const onImpersonate = vi.fn();
     render(<ImpersonateUserDialog {...props} onImpersonate={onImpersonate} />);
@@ -125,19 +168,29 @@ describe('ImpersonateUserDialog — FR-011 start', () => {
     fireEvent.click(screen.getByRole('button', { name: /start support access/i }));
     await waitFor(() => expect(onImpersonate).toHaveBeenCalled());
     const [path, body, config] = backendPost.mock.calls[0];
-    expect(path).toBe('/auth/impersonation/start');
-    expect(body).toEqual({ targetUserId: 'u-1', reason: 'Ticket 42', intent_id: expect.any(String) });
+    expect(path).toBe('/auth/web-session/support-elevation/start');
+    expect(body).toEqual({
+      targetUserId: 'u-1',
+      reason: 'Ticket 42',
+      intent_id: expect.any(String),
+    });
     expect(config.headers['Idempotency-Key']).toBe(body.intent_id);
     expect(sessionStorage.getItem(SUPPORT_ELEVATION_KEYS.expiresAt)).toBe('2026-11-12T10:30:00Z');
   });
 
   it('refuses an elevation the server returned without an expiry', async () => {
-    backendPost.mockResolvedValue({ data: { session: { id: 's1', target_user_id: 'u-1', started_at: 'x', expires_at: null }, token: 't' } });
+    backendPost.mockResolvedValue({
+      data: {
+        elevated: true,
+        reason: 'Ticket 42',
+        session: { id: 's1', target_user_id: 'u-1', started_at: 'x', expires_at: null },
+      },
+    });
     render(<ImpersonateUserDialog {...props} />);
     fireEvent.change(screen.getByLabelText(/reason/i), { target: { value: 'Ticket 42' } });
     fireEvent.click(screen.getByRole('button', { name: /start support access/i }));
     expect(await screen.findByRole('alert')).toBeInTheDocument();
-    expect(sessionStorage.getItem(SUPPORT_ELEVATION_KEYS.token)).toBeNull();
+    expect(sessionStorage.getItem('impersonation_token')).toBeNull();
   });
 
   it.each(['RELEASE_AUTHORITY_UNAVAILABLE', 'RELEASE.OPERATION.DISABLED'])(
@@ -147,9 +200,11 @@ describe('ImpersonateUserDialog — FR-011 start', () => {
       render(<ImpersonateUserDialog {...props} />);
       fireEvent.change(screen.getByLabelText(/reason/i), { target: { value: 'Ticket 42' } });
       fireEvent.click(screen.getByRole('button', { name: /start support access/i }));
-      expect(await screen.findByTestId('impersonation-unavailable')).toHaveTextContent('This action is not available right now.');
+      expect(await screen.findByTestId('impersonation-unavailable')).toHaveTextContent(
+        'This action is not available right now.'
+      );
       expect(screen.queryByText('Jane')).toBeNull();
       expect(screen.queryByDisplayValue('ABC School')).toBeNull();
-    },
+    }
   );
 });

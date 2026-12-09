@@ -20,10 +20,8 @@ part 'auth_controller_check_permission201_response.g.dart';
 @BuiltValue()
 abstract class AuthControllerCheckPermission201Response
     implements
-        Built<
-          AuthControllerCheckPermission201Response,
-          AuthControllerCheckPermission201ResponseBuilder
-        > {
+        Built<AuthControllerCheckPermission201Response,
+            AuthControllerCheckPermission201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class AuthControllerCheckPermission201Response
 
   AuthControllerCheckPermission201Response._();
 
-  factory AuthControllerCheckPermission201Response([
-    void updates(AuthControllerCheckPermission201ResponseBuilder b),
-  ]) = _$AuthControllerCheckPermission201Response;
+  factory AuthControllerCheckPermission201Response(
+          [void updates(AuthControllerCheckPermission201ResponseBuilder b)]) =
+      _$AuthControllerCheckPermission201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AuthControllerCheckPermission201ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$AuthControllerCheckPermission201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AuthControllerCheckPermission201Response,
-    _$AuthControllerCheckPermission201Response,
+    _$AuthControllerCheckPermission201Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$AuthControllerCheckPermission201ResponseSerializer
     AuthControllerCheckPermission201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -127,9 +123,8 @@ class _$AuthControllerCheckPermission201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ApiDtoErrorsPermissionCheckResponseDto,
-            ),
+            specifiedType:
+                const FullType(ApiDtoErrorsPermissionCheckResponseDto),
           ) as ApiDtoErrorsPermissionCheckResponseDto;
           result.data.replace(valueDes);
           break;

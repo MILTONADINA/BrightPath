@@ -10,6 +10,7 @@ import {
   type OutboxTerminalState,
 } from './comm-outbox-rules.helper';
 import type { ClaimedOutboxRow } from './comm-outbox-recheck.helper';
+import { syncRecipientOperation } from './comm-recipient-operation-sync.helper';
 
 type TransitionClient = Pick<PrismaService, '$queryRaw' | '$transaction'>;
 
@@ -44,7 +45,7 @@ export async function claimOutboxRows(
      WHERE o.id = picked.id
     RETURNING o.id, o.tenant_id, o.organization_id, o.purpose,
       o.recipient_relationship_id, o.body, o.generation, o.enqueued_by,
-      o.effect_id, o.message_id`);
+      o.effect_id, o.message_id, o.recipient_operation_id`);
 }
 
 /**
@@ -68,7 +69,14 @@ export async function reclaimExpiredLeases(
         LIMIT ${limit} FOR UPDATE SKIP LOCKED)
     RETURNING id`);
   const unknown = await prisma.$transaction(async (tx) => {
-    const moved = await tx.$queryRaw<Array<{ id: string; tenant_id: string }>>(
+    const moved = await tx.$queryRaw<
+      Array<{
+        id: string;
+        tenant_id: string;
+        organization_id: string;
+        recipient_operation_id: string | null;
+      }>
+    >(
       Prisma.sql`
       UPDATE public.comm_outbox
          SET state = ${OUTBOX_INDETERMINATE}, suppression_reason = ${INDETERMINATE_LEASE},
@@ -77,7 +85,7 @@ export async function reclaimExpiredLeases(
          SELECT id FROM public.comm_outbox
           WHERE state = ${OUTBOX_DISPATCHING} AND lease_expires_at < ${now}
           LIMIT ${limit} FOR UPDATE SKIP LOCKED)
-      RETURNING id, tenant_id`,
+      RETURNING id, tenant_id, organization_id, recipient_operation_id`,
     );
     if (moved.length > 0) {
       await tx.audit_logs.createMany({
@@ -90,6 +98,13 @@ export async function reclaimExpiredLeases(
           changes: { state: OUTBOX_INDETERMINATE, reason: INDETERMINATE_LEASE },
           status: 'success',
         })),
+      });
+    }
+    for (const row of moved) {
+      await syncRecipientOperation(tx, row, {
+        state: OUTBOX_INDETERMINATE,
+        reason: INDETERMINATE_LEASE,
+        now,
       });
     }
     return moved.length;
@@ -109,33 +124,45 @@ export interface OutboxEffectProvenance {
  * account whose authenticated status alone may resolve it. Null if CAS lost.
  */
 export async function markDispatching(
-  prisma: Pick<PrismaService, 'comm_outbox'>,
+  prisma: Pick<PrismaService, '$transaction'>,
   row: ClaimedOutboxRow,
   now: Date,
   provenance?: OutboxEffectProvenance,
 ): Promise<number | null> {
-  const result = await prisma.comm_outbox.updateMany({
-    where: {
-      id: row.id,
-      tenant_id: row.tenant_id,
-      state: OUTBOX_LEASED,
-      generation: row.generation,
-    },
-    data: {
+  return prisma.$transaction(async (tx) => {
+    const result = await tx.comm_outbox.updateMany({
+      where: {
+        id: row.id,
+        tenant_id: row.tenant_id,
+        organization_id: row.organization_id,
+        state: OUTBOX_LEASED,
+        generation: row.generation,
+      },
+      data: {
+        state: OUTBOX_DISPATCHING,
+        generation: { increment: 1 },
+        lease_expires_at: new Date(now.getTime() + OUTBOX_LEASE_MS),
+        updated_at: now,
+        ...(provenance
+          ? {
+              provider: provenance.provider,
+              provider_account_ref: provenance.accountRef,
+              attempt: { increment: 1 },
+            }
+          : {}),
+      },
+    });
+    if (result.count !== 1) return null;
+    await syncRecipientOperation(tx, row, {
       state: OUTBOX_DISPATCHING,
-      generation: { increment: 1 },
-      lease_expires_at: new Date(now.getTime() + OUTBOX_LEASE_MS),
-      updated_at: now,
-      ...(provenance
-        ? {
-            provider: provenance.provider,
-            provider_account_ref: provenance.accountRef,
-            attempt: { increment: 1 },
-          }
-        : {}),
-    },
+      now,
+      provider: provenance?.provider,
+      accountRef: provenance?.accountRef,
+      attemptIncrement: provenance !== undefined,
+      leaseExpiresAt: new Date(now.getTime() + OUTBOX_LEASE_MS),
+    });
+    return row.generation + 1;
   });
-  return result.count === 1 ? row.generation + 1 : null;
 }
 
 /**
@@ -185,6 +212,10 @@ export async function deferOutboxRow(
         status: 'success',
       },
     });
+    await syncRecipientOperation(tx, row, {
+      state: OUTBOX_QUEUED,
+      now,
+    });
     return true;
   });
 }
@@ -213,6 +244,7 @@ export async function finishOutboxRow(
       where: {
         id: row.id,
         tenant_id: row.tenant_id,
+        organization_id: row.organization_id,
         state: from.state,
         generation: from.generation,
       },
@@ -233,6 +265,14 @@ export async function finishOutboxRow(
       },
     });
     if (result.count !== 1) return false;
+    await syncRecipientOperation(tx, row, {
+      state: to.state,
+      now,
+      reason: to.reason ?? null,
+      providerReference: to.providerReference,
+      cost: to.cost,
+      leaseExpiresAt: null,
+    });
     await tx.audit_logs.create({
       data: {
         tenant_id: row.tenant_id,

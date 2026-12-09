@@ -19,10 +19,8 @@ part 'university_exam_seat_plan_draft_item_view.g.dart';
 @BuiltValue()
 abstract class UniversityExamSeatPlanDraftItemView
     implements
-        Built<
-          UniversityExamSeatPlanDraftItemView,
-          UniversityExamSeatPlanDraftItemViewBuilder
-        > {
+        Built<UniversityExamSeatPlanDraftItemView,
+            UniversityExamSeatPlanDraftItemViewBuilder> {
   @BuiltValueField(wireName: r'kind')
   UniversityExamSeatPlanDraftItemViewKindEnum get kind;
   // enum kindEnum {  seat,  invigilator,  };
@@ -41,9 +39,9 @@ abstract class UniversityExamSeatPlanDraftItemView
 
   UniversityExamSeatPlanDraftItemView._();
 
-  factory UniversityExamSeatPlanDraftItemView([
-    void updates(UniversityExamSeatPlanDraftItemViewBuilder b),
-  ]) = _$UniversityExamSeatPlanDraftItemView;
+  factory UniversityExamSeatPlanDraftItemView(
+          [void updates(UniversityExamSeatPlanDraftItemViewBuilder b)]) =
+      _$UniversityExamSeatPlanDraftItemView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityExamSeatPlanDraftItemViewBuilder b) => b;
@@ -58,7 +56,7 @@ class _$UniversityExamSeatPlanDraftItemViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamSeatPlanDraftItemView,
-    _$UniversityExamSeatPlanDraftItemView,
+    _$UniversityExamSeatPlanDraftItemView
   ];
 
   @override
@@ -72,9 +70,8 @@ class _$UniversityExamSeatPlanDraftItemViewSerializer
     yield r'kind';
     yield serializers.serialize(
       object.kind,
-      specifiedType: const FullType(
-        UniversityExamSeatPlanDraftItemViewKindEnum,
-      ),
+      specifiedType:
+          const FullType(UniversityExamSeatPlanDraftItemViewKindEnum),
     );
     if (object.registrationId != null) {
       yield r'registration_id';
@@ -105,11 +102,9 @@ class _$UniversityExamSeatPlanDraftItemViewSerializer
     UniversityExamSeatPlanDraftItemView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -127,9 +122,8 @@ class _$UniversityExamSeatPlanDraftItemViewSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityExamSeatPlanDraftItemViewKindEnum,
-            ),
+            specifiedType:
+                const FullType(UniversityExamSeatPlanDraftItemViewKindEnum),
           ) as UniversityExamSeatPlanDraftItemViewKindEnum;
           result.kind = valueDes;
           break;
@@ -192,10 +186,10 @@ class UniversityExamSeatPlanDraftItemViewKindEnum extends EnumClass {
       _$universityExamSeatPlanDraftItemViewKindEnum_invigilator;
 
   static Serializer<UniversityExamSeatPlanDraftItemViewKindEnum>
-  get serializer => _$universityExamSeatPlanDraftItemViewKindEnumSerializer;
+      get serializer => _$universityExamSeatPlanDraftItemViewKindEnumSerializer;
 
   const UniversityExamSeatPlanDraftItemViewKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UniversityExamSeatPlanDraftItemViewKindEnum> get values =>
       _$universityExamSeatPlanDraftItemViewKindEnumValues;

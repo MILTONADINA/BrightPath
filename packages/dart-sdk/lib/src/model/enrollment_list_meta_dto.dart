@@ -32,9 +32,8 @@ abstract class EnrollmentListMetaDto
 
   EnrollmentListMetaDto._();
 
-  factory EnrollmentListMetaDto([
-    void updates(EnrollmentListMetaDtoBuilder b),
-  ]) = _$EnrollmentListMetaDto;
+  factory EnrollmentListMetaDto(
+      [void updates(EnrollmentListMetaDtoBuilder b)]) = _$EnrollmentListMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EnrollmentListMetaDtoBuilder b) => b;
@@ -49,7 +48,7 @@ class _$EnrollmentListMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     EnrollmentListMetaDto,
-    _$EnrollmentListMetaDto,
+    _$EnrollmentListMetaDto
   ];
 
   @override
@@ -88,11 +87,9 @@ class _$EnrollmentListMetaDtoSerializer
     EnrollmentListMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

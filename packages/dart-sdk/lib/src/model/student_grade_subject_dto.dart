@@ -52,9 +52,9 @@ abstract class StudentGradeSubjectDto
 
   StudentGradeSubjectDto._();
 
-  factory StudentGradeSubjectDto([
-    void updates(StudentGradeSubjectDtoBuilder b),
-  ]) = _$StudentGradeSubjectDto;
+  factory StudentGradeSubjectDto(
+          [void updates(StudentGradeSubjectDtoBuilder b)]) =
+      _$StudentGradeSubjectDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StudentGradeSubjectDtoBuilder b) => b;
@@ -69,7 +69,7 @@ class _$StudentGradeSubjectDtoSerializer
   @override
   final Iterable<Type> types = const [
     StudentGradeSubjectDto,
-    _$StudentGradeSubjectDto,
+    _$StudentGradeSubjectDto
   ];
 
   @override
@@ -137,11 +137,9 @@ class _$StudentGradeSubjectDtoSerializer
     StudentGradeSubjectDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

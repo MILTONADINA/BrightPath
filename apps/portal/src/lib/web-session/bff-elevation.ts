@@ -11,20 +11,20 @@
  *   reported, not replayed;
  * - the response is reduced to `{ purpose, expiresAt }`.
  */
-import { getCsrfProof } from "./csrf-proof";
-import { bffRequest, unavailableReasonFor, type FetchLike } from "./bff-session-http";
+import { getCsrfProof } from './csrf-proof';
+import { bffRequest, unavailableReasonFor, type FetchLike } from './bff-session-http';
 
 /** Mirrors ELEVATION_PURPOSES in backend session-elevation.policy.ts. */
 export const BFF_ELEVATION_PURPOSES = [
-  "ROLE_GRANT",
-  "FACTOR_CHANGE",
-  "TENANT_LIFECYCLE",
-  "PLATFORM_ROLE_GRANT",
-  "PLATFORM_TENANT_LIFECYCLE",
+  'ROLE_GRANT',
+  'FACTOR_CHANGE',
+  'TENANT_LIFECYCLE',
+  'PLATFORM_ROLE_GRANT',
+  'PLATFORM_TENANT_LIFECYCLE',
   // ADR-007 Amendment 4: the backend also requires the bound operation's
   // idempotency_key and evidence_digest for this purpose (ruling R1); the
   // portal sends none yet, so a portal step-up for it is refused there.
-  "PLATFORM_RELEASE_CONTROL",
+  'PLATFORM_RELEASE_CONTROL',
 ] as const;
 export type BffElevationPurpose = (typeof BFF_ELEVATION_PURPOSES)[number];
 
@@ -38,24 +38,26 @@ export interface BffElevationInput {
 }
 
 export type BffElevationOutcome =
-  | { kind: "elevated"; purpose: BffElevationPurpose; expiresAt: string }
-  | { kind: "invalid" }
-  | { kind: "denied" }
-  | { kind: "rate_limited" }
-  | { kind: "unavailable" };
+  | { kind: 'elevated'; purpose: BffElevationPurpose; expiresAt: string }
+  | { kind: 'invalid' }
+  | { kind: 'denied' }
+  | { kind: 'rate_limited' }
+  | { kind: 'unavailable' };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-export function isBffElevationInput(value: Partial<BffElevationInput> | undefined): value is BffElevationInput {
+export function isBffElevationInput(
+  value: Partial<BffElevationInput> | undefined
+): value is BffElevationInput {
   return (
     !!value &&
     (BFF_ELEVATION_PURPOSES as readonly unknown[]).includes(value.purpose) &&
-    typeof value.password === "string" &&
+    typeof value.password === 'string' &&
     value.password.length >= 1 &&
     value.password.length <= 1024 &&
-    typeof value.factorRef === "string" &&
+    typeof value.factorRef === 'string' &&
     UUID.test(value.factorRef) &&
-    typeof value.code === "string" &&
+    typeof value.code === 'string' &&
     /^[0-9]{6}$/.test(value.code)
   );
 }
@@ -64,13 +66,13 @@ const defaultFetch: FetchLike = (input, init) => globalThis.fetch(input, init);
 
 export async function elevateBffSession(
   input: BffElevationInput,
-  fetcher: FetchLike = defaultFetch,
+  fetcher: FetchLike = defaultFetch
 ): Promise<BffElevationOutcome> {
-  if (!isBffElevationInput(input)) return { kind: "invalid" };
-  if (getCsrfProof() === null) return { kind: "denied" };
+  if (!isBffElevationInput(input)) return { kind: 'invalid' };
+  if (getCsrfProof() === null) return { kind: 'denied' };
   const result = await bffRequest(fetcher, {
-    method: "POST",
-    path: "/elevate",
+    method: 'POST',
+    path: '/elevate',
     csrf: true,
     body: {
       purpose: input.purpose,
@@ -81,13 +83,13 @@ export async function elevateBffSession(
   });
   if (result.status === 200) {
     const body = result.body as { purpose?: unknown; expires_at?: unknown } | null;
-    const expiresAt = typeof body?.expires_at === "string" ? body.expires_at : "";
+    const expiresAt = typeof body?.expires_at === 'string' ? body.expires_at : '';
     if (body?.purpose === input.purpose && Number.isFinite(Date.parse(expiresAt))) {
-      return { kind: "elevated", purpose: input.purpose, expiresAt };
+      return { kind: 'elevated', purpose: input.purpose, expiresAt };
     }
-    return { kind: "denied" };
+    return { kind: 'denied' };
   }
-  if (result.status === 429) return { kind: "rate_limited" };
-  if (unavailableReasonFor(result.status) !== null) return { kind: "unavailable" };
-  return { kind: "denied" };
+  if (result.status === 429) return { kind: 'rate_limited' };
+  if (unavailableReasonFor(result.status) !== null) return { kind: 'unavailable' };
+  return { kind: 'denied' };
 }

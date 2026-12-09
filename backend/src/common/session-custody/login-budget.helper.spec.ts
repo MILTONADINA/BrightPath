@@ -3,6 +3,8 @@ import {
   evaluateBudget,
   identifierBudgetKey,
   readBudgetConfig,
+  UNFAMILIAR_ACCOUNT_DAY_SECONDS,
+  UNFAMILIAR_ACCOUNT_FAILURES_PER_DAY,
 } from './login-budget.helper';
 
 const PLANNING = {
@@ -25,6 +27,9 @@ describe('BPA-SESSION-CUSTODY FR-006 login and ceremony budgets', () => {
     const c = readBudgetConfig(PLANNING);
     expect(c.login).toEqual({
       identifierLimit: 5,
+      identifierCeilingLimit: 25,
+      identifierCeilingWindowSeconds: 43_200,
+      identifierCeilingBuckets: 2,
       identifierWindowSeconds: 900,
       addressLimitPerMinute: 60,
       globalLimitPerMinute: 300,
@@ -65,7 +70,8 @@ describe('BPA-SESSION-CUSTODY FR-006 login and ceremony budgets', () => {
   });
 
   it('FR-006: the address ceiling is report-only until the staging measurement is recorded', () => {
-    const before = readBudgetConfig(PLANNING);
+    // INV-SEC-123 (changed expectation): report-only only in explicit dev/test.
+    const before = readBudgetConfig({ ...PLANNING, NODE_ENV: 'test' });
     expect(evaluateBudget('login', before, counts(1, 61))).toEqual({
       allowed: true,
       addressReportOnly: true,
@@ -106,5 +112,57 @@ describe('BPA-SESSION-CUSTODY FR-006 login and ceremony budgets', () => {
     });
     expect(c.login).toBeNull();
     expect(c.unbound).toEqual(['AUTH_LOGIN_IDENTIFIER_LIMIT']);
+  });
+
+  // INV-SEC-123 (CTO-LOGIN-BUDGET-001, round 1b AE-U1).
+  it('INV-SEC-123: the address ceiling is enforced in any runtime that is not explicit development or test, without a measurement id', () => {
+    for (const env of [
+      {},
+      { NODE_ENV: 'production' },
+      { NODE_ENV: 'staging' },
+      { NODE_ENV: 'test', VERCEL: '1' },
+      { NODE_ENV: 'development', VERCEL_ENV: 'preview' },
+    ]) {
+      const c = readBudgetConfig({ ...PLANNING, ...env });
+      expect(c.addressEnforced).toBe(true);
+      expect(
+        evaluateBudget('login', c, { identifier: 1, address: 61, global: 1 }),
+      ).toMatchObject({ allowed: false, ceiling: 'address' });
+    }
+    for (const nodeEnv of ['test', 'development']) {
+      const c = readBudgetConfig({ ...PLANNING, NODE_ENV: nodeEnv });
+      expect(c.addressEnforced).toBe(false);
+    }
+  });
+
+  it('INV-SEC-123: an address ceiling at or above the global ceiling is unconfigured and refuses login', () => {
+    const c = readBudgetConfig({
+      ...PLANNING,
+      AUTH_LOGIN_ADDRESS_LIMIT_PER_MINUTE: '300',
+    });
+    expect(c.login).toBeNull();
+    expect(c.unbound).toContain('AUTH_LOGIN_ADDRESS_LIMIT_PER_MINUTE');
+  });
+
+  it('CTO-LOGIN-BUDGET-001: the unfamiliar-address account ceiling caps the sum of two half-day buckets at half the daily 50, and the strict budget refuses first', () => {
+    const c = readBudgetConfig(PLANNING);
+    expect(UNFAMILIAR_ACCOUNT_FAILURES_PER_DAY).toBe(50);
+    expect(c.login?.identifierCeilingLimit).toBe(25);
+    expect(c.login?.identifierCeilingBuckets).toBe(2);
+    // Two buckets of 12 h: any 24 h can hold at most 2 x 25 = 50 admitted.
+    expect((c.login?.identifierCeilingWindowSeconds ?? 0) * 2).toBe(
+      UNFAMILIAR_ACCOUNT_DAY_SECONDS,
+    );
+    const ok = { identifier: 1, address: 1, global: 1 };
+    expect(
+      evaluateBudget('login', c, { ...ok, identifierCeiling: 25 }).allowed,
+    ).toBe(true);
+    expect(
+      evaluateBudget('login', c, { ...ok, identifierCeiling: 26 }),
+    ).toMatchObject({
+      allowed: false,
+      ceiling: 'identifier-ceiling',
+      retryAfterSeconds: 43_200,
+    });
   });
 });

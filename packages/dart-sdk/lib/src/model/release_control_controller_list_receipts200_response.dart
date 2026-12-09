@@ -20,10 +20,8 @@ part 'release_control_controller_list_receipts200_response.g.dart';
 @BuiltValue()
 abstract class ReleaseControlControllerListReceipts200Response
     implements
-        Built<
-          ReleaseControlControllerListReceipts200Response,
-          ReleaseControlControllerListReceipts200ResponseBuilder
-        > {
+        Built<ReleaseControlControllerListReceipts200Response,
+            ReleaseControlControllerListReceipts200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class ReleaseControlControllerListReceipts200Response
 
   ReleaseControlControllerListReceipts200Response._();
 
-  factory ReleaseControlControllerListReceipts200Response([
-    void updates(ReleaseControlControllerListReceipts200ResponseBuilder b),
-  ]) = _$ReleaseControlControllerListReceipts200Response;
+  factory ReleaseControlControllerListReceipts200Response(
+          [void updates(
+              ReleaseControlControllerListReceipts200ResponseBuilder b)]) =
+      _$ReleaseControlControllerListReceipts200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ReleaseControlControllerListReceipts200ResponseBuilder b,
-  ) => b;
+          ReleaseControlControllerListReceipts200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ReleaseControlControllerListReceipts200Response>
-  get serializer =>
-      _$ReleaseControlControllerListReceipts200ResponseSerializer();
+      get serializer =>
+          _$ReleaseControlControllerListReceipts200ResponseSerializer();
 }
 
 class _$ReleaseControlControllerListReceipts200ResponseSerializer
@@ -59,7 +58,7 @@ class _$ReleaseControlControllerListReceipts200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ReleaseControlControllerListReceipts200Response,
-    _$ReleaseControlControllerListReceipts200Response,
+    _$ReleaseControlControllerListReceipts200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$ReleaseControlControllerListReceipts200ResponseSerializer
     ReleaseControlControllerListReceipts200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

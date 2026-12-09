@@ -29,9 +29,8 @@ abstract class FileIssuanceAttachDto
 
   FileIssuanceAttachDto._();
 
-  factory FileIssuanceAttachDto([
-    void updates(FileIssuanceAttachDtoBuilder b),
-  ]) = _$FileIssuanceAttachDto;
+  factory FileIssuanceAttachDto(
+      [void updates(FileIssuanceAttachDtoBuilder b)]) = _$FileIssuanceAttachDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FileIssuanceAttachDtoBuilder b) => b;
@@ -46,7 +45,7 @@ class _$FileIssuanceAttachDtoSerializer
   @override
   final Iterable<Type> types = const [
     FileIssuanceAttachDto,
-    _$FileIssuanceAttachDto,
+    _$FileIssuanceAttachDto
   ];
 
   @override
@@ -80,11 +79,9 @@ class _$FileIssuanceAttachDtoSerializer
     FileIssuanceAttachDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

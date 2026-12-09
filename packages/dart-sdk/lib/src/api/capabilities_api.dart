@@ -35,7 +35,7 @@ class CapabilitiesApi {
   /// Returns a [Future] containing a [Response] with a [UxJourneysCapabilitiesControllerProject200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<UxJourneysCapabilitiesControllerProject200Response>>
-  uxJourneysCapabilitiesControllerProject({
+      uxJourneysCapabilitiesControllerProject({
     required String surface,
     num? limit = 25,
     String? after,
@@ -49,10 +49,16 @@ class CapabilitiesApi {
     final _path = r'/api/v1/me/capabilities';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -60,23 +66,14 @@ class CapabilitiesApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'surface': encodeQueryParameter(
-        _serializers,
-        surface,
-        const FullType(String),
-      ),
+      r'surface':
+          encodeQueryParameter(_serializers, surface, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -97,8 +94,7 @@ class CapabilitiesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                UxJourneysCapabilitiesControllerProject200Response,
-              ),
+                  UxJourneysCapabilitiesControllerProject200Response),
             ) as UxJourneysCapabilitiesControllerProject200Response;
     } catch (error, stackTrace) {
       throw DioException(

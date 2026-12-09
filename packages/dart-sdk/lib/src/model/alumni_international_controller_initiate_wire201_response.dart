@@ -20,10 +20,8 @@ part 'alumni_international_controller_initiate_wire201_response.g.dart';
 @BuiltValue()
 abstract class AlumniInternationalControllerInitiateWire201Response
     implements
-        Built<
-          AlumniInternationalControllerInitiateWire201Response,
-          AlumniInternationalControllerInitiateWire201ResponseBuilder
-        > {
+        Built<AlumniInternationalControllerInitiateWire201Response,
+            AlumniInternationalControllerInitiateWire201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class AlumniInternationalControllerInitiateWire201Response
 
   AlumniInternationalControllerInitiateWire201Response._();
 
-  factory AlumniInternationalControllerInitiateWire201Response([
-    void updates(AlumniInternationalControllerInitiateWire201ResponseBuilder b),
-  ]) = _$AlumniInternationalControllerInitiateWire201Response;
+  factory AlumniInternationalControllerInitiateWire201Response(
+          [void updates(
+              AlumniInternationalControllerInitiateWire201ResponseBuilder b)]) =
+      _$AlumniInternationalControllerInitiateWire201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniInternationalControllerInitiateWire201ResponseBuilder b,
-  ) => b;
+          AlumniInternationalControllerInitiateWire201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniInternationalControllerInitiateWire201Response>
-  get serializer =>
-      _$AlumniInternationalControllerInitiateWire201ResponseSerializer();
+      get serializer =>
+          _$AlumniInternationalControllerInitiateWire201ResponseSerializer();
 }
 
 class _$AlumniInternationalControllerInitiateWire201ResponseSerializer
     implements
         PrimitiveSerializer<
-          AlumniInternationalControllerInitiateWire201Response
-        > {
+            AlumniInternationalControllerInitiateWire201Response> {
   @override
   final Iterable<Type> types = const [
     AlumniInternationalControllerInitiateWire201Response,
-    _$AlumniInternationalControllerInitiateWire201Response,
+    _$AlumniInternationalControllerInitiateWire201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$AlumniInternationalControllerInitiateWire201ResponseSerializer
     AlumniInternationalControllerInitiateWire201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

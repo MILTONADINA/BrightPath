@@ -37,9 +37,9 @@ abstract class RecordSchoolTimePolicyDto
 
   RecordSchoolTimePolicyDto._();
 
-  factory RecordSchoolTimePolicyDto([
-    void updates(RecordSchoolTimePolicyDtoBuilder b),
-  ]) = _$RecordSchoolTimePolicyDto;
+  factory RecordSchoolTimePolicyDto(
+          [void updates(RecordSchoolTimePolicyDtoBuilder b)]) =
+      _$RecordSchoolTimePolicyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordSchoolTimePolicyDtoBuilder b) => b;
@@ -54,7 +54,7 @@ class _$RecordSchoolTimePolicyDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordSchoolTimePolicyDto,
-    _$RecordSchoolTimePolicyDto,
+    _$RecordSchoolTimePolicyDto
   ];
 
   @override
@@ -93,11 +93,9 @@ class _$RecordSchoolTimePolicyDtoSerializer
     RecordSchoolTimePolicyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -2,9 +2,10 @@
  * Export timetable to CSV format
  */
 
-import { DAYS_OF_WEEK } from "@/types/timetable";
-import { downloadDayLabel } from "@/lib/utils/download";
-import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
+import { DAYS_OF_WEEK } from '@/types/timetable';
+import { downloadCsv } from '@/lib/exports/portal-export';
+import { downloadDayLabel } from '@/lib/utils/download';
+import { buildCsv } from '@/lib/csv/serializeCsv';
 
 export interface TimetableSlot {
   day_of_week: number;
@@ -34,7 +35,7 @@ export function exportTimetableToCSV(
   // Group slots by day
   const slotsByDay = slots.reduce((acc, slot) => {
     if (!acc[slot.day_of_week]) {
-      acc[slot.day_of_week] = [];
+      return { ...acc, [slot.day_of_week]: [slot] };
     }
     acc[slot.day_of_week].push(slot);
     return acc;
@@ -84,34 +85,13 @@ export function exportTimetableToCSV(
   }
 
   // Convert to CSV string
-  const csvContent = rows
-    .map((row) =>
-      row.map((cell) => {
-        // Neutralize formula-injection, then escape quotes / wrap if needed
-        const safe = neutralizeSpreadsheetValue(cell);
-        const escaped = safe.replace(/"/g, '""');
-        return escaped.includes(",") || escaped.includes("\n") || escaped.includes('"')
-          ? `"${escaped}"`
-          : escaped;
-      }).join(",")
-    )
-    .join("\n");
+  const csvContent = buildCsv(rows, { lineEnding: '\n', bom: true });
 
   // Add BOM for Excel compatibility
-  const BOM = "\uFEFF";
-  const blob = new Blob([BOM + csvContent], { type: "text/csv;charset=utf-8;" });
-
-  // Trigger download
-  const link = document.createElement("a");
-  const url = URL.createObjectURL(blob);
-  link.setAttribute("href", url);
-  link.setAttribute(
-    "download",
-    `${className.replace(/[^a-zA-Z0-9]/g, "_")}_Timetable_${downloadDayLabel()}.csv`
+  downloadCsv(
+    csvContent,
+    `${className.replace(/[^a-zA-Z0-9]/g, '_')}_Timetable_${downloadDayLabel()}.csv`,
+    {},
+    true
   );
-  link.style.visibility = "hidden";
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
 }

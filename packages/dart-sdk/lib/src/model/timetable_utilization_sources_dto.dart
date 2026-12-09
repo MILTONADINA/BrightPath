@@ -19,10 +19,8 @@ part 'timetable_utilization_sources_dto.g.dart';
 @BuiltValue()
 abstract class TimetableUtilizationSourcesDto
     implements
-        Built<
-          TimetableUtilizationSourcesDto,
-          TimetableUtilizationSourcesDtoBuilder
-        > {
+        Built<TimetableUtilizationSourcesDto,
+            TimetableUtilizationSourcesDtoBuilder> {
   @BuiltValueField(wireName: r'published_version_id')
   String? get publishedVersionId;
 
@@ -40,9 +38,9 @@ abstract class TimetableUtilizationSourcesDto
 
   TimetableUtilizationSourcesDto._();
 
-  factory TimetableUtilizationSourcesDto([
-    void updates(TimetableUtilizationSourcesDtoBuilder b),
-  ]) = _$TimetableUtilizationSourcesDto;
+  factory TimetableUtilizationSourcesDto(
+          [void updates(TimetableUtilizationSourcesDtoBuilder b)]) =
+      _$TimetableUtilizationSourcesDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableUtilizationSourcesDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$TimetableUtilizationSourcesDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableUtilizationSourcesDto,
-    _$TimetableUtilizationSourcesDto,
+    _$TimetableUtilizationSourcesDto
   ];
 
   @override
@@ -111,11 +109,9 @@ class _$TimetableUtilizationSourcesDtoSerializer
     TimetableUtilizationSourcesDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

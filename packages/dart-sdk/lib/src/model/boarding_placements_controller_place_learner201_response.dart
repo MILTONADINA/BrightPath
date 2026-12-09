@@ -20,10 +20,8 @@ part 'boarding_placements_controller_place_learner201_response.g.dart';
 @BuiltValue()
 abstract class BoardingPlacementsControllerPlaceLearner201Response
     implements
-        Built<
-          BoardingPlacementsControllerPlaceLearner201Response,
-          BoardingPlacementsControllerPlaceLearner201ResponseBuilder
-        > {
+        Built<BoardingPlacementsControllerPlaceLearner201Response,
+            BoardingPlacementsControllerPlaceLearner201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class BoardingPlacementsControllerPlaceLearner201Response
 
   BoardingPlacementsControllerPlaceLearner201Response._();
 
-  factory BoardingPlacementsControllerPlaceLearner201Response([
-    void updates(BoardingPlacementsControllerPlaceLearner201ResponseBuilder b),
-  ]) = _$BoardingPlacementsControllerPlaceLearner201Response;
+  factory BoardingPlacementsControllerPlaceLearner201Response(
+          [void updates(
+              BoardingPlacementsControllerPlaceLearner201ResponseBuilder b)]) =
+      _$BoardingPlacementsControllerPlaceLearner201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    BoardingPlacementsControllerPlaceLearner201ResponseBuilder b,
-  ) => b;
+          BoardingPlacementsControllerPlaceLearner201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<BoardingPlacementsControllerPlaceLearner201Response>
-  get serializer =>
-      _$BoardingPlacementsControllerPlaceLearner201ResponseSerializer();
+      get serializer =>
+          _$BoardingPlacementsControllerPlaceLearner201ResponseSerializer();
 }
 
 class _$BoardingPlacementsControllerPlaceLearner201ResponseSerializer
     implements
         PrimitiveSerializer<
-          BoardingPlacementsControllerPlaceLearner201Response
-        > {
+            BoardingPlacementsControllerPlaceLearner201Response> {
   @override
   final Iterable<Type> types = const [
     BoardingPlacementsControllerPlaceLearner201Response,
-    _$BoardingPlacementsControllerPlaceLearner201Response,
+    _$BoardingPlacementsControllerPlaceLearner201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$BoardingPlacementsControllerPlaceLearner201ResponseSerializer
     BoardingPlacementsControllerPlaceLearner201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

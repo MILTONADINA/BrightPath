@@ -59,9 +59,9 @@ abstract class AlumniJobsCreatePostingDto
 
   AlumniJobsCreatePostingDto._();
 
-  factory AlumniJobsCreatePostingDto([
-    void updates(AlumniJobsCreatePostingDtoBuilder b),
-  ]) = _$AlumniJobsCreatePostingDto;
+  factory AlumniJobsCreatePostingDto(
+          [void updates(AlumniJobsCreatePostingDtoBuilder b)]) =
+      _$AlumniJobsCreatePostingDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniJobsCreatePostingDtoBuilder b) => b;
@@ -76,7 +76,7 @@ class _$AlumniJobsCreatePostingDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniJobsCreatePostingDto,
-    _$AlumniJobsCreatePostingDto,
+    _$AlumniJobsCreatePostingDto
   ];
 
   @override
@@ -140,11 +140,9 @@ class _$AlumniJobsCreatePostingDtoSerializer
     AlumniJobsCreatePostingDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

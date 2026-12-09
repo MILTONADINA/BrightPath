@@ -20,10 +20,8 @@ part 'admissions_lead_public_controller_submit202_response.g.dart';
 @BuiltValue()
 abstract class AdmissionsLeadPublicControllerSubmit202Response
     implements
-        Built<
-          AdmissionsLeadPublicControllerSubmit202Response,
-          AdmissionsLeadPublicControllerSubmit202ResponseBuilder
-        > {
+        Built<AdmissionsLeadPublicControllerSubmit202Response,
+            AdmissionsLeadPublicControllerSubmit202ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AdmissionsLeadPublicControllerSubmit202Response
 
   AdmissionsLeadPublicControllerSubmit202Response._();
 
-  factory AdmissionsLeadPublicControllerSubmit202Response([
-    void updates(AdmissionsLeadPublicControllerSubmit202ResponseBuilder b),
-  ]) = _$AdmissionsLeadPublicControllerSubmit202Response;
+  factory AdmissionsLeadPublicControllerSubmit202Response(
+          [void updates(
+              AdmissionsLeadPublicControllerSubmit202ResponseBuilder b)]) =
+      _$AdmissionsLeadPublicControllerSubmit202Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AdmissionsLeadPublicControllerSubmit202ResponseBuilder b,
-  ) => b;
+          AdmissionsLeadPublicControllerSubmit202ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AdmissionsLeadPublicControllerSubmit202Response>
-  get serializer =>
-      _$AdmissionsLeadPublicControllerSubmit202ResponseSerializer();
+      get serializer =>
+          _$AdmissionsLeadPublicControllerSubmit202ResponseSerializer();
 }
 
 class _$AdmissionsLeadPublicControllerSubmit202ResponseSerializer
@@ -59,7 +58,7 @@ class _$AdmissionsLeadPublicControllerSubmit202ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsLeadPublicControllerSubmit202Response,
-    _$AdmissionsLeadPublicControllerSubmit202Response,
+    _$AdmissionsLeadPublicControllerSubmit202Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AdmissionsLeadPublicControllerSubmit202ResponseSerializer
     AdmissionsLeadPublicControllerSubmit202Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

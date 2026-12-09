@@ -20,10 +20,8 @@ part 'asset_journey_custody_controller_transition201_response.g.dart';
 @BuiltValue()
 abstract class AssetJourneyCustodyControllerTransition201Response
     implements
-        Built<
-          AssetJourneyCustodyControllerTransition201Response,
-          AssetJourneyCustodyControllerTransition201ResponseBuilder
-        > {
+        Built<AssetJourneyCustodyControllerTransition201Response,
+            AssetJourneyCustodyControllerTransition201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class AssetJourneyCustodyControllerTransition201Response
 
   AssetJourneyCustodyControllerTransition201Response._();
 
-  factory AssetJourneyCustodyControllerTransition201Response([
-    void updates(AssetJourneyCustodyControllerTransition201ResponseBuilder b),
-  ]) = _$AssetJourneyCustodyControllerTransition201Response;
+  factory AssetJourneyCustodyControllerTransition201Response(
+          [void updates(
+              AssetJourneyCustodyControllerTransition201ResponseBuilder b)]) =
+      _$AssetJourneyCustodyControllerTransition201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AssetJourneyCustodyControllerTransition201ResponseBuilder b,
-  ) => b;
+          AssetJourneyCustodyControllerTransition201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AssetJourneyCustodyControllerTransition201Response>
-  get serializer =>
-      _$AssetJourneyCustodyControllerTransition201ResponseSerializer();
+      get serializer =>
+          _$AssetJourneyCustodyControllerTransition201ResponseSerializer();
 }
 
 class _$AssetJourneyCustodyControllerTransition201ResponseSerializer
     implements
         PrimitiveSerializer<
-          AssetJourneyCustodyControllerTransition201Response
-        > {
+            AssetJourneyCustodyControllerTransition201Response> {
   @override
   final Iterable<Type> types = const [
     AssetJourneyCustodyControllerTransition201Response,
-    _$AssetJourneyCustodyControllerTransition201Response,
+    _$AssetJourneyCustodyControllerTransition201Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$AssetJourneyCustodyControllerTransition201ResponseSerializer
     AssetJourneyCustodyControllerTransition201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

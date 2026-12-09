@@ -20,10 +20,8 @@ part 'documents_manager_controller_get_by_id200_response.g.dart';
 @BuiltValue()
 abstract class DocumentsManagerControllerGetById200Response
     implements
-        Built<
-          DocumentsManagerControllerGetById200Response,
-          DocumentsManagerControllerGetById200ResponseBuilder
-        > {
+        Built<DocumentsManagerControllerGetById200Response,
+            DocumentsManagerControllerGetById200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class DocumentsManagerControllerGetById200Response
 
   DocumentsManagerControllerGetById200Response._();
 
-  factory DocumentsManagerControllerGetById200Response([
-    void updates(DocumentsManagerControllerGetById200ResponseBuilder b),
-  ]) = _$DocumentsManagerControllerGetById200Response;
+  factory DocumentsManagerControllerGetById200Response(
+          [void updates(
+              DocumentsManagerControllerGetById200ResponseBuilder b)]) =
+      _$DocumentsManagerControllerGetById200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    DocumentsManagerControllerGetById200ResponseBuilder b,
-  ) => b;
+          DocumentsManagerControllerGetById200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<DocumentsManagerControllerGetById200Response>
-  get serializer => _$DocumentsManagerControllerGetById200ResponseSerializer();
+      get serializer =>
+          _$DocumentsManagerControllerGetById200ResponseSerializer();
 }
 
 class _$DocumentsManagerControllerGetById200ResponseSerializer
@@ -58,7 +58,7 @@ class _$DocumentsManagerControllerGetById200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     DocumentsManagerControllerGetById200Response,
-    _$DocumentsManagerControllerGetById200Response,
+    _$DocumentsManagerControllerGetById200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$DocumentsManagerControllerGetById200ResponseSerializer
     DocumentsManagerControllerGetById200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

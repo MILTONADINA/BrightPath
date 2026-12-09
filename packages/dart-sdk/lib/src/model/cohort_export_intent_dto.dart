@@ -20,9 +20,8 @@ abstract class CohortExportIntentDto
 
   CohortExportIntentDto._();
 
-  factory CohortExportIntentDto([
-    void updates(CohortExportIntentDtoBuilder b),
-  ]) = _$CohortExportIntentDto;
+  factory CohortExportIntentDto(
+      [void updates(CohortExportIntentDtoBuilder b)]) = _$CohortExportIntentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CohortExportIntentDtoBuilder b) => b;
@@ -37,7 +36,7 @@ class _$CohortExportIntentDtoSerializer
   @override
   final Iterable<Type> types = const [
     CohortExportIntentDto,
-    _$CohortExportIntentDto,
+    _$CohortExportIntentDto
   ];
 
   @override
@@ -61,11 +60,9 @@ class _$CohortExportIntentDtoSerializer
     CohortExportIntentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

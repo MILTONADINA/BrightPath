@@ -20,10 +20,8 @@ part 'employment_safeguarding_controller_escalate201_response.g.dart';
 @BuiltValue()
 abstract class EmploymentSafeguardingControllerEscalate201Response
     implements
-        Built<
-          EmploymentSafeguardingControllerEscalate201Response,
-          EmploymentSafeguardingControllerEscalate201ResponseBuilder
-        > {
+        Built<EmploymentSafeguardingControllerEscalate201Response,
+            EmploymentSafeguardingControllerEscalate201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class EmploymentSafeguardingControllerEscalate201Response
 
   EmploymentSafeguardingControllerEscalate201Response._();
 
-  factory EmploymentSafeguardingControllerEscalate201Response([
-    void updates(EmploymentSafeguardingControllerEscalate201ResponseBuilder b),
-  ]) = _$EmploymentSafeguardingControllerEscalate201Response;
+  factory EmploymentSafeguardingControllerEscalate201Response(
+          [void updates(
+              EmploymentSafeguardingControllerEscalate201ResponseBuilder b)]) =
+      _$EmploymentSafeguardingControllerEscalate201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    EmploymentSafeguardingControllerEscalate201ResponseBuilder b,
-  ) => b;
+          EmploymentSafeguardingControllerEscalate201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<EmploymentSafeguardingControllerEscalate201Response>
-  get serializer =>
-      _$EmploymentSafeguardingControllerEscalate201ResponseSerializer();
+      get serializer =>
+          _$EmploymentSafeguardingControllerEscalate201ResponseSerializer();
 }
 
 class _$EmploymentSafeguardingControllerEscalate201ResponseSerializer
     implements
         PrimitiveSerializer<
-          EmploymentSafeguardingControllerEscalate201Response
-        > {
+            EmploymentSafeguardingControllerEscalate201Response> {
   @override
   final Iterable<Type> types = const [
     EmploymentSafeguardingControllerEscalate201Response,
-    _$EmploymentSafeguardingControllerEscalate201Response,
+    _$EmploymentSafeguardingControllerEscalate201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$EmploymentSafeguardingControllerEscalate201ResponseSerializer
     EmploymentSafeguardingControllerEscalate201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,9 +130,8 @@ class _$EmploymentSafeguardingControllerEscalate201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              EmploymentSafeguardingEscalationResultDto,
-            ),
+            specifiedType:
+                const FullType(EmploymentSafeguardingEscalationResultDto),
           ) as EmploymentSafeguardingEscalationResultDto;
           result.data.replace(valueDes);
           break;

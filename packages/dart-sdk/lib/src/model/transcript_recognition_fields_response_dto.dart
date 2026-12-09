@@ -20,10 +20,8 @@ part 'transcript_recognition_fields_response_dto.g.dart';
 @BuiltValue()
 abstract class TranscriptRecognitionFieldsResponseDto
     implements
-        Built<
-          TranscriptRecognitionFieldsResponseDto,
-          TranscriptRecognitionFieldsResponseDtoBuilder
-        > {
+        Built<TranscriptRecognitionFieldsResponseDto,
+            TranscriptRecognitionFieldsResponseDtoBuilder> {
   @BuiltValueField(wireName: r'published')
   BuiltList<String> get published;
 
@@ -38,9 +36,9 @@ abstract class TranscriptRecognitionFieldsResponseDto
 
   TranscriptRecognitionFieldsResponseDto._();
 
-  factory TranscriptRecognitionFieldsResponseDto([
-    void updates(TranscriptRecognitionFieldsResponseDtoBuilder b),
-  ]) = _$TranscriptRecognitionFieldsResponseDto;
+  factory TranscriptRecognitionFieldsResponseDto(
+          [void updates(TranscriptRecognitionFieldsResponseDtoBuilder b)]) =
+      _$TranscriptRecognitionFieldsResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TranscriptRecognitionFieldsResponseDtoBuilder b) => b;
@@ -55,7 +53,7 @@ class _$TranscriptRecognitionFieldsResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptRecognitionFieldsResponseDto,
-    _$TranscriptRecognitionFieldsResponseDto,
+    _$TranscriptRecognitionFieldsResponseDto
   ];
 
   @override
@@ -74,9 +72,8 @@ class _$TranscriptRecognitionFieldsResponseDtoSerializer
     yield r'withheld';
     yield serializers.serialize(
       object.withheld,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TranscriptRecognitionWithheldResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(TranscriptRecognitionWithheldResponseDto)]),
     );
     yield r'issuer_id';
     yield serializers.serialize(
@@ -98,11 +95,9 @@ class _$TranscriptRecognitionFieldsResponseDtoSerializer
     TranscriptRecognitionFieldsResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -127,9 +122,8 @@ class _$TranscriptRecognitionFieldsResponseDtoSerializer
         case r'withheld':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TranscriptRecognitionWithheldResponseDto),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(TranscriptRecognitionWithheldResponseDto)]),
           ) as BuiltList<TranscriptRecognitionWithheldResponseDto>;
           result.withheld.replace(valueDes);
           break;

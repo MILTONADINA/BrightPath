@@ -41,10 +41,16 @@ class SearchApi {
     final _path = r'/api/v1/search/stats';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -90,10 +96,16 @@ class SearchApi {
     final _path = r'/api/v1/search';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -141,10 +153,16 @@ class SearchApi {
     final _path = r'/api/v1/search/health';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -194,10 +212,16 @@ class SearchApi {
     final _path = r'/api/v1/search/students';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -206,17 +230,11 @@ class SearchApi {
 
     final _queryParameters = <String, dynamic>{
       r'q': encodeQueryParameter(_serializers, q, const FullType(String)),
-      r'status': encodeQueryParameter(
-        _serializers,
-        status,
-        const FullType(String),
-      ),
+      r'status':
+          encodeQueryParameter(_serializers, status, const FullType(String)),
       r'limit': encodeQueryParameter(_serializers, limit, const FullType(num)),
-      r'offset': encodeQueryParameter(
-        _serializers,
-        offset,
-        const FullType(num),
-      ),
+      r'offset':
+          encodeQueryParameter(_serializers, offset, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(

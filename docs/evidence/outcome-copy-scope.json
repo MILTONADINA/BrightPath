@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "requirement": "BP-PILOT-OUTCOME-001 / feature 97 FR-011",
+  "decision": "OWNER-OUTCOME-001 / O-97-1",
+  "owner_copy_review": "NOT_PROVEN (owner must confirm the complete release and school-facing corpus, including material outside this repository)",
+  "school_consent_review": "NOT_PROVEN (owner must review every school reference and testimonial against the school's written consent; this scan grants no consent or claim permission)",
+  "limitations": [
+    "Closed English vocabulary, not semantic approval or a claim of exhaustive natural-language detection.",
+    "Static source text and literals only; images, runtime/API content, computed text and other languages require owner review.",
+    "Portal scope is the transitive local module graph from main.tsx, including lazy imports, plus all locale JSON, declared static entry files and public privacy/terms copy. Unreachable legacy sources are not shipped copy; reconnecting one brings it into the scan.",
+    "Release scope is the V1 profile, launch status and Play Store release notes; internal audit evidence and design specifications are not school-facing release copy. Owner confirmation remains required.",
+    "School-facing guides are scanned for outcomes only; a clean scan does not approve their availability, legal or workflow accuracy."
+  ],
+  "corpora": [
+    {
+      "id": "marketing-pages",
+      "kind": "source-tree",
+      "path": "apps/marketing/src/app",
+      "min_files": 12
+    },
+    {
+      "id": "marketing-components",
+      "kind": "source-tree",
+      "path": "apps/marketing/src/components",
+      "min_files": 6
+    },
+    {
+      "id": "marketing-constants",
+      "kind": "file",
+      "path": "apps/marketing/src/lib/constants.ts",
+      "min_files": 1
+    },
+    {
+      "id": "portal-modules",
+      "kind": "module-graph",
+      "path": "apps/portal/src/main.tsx",
+      "config": "apps/portal/tsconfig.app.json",
+      "min_files": 3500
+    },
+    {
+      "id": "portal-locales",
+      "kind": "json-tree",
+      "path": "apps/portal/src/i18n/languages",
+      "min_files": 35
+    },
+    {
+      "id": "portal-entry",
+      "kind": "file",
+      "path": "apps/portal/index.html",
+      "min_files": 1
+    },
+    {
+      "id": "portal-manifest",
+      "kind": "file",
+      "path": "apps/portal/public/manifest.json",
+      "min_files": 1
+    },
+    {
+      "id": "portal-offline",
+      "kind": "file",
+      "path": "apps/portal/public/offline.html",
+      "min_files": 1
+    },
+    {
+      "id": "portal-privacy",
+      "kind": "file",
+      "path": "apps/portal/public/legal/privacy-policy.md",
+      "min_files": 1
+    },
+    {
+      "id": "portal-terms",
+      "kind": "file",
+      "path": "apps/portal/public/legal/terms-of-service.md",
+      "min_files": 1
+    },
+    {
+      "id": "release-profile",
+      "kind": "file",
+      "path": "docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md",
+      "min_files": 1
+    },
+    {
+      "id": "release-status",
+      "kind": "file",
+      "path": "docs/LAUNCH_STATUS.md",
+      "min_files": 1
+    },
+    {
+      "id": "play-store-release-notes",
+      "kind": "file",
+      "path": "docs/play-store/RELEASE_NOTES.md",
+      "min_files": 1
+    },
+    {
+      "id": "school-guides",
+      "kind": "text-tree",
+      "path": "docs/user-guides",
+      "min_files": 4
+    },
+    {
+      "id": "school-admin-guide",
+      "kind": "file",
+      "path": "docs/admin-guide.md",
+      "min_files": 1
+    }
+  ]
+}

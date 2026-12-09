@@ -20,10 +20,8 @@ part 'lms_video_participation_item_dto.g.dart';
 @BuiltValue()
 abstract class LmsVideoParticipationItemDto
     implements
-        Built<
-          LmsVideoParticipationItemDto,
-          LmsVideoParticipationItemDtoBuilder
-        > {
+        Built<LmsVideoParticipationItemDto,
+            LmsVideoParticipationItemDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -45,9 +43,9 @@ abstract class LmsVideoParticipationItemDto
 
   LmsVideoParticipationItemDto._();
 
-  factory LmsVideoParticipationItemDto([
-    void updates(LmsVideoParticipationItemDtoBuilder b),
-  ]) = _$LmsVideoParticipationItemDto;
+  factory LmsVideoParticipationItemDto(
+          [void updates(LmsVideoParticipationItemDtoBuilder b)]) =
+      _$LmsVideoParticipationItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsVideoParticipationItemDtoBuilder b) => b;
@@ -62,7 +60,7 @@ class _$LmsVideoParticipationItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsVideoParticipationItemDto,
-    _$LmsVideoParticipationItemDto,
+    _$LmsVideoParticipationItemDto
   ];
 
   @override
@@ -96,9 +94,8 @@ class _$LmsVideoParticipationItemDtoSerializer
     yield r'correlation_state';
     yield serializers.serialize(
       object.correlationState,
-      specifiedType: const FullType(
-        LmsVideoParticipationItemDtoCorrelationStateEnum,
-      ),
+      specifiedType:
+          const FullType(LmsVideoParticipationItemDtoCorrelationStateEnum),
     );
   }
 
@@ -108,11 +105,9 @@ class _$LmsVideoParticipationItemDtoSerializer
     LmsVideoParticipationItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -144,9 +139,8 @@ class _$LmsVideoParticipationItemDtoSerializer
         case r'event_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsVideoParticipationItemDtoEventKindEnum,
-            ),
+            specifiedType:
+                const FullType(LmsVideoParticipationItemDtoEventKindEnum),
           ) as LmsVideoParticipationItemDtoEventKindEnum;
           result.eventKind = valueDes;
           break;
@@ -161,8 +155,7 @@ class _$LmsVideoParticipationItemDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              LmsVideoParticipationItemDtoCorrelationStateEnum,
-            ),
+                LmsVideoParticipationItemDtoCorrelationStateEnum),
           ) as LmsVideoParticipationItemDtoCorrelationStateEnum;
           result.correlationState = valueDes;
           break;
@@ -223,19 +216,19 @@ class LmsVideoParticipationItemDtoCorrelationStateEnum extends EnumClass {
   /// participant_not_in_roster: the participant had left the lesson audience when the signal was reconciled. A label only; it never marks attendance.
   @BuiltValueEnumConst(wireName: r'participant_not_in_roster')
   static const LmsVideoParticipationItemDtoCorrelationStateEnum
-  participantNotInRoster =
+      participantNotInRoster =
       _$lmsVideoParticipationItemDtoCorrelationStateEnum_participantNotInRoster;
 
   static Serializer<LmsVideoParticipationItemDtoCorrelationStateEnum>
-  get serializer =>
-      _$lmsVideoParticipationItemDtoCorrelationStateEnumSerializer;
+      get serializer =>
+          _$lmsVideoParticipationItemDtoCorrelationStateEnumSerializer;
 
   const LmsVideoParticipationItemDtoCorrelationStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LmsVideoParticipationItemDtoCorrelationStateEnum>
-  get values => _$lmsVideoParticipationItemDtoCorrelationStateEnumValues;
+      get values => _$lmsVideoParticipationItemDtoCorrelationStateEnumValues;
   static LmsVideoParticipationItemDtoCorrelationStateEnum valueOf(
-    String name,
-  ) => _$lmsVideoParticipationItemDtoCorrelationStateEnumValueOf(name);
+          String name) =>
+      _$lmsVideoParticipationItemDtoCorrelationStateEnumValueOf(name);
 }

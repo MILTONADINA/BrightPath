@@ -102,7 +102,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryAdmissionControllerDecide201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryAdmissionControllerDecide201Response>>
-  tertiaryAdmissionControllerDecide({
+      tertiaryAdmissionControllerDecide({
     required String id,
     required TertiaryRecordDecisionDto tertiaryRecordDecisionDto,
     CancelToken? cancelToken,
@@ -113,17 +113,21 @@ class TertiaryApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tertiary/applications/{id}/decisions'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -135,13 +139,14 @@ class TertiaryApi {
 
     try {
       const _type = FullType(TertiaryRecordDecisionDto);
-      _bodyData = _serializers.serialize(
-        tertiaryRecordDecisionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiaryRecordDecisionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -165,9 +170,8 @@ class TertiaryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TertiaryAdmissionControllerDecide201Response,
-              ),
+              specifiedType:
+                  const FullType(TertiaryAdmissionControllerDecide201Response),
             ) as TertiaryAdmissionControllerDecide201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -207,7 +211,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryAdmissionControllerPacket200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryAdmissionControllerPacket200Response>>
-  tertiaryAdmissionControllerPacket({
+      tertiaryAdmissionControllerPacket({
     required String id,
     required String organizationId,
     CancelToken? cancelToken,
@@ -218,17 +222,21 @@ class TertiaryApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tertiary/applications/{id}/packet'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -237,10 +245,7 @@ class TertiaryApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -260,9 +265,8 @@ class TertiaryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TertiaryAdmissionControllerPacket200Response,
-              ),
+              specifiedType:
+                  const FullType(TertiaryAdmissionControllerPacket200Response),
             ) as TertiaryAdmissionControllerPacket200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -302,7 +306,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryAdmissionControllerRespond201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryAdmissionControllerRespond201Response>>
-  tertiaryAdmissionControllerRespond({
+      tertiaryAdmissionControllerRespond({
     required String id,
     required TertiaryOfferResponseDto tertiaryOfferResponseDto,
     CancelToken? cancelToken,
@@ -313,17 +317,21 @@ class TertiaryApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tertiary/offers/{id}/responses'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -335,13 +343,14 @@ class TertiaryApi {
 
     try {
       const _type = FullType(TertiaryOfferResponseDto);
-      _bodyData = _serializers.serialize(
-        tertiaryOfferResponseDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiaryOfferResponseDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -365,9 +374,8 @@ class TertiaryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TertiaryAdmissionControllerRespond201Response,
-              ),
+              specifiedType:
+                  const FullType(TertiaryAdmissionControllerRespond201Response),
             ) as TertiaryAdmissionControllerRespond201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -406,7 +414,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryAdmissionControllerSubmit201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryAdmissionControllerSubmit201Response>>
-  tertiaryAdmissionControllerSubmit({
+      tertiaryAdmissionControllerSubmit({
     required TertiarySubmitApplicationDto tertiarySubmitApplicationDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -418,10 +426,16 @@ class TertiaryApi {
     final _path = r'/api/v1/tertiary/applications';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -433,13 +447,14 @@ class TertiaryApi {
 
     try {
       const _type = FullType(TertiarySubmitApplicationDto);
-      _bodyData = _serializers.serialize(
-        tertiarySubmitApplicationDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiarySubmitApplicationDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -463,9 +478,8 @@ class TertiaryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TertiaryAdmissionControllerSubmit201Response,
-              ),
+              specifiedType:
+                  const FullType(TertiaryAdmissionControllerSubmit201Response),
             ) as TertiaryAdmissionControllerSubmit201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -505,9 +519,9 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryAdmissionReadControllerAdmissionIdentifier200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<TertiaryAdmissionReadControllerAdmissionIdentifier200Response>
-  >
-  tertiaryAdmissionReadControllerAdmissionIdentifier({
+          Response<
+              TertiaryAdmissionReadControllerAdmissionIdentifier200Response>>
+      tertiaryAdmissionReadControllerAdmissionIdentifier({
     required String id,
     required String organizationId,
     CancelToken? cancelToken,
@@ -520,21 +534,21 @@ class TertiaryApi {
     final _path =
         r'/api/v1/tertiary/admissions/enrolments/{id}/admission-identifier'
             .replaceAll(
-              '{'
-              r'id'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                id,
-                const FullType(String),
-              ).toString(),
-            );
+                '{' r'id' '}',
+                encodeQueryParameter(_serializers, id, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -543,10 +557,7 @@ class TertiaryApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -559,7 +570,7 @@ class TertiaryApi {
     );
 
     TertiaryAdmissionReadControllerAdmissionIdentifier200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -568,8 +579,7 @@ class TertiaryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryAdmissionReadControllerAdmissionIdentifier200Response,
-              ),
+                  TertiaryAdmissionReadControllerAdmissionIdentifier200Response),
             ) as TertiaryAdmissionReadControllerAdmissionIdentifier200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -582,8 +592,7 @@ class TertiaryApi {
     }
 
     return Response<
-      TertiaryAdmissionReadControllerAdmissionIdentifier200Response
-    >(
+        TertiaryAdmissionReadControllerAdmissionIdentifier200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -611,7 +620,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryAdmissionReadControllerCaseOffer200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryAdmissionReadControllerCaseOffer200Response>>
-  tertiaryAdmissionReadControllerCaseOffer({
+      tertiaryAdmissionReadControllerCaseOffer({
     required String id,
     required String organizationId,
     CancelToken? cancelToken,
@@ -622,17 +631,21 @@ class TertiaryApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tertiary/admissions/cases/{id}/offer'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -641,10 +654,7 @@ class TertiaryApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -665,8 +675,7 @@ class TertiaryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryAdmissionReadControllerCaseOffer200Response,
-              ),
+                  TertiaryAdmissionReadControllerCaseOffer200Response),
             ) as TertiaryAdmissionReadControllerCaseOffer200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -706,7 +715,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryAdmissionReadControllerCaseWaitlist200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryAdmissionReadControllerCaseWaitlist200Response>>
-  tertiaryAdmissionReadControllerCaseWaitlist({
+      tertiaryAdmissionReadControllerCaseWaitlist({
     required String id,
     required String organizationId,
     CancelToken? cancelToken,
@@ -717,17 +726,21 @@ class TertiaryApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tertiary/admissions/cases/{id}/waitlist'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -736,10 +749,7 @@ class TertiaryApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -760,8 +770,7 @@ class TertiaryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryAdmissionReadControllerCaseWaitlist200Response,
-              ),
+                  TertiaryAdmissionReadControllerCaseWaitlist200Response),
             ) as TertiaryAdmissionReadControllerCaseWaitlist200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -805,7 +814,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryAdmissionReadControllerListCases200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryAdmissionReadControllerListCases200Response>>
-  tertiaryAdmissionReadControllerListCases({
+      tertiaryAdmissionReadControllerListCases({
     required String organizationId,
     num? limit = 25,
     String? after,
@@ -822,10 +831,16 @@ class TertiaryApi {
     final _path = r'/api/v1/tertiary/admissions/cases';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -834,40 +849,22 @@ class TertiaryApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (offeringId != null)
         r'offering_id': encodeQueryParameter(
-          _serializers,
-          offeringId,
-          const FullType(String),
-        ),
+            _serializers, offeringId, const FullType(String)),
       if (status != null)
-        r'status': encodeQueryParameter(
-          _serializers,
-          status,
-          const FullType(String),
-        ),
+        r'status':
+            encodeQueryParameter(_serializers, status, const FullType(String)),
       if (conflicted != null)
         r'conflicted': encodeQueryParameter(
-          _serializers,
-          conflicted,
-          const FullType(String),
-        ),
+            _serializers, conflicted, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -888,8 +885,7 @@ class TertiaryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryAdmissionReadControllerListCases200Response,
-              ),
+                  TertiaryAdmissionReadControllerListCases200Response),
             ) as TertiaryAdmissionReadControllerListCases200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -931,7 +927,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryAdmissionReadControllerOfferingWaitlist200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryAdmissionReadControllerOfferingWaitlist200Response>>
-  tertiaryAdmissionReadControllerOfferingWaitlist({
+      tertiaryAdmissionReadControllerOfferingWaitlist({
     required String id,
     required String organizationId,
     num? limit = 25,
@@ -945,21 +941,21 @@ class TertiaryApi {
   }) async {
     final _path = r'/api/v1/tertiary/admissions/offerings/{id}/waitlist'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -968,22 +964,13 @@ class TertiaryApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (afterRank != null)
-        r'after_rank': encodeQueryParameter(
-          _serializers,
-          afterRank,
-          const FullType(num),
-        ),
+        r'after_rank':
+            encodeQueryParameter(_serializers, afterRank, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1004,8 +991,7 @@ class TertiaryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryAdmissionReadControllerOfferingWaitlist200Response,
-              ),
+                  TertiaryAdmissionReadControllerOfferingWaitlist200Response),
             ) as TertiaryAdmissionReadControllerOfferingWaitlist200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1044,7 +1030,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryAwardControllerAward201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryAwardControllerAward201Response>>
-  tertiaryAwardControllerAward({
+      tertiaryAwardControllerAward({
     required TertiaryRecordAwardDto tertiaryRecordAwardDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1056,10 +1042,16 @@ class TertiaryApi {
     final _path = r'/api/v1/tertiary/awards';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1071,13 +1063,14 @@ class TertiaryApi {
 
     try {
       const _type = FullType(TertiaryRecordAwardDto);
-      _bodyData = _serializers.serialize(
-        tertiaryRecordAwardDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(tertiaryRecordAwardDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1101,9 +1094,8 @@ class TertiaryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TertiaryAwardControllerAward201Response,
-              ),
+              specifiedType:
+                  const FullType(TertiaryAwardControllerAward201Response),
             ) as TertiaryAwardControllerAward201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1142,7 +1134,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryAwardControllerClassify201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryAwardControllerClassify201Response>>
-  tertiaryAwardControllerClassify({
+      tertiaryAwardControllerClassify({
     required TertiaryClassifyAwardDto tertiaryClassifyAwardDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1154,10 +1146,16 @@ class TertiaryApi {
     final _path = r'/api/v1/tertiary/award-classifications';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1169,13 +1167,14 @@ class TertiaryApi {
 
     try {
       const _type = FullType(TertiaryClassifyAwardDto);
-      _bodyData = _serializers.serialize(
-        tertiaryClassifyAwardDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiaryClassifyAwardDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1199,9 +1198,8 @@ class TertiaryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TertiaryAwardControllerClassify201Response,
-              ),
+              specifiedType:
+                  const FullType(TertiaryAwardControllerClassify201Response),
             ) as TertiaryAwardControllerClassify201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1242,7 +1240,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryCeremonyControllerRegister201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryCeremonyControllerRegister201Response>>
-  tertiaryCeremonyControllerCancel({
+      tertiaryCeremonyControllerCancel({
     required String id,
     required String registrationId,
     required TertiaryCancelRegistrationDto tertiaryCancelRegistrationDto,
@@ -1253,33 +1251,29 @@ class TertiaryApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/api/v1/tertiary/ceremonies/{id}/registrations/{registrationId}/cancel'
-        .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        )
-        .replaceAll(
-          '{'
-          r'registrationId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            registrationId,
-            const FullType(String),
-          ).toString(),
-        );
+    final _path =
+        r'/api/v1/tertiary/ceremonies/{id}/registrations/{registrationId}/cancel'
+            .replaceAll(
+                '{' r'id' '}',
+                encodeQueryParameter(_serializers, id, const FullType(String))
+                    .toString())
+            .replaceAll(
+                '{' r'registrationId' '}',
+                encodeQueryParameter(
+                        _serializers, registrationId, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1291,13 +1285,14 @@ class TertiaryApi {
 
     try {
       const _type = FullType(TertiaryCancelRegistrationDto);
-      _bodyData = _serializers.serialize(
-        tertiaryCancelRegistrationDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiaryCancelRegistrationDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1321,9 +1316,8 @@ class TertiaryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TertiaryCeremonyControllerRegister201Response,
-              ),
+              specifiedType:
+                  const FullType(TertiaryCeremonyControllerRegister201Response),
             ) as TertiaryCeremonyControllerRegister201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1362,7 +1356,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryCeremonyControllerPublish201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryCeremonyControllerPublish201Response>>
-  tertiaryCeremonyControllerPublish({
+      tertiaryCeremonyControllerPublish({
     required TertiaryPublishCeremonyDto tertiaryPublishCeremonyDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1374,10 +1368,16 @@ class TertiaryApi {
     final _path = r'/api/v1/tertiary/ceremonies';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1389,13 +1389,14 @@ class TertiaryApi {
 
     try {
       const _type = FullType(TertiaryPublishCeremonyDto);
-      _bodyData = _serializers.serialize(
-        tertiaryPublishCeremonyDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiaryPublishCeremonyDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1419,9 +1420,8 @@ class TertiaryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TertiaryCeremonyControllerPublish201Response,
-              ),
+              specifiedType:
+                  const FullType(TertiaryCeremonyControllerPublish201Response),
             ) as TertiaryCeremonyControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1461,7 +1461,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryCeremonyControllerRecord201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryCeremonyControllerRecord201Response>>
-  tertiaryCeremonyControllerRecord({
+      tertiaryCeremonyControllerRecord({
     required String id,
     required TertiaryRecordAttendanceDto tertiaryRecordAttendanceDto,
     CancelToken? cancelToken,
@@ -1472,17 +1472,21 @@ class TertiaryApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tertiary/ceremonies/{id}/attendance'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1494,13 +1498,14 @@ class TertiaryApi {
 
     try {
       const _type = FullType(TertiaryRecordAttendanceDto);
-      _bodyData = _serializers.serialize(
-        tertiaryRecordAttendanceDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiaryRecordAttendanceDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1524,9 +1529,8 @@ class TertiaryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TertiaryCeremonyControllerRecord201Response,
-              ),
+              specifiedType:
+                  const FullType(TertiaryCeremonyControllerRecord201Response),
             ) as TertiaryCeremonyControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1566,7 +1570,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryCeremonyControllerRegister201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryCeremonyControllerRegister201Response>>
-  tertiaryCeremonyControllerRegister({
+      tertiaryCeremonyControllerRegister({
     required String id,
     required TertiaryRegisterCeremonyDto tertiaryRegisterCeremonyDto,
     CancelToken? cancelToken,
@@ -1577,17 +1581,21 @@ class TertiaryApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tertiary/ceremonies/{id}/registrations'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1599,13 +1607,14 @@ class TertiaryApi {
 
     try {
       const _type = FullType(TertiaryRegisterCeremonyDto);
-      _bodyData = _serializers.serialize(
-        tertiaryRegisterCeremonyDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiaryRegisterCeremonyDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1629,9 +1638,8 @@ class TertiaryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TertiaryCeremonyControllerRegister201Response,
-              ),
+              specifiedType:
+                  const FullType(TertiaryCeremonyControllerRegister201Response),
             ) as TertiaryCeremonyControllerRegister201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1670,7 +1678,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryCertificateControllerIssue201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryCertificateControllerIssue201Response>>
-  tertiaryCertificateControllerIssue({
+      tertiaryCertificateControllerIssue({
     required TertiaryIssueCertificateDto tertiaryIssueCertificateDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1682,10 +1690,16 @@ class TertiaryApi {
     final _path = r'/api/v1/tertiary/certificates';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1697,13 +1711,14 @@ class TertiaryApi {
 
     try {
       const _type = FullType(TertiaryIssueCertificateDto);
-      _bodyData = _serializers.serialize(
-        tertiaryIssueCertificateDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiaryIssueCertificateDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1727,9 +1742,8 @@ class TertiaryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TertiaryCertificateControllerIssue201Response,
-              ),
+              specifiedType:
+                  const FullType(TertiaryCertificateControllerIssue201Response),
             ) as TertiaryCertificateControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1769,7 +1783,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryCertificateControllerRevoke200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryCertificateControllerRevoke200Response>>
-  tertiaryCertificateControllerRevoke({
+      tertiaryCertificateControllerRevoke({
     required String id,
     required TertiaryRevokeCertificateDto tertiaryRevokeCertificateDto,
     CancelToken? cancelToken,
@@ -1780,17 +1794,21 @@ class TertiaryApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tertiary/certificates/{id}/revocation'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1802,13 +1820,14 @@ class TertiaryApi {
 
     try {
       const _type = FullType(TertiaryRevokeCertificateDto);
-      _bodyData = _serializers.serialize(
-        tertiaryRevokeCertificateDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiaryRevokeCertificateDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1833,8 +1852,7 @@ class TertiaryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryCertificateControllerRevoke200Response,
-              ),
+                  TertiaryCertificateControllerRevoke200Response),
             ) as TertiaryCertificateControllerRevoke200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1875,7 +1893,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryCertificateVerificationControllerVerify200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryCertificateVerificationControllerVerify200Response>>
-  tertiaryCertificateVerificationControllerVerify({
+      tertiaryCertificateVerificationControllerVerify({
     required String hash,
     required String tenantId,
     required String organizationId,
@@ -1888,33 +1906,26 @@ class TertiaryApi {
   }) async {
     final _path = r'/api/v1/tertiary/certificates/{hash}/verification'
         .replaceAll(
-          '{'
-          r'hash'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            hash,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'hash' '}',
+            encodeQueryParameter(_serializers, hash, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       validateStatus: validateStatus,
     );
 
     final _queryParameters = <String, dynamic>{
-      r'tenant_id': encodeQueryParameter(
-        _serializers,
-        tenantId,
-        const FullType(String),
-      ),
+      r'tenant_id':
+          encodeQueryParameter(_serializers, tenantId, const FullType(String)),
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1935,8 +1946,7 @@ class TertiaryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryCertificateVerificationControllerVerify200Response,
-              ),
+                  TertiaryCertificateVerificationControllerVerify200Response),
             ) as TertiaryCertificateVerificationControllerVerify200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1975,7 +1985,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryDeferralControllerDefer201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryDeferralControllerDefer201Response>>
-  tertiaryDeferralControllerDefer({
+      tertiaryDeferralControllerDefer({
     required TertiaryDeferralDecisionDto tertiaryDeferralDecisionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1987,10 +1997,16 @@ class TertiaryApi {
     final _path = r'/api/v1/tertiary/deferrals';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2002,13 +2018,14 @@ class TertiaryApi {
 
     try {
       const _type = FullType(TertiaryDeferralDecisionDto);
-      _bodyData = _serializers.serialize(
-        tertiaryDeferralDecisionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiaryDeferralDecisionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2032,9 +2049,8 @@ class TertiaryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TertiaryDeferralControllerDefer201Response,
-              ),
+              specifiedType:
+                  const FullType(TertiaryDeferralControllerDefer201Response),
             ) as TertiaryDeferralControllerDefer201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2074,7 +2090,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryDeferralControllerReason200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryDeferralControllerReason200Response>>
-  tertiaryDeferralControllerReason({
+      tertiaryDeferralControllerReason({
     required String id,
     required String organizationId,
     CancelToken? cancelToken,
@@ -2085,17 +2101,21 @@ class TertiaryApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tertiary/deferrals/{id}/reason'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2104,10 +2124,7 @@ class TertiaryApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2127,9 +2144,8 @@ class TertiaryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TertiaryDeferralControllerReason200Response,
-              ),
+              specifiedType:
+                  const FullType(TertiaryDeferralControllerReason200Response),
             ) as TertiaryDeferralControllerReason200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2169,7 +2185,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryDeferralControllerDefer201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryDeferralControllerDefer201Response>>
-  tertiaryDeferralControllerReinstate({
+      tertiaryDeferralControllerReinstate({
     required String id,
     required TertiaryReinstatementDto tertiaryReinstatementDto,
     CancelToken? cancelToken,
@@ -2180,17 +2196,21 @@ class TertiaryApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tertiary/deferrals/{id}/reinstatement'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2202,13 +2222,14 @@ class TertiaryApi {
 
     try {
       const _type = FullType(TertiaryReinstatementDto);
-      _bodyData = _serializers.serialize(
-        tertiaryReinstatementDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiaryReinstatementDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2232,9 +2253,8 @@ class TertiaryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TertiaryDeferralControllerDefer201Response,
-              ),
+              specifiedType:
+                  const FullType(TertiaryDeferralControllerDefer201Response),
             ) as TertiaryDeferralControllerDefer201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2274,7 +2294,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryDeferralControllerStatus200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryDeferralControllerStatus200Response>>
-  tertiaryDeferralControllerStatus({
+      tertiaryDeferralControllerStatus({
     required String learnerRef,
     required String organizationId,
     CancelToken? cancelToken,
@@ -2286,21 +2306,22 @@ class TertiaryApi {
   }) async {
     final _path = r'/api/v1/tertiary/learners/{learnerRef}/programme-status'
         .replaceAll(
-          '{'
-          r'learnerRef'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            learnerRef,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'learnerRef' '}',
+            encodeQueryParameter(
+                    _serializers, learnerRef, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2309,10 +2330,7 @@ class TertiaryApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2332,9 +2350,8 @@ class TertiaryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TertiaryDeferralControllerStatus200Response,
-              ),
+              specifiedType:
+                  const FullType(TertiaryDeferralControllerStatus200Response),
             ) as TertiaryDeferralControllerStatus200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2374,7 +2391,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryEnrolmentControllerAllocate200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryEnrolmentControllerAllocate200Response>>
-  tertiaryEnrolmentControllerAllocate({
+      tertiaryEnrolmentControllerAllocate({
     required String id,
     required TertiaryAllocateIdentifierDto tertiaryAllocateIdentifierDto,
     CancelToken? cancelToken,
@@ -2386,21 +2403,21 @@ class TertiaryApi {
   }) async {
     final _path = r'/api/v1/tertiary/enrolments/{id}/admission-identifier'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2412,13 +2429,14 @@ class TertiaryApi {
 
     try {
       const _type = FullType(TertiaryAllocateIdentifierDto);
-      _bodyData = _serializers.serialize(
-        tertiaryAllocateIdentifierDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiaryAllocateIdentifierDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2443,8 +2461,7 @@ class TertiaryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryEnrolmentControllerAllocate200Response,
-              ),
+                  TertiaryEnrolmentControllerAllocate200Response),
             ) as TertiaryEnrolmentControllerAllocate200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2483,7 +2500,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryEnrolmentControllerEnrol201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryEnrolmentControllerEnrol201Response>>
-  tertiaryEnrolmentControllerEnrol({
+      tertiaryEnrolmentControllerEnrol({
     required TertiaryEnrolDto tertiaryEnrolDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2495,10 +2512,16 @@ class TertiaryApi {
     final _path = r'/api/v1/tertiary/enrolments';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2510,13 +2533,14 @@ class TertiaryApi {
 
     try {
       const _type = FullType(TertiaryEnrolDto);
-      _bodyData = _serializers.serialize(
-        tertiaryEnrolDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(tertiaryEnrolDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2540,9 +2564,8 @@ class TertiaryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TertiaryEnrolmentControllerEnrol201Response,
-              ),
+              specifiedType:
+                  const FullType(TertiaryEnrolmentControllerEnrol201Response),
             ) as TertiaryEnrolmentControllerEnrol201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2581,7 +2604,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryEquivalencyControllerEvaluate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryEquivalencyControllerEvaluate201Response>>
-  tertiaryEquivalencyControllerEvaluate({
+      tertiaryEquivalencyControllerEvaluate({
     required TertiaryEquivalencyDecisionDto tertiaryEquivalencyDecisionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2593,10 +2616,16 @@ class TertiaryApi {
     final _path = r'/api/v1/tertiary/equivalency-decisions';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2608,13 +2637,14 @@ class TertiaryApi {
 
     try {
       const _type = FullType(TertiaryEquivalencyDecisionDto);
-      _bodyData = _serializers.serialize(
-        tertiaryEquivalencyDecisionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiaryEquivalencyDecisionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2639,8 +2669,7 @@ class TertiaryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryEquivalencyControllerEvaluate201Response,
-              ),
+                  TertiaryEquivalencyControllerEvaluate201Response),
             ) as TertiaryEquivalencyControllerEvaluate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2682,7 +2711,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryGraduationReadControllerAwards200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryGraduationReadControllerAwards200Response>>
-  tertiaryGraduationReadControllerAwards({
+      tertiaryGraduationReadControllerAwards({
     required String organizationId,
     num? limit = 25,
     String? after,
@@ -2697,10 +2726,16 @@ class TertiaryApi {
     final _path = r'/api/v1/tertiary/graduation/awards';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2709,28 +2744,16 @@ class TertiaryApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (learnerRef != null)
         r'learner_ref': encodeQueryParameter(
-          _serializers,
-          learnerRef,
-          const FullType(String),
-        ),
+            _serializers, learnerRef, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2751,8 +2774,7 @@ class TertiaryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryGraduationReadControllerAwards200Response,
-              ),
+                  TertiaryGraduationReadControllerAwards200Response),
             ) as TertiaryGraduationReadControllerAwards200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2795,7 +2817,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryGraduationReadControllerCeremonies200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryGraduationReadControllerCeremonies200Response>>
-  tertiaryGraduationReadControllerCeremonies({
+      tertiaryGraduationReadControllerCeremonies({
     required String organizationId,
     num? limit = 25,
     String? after,
@@ -2811,10 +2833,16 @@ class TertiaryApi {
     final _path = r'/api/v1/tertiary/graduation/ceremonies';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2823,34 +2851,19 @@ class TertiaryApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (ceremonyKey != null)
         r'ceremony_key': encodeQueryParameter(
-          _serializers,
-          ceremonyKey,
-          const FullType(String),
-        ),
+            _serializers, ceremonyKey, const FullType(String)),
       if (status != null)
-        r'status': encodeQueryParameter(
-          _serializers,
-          status,
-          const FullType(String),
-        ),
+        r'status':
+            encodeQueryParameter(_serializers, status, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2871,8 +2884,7 @@ class TertiaryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryGraduationReadControllerCeremonies200Response,
-              ),
+                  TertiaryGraduationReadControllerCeremonies200Response),
             ) as TertiaryGraduationReadControllerCeremonies200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2914,7 +2926,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryGraduationReadControllerCertificates200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryGraduationReadControllerCertificates200Response>>
-  tertiaryGraduationReadControllerCertificates({
+      tertiaryGraduationReadControllerCertificates({
     required String organizationId,
     num? limit = 25,
     String? after,
@@ -2929,10 +2941,16 @@ class TertiaryApi {
     final _path = r'/api/v1/tertiary/graduation/certificates';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2941,28 +2959,16 @@ class TertiaryApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (awardId != null)
-        r'award_id': encodeQueryParameter(
-          _serializers,
-          awardId,
-          const FullType(String),
-        ),
+        r'award_id':
+            encodeQueryParameter(_serializers, awardId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2983,8 +2989,7 @@ class TertiaryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryGraduationReadControllerCertificates200Response,
-              ),
+                  TertiaryGraduationReadControllerCertificates200Response),
             ) as TertiaryGraduationReadControllerCertificates200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3027,7 +3032,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryGraduationReadControllerClearances200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryGraduationReadControllerClearances200Response>>
-  tertiaryGraduationReadControllerClearances({
+      tertiaryGraduationReadControllerClearances({
     required String organizationId,
     num? limit = 25,
     String? after,
@@ -3043,10 +3048,16 @@ class TertiaryApi {
     final _path = r'/api/v1/tertiary/graduation/clearances';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3055,34 +3066,19 @@ class TertiaryApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (learnerRef != null)
         r'learner_ref': encodeQueryParameter(
-          _serializers,
-          learnerRef,
-          const FullType(String),
-        ),
+            _serializers, learnerRef, const FullType(String)),
       if (kind != null)
-        r'kind': encodeQueryParameter(
-          _serializers,
-          kind,
-          const FullType(String),
-        ),
+        r'kind':
+            encodeQueryParameter(_serializers, kind, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -3103,8 +3099,7 @@ class TertiaryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryGraduationReadControllerClearances200Response,
-              ),
+                  TertiaryGraduationReadControllerClearances200Response),
             ) as TertiaryGraduationReadControllerClearances200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3147,7 +3142,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryGraduationReadControllerInvitations200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryGraduationReadControllerInvitations200Response>>
-  tertiaryGraduationReadControllerInvitations({
+      tertiaryGraduationReadControllerInvitations({
     required String organizationId,
     num? limit = 25,
     String? after,
@@ -3163,10 +3158,16 @@ class TertiaryApi {
     final _path = r'/api/v1/tertiary/graduation/alumni-invitations';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3175,34 +3176,19 @@ class TertiaryApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (awardId != null)
-        r'award_id': encodeQueryParameter(
-          _serializers,
-          awardId,
-          const FullType(String),
-        ),
+        r'award_id':
+            encodeQueryParameter(_serializers, awardId, const FullType(String)),
       if (state != null)
-        r'state': encodeQueryParameter(
-          _serializers,
-          state,
-          const FullType(String),
-        ),
+        r'state':
+            encodeQueryParameter(_serializers, state, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -3223,8 +3209,7 @@ class TertiaryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryGraduationReadControllerInvitations200Response,
-              ),
+                  TertiaryGraduationReadControllerInvitations200Response),
             ) as TertiaryGraduationReadControllerInvitations200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3267,7 +3252,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryGraduationReadControllerRegistrations200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryGraduationReadControllerRegistrations200Response>>
-  tertiaryGraduationReadControllerRegistrations({
+      tertiaryGraduationReadControllerRegistrations({
     required String id,
     required String organizationId,
     num? limit = 25,
@@ -3282,21 +3267,21 @@ class TertiaryApi {
   }) async {
     final _path = r'/api/v1/tertiary/graduation/ceremonies/{id}/registrations'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3305,28 +3290,16 @@ class TertiaryApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (state != null)
-        r'state': encodeQueryParameter(
-          _serializers,
-          state,
-          const FullType(String),
-        ),
+        r'state':
+            encodeQueryParameter(_serializers, state, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -3347,8 +3320,7 @@ class TertiaryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryGraduationReadControllerRegistrations200Response,
-              ),
+                  TertiaryGraduationReadControllerRegistrations200Response),
             ) as TertiaryGraduationReadControllerRegistrations200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3388,7 +3360,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryInvitationControllerInvite201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryInvitationControllerInvite201Response>>
-  tertiaryInvitationControllerDecline({
+      tertiaryInvitationControllerDecline({
     required String id,
     required TertiaryInvitationActionDto tertiaryInvitationActionDto,
     CancelToken? cancelToken,
@@ -3400,21 +3372,21 @@ class TertiaryApi {
   }) async {
     final _path = r'/api/v1/tertiary/alumni-invitations/{id}/decline'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3426,13 +3398,14 @@ class TertiaryApi {
 
     try {
       const _type = FullType(TertiaryInvitationActionDto);
-      _bodyData = _serializers.serialize(
-        tertiaryInvitationActionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiaryInvitationActionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3456,9 +3429,8 @@ class TertiaryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TertiaryInvitationControllerInvite201Response,
-              ),
+              specifiedType:
+                  const FullType(TertiaryInvitationControllerInvite201Response),
             ) as TertiaryInvitationControllerInvite201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3498,7 +3470,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryInvitationControllerInvite201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryInvitationControllerInvite201Response>>
-  tertiaryInvitationControllerDispatch({
+      tertiaryInvitationControllerDispatch({
     required String id,
     required TertiaryInvitationActionDto tertiaryInvitationActionDto,
     CancelToken? cancelToken,
@@ -3510,21 +3482,21 @@ class TertiaryApi {
   }) async {
     final _path = r'/api/v1/tertiary/alumni-invitations/{id}/dispatch'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3536,13 +3508,14 @@ class TertiaryApi {
 
     try {
       const _type = FullType(TertiaryInvitationActionDto);
-      _bodyData = _serializers.serialize(
-        tertiaryInvitationActionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiaryInvitationActionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3566,9 +3539,8 @@ class TertiaryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TertiaryInvitationControllerInvite201Response,
-              ),
+              specifiedType:
+                  const FullType(TertiaryInvitationControllerInvite201Response),
             ) as TertiaryInvitationControllerInvite201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3607,7 +3579,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryInvitationControllerInvite201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryInvitationControllerInvite201Response>>
-  tertiaryInvitationControllerInvite({
+      tertiaryInvitationControllerInvite({
     required TertiaryInviteAlumniDto tertiaryInviteAlumniDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -3619,10 +3591,16 @@ class TertiaryApi {
     final _path = r'/api/v1/tertiary/alumni-invitations';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3634,13 +3612,14 @@ class TertiaryApi {
 
     try {
       const _type = FullType(TertiaryInviteAlumniDto);
-      _bodyData = _serializers.serialize(
-        tertiaryInviteAlumniDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(tertiaryInviteAlumniDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3664,9 +3643,8 @@ class TertiaryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TertiaryInvitationControllerInvite201Response,
-              ),
+              specifiedType:
+                  const FullType(TertiaryInvitationControllerInvite201Response),
             ) as TertiaryInvitationControllerInvite201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3706,7 +3684,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryInvitationControllerInvite201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryInvitationControllerInvite201Response>>
-  tertiaryInvitationControllerWithdraw({
+      tertiaryInvitationControllerWithdraw({
     required String id,
     required TertiaryInvitationActionDto tertiaryInvitationActionDto,
     CancelToken? cancelToken,
@@ -3718,21 +3696,21 @@ class TertiaryApi {
   }) async {
     final _path = r'/api/v1/tertiary/alumni-invitations/{id}/withdraw'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3744,13 +3722,14 @@ class TertiaryApi {
 
     try {
       const _type = FullType(TertiaryInvitationActionDto);
-      _bodyData = _serializers.serialize(
-        tertiaryInvitationActionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiaryInvitationActionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3774,9 +3753,8 @@ class TertiaryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TertiaryInvitationControllerInvite201Response,
-              ),
+              specifiedType:
+                  const FullType(TertiaryInvitationControllerInvite201Response),
             ) as TertiaryInvitationControllerInvite201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3818,7 +3796,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryPolicyControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryPolicyControllerList200Response>>
-  tertiaryPolicyControllerList({
+      tertiaryPolicyControllerList({
     required String organizationId,
     num? limit = 25,
     String? after,
@@ -3833,10 +3811,16 @@ class TertiaryApi {
     final _path = r'/api/v1/tertiary/policies';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3845,28 +3829,16 @@ class TertiaryApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (policyKind != null)
         r'policy_kind': encodeQueryParameter(
-          _serializers,
-          policyKind,
-          const FullType(String),
-        ),
+            _serializers, policyKind, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -3886,9 +3858,8 @@ class TertiaryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TertiaryPolicyControllerList200Response,
-              ),
+              specifiedType:
+                  const FullType(TertiaryPolicyControllerList200Response),
             ) as TertiaryPolicyControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3927,7 +3898,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryPolicyControllerPublish201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryPolicyControllerPublish201Response>>
-  tertiaryPolicyControllerPublish({
+      tertiaryPolicyControllerPublish({
     required TertiaryPublishPolicyDto tertiaryPublishPolicyDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -3939,10 +3910,16 @@ class TertiaryApi {
     final _path = r'/api/v1/tertiary/policies';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3954,13 +3931,14 @@ class TertiaryApi {
 
     try {
       const _type = FullType(TertiaryPublishPolicyDto);
-      _bodyData = _serializers.serialize(
-        tertiaryPublishPolicyDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiaryPublishPolicyDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3984,9 +3962,8 @@ class TertiaryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TertiaryPolicyControllerPublish201Response,
-              ),
+              specifiedType:
+                  const FullType(TertiaryPolicyControllerPublish201Response),
             ) as TertiaryPolicyControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -4028,7 +4005,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryProgrammeControllerInquire200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryProgrammeControllerInquire200Response>>
-  tertiaryProgrammeControllerInquire({
+      tertiaryProgrammeControllerInquire({
     required String organizationId,
     required String audience,
     num? limit = 25,
@@ -4043,10 +4020,16 @@ class TertiaryApi {
     final _path = r'/api/v1/tertiary/programmes/published';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4055,27 +4038,15 @@ class TertiaryApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
-      r'audience': encodeQueryParameter(
-        _serializers,
-        audience,
-        const FullType(String),
-      ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
+      r'audience':
+          encodeQueryParameter(_serializers, audience, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -4095,9 +4066,8 @@ class TertiaryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TertiaryProgrammeControllerInquire200Response,
-              ),
+              specifiedType:
+                  const FullType(TertiaryProgrammeControllerInquire200Response),
             ) as TertiaryProgrammeControllerInquire200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -4136,7 +4106,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryProgrammeControllerPublish201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryProgrammeControllerPublish201Response>>
-  tertiaryProgrammeControllerPublish({
+      tertiaryProgrammeControllerPublish({
     required TertiaryPublishOfferingDto tertiaryPublishOfferingDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -4148,10 +4118,16 @@ class TertiaryApi {
     final _path = r'/api/v1/tertiary/programme-offerings';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4163,13 +4139,14 @@ class TertiaryApi {
 
     try {
       const _type = FullType(TertiaryPublishOfferingDto);
-      _bodyData = _serializers.serialize(
-        tertiaryPublishOfferingDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiaryPublishOfferingDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -4193,9 +4170,8 @@ class TertiaryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TertiaryProgrammeControllerPublish201Response,
-              ),
+              specifiedType:
+                  const FullType(TertiaryProgrammeControllerPublish201Response),
             ) as TertiaryProgrammeControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -4235,7 +4211,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryProgrammeControllerPublish201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryProgrammeControllerPublish201Response>>
-  tertiaryProgrammeControllerWithdraw({
+      tertiaryProgrammeControllerWithdraw({
     required String id,
     required TertiaryWithdrawOfferingDto tertiaryWithdrawOfferingDto,
     CancelToken? cancelToken,
@@ -4247,21 +4223,21 @@ class TertiaryApi {
   }) async {
     final _path = r'/api/v1/tertiary/programme-offerings/{id}/withdraw'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4273,13 +4249,14 @@ class TertiaryApi {
 
     try {
       const _type = FullType(TertiaryWithdrawOfferingDto);
-      _bodyData = _serializers.serialize(
-        tertiaryWithdrawOfferingDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiaryWithdrawOfferingDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -4303,9 +4280,8 @@ class TertiaryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TertiaryProgrammeControllerPublish201Response,
-              ),
+              specifiedType:
+                  const FullType(TertiaryProgrammeControllerPublish201Response),
             ) as TertiaryProgrammeControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -4344,7 +4320,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryProgressionControllerClearance201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryProgressionControllerClearance201Response>>
-  tertiaryProgressionControllerClearance({
+      tertiaryProgressionControllerClearance({
     required TertiaryClearanceDto tertiaryClearanceDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -4356,10 +4332,16 @@ class TertiaryApi {
     final _path = r'/api/v1/tertiary/clearances';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4371,13 +4353,14 @@ class TertiaryApi {
 
     try {
       const _type = FullType(TertiaryClearanceDto);
-      _bodyData = _serializers.serialize(
-        tertiaryClearanceDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(tertiaryClearanceDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -4402,8 +4385,7 @@ class TertiaryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryProgressionControllerClearance201Response,
-              ),
+                  TertiaryProgressionControllerClearance201Response),
             ) as TertiaryProgressionControllerClearance201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -4442,7 +4424,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryProgressionControllerDecide201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryProgressionControllerDecide201Response>>
-  tertiaryProgressionControllerDecide({
+      tertiaryProgressionControllerDecide({
     required TertiaryProgressionDecisionDto tertiaryProgressionDecisionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -4454,10 +4436,16 @@ class TertiaryApi {
     final _path = r'/api/v1/tertiary/progression-decisions';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4469,13 +4457,14 @@ class TertiaryApi {
 
     try {
       const _type = FullType(TertiaryProgressionDecisionDto);
-      _bodyData = _serializers.serialize(
-        tertiaryProgressionDecisionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiaryProgressionDecisionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -4500,8 +4489,7 @@ class TertiaryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryProgressionControllerDecide201Response,
-              ),
+                  TertiaryProgressionControllerDecide201Response),
             ) as TertiaryProgressionControllerDecide201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -4540,7 +4528,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryProgressionControllerDecide201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryProgressionControllerDecide201Response>>
-  tertiaryProgressionControllerDiscontinue({
+      tertiaryProgressionControllerDiscontinue({
     required TertiaryProgressionDecisionDto tertiaryProgressionDecisionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -4552,10 +4540,16 @@ class TertiaryApi {
     final _path = r'/api/v1/tertiary/progression-decisions/discontinuations';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4567,13 +4561,14 @@ class TertiaryApi {
 
     try {
       const _type = FullType(TertiaryProgressionDecisionDto);
-      _bodyData = _serializers.serialize(
-        tertiaryProgressionDecisionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiaryProgressionDecisionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -4598,8 +4593,7 @@ class TertiaryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryProgressionControllerDecide201Response,
-              ),
+                  TertiaryProgressionControllerDecide201Response),
             ) as TertiaryProgressionControllerDecide201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -4638,7 +4632,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryProgressionControllerClearance201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryProgressionControllerClearance201Response>>
-  tertiaryProgressionControllerRestrict({
+      tertiaryProgressionControllerRestrict({
     required TertiaryClearanceRestrictionDto tertiaryClearanceRestrictionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -4650,10 +4644,16 @@ class TertiaryApi {
     final _path = r'/api/v1/tertiary/clearances/restrictions';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4665,13 +4665,14 @@ class TertiaryApi {
 
     try {
       const _type = FullType(TertiaryClearanceRestrictionDto);
-      _bodyData = _serializers.serialize(
-        tertiaryClearanceRestrictionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiaryClearanceRestrictionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -4696,8 +4697,7 @@ class TertiaryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryProgressionControllerClearance201Response,
-              ),
+                  TertiaryProgressionControllerClearance201Response),
             ) as TertiaryProgressionControllerClearance201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -4737,7 +4737,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryProgressionReadControllerConsequences200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryProgressionReadControllerConsequences200Response>>
-  tertiaryProgressionReadControllerConsequences({
+      tertiaryProgressionReadControllerConsequences({
     required String id,
     required String organizationId,
     CancelToken? cancelToken,
@@ -4748,17 +4748,21 @@ class TertiaryApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tertiary/deferrals/{id}/consequences'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4767,10 +4771,7 @@ class TertiaryApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -4791,8 +4792,7 @@ class TertiaryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryProgressionReadControllerConsequences200Response,
-              ),
+                  TertiaryProgressionReadControllerConsequences200Response),
             ) as TertiaryProgressionReadControllerConsequences200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -4836,7 +4836,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryProgressionReadControllerDecisions200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryProgressionReadControllerDecisions200Response>>
-  tertiaryProgressionReadControllerDecisions({
+      tertiaryProgressionReadControllerDecisions({
     required String organizationId,
     num? limit = 25,
     String? after,
@@ -4853,10 +4853,16 @@ class TertiaryApi {
     final _path = r'/api/v1/tertiary/progression-decisions';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4865,40 +4871,22 @@ class TertiaryApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (learnerRef != null)
         r'learner_ref': encodeQueryParameter(
-          _serializers,
-          learnerRef,
-          const FullType(String),
-        ),
+            _serializers, learnerRef, const FullType(String)),
       if (kind != null)
-        r'kind': encodeQueryParameter(
-          _serializers,
-          kind,
-          const FullType(String),
-        ),
+        r'kind':
+            encodeQueryParameter(_serializers, kind, const FullType(String)),
       if (status != null)
-        r'status': encodeQueryParameter(
-          _serializers,
-          status,
-          const FullType(String),
-        ),
+        r'status':
+            encodeQueryParameter(_serializers, status, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -4919,8 +4907,7 @@ class TertiaryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryProgressionReadControllerDecisions200Response,
-              ),
+                  TertiaryProgressionReadControllerDecisions200Response),
             ) as TertiaryProgressionReadControllerDecisions200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -4963,7 +4950,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryProgressionReadControllerDeferrals200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryProgressionReadControllerDeferrals200Response>>
-  tertiaryProgressionReadControllerDeferrals({
+      tertiaryProgressionReadControllerDeferrals({
     required String organizationId,
     num? limit = 25,
     String? after,
@@ -4979,10 +4966,16 @@ class TertiaryApi {
     final _path = r'/api/v1/tertiary/deferrals';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4991,34 +4984,19 @@ class TertiaryApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (learnerRef != null)
         r'learner_ref': encodeQueryParameter(
-          _serializers,
-          learnerRef,
-          const FullType(String),
-        ),
+            _serializers, learnerRef, const FullType(String)),
       if (kind != null)
-        r'kind': encodeQueryParameter(
-          _serializers,
-          kind,
-          const FullType(String),
-        ),
+        r'kind':
+            encodeQueryParameter(_serializers, kind, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -5039,8 +5017,7 @@ class TertiaryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryProgressionReadControllerDeferrals200Response,
-              ),
+                  TertiaryProgressionReadControllerDeferrals200Response),
             ) as TertiaryProgressionReadControllerDeferrals200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -5080,7 +5057,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryWaitlistControllerJoin201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryWaitlistControllerJoin201Response>>
-  tertiaryWaitlistControllerJoin({
+      tertiaryWaitlistControllerJoin({
     required String id,
     required TertiaryJoinWaitlistDto tertiaryJoinWaitlistDto,
     CancelToken? cancelToken,
@@ -5091,17 +5068,21 @@ class TertiaryApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tertiary/waitlists/{id}/positions'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -5113,13 +5094,14 @@ class TertiaryApi {
 
     try {
       const _type = FullType(TertiaryJoinWaitlistDto);
-      _bodyData = _serializers.serialize(
-        tertiaryJoinWaitlistDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(tertiaryJoinWaitlistDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -5143,9 +5125,8 @@ class TertiaryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TertiaryWaitlistControllerJoin201Response,
-              ),
+              specifiedType:
+                  const FullType(TertiaryWaitlistControllerJoin201Response),
             ) as TertiaryWaitlistControllerJoin201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -5185,7 +5166,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryWaitlistControllerRelease200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryWaitlistControllerRelease200Response>>
-  tertiaryWaitlistControllerRelease({
+      tertiaryWaitlistControllerRelease({
     required String id,
     required TertiaryReleasePlaceDto tertiaryReleasePlaceDto,
     CancelToken? cancelToken,
@@ -5196,17 +5177,21 @@ class TertiaryApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/tertiary/waitlists/{id}/offers'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -5218,13 +5203,14 @@ class TertiaryApi {
 
     try {
       const _type = FullType(TertiaryReleasePlaceDto);
-      _bodyData = _serializers.serialize(
-        tertiaryReleasePlaceDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(tertiaryReleasePlaceDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -5248,9 +5234,8 @@ class TertiaryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TertiaryWaitlistControllerRelease200Response,
-              ),
+              specifiedType:
+                  const FullType(TertiaryWaitlistControllerRelease200Response),
             ) as TertiaryWaitlistControllerRelease200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -5290,7 +5275,7 @@ class TertiaryApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryWaitlistControllerRespond200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryWaitlistControllerRespond200Response>>
-  tertiaryWaitlistControllerRespond({
+      tertiaryWaitlistControllerRespond({
     required String id,
     required TertiaryWaitlistResponseDto tertiaryWaitlistResponseDto,
     CancelToken? cancelToken,
@@ -5302,21 +5287,21 @@ class TertiaryApi {
   }) async {
     final _path = r'/api/v1/tertiary/waitlists/offers/{id}/responses'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -5328,13 +5313,14 @@ class TertiaryApi {
 
     try {
       const _type = FullType(TertiaryWaitlistResponseDto);
-      _bodyData = _serializers.serialize(
-        tertiaryWaitlistResponseDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tertiaryWaitlistResponseDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -5358,9 +5344,8 @@ class TertiaryApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TertiaryWaitlistControllerRespond200Response,
-              ),
+              specifiedType:
+                  const FullType(TertiaryWaitlistControllerRespond200Response),
             ) as TertiaryWaitlistControllerRespond200Response;
     } catch (error, stackTrace) {
       throw DioException(

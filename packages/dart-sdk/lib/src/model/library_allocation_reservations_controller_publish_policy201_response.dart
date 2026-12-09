@@ -20,10 +20,8 @@ part 'library_allocation_reservations_controller_publish_policy201_response.g.da
 @BuiltValue()
 abstract class LibraryAllocationReservationsControllerPublishPolicy201Response
     implements
-        Built<
-          LibraryAllocationReservationsControllerPublishPolicy201Response,
-          LibraryAllocationReservationsControllerPublishPolicy201ResponseBuilder
-        > {
+        Built<LibraryAllocationReservationsControllerPublishPolicy201Response,
+            LibraryAllocationReservationsControllerPublishPolicy201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class LibraryAllocationReservationsControllerPublishPolicy201Response
 
   LibraryAllocationReservationsControllerPublishPolicy201Response._();
 
-  factory LibraryAllocationReservationsControllerPublishPolicy201Response([
-    void updates(
-      LibraryAllocationReservationsControllerPublishPolicy201ResponseBuilder b,
-    ),
-  ]) = _$LibraryAllocationReservationsControllerPublishPolicy201Response;
+  factory LibraryAllocationReservationsControllerPublishPolicy201Response(
+          [void updates(
+              LibraryAllocationReservationsControllerPublishPolicy201ResponseBuilder
+                  b)]) =
+      _$LibraryAllocationReservationsControllerPublishPolicy201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LibraryAllocationReservationsControllerPublishPolicy201ResponseBuilder b,
-  ) => b;
+          LibraryAllocationReservationsControllerPublishPolicy201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    LibraryAllocationReservationsControllerPublishPolicy201Response
-  >
-  get serializer =>
-      _$LibraryAllocationReservationsControllerPublishPolicy201ResponseSerializer();
+          LibraryAllocationReservationsControllerPublishPolicy201Response>
+      get serializer =>
+          _$LibraryAllocationReservationsControllerPublishPolicy201ResponseSerializer();
 }
 
 class _$LibraryAllocationReservationsControllerPublishPolicy201ResponseSerializer
     implements
         PrimitiveSerializer<
-          LibraryAllocationReservationsControllerPublishPolicy201Response
-        > {
+            LibraryAllocationReservationsControllerPublishPolicy201Response> {
   @override
   final Iterable<Type> types = const [
     LibraryAllocationReservationsControllerPublishPolicy201Response,
-    _$LibraryAllocationReservationsControllerPublishPolicy201Response,
+    _$LibraryAllocationReservationsControllerPublishPolicy201Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$LibraryAllocationReservationsControllerPublishPolicy201ResponseSerialize
     LibraryAllocationReservationsControllerPublishPolicy201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$LibraryAllocationReservationsControllerPublishPolicy201ResponseSerialize
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required LibraryAllocationReservationsControllerPublishPolicy201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

@@ -59,9 +59,9 @@ abstract class ReplaceTimetableEntryDto
 
   ReplaceTimetableEntryDto._();
 
-  factory ReplaceTimetableEntryDto([
-    void updates(ReplaceTimetableEntryDtoBuilder b),
-  ]) = _$ReplaceTimetableEntryDto;
+  factory ReplaceTimetableEntryDto(
+          [void updates(ReplaceTimetableEntryDtoBuilder b)]) =
+      _$ReplaceTimetableEntryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ReplaceTimetableEntryDtoBuilder b) => b;
@@ -76,7 +76,7 @@ class _$ReplaceTimetableEntryDtoSerializer
   @override
   final Iterable<Type> types = const [
     ReplaceTimetableEntryDto,
-    _$ReplaceTimetableEntryDto,
+    _$ReplaceTimetableEntryDto
   ];
 
   @override
@@ -139,11 +139,9 @@ class _$ReplaceTimetableEntryDtoSerializer
     ReplaceTimetableEntryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -189,9 +187,8 @@ class _$ReplaceTimetableEntryDtoSerializer
         case r'day_of_week':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ReplaceTimetableEntryDtoDayOfWeekEnum,
-            ),
+            specifiedType:
+                const FullType(ReplaceTimetableEntryDtoDayOfWeekEnum),
           ) as ReplaceTimetableEntryDtoDayOfWeekEnum;
           result.dayOfWeek = valueDes;
           break;

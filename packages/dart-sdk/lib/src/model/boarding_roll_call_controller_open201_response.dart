@@ -20,10 +20,8 @@ part 'boarding_roll_call_controller_open201_response.g.dart';
 @BuiltValue()
 abstract class BoardingRollCallControllerOpen201Response
     implements
-        Built<
-          BoardingRollCallControllerOpen201Response,
-          BoardingRollCallControllerOpen201ResponseBuilder
-        > {
+        Built<BoardingRollCallControllerOpen201Response,
+            BoardingRollCallControllerOpen201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class BoardingRollCallControllerOpen201Response
 
   BoardingRollCallControllerOpen201Response._();
 
-  factory BoardingRollCallControllerOpen201Response([
-    void updates(BoardingRollCallControllerOpen201ResponseBuilder b),
-  ]) = _$BoardingRollCallControllerOpen201Response;
+  factory BoardingRollCallControllerOpen201Response(
+          [void updates(BoardingRollCallControllerOpen201ResponseBuilder b)]) =
+      _$BoardingRollCallControllerOpen201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BoardingRollCallControllerOpen201ResponseBuilder b) =>
@@ -56,7 +54,7 @@ class _$BoardingRollCallControllerOpen201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     BoardingRollCallControllerOpen201Response,
-    _$BoardingRollCallControllerOpen201Response,
+    _$BoardingRollCallControllerOpen201Response
   ];
 
   @override
@@ -99,11 +97,9 @@ class _$BoardingRollCallControllerOpen201ResponseSerializer
     BoardingRollCallControllerOpen201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

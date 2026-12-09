@@ -17,18 +17,16 @@ part 'lms_assignment_journey_learner_results_dto.g.dart';
 @BuiltValue()
 abstract class LmsAssignmentJourneyLearnerResultsDto
     implements
-        Built<
-          LmsAssignmentJourneyLearnerResultsDto,
-          LmsAssignmentJourneyLearnerResultsDtoBuilder
-        > {
+        Built<LmsAssignmentJourneyLearnerResultsDto,
+            LmsAssignmentJourneyLearnerResultsDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<LmsAssignmentJourneyLearnerResultDto> get data;
 
   LmsAssignmentJourneyLearnerResultsDto._();
 
-  factory LmsAssignmentJourneyLearnerResultsDto([
-    void updates(LmsAssignmentJourneyLearnerResultsDtoBuilder b),
-  ]) = _$LmsAssignmentJourneyLearnerResultsDto;
+  factory LmsAssignmentJourneyLearnerResultsDto(
+          [void updates(LmsAssignmentJourneyLearnerResultsDtoBuilder b)]) =
+      _$LmsAssignmentJourneyLearnerResultsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsAssignmentJourneyLearnerResultsDtoBuilder b) => b;
@@ -43,7 +41,7 @@ class _$LmsAssignmentJourneyLearnerResultsDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsAssignmentJourneyLearnerResultsDto,
-    _$LmsAssignmentJourneyLearnerResultsDto,
+    _$LmsAssignmentJourneyLearnerResultsDto
   ];
 
   @override
@@ -57,9 +55,8 @@ class _$LmsAssignmentJourneyLearnerResultsDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LmsAssignmentJourneyLearnerResultDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(LmsAssignmentJourneyLearnerResultDto)]),
     );
   }
 
@@ -69,11 +66,9 @@ class _$LmsAssignmentJourneyLearnerResultsDtoSerializer
     LmsAssignmentJourneyLearnerResultsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -91,9 +86,8 @@ class _$LmsAssignmentJourneyLearnerResultsDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsAssignmentJourneyLearnerResultDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(LmsAssignmentJourneyLearnerResultDto)]),
           ) as BuiltList<LmsAssignmentJourneyLearnerResultDto>;
           result.data.replace(valueDes);
           break;

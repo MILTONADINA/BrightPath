@@ -23,10 +23,8 @@ part 'activity_participation_list_item_dto.g.dart';
 @BuiltValue()
 abstract class ActivityParticipationListItemDto
     implements
-        Built<
-          ActivityParticipationListItemDto,
-          ActivityParticipationListItemDtoBuilder
-        > {
+        Built<ActivityParticipationListItemDto,
+            ActivityParticipationListItemDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -54,9 +52,9 @@ abstract class ActivityParticipationListItemDto
 
   ActivityParticipationListItemDto._();
 
-  factory ActivityParticipationListItemDto([
-    void updates(ActivityParticipationListItemDtoBuilder b),
-  ]) = _$ActivityParticipationListItemDto;
+  factory ActivityParticipationListItemDto(
+          [void updates(ActivityParticipationListItemDtoBuilder b)]) =
+      _$ActivityParticipationListItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ActivityParticipationListItemDtoBuilder b) => b;
@@ -71,7 +69,7 @@ class _$ActivityParticipationListItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     ActivityParticipationListItemDto,
-    _$ActivityParticipationListItemDto,
+    _$ActivityParticipationListItemDto
   ];
 
   @override
@@ -132,11 +130,9 @@ class _$ActivityParticipationListItemDtoSerializer
     ActivityParticipationListItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -182,9 +178,8 @@ class _$ActivityParticipationListItemDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ActivityParticipationListItemDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(ActivityParticipationListItemDtoStatusEnum),
           ) as ActivityParticipationListItemDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -248,7 +243,7 @@ class ActivityParticipationListItemDtoStatusEnum extends EnumClass {
       _$activityParticipationListItemDtoStatusEnum_withdrawn;
 
   static Serializer<ActivityParticipationListItemDtoStatusEnum>
-  get serializer => _$activityParticipationListItemDtoStatusEnumSerializer;
+      get serializer => _$activityParticipationListItemDtoStatusEnumSerializer;
 
   const ActivityParticipationListItemDtoStatusEnum._(String name) : super(name);
 

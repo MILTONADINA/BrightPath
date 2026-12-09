@@ -37,9 +37,9 @@ abstract class RecordResultDecisionDto
 
   RecordResultDecisionDto._();
 
-  factory RecordResultDecisionDto([
-    void updates(RecordResultDecisionDtoBuilder b),
-  ]) = _$RecordResultDecisionDto;
+  factory RecordResultDecisionDto(
+          [void updates(RecordResultDecisionDtoBuilder b)]) =
+      _$RecordResultDecisionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordResultDecisionDtoBuilder b) => b;
@@ -54,7 +54,7 @@ class _$RecordResultDecisionDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordResultDecisionDto,
-    _$RecordResultDecisionDto,
+    _$RecordResultDecisionDto
   ];
 
   @override
@@ -93,11 +93,9 @@ class _$RecordResultDecisionDtoSerializer
     RecordResultDecisionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,9 +120,8 @@ class _$RecordResultDecisionDtoSerializer
         case r'decision_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecordResultDecisionDtoDecisionKindEnum,
-            ),
+            specifiedType:
+                const FullType(RecordResultDecisionDtoDecisionKindEnum),
           ) as RecordResultDecisionDtoDecisionKindEnum;
           result.decisionKind = valueDes;
           break;

@@ -20,10 +20,8 @@ part 'learner_membership_batch_item_result_dto.g.dart';
 @BuiltValue()
 abstract class LearnerMembershipBatchItemResultDto
     implements
-        Built<
-          LearnerMembershipBatchItemResultDto,
-          LearnerMembershipBatchItemResultDtoBuilder
-        > {
+        Built<LearnerMembershipBatchItemResultDto,
+            LearnerMembershipBatchItemResultDtoBuilder> {
   @BuiltValueField(wireName: r'decision_id')
   String get decisionId;
 
@@ -46,9 +44,9 @@ abstract class LearnerMembershipBatchItemResultDto
 
   LearnerMembershipBatchItemResultDto._();
 
-  factory LearnerMembershipBatchItemResultDto([
-    void updates(LearnerMembershipBatchItemResultDtoBuilder b),
-  ]) = _$LearnerMembershipBatchItemResultDto;
+  factory LearnerMembershipBatchItemResultDto(
+          [void updates(LearnerMembershipBatchItemResultDtoBuilder b)]) =
+      _$LearnerMembershipBatchItemResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LearnerMembershipBatchItemResultDtoBuilder b) => b;
@@ -63,7 +61,7 @@ class _$LearnerMembershipBatchItemResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     LearnerMembershipBatchItemResultDto,
-    _$LearnerMembershipBatchItemResultDto,
+    _$LearnerMembershipBatchItemResultDto
   ];
 
   @override
@@ -97,8 +95,7 @@ class _$LearnerMembershipBatchItemResultDtoSerializer
         : serializers.serialize(
             object.outcome,
             specifiedType: const FullType.nullable(
-              LearnerMembershipBatchItemResultDtoOutcomeEnum,
-            ),
+                LearnerMembershipBatchItemResultDtoOutcomeEnum),
           );
     yield r'outcome_reason';
     yield object.outcomeReason == null
@@ -106,8 +103,7 @@ class _$LearnerMembershipBatchItemResultDtoSerializer
         : serializers.serialize(
             object.outcomeReason,
             specifiedType: const FullType.nullable(
-              LearnerMembershipBatchItemResultDtoOutcomeReasonEnum,
-            ),
+                LearnerMembershipBatchItemResultDtoOutcomeReasonEnum),
           );
   }
 
@@ -117,11 +113,9 @@ class _$LearnerMembershipBatchItemResultDtoSerializer
     LearnerMembershipBatchItemResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -162,8 +156,7 @@ class _$LearnerMembershipBatchItemResultDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              LearnerMembershipBatchItemResultDtoOutcomeEnum,
-            ),
+                LearnerMembershipBatchItemResultDtoOutcomeEnum),
           ) as LearnerMembershipBatchItemResultDtoOutcomeEnum?;
           if (valueDes == null) continue;
           result.outcome = valueDes;
@@ -172,8 +165,7 @@ class _$LearnerMembershipBatchItemResultDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              LearnerMembershipBatchItemResultDtoOutcomeReasonEnum,
-            ),
+                LearnerMembershipBatchItemResultDtoOutcomeReasonEnum),
           ) as LearnerMembershipBatchItemResultDtoOutcomeReasonEnum?;
           if (valueDes == null) continue;
           result.outcomeReason = valueDes;
@@ -224,10 +216,11 @@ class LearnerMembershipBatchItemResultDtoOutcomeEnum extends EnumClass {
       _$learnerMembershipBatchItemResultDtoOutcomeEnum_skipped;
 
   static Serializer<LearnerMembershipBatchItemResultDtoOutcomeEnum>
-  get serializer => _$learnerMembershipBatchItemResultDtoOutcomeEnumSerializer;
+      get serializer =>
+          _$learnerMembershipBatchItemResultDtoOutcomeEnumSerializer;
 
   const LearnerMembershipBatchItemResultDtoOutcomeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LearnerMembershipBatchItemResultDtoOutcomeEnum> get values =>
       _$learnerMembershipBatchItemResultDtoOutcomeEnumValues;
@@ -241,41 +234,42 @@ class LearnerMembershipBatchItemResultDtoOutcomeReasonEnum extends EnumClass {
       _$learnerMembershipBatchItemResultDtoOutcomeReasonEnum_capacity;
   @BuiltValueEnumConst(wireName: r'cohort_unavailable')
   static const LearnerMembershipBatchItemResultDtoOutcomeReasonEnum
-  cohortUnavailable =
+      cohortUnavailable =
       _$learnerMembershipBatchItemResultDtoOutcomeReasonEnum_cohortUnavailable;
   @BuiltValueEnumConst(wireName: r'conflict')
   static const LearnerMembershipBatchItemResultDtoOutcomeReasonEnum conflict =
       _$learnerMembershipBatchItemResultDtoOutcomeReasonEnum_conflict;
   @BuiltValueEnumConst(wireName: r'no_active_membership')
   static const LearnerMembershipBatchItemResultDtoOutcomeReasonEnum
-  noActiveMembership =
+      noActiveMembership =
       _$learnerMembershipBatchItemResultDtoOutcomeReasonEnum_noActiveMembership;
   @BuiltValueEnumConst(wireName: r'decision_not_approved')
   static const LearnerMembershipBatchItemResultDtoOutcomeReasonEnum
-  decisionNotApproved =
+      decisionNotApproved =
       _$learnerMembershipBatchItemResultDtoOutcomeReasonEnum_decisionNotApproved;
   @BuiltValueEnumConst(wireName: r'decision_superseded')
   static const LearnerMembershipBatchItemResultDtoOutcomeReasonEnum
-  decisionSuperseded =
+      decisionSuperseded =
       _$learnerMembershipBatchItemResultDtoOutcomeReasonEnum_decisionSuperseded;
   @BuiltValueEnumConst(wireName: r'already_applied')
   static const LearnerMembershipBatchItemResultDtoOutcomeReasonEnum
-  alreadyApplied =
+      alreadyApplied =
       _$learnerMembershipBatchItemResultDtoOutcomeReasonEnum_alreadyApplied;
   @BuiltValueEnumConst(wireName: r'refused')
   static const LearnerMembershipBatchItemResultDtoOutcomeReasonEnum refused =
       _$learnerMembershipBatchItemResultDtoOutcomeReasonEnum_refused;
 
   static Serializer<LearnerMembershipBatchItemResultDtoOutcomeReasonEnum>
-  get serializer =>
-      _$learnerMembershipBatchItemResultDtoOutcomeReasonEnumSerializer;
+      get serializer =>
+          _$learnerMembershipBatchItemResultDtoOutcomeReasonEnumSerializer;
 
   const LearnerMembershipBatchItemResultDtoOutcomeReasonEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LearnerMembershipBatchItemResultDtoOutcomeReasonEnum>
-  get values => _$learnerMembershipBatchItemResultDtoOutcomeReasonEnumValues;
+      get values =>
+          _$learnerMembershipBatchItemResultDtoOutcomeReasonEnumValues;
   static LearnerMembershipBatchItemResultDtoOutcomeReasonEnum valueOf(
-    String name,
-  ) => _$learnerMembershipBatchItemResultDtoOutcomeReasonEnumValueOf(name);
+          String name) =>
+      _$learnerMembershipBatchItemResultDtoOutcomeReasonEnumValueOf(name);
 }

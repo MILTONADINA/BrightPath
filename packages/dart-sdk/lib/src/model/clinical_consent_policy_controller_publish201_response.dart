@@ -20,10 +20,8 @@ part 'clinical_consent_policy_controller_publish201_response.g.dart';
 @BuiltValue()
 abstract class ClinicalConsentPolicyControllerPublish201Response
     implements
-        Built<
-          ClinicalConsentPolicyControllerPublish201Response,
-          ClinicalConsentPolicyControllerPublish201ResponseBuilder
-        > {
+        Built<ClinicalConsentPolicyControllerPublish201Response,
+            ClinicalConsentPolicyControllerPublish201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class ClinicalConsentPolicyControllerPublish201Response
 
   ClinicalConsentPolicyControllerPublish201Response._();
 
-  factory ClinicalConsentPolicyControllerPublish201Response([
-    void updates(ClinicalConsentPolicyControllerPublish201ResponseBuilder b),
-  ]) = _$ClinicalConsentPolicyControllerPublish201Response;
+  factory ClinicalConsentPolicyControllerPublish201Response(
+          [void updates(
+              ClinicalConsentPolicyControllerPublish201ResponseBuilder b)]) =
+      _$ClinicalConsentPolicyControllerPublish201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ClinicalConsentPolicyControllerPublish201ResponseBuilder b,
-  ) => b;
+          ClinicalConsentPolicyControllerPublish201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ClinicalConsentPolicyControllerPublish201Response>
-  get serializer =>
-      _$ClinicalConsentPolicyControllerPublish201ResponseSerializer();
+      get serializer =>
+          _$ClinicalConsentPolicyControllerPublish201ResponseSerializer();
 }
 
 class _$ClinicalConsentPolicyControllerPublish201ResponseSerializer
@@ -59,7 +58,7 @@ class _$ClinicalConsentPolicyControllerPublish201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ClinicalConsentPolicyControllerPublish201Response,
-    _$ClinicalConsentPolicyControllerPublish201Response,
+    _$ClinicalConsentPolicyControllerPublish201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$ClinicalConsentPolicyControllerPublish201ResponseSerializer
     ClinicalConsentPolicyControllerPublish201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -11,9 +11,14 @@
 //   stuffing: 1,000 guesses against one account; pass = the per-identifier allowance stops it
 //             (guesses that reach the credential check are at most the allowance).
 //
-// Refusals are classified from the response only. A 429 whose body code is
-// AUTH.CEREMONY.BUDGET_EXHAUSTED is a login-budget refusal. Any other 429 is a pre-gate or
-// generic-throttle refusal; the response cannot tell those two apart, so read the server log.
+// Refusals are classified from the response only. A 429 whose error code (error.code in the
+// backend's error envelope) is AUTH.CEREMONY.BUDGET_EXHAUSTED is a login-budget refusal. Any
+// other 429 is a pre-gate or generic-throttle refusal; the response cannot tell those two apart,
+// so read the server log.
+//
+// A run proves nothing unless it measured the sign-in route. Any answer other than 200, 401 or
+// 429 (a 404 from a wrong address, a 500, a network error), or a run in which no attempt reached
+// the credential check, makes the result INCONCLUSIVE, never PASS.
 //
 // Accounts come only from the names listed in LB34_SEED_ENV_NAMES (names of environment
 // variables the staging seed defines). Values are read at run time and never printed.
@@ -21,7 +26,8 @@
 import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
-export const LOGIN_PATH = '/auth/web-session/login';
+// Global prefix api/v1 (backend/src/app-setup.ts) + @Controller('auth/web-session') + @Post('login').
+export const LOGIN_PATH = '/api/v1/auth/web-session/login';
 export const LOGIN_BUDGET_CODE = 'AUTH.CEREMONY.BUDGET_EXHAUSTED';
 export const RUSH_STAFF = 150;
 export const RUSH_WINDOW_MINUTES = 10;
@@ -58,8 +64,10 @@ Environment:
   LB34_CONFIRM_RUN=1     required before any request is sent
   LB34_SOURCE_LABEL      label printed on each result line (default: unlabelled)
 
-Output: one line per ceiling, each starting with "LB34 ceiling=". Exit 0 when every ceiling
-passes, 1 when one fails, 2 on a usage or configuration error.
+Output: one line per ceiling, each starting with "LB34 ceiling=" and ending with result=PASS,
+result=FAIL or result=INCONCLUSIVE (the run did not measure the sign-in route; the line carries
+reason=). Exit 0 when every ceiling passes, 1 when one fails or is inconclusive, 2 on a usage
+or configuration error.
 `;
 
 export function parseArgs(argv) {
@@ -170,56 +178,93 @@ export function classify(status, code) {
   return `other_${status}`;
 }
 
+/** Reads the domain error code from a response body: error.code in the backend envelope. */
+export function budgetCodeOf(text) {
+  try {
+    const body = JSON.parse(text);
+    const code = body?.error?.code ?? body?.code;
+    return typeof code === 'string' ? code : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function countOf(results, outcome) {
   return results.filter((r) => r.outcome === outcome).length;
 }
 
-/** One line per ceiling for a rush run. The pass criterion is zero refusals of each kind. */
+/** Why a run did not measure the sign-in route, or null when it did. */
+function notMeasured(results) {
+  if (results.some((r) => r.outcome.startsWith('other_'))) return 'unexpected_responses';
+  if (countOf(results, 'reached_credential_check') === 0) {
+    return 'no_attempt_reached_credential_check';
+  }
+  return null;
+}
+
+/**
+ * One line per ceiling for a rush run. A refusal of that kind is FAIL. With no refusal the
+ * ceiling is PASS only when the run measured the sign-in route; otherwise INCONCLUSIVE.
+ */
 export function rushLines(results, meta) {
   const other = results.filter((r) => r.outcome.startsWith('other_')).length;
-  const base = `mode=rush source=${meta.source} staff=${meta.staff} window_minutes=${meta.windowMinutes} attempts=${results.length} other=${other}`;
+  const reason = notMeasured(results);
+  const base = `mode=rush source=${meta.source} staff=${meta.staff} window_minutes=${meta.windowMinutes} attempts=${results.length} other=${other}${reason ? ` reason=${reason}` : ''}`;
   const throttle = countOf(results, 'refused_pregate_or_generic');
   const login = countOf(results, 'refused_login_budget');
+  const verdict = (refused) => {
+    if (refused > 0) return 'FAIL';
+    return reason ? 'INCONCLUSIVE' : 'PASS';
+  };
   return [
-    `LB34 ceiling=pregate-or-generic-throttle ${base} refused=${throttle} result=${throttle === 0 ? 'PASS' : 'FAIL'}`,
-    `LB34 ceiling=login-budget ${base} refused=${login} result=${login === 0 ? 'PASS' : 'FAIL'}`,
+    `LB34 ceiling=pregate-or-generic-throttle ${base} refused=${throttle} result=${verdict(throttle)}`,
+    `LB34 ceiling=login-budget ${base} refused=${login} result=${verdict(login)}`,
   ];
 }
 
-/** One line for the identifier ceiling of a stuffing run. */
+/**
+ * One line for the identifier ceiling of a stuffing run. More guesses reaching the credential
+ * check than the allowance is FAIL. PASS also needs the run to have measured the route, and,
+ * when there were more guesses than the allowance, at least one refusal that carries the
+ * login-budget code: otherwise something else stopped the guesses and the allowance is unproven.
+ */
 export function stuffingLines(results, meta) {
   const reached = countOf(results, 'reached_credential_check');
   const login = countOf(results, 'refused_login_budget');
   const throttle = countOf(results, 'refused_pregate_or_generic');
-  const pass = reached <= IDENTIFIER_ALLOWANCE;
+  const other = results.filter((r) => r.outcome.startsWith('other_')).length;
+  let reason = notMeasured(results);
+  if (!reason && results.length > IDENTIFIER_ALLOWANCE && login === 0) {
+    reason = 'no_attributable_budget_refusal';
+  }
+  let result = 'PASS';
+  if (reached > IDENTIFIER_ALLOWANCE) result = 'FAIL';
+  else if (reason) result = 'INCONCLUSIVE';
   return [
-    `LB34 ceiling=identifier-allowance mode=stuffing source=${meta.source} guesses=${results.length} reached_credential_check=${reached} allowance=${IDENTIFIER_ALLOWANCE} refused_login_budget=${login} refused_pregate_or_generic=${throttle} result=${pass ? 'PASS' : 'FAIL'}`,
+    `LB34 ceiling=identifier-allowance mode=stuffing source=${meta.source} guesses=${results.length} reached_credential_check=${reached} allowance=${IDENTIFIER_ALLOWANCE} refused_login_budget=${login} refused_pregate_or_generic=${throttle} other=${other}${reason && result !== 'FAIL' ? ` reason=${reason}` : ''} result=${result}`,
   ];
 }
 
 async function attempt(base, origin, email, startedAt) {
-  const response = await fetch(`${base}${LOGIN_PATH}`, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      origin,
-      'sec-fetch-site': 'same-origin',
-      'sec-fetch-mode': 'cors',
-      'sec-fetch-dest': 'empty',
-    },
-    body: JSON.stringify({ email, password: `lb34-${randomUUID()}` }),
-  });
-  const text = await response.text();
-  let code;
+  let outcome;
   try {
-    code = JSON.parse(text)?.code;
+    const response = await fetch(`${base}${LOGIN_PATH}`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        origin,
+        'sec-fetch-site': 'same-origin',
+        'sec-fetch-mode': 'cors',
+        'sec-fetch-dest': 'empty',
+      },
+      body: JSON.stringify({ email, password: `lb34-${randomUUID()}` }),
+    });
+    outcome = classify(response.status, budgetCodeOf(await response.text()));
   } catch {
-    code = undefined;
+    // No answer at all: the route was not measured by this attempt.
+    outcome = 'other_network_error';
   }
-  return {
-    outcome: classify(response.status, code),
-    atSeconds: Math.round((Date.now() - startedAt) / 1000),
-  };
+  return { outcome, atSeconds: Math.round((Date.now() - startedAt) / 1000) };
 }
 
 /** Runs tasks with at most CONCURRENCY in flight; each task starts at its scheduled offset. */

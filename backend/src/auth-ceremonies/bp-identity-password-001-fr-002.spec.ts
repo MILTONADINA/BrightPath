@@ -34,17 +34,24 @@ describe('BP-IDENTITY-PASSWORD-001 FR-002', () => {
   it('BP-IDENTITY-PASSWORD-001 FR-002: a victim identifier is bounded but cannot lock another identifier out', async () => {
     const h = passwordLoginHarness();
     const statuses: number[] = [];
+    // CTO-LOGIN-BUDGET-001 (changed expectation): the strict budget is per
+    // (identifier, source address), so the attacker's own address is refused.
     for (let i = 0; i < 7; i++) {
       statuses.push(
         (
           await outcome(
-            h.signIn('staff@school.example', `bad${i}`, `203.0.113.${i}`),
+            h.signIn('staff@school.example', `bad${i}`, '203.0.113.7'),
           )
         ).status,
       );
     }
     expect(statuses.slice(0, 5)).toEqual([401, 401, 401, 401, 401]);
     expect(statuses.slice(5)).toEqual([429, 429]);
+    // The owner of the named account, from another address, is not refused.
+    expect(
+      (await outcome(h.signIn('staff@school.example', 'x', '198.51.100.50')))
+        .status,
+    ).toBe(401);
     const other = (await h
       .signIn('disabled@school.example', 'x', '198.51.100.9')
       .catch((e) => e)) as {
@@ -63,6 +70,8 @@ describe('BP-IDENTITY-PASSWORD-001 FR-002', () => {
     const h = passwordLoginHarness({
       ...PASSWORD_BUDGET_ENV,
       AUTH_PASSWORD_LOGIN_GLOBAL_LIMIT: '3',
+      // INV-SEC-123: one source's rate must stay below the global rate.
+      AUTH_PASSWORD_LOGIN_SOURCE_LIMIT: '2',
     });
     const results: number[] = [];
     for (let i = 0; i < 5; i++) {

@@ -363,6 +363,7 @@ Do not apply one upload contract to unrelated bytes:
 | Private user ingest | Minimum semantic states: `RESERVED → TRANSFER_IN_PROGRESS → STORED_UNCONFIRMED → QUARANTINED → SCAN_PENDING → USABLE`, with applicable `REJECTED`, `EXPIRED`, `CLEANUP_PENDING` and `PURGED`; business references require `USABLE` and a separate authorized attach |
 | Server-generated artifact | Generated from one content-addressed authoritative snapshot, classified and retained under its own policy; it is not a “scanned user upload” |
 | Authorized private read | Current NestJS authorization issues one object/variant/purpose-bound short-lived capability, or proxies bytes when tighter bounded reauthorization, mandatory transformation or request/chunk audit is required; neither path can recall bytes already buffered or in flight |
+| Private bucket provisioning | `INV-STORAGE-030`, `INV-STORAGE-050`: `scripts/bootstrap-file-buckets.mjs` derives every lifecycle/legacy/issued bucket, the absolute size ceiling and MIME union from backend policy, reads back private metadata and proves control upload/read plus public-read/MIME/one-byte-over-limit refusal; self-host bind/named mounts and metadata-preserving backup/restore are rehearsed; this does not enable file operations |
 
 The release profile—not this generic API document—names enabled categories,
 maximum declared/stored/expanded sizes, quotas, MIME/signature allowlist,

@@ -20,10 +20,8 @@ part 'university_exam_integrity_controller_record_custody_gap201_response.g.dart
 @BuiltValue()
 abstract class UniversityExamIntegrityControllerRecordCustodyGap201Response
     implements
-        Built<
-          UniversityExamIntegrityControllerRecordCustodyGap201Response,
-          UniversityExamIntegrityControllerRecordCustodyGap201ResponseBuilder
-        > {
+        Built<UniversityExamIntegrityControllerRecordCustodyGap201Response,
+            UniversityExamIntegrityControllerRecordCustodyGap201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class UniversityExamIntegrityControllerRecordCustodyGap201Response
 
   UniversityExamIntegrityControllerRecordCustodyGap201Response._();
 
-  factory UniversityExamIntegrityControllerRecordCustodyGap201Response([
-    void updates(
-      UniversityExamIntegrityControllerRecordCustodyGap201ResponseBuilder b,
-    ),
-  ]) = _$UniversityExamIntegrityControllerRecordCustodyGap201Response;
+  factory UniversityExamIntegrityControllerRecordCustodyGap201Response(
+          [void updates(
+              UniversityExamIntegrityControllerRecordCustodyGap201ResponseBuilder
+                  b)]) =
+      _$UniversityExamIntegrityControllerRecordCustodyGap201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityExamIntegrityControllerRecordCustodyGap201ResponseBuilder b,
-  ) => b;
+          UniversityExamIntegrityControllerRecordCustodyGap201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    UniversityExamIntegrityControllerRecordCustodyGap201Response
-  >
-  get serializer =>
-      _$UniversityExamIntegrityControllerRecordCustodyGap201ResponseSerializer();
+          UniversityExamIntegrityControllerRecordCustodyGap201Response>
+      get serializer =>
+          _$UniversityExamIntegrityControllerRecordCustodyGap201ResponseSerializer();
 }
 
 class _$UniversityExamIntegrityControllerRecordCustodyGap201ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityExamIntegrityControllerRecordCustodyGap201Response
-        > {
+            UniversityExamIntegrityControllerRecordCustodyGap201Response> {
   @override
   final Iterable<Type> types = const [
     UniversityExamIntegrityControllerRecordCustodyGap201Response,
-    _$UniversityExamIntegrityControllerRecordCustodyGap201Response,
+    _$UniversityExamIntegrityControllerRecordCustodyGap201Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$UniversityExamIntegrityControllerRecordCustodyGap201ResponseSerializer
     UniversityExamIntegrityControllerRecordCustodyGap201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$UniversityExamIntegrityControllerRecordCustodyGap201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityExamIntegrityControllerRecordCustodyGap201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

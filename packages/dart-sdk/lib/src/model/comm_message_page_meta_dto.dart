@@ -32,9 +32,9 @@ abstract class CommMessagePageMetaDto
 
   CommMessagePageMetaDto._();
 
-  factory CommMessagePageMetaDto([
-    void updates(CommMessagePageMetaDtoBuilder b),
-  ]) = _$CommMessagePageMetaDto;
+  factory CommMessagePageMetaDto(
+          [void updates(CommMessagePageMetaDtoBuilder b)]) =
+      _$CommMessagePageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommMessagePageMetaDtoBuilder b) => b;
@@ -49,7 +49,7 @@ class _$CommMessagePageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommMessagePageMetaDto,
-    _$CommMessagePageMetaDto,
+    _$CommMessagePageMetaDto
   ];
 
   @override
@@ -88,11 +88,9 @@ class _$CommMessagePageMetaDtoSerializer
     CommMessagePageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

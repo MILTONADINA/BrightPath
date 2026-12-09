@@ -64,10 +64,8 @@ class _$LmsQuizKeyWriteDtoSerializer
       yield r'key_payload';
       yield serializers.serialize(
         object.keyPayload,
-        specifiedType: const FullType(BuiltMap, [
-          FullType(String),
-          FullType.nullable(JsonObject),
-        ]),
+        specifiedType: const FullType(
+            BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
       );
     }
     if (object.rubricRef != null) {
@@ -85,11 +83,9 @@ class _$LmsQuizKeyWriteDtoSerializer
     LmsQuizKeyWriteDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -114,10 +110,8 @@ class _$LmsQuizKeyWriteDtoSerializer
         case r'key_payload':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.keyPayload.replace(valueDes);
           break;

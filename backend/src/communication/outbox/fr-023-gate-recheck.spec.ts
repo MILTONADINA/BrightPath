@@ -2,22 +2,23 @@ import 'reflect-metadata';
 import { RequestMethod } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { CommDispatchStateController } from './comm-dispatch-state.controller';
-import { CommOutboxService } from './comm-outbox.service';
+import { CommDispatchAcceptController } from './comm-dispatch-accept.controller';
+import {
+  referenceFixture,
+  REQUEST,
+} from './comm-dispatch-reference.spec-helper';
 import { CommOutboxWorkerService } from './comm-outbox-worker.service';
 import type { SmsProviderAdapter } from '../sms/sms-provider-adapter';
 import {
   ACTOR,
   ENQUEUE_INTENT,
   GUARDIAN_A,
-  LEARNER_A,
-  LEARNER_B,
   LINK_A,
   LINK_B,
   SCHOOL,
   TENANT,
   USER_A,
   USER_B,
-  buildFake,
   type Fake,
   type Row,
 } from './comm-outbox-fake.spec-helper';
@@ -44,7 +45,6 @@ import {
  * are doubles.
  */
 
-const MESSAGE = 'f0f0f0f0-f0f0-40f0-80f0-f0f0f0f0f0f0';
 const REPORT = 'e1e1e1e1-e1e1-41e1-81e1-e1e1e1e1e1e1';
 const STEP = 'e2e2e2e2-e2e2-42e2-82e2-e2e2e2e2e2e2';
 
@@ -63,22 +63,22 @@ const accepting = () => {
 
 // The adapter sends from one named provider account (FR-013 account provenance), so an
 // indeterminate row names the account whose authenticated status alone resolves it.
-const worker = (fake: Fake, a: SmsProviderAdapter) =>
-  new CommOutboxWorkerService(fake.prisma as never, {
-    current: () => a,
-    accountRef: () => ACCOUNT,
-  });
+type DispatchFake = Awaited<ReturnType<typeof referenceFixture>>;
+const worker = (fake: DispatchFake, a: SmsProviderAdapter) =>
+  new CommOutboxWorkerService(
+    fake.db,
+    {
+      current: () => a,
+      accountRef: () => ACCOUNT,
+    },
+    { isGranted: async () => true },
+  );
 
-async function accepted(): Promise<Fake> {
-  const fake = buildFake();
-  await new CommOutboxService(fake.prisma as never, {
-    isGranted: async () => true,
-  }).enqueue(TENANT, ACTOR, {
+async function accepted(): Promise<DispatchFake> {
+  const fake = await referenceFixture();
+  await fake.service.accept(TENANT, ACTOR, {
+    ...REQUEST,
     intent_id: ENQUEUE_INTENT,
-    organization_id: SCHOOL,
-    purpose: 'guardian_messaging',
-    body: 'Meeting at 9 tomorrow',
-    learner_refs: [LEARNER_A, LEARNER_B],
   });
   return fake;
 }
@@ -161,13 +161,9 @@ const quietNow = (): Row => {
 };
 
 describe('feature-09 FR-023 durable acceptance, lease/CAS dispatch and effect-time gate recheck', () => {
-  // Round 2 (2026-11-27): reconciliation is now exercised (step 3). The restriction
-  // gate stays unproven: it applies only to a row carrying a conversation message, and
-  // no production path enqueues such a row (the only enqueue is a raw-body SMS batch;
-  // see docs/evidence/comms-row-proofs-20261127.md), so it is reached here only
-  // through a hand-set outbox message_id. 2026-11-28: the dispatch operation is
-  // blocked on undecided inputs (docs/evidence/rowclose-09-comms-appeal-dispatch-20261128.md).
-  it('NOT_PROVEN: BP-BLUEPRINT-0301-R02-AC-001 BP-BLUEPRINT-0478-R04-AC-001 FR-023 (the conversation dispatch operation POST /communication/dispatches {message_ref, audience_ref, channels[], intent_id} of the feature-09 API table is not built because its inputs are undecided: no spec or BLUEPRINT sentence defines audience_ref, and a conversation message carries no organization_id and no purpose while every comm_outbox row requires organization_id, purpose and recipient_relationship_id, so the school scope, purpose and recipient relationship of a conversation dispatch need an owner decision; until then no production enqueue path carries a conversation message, the restriction gate is reached only on a hand-set message_id, and the BP-BLUEPRINT-0478-R04-AC-001 crash between message acceptance and dispatch with distinct provider and read states is not exercised for a message): acceptance with its audit and outbox rows commits before any provider call, the worker claims with a lease and compare-and-set and never resends an indeterminate effect, which only an authenticated provider status of the same operation reconciles, and relationship, preference, quiet hours, budget, entitlement, block and restriction are each rechecked before the effect so a gate turned refusing stops the send', async () => {
+  // The actual reference-based acceptance path now supplies every message id.
+  // The database and provider are still doubles; no real-process or live claim.
+  it('NOT_PROVEN (real PostgreSQL and separate-process worker-death evidence not run): BP-BLUEPRINT-0301-R02-AC-001 BP-BLUEPRINT-0478-R04-AC-001 FR-023 acceptance, lease/CAS, authenticated reconciliation and every mutable gate through the real dispatch acceptance service', async () => {
     // 1. Durable acceptance before dispatch: the outbox rows and the acceptance audit
     // fact are written in the one acceptance transaction; no provider is called.
     const fake = await accepted();
@@ -177,7 +173,7 @@ describe('feature-09 FR-023 durable acceptance, lease/CAS dispatch and effect-ti
     expect(fake.audit).toContainEqual(
       expect.objectContaining({
         action: 'CREATE',
-        resource_type: 'comm_outbox_batch',
+        resource_type: 'comm_message_dispatch',
         resource_id: ENQUEUE_INTENT,
       }),
     );
@@ -429,15 +425,14 @@ describe('feature-09 FR-023 durable acceptance, lease/CAS dispatch and effect-ti
 
     // Restriction: the row's message came under a moderation restriction in force.
     const restriction = await refuseAfterAcceptance((f) => {
-      row(f, LINK_A).message_id = MESSAGE;
-      withRestriction(f, MESSAGE);
+      withRestriction(f, row(f, LINK_A).message_id as string);
     });
     expect(row(restriction.fake, LINK_A)).toMatchObject({
       state: 'suppressed',
       suppression_reason: 'MODERATION_RESTRICTED',
     });
-    expect(row(restriction.fake, LINK_B).state).toBe('accepted');
-    expect(restriction.send).toHaveBeenCalledTimes(1);
+    expect(row(restriction.fake, LINK_B).state).toBe('suppressed');
+    expect(restriction.send).not.toHaveBeenCalled();
 
     // 5. A retry effect is rechecked too: a worker died before the effect marker, the
     // relationship was revoked meanwhile, and the reclaimed row is suppressed.
@@ -456,7 +451,7 @@ describe('feature-09 FR-023 durable acceptance, lease/CAS dispatch and effect-ti
     expect(retrySandbox.send).toHaveBeenCalledTimes(1);
   });
 
-  it('NOT_PROVEN: BP-BLUEPRINT-0478-R04-AC-001 FR-023 (POST /communication/dispatches needs an owner decision on audience_ref, school scope and purpose of a conversation dispatch): the communication/dispatches controller declares only the GET state read, so no conversation dispatch can be accepted', () => {
+  it('BP-BLUEPRINT-0478-R04-AC-001 FR-023: the state controller remains GET-only and the distinct acceptance controller declares POST', () => {
     const proto: object = CommDispatchStateController.prototype;
     const routes = Object.getOwnPropertyNames(proto)
       .map(
@@ -472,5 +467,11 @@ describe('feature-09 FR-023 durable acceptance, lease/CAS dispatch and effect-ti
         Reflect.getMetadata(METHOD_METADATA, fn),
       ]);
     expect(routes).toEqual([['communication/dispatches', RequestMethod.GET]]);
+    expect(
+      Reflect.getMetadata(
+        METHOD_METADATA,
+        CommDispatchAcceptController.prototype.accept,
+      ),
+    ).toBe(RequestMethod.POST);
   });
 });

@@ -26,9 +26,9 @@ abstract class AlumniNewsletterItemDto
 
   AlumniNewsletterItemDto._();
 
-  factory AlumniNewsletterItemDto([
-    void updates(AlumniNewsletterItemDtoBuilder b),
-  ]) = _$AlumniNewsletterItemDto;
+  factory AlumniNewsletterItemDto(
+          [void updates(AlumniNewsletterItemDtoBuilder b)]) =
+      _$AlumniNewsletterItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniNewsletterItemDtoBuilder b) => b;
@@ -43,7 +43,7 @@ class _$AlumniNewsletterItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniNewsletterItemDto,
-    _$AlumniNewsletterItemDto,
+    _$AlumniNewsletterItemDto
   ];
 
   @override
@@ -72,11 +72,9 @@ class _$AlumniNewsletterItemDtoSerializer
     AlumniNewsletterItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

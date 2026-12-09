@@ -69,9 +69,13 @@ assert.ok(
 // longer compiled into a release-restricted build, so that non-catalogued binding is absent: 2803 -> 2802.
 // SEC-017 (75ee849c96): DELETE /api/v1/admin/test-data/cleanup is no longer
 // registered in release-restricted builds: non-catalogued 2802 -> 2801.
-const NON_CATALOGUED_BINDINGS = 2801;
+// G2.1 catalogue slice B: +13 typed bindings moved from the unmapped baseline (versioned timetable draft, publish,
+// view, withdraw and the policy, exception and utilization reads). POST drafts/:id/validate and
+// PUT drafts/:id/entries stay unmapped: the save does not durably replay its intent.
+// With SEC-017 and reference dispatch acceptance: non-catalogued 2801 -> 2788, typed 100 -> 113.
+const NON_CATALOGUED_BINDINGS = 2788;
 const GENERIC_SYNC_BINDINGS = 5;
-const TYPED_CATALOGUE_BINDINGS = 99;
+const TYPED_CATALOGUE_BINDINGS = 113;
 const PROBE_BINDINGS = 2;
 
 /** Placeholder environment (scripts/check-openapi-freshness.mjs), production. */

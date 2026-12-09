@@ -1,0 +1,101 @@
+warning: unable to find all commit-graph files
+pin: canonical=0.77.0; CI installer literal=0.71.2; workflow owner must align version, archive hashes and fresh cache
+comparison: recorded 0.71.2 finding trivy:DS-0002:scripts/ops/runner/Dockerfile (HIGH) -> 0.77.0 (HIGH); renamed=0 missing=0 downgraded=0
+comparison: schema=2 MEDIUM->MODERATE checks_per_dockerfile=27 population=44 scanned=44 dockerfiles=10 compose=6 workflows=28
+comparison: before_findings=9 after_findings=7 fixed_medium=2 residual_low=6 existing_high_exceptions=1
+comparison: historical raw 0.71.2 JSON is not retained here; preservation claim is limited to the recorded finding, not whole-bundle equivalence
+remaining: trivy:DS-0026:apps/portal/Dockerfile.e2e (LOW)
+remaining: trivy:DS-0026:scripts/ge-images/backend.Dockerfile (LOW)
+remaining: trivy:DS-0026:scripts/ge-images/edge.Dockerfile (LOW)
+remaining: trivy:DS-0026:scripts/ge-images/portal.Dockerfile (LOW)
+remaining: trivy:DS-0026:scripts/ge-images/python.Dockerfile (LOW)
+remaining: trivy:DS-0002:scripts/ops/runner/Dockerfile (HIGH)
+remaining: trivy:DS-0026:scripts/ops/runner/Dockerfile (LOW)
+warning: unable to find all commit-graph files
+input: .github/workflows/accessibility.yml before_sha256=9b51ec295056144f29ada23bf8698883d418ba3a3b5af58499d2ffc0a6cdb5c0 after_sha256=9b51ec295056144f29ada23bf8698883d418ba3a3b5af58499d2ffc0a6cdb5c0
+warning: unable to find all commit-graph files
+input: .github/workflows/android-build.yml before_sha256=350289d51c7ece44efadbbd4bead61642c8ad070422335848dd7ca7c4233b9f7 after_sha256=350289d51c7ece44efadbbd4bead61642c8ad070422335848dd7ca7c4233b9f7
+warning: unable to find all commit-graph files
+input: .github/workflows/backend-deploy.yml before_sha256=508275429317f53cc570fa804a25f5b148fc0eb494c5f1f5f015f811ce32d346 after_sha256=508275429317f53cc570fa804a25f5b148fc0eb494c5f1f5f015f811ce32d346
+warning: unable to find all commit-graph files
+input: .github/workflows/backup-database.yml before_sha256=8d2582266a12d4b52745886b955f058fe484697d3527fe7c4f14c0ea12f76497 after_sha256=8d2582266a12d4b52745886b955f058fe484697d3527fe7c4f14c0ea12f76497
+warning: unable to find all commit-graph files
+input: .github/workflows/branch-protection-check.yml before_sha256=ccdb8ec63d1cb81ca7d9b99163da5bf77d681d10f768dceb9e6dd4a741b0b384 after_sha256=ccdb8ec63d1cb81ca7d9b99163da5bf77d681d10f768dceb9e6dd4a741b0b384
+warning: unable to find all commit-graph files
+input: .github/workflows/bundle-size.yml before_sha256=00e2701a1c6085e6f7b64c81c6770fffff3473506d44acb23067f203bc4f057b after_sha256=00e2701a1c6085e6f7b64c81c6770fffff3473506d44acb23067f203bc4f057b
+warning: unable to find all commit-graph files
+input: .github/workflows/ci-comprehensive.yml before_sha256=e7def1119dae31173afc16cba68ac7eef808ec4f6f262ebabe3ddffff3cb619c after_sha256=e7def1119dae31173afc16cba68ac7eef808ec4f6f262ebabe3ddffff3cb619c
+warning: unable to find all commit-graph files
+input: .github/workflows/ci-simple.yml before_sha256=16cf7935389fca2adda977394c88fb011b8e238e98c261392fe8eda04ad186b5 after_sha256=16cf7935389fca2adda977394c88fb011b8e238e98c261392fe8eda04ad186b5
+warning: unable to find all commit-graph files
+input: .github/workflows/code-quality-gates.yml before_sha256=953bdf606f31e8822fd897e7f16eaab60140be949e1faa11ebdabb19cb9df4fb after_sha256=953bdf606f31e8822fd897e7f16eaab60140be949e1faa11ebdabb19cb9df4fb
+warning: unable to find all commit-graph files
+input: .github/workflows/deploy-production.yml before_sha256=0b50afd45d6f0b088a6ed15f1c422f0d3c5c26c19a948e2017f95aca2da26fa9 after_sha256=0b50afd45d6f0b088a6ed15f1c422f0d3c5c26c19a948e2017f95aca2da26fa9
+warning: unable to find all commit-graph files
+input: .github/workflows/deploy-staging.yml before_sha256=7d12ec155224aaccad8ec67df9d8c5d0abc2babe21860f7f2ce3a6c9c4b09070 after_sha256=7d12ec155224aaccad8ec67df9d8c5d0abc2babe21860f7f2ce3a6c9c4b09070
+warning: unable to find all commit-graph files
+input: .github/workflows/e2e-tests.yml before_sha256=d57ea9d41a1d96443eb829b7262ac9b0b7206c4009ea17093aad894951388545 after_sha256=d57ea9d41a1d96443eb829b7262ac9b0b7206c4009ea17093aad894951388545
+warning: unable to find all commit-graph files
+input: .github/workflows/flutter-ci.yml before_sha256=0c2dac53135a4c55dbac1203f26b646aee95e022dbcfc62bea889ceabe9bb353 after_sha256=0c2dac53135a4c55dbac1203f26b646aee95e022dbcfc62bea889ceabe9bb353
+warning: unable to find all commit-graph files
+input: .github/workflows/flutter-release.yml before_sha256=200d3ae8fd38027b1c0c494ed7fd0cb3aff77f7c9f66b38896045414037ccbc9 after_sha256=200d3ae8fd38027b1c0c494ed7fd0cb3aff77f7c9f66b38896045414037ccbc9
+warning: unable to find all commit-graph files
+input: .github/workflows/gate-integrity.yml before_sha256=dc744e461e73dd481d02352db9d30f2a320fdca1f0cd99b228be47ab9477a3ca after_sha256=dc744e461e73dd481d02352db9d30f2a320fdca1f0cd99b228be47ab9477a3ca
+warning: unable to find all commit-graph files
+input: .github/workflows/gitleaks.yml before_sha256=c9ff7ba57f71cdc68ba75e9fd43f97b6d0c520505a3856c4f1746d0bf99078dc after_sha256=c9ff7ba57f71cdc68ba75e9fd43f97b6d0c520505a3856c4f1746d0bf99078dc
+warning: unable to find all commit-graph files
+input: .github/workflows/ios-build.yml before_sha256=db335b02c00269d5edb416a00fc230e019618f48125a012cea8216e0a5ca6bcd after_sha256=db335b02c00269d5edb416a00fc230e019618f48125a012cea8216e0a5ca6bcd
+warning: unable to find all commit-graph files
+input: .github/workflows/marketing-ci.yml before_sha256=0effe7fcb94275db20a044937ff5b082a8a024b85e1b96f02286d59d64f1f226 after_sha256=0effe7fcb94275db20a044937ff5b082a8a024b85e1b96f02286d59d64f1f226
+warning: unable to find all commit-graph files
+input: .github/workflows/nuclei-scan.yml before_sha256=48851d0ba7455bf5ae0eaaf7be84574133d596864096585be50d66427818869d after_sha256=48851d0ba7455bf5ae0eaaf7be84574133d596864096585be50d66427818869d
+warning: unable to find all commit-graph files
+input: .github/workflows/performance.yml before_sha256=42e5666c654062d8244016e53d40446724826db25bc6dc100fa301f4f3f1ad2a after_sha256=42e5666c654062d8244016e53d40446724826db25bc6dc100fa301f4f3f1ad2a
+warning: unable to find all commit-graph files
+input: .github/workflows/portal-coverage.yml before_sha256=a0158a764f7ace62ac18f6d8c9a33297b3f935c563fe39bacfecb3f16b5681d6 after_sha256=a0158a764f7ace62ac18f6d8c9a33297b3f935c563fe39bacfecb3f16b5681d6
+warning: unable to find all commit-graph files
+input: .github/workflows/post-deploy-smoke.yml before_sha256=ce5fa72a73b5b7b24dc44ea3831392d9c4a4043bc945ee45a1c1486f9d1a93f1 after_sha256=ce5fa72a73b5b7b24dc44ea3831392d9c4a4043bc945ee45a1c1486f9d1a93f1
+warning: unable to find all commit-graph files
+input: .github/workflows/pr-spec-contract.yml before_sha256=6b584c8d179e4c41c5ecf84df4001594303130458ff07e931052b633d24c97fe after_sha256=6b584c8d179e4c41c5ecf84df4001594303130458ff07e931052b633d24c97fe
+warning: unable to find all commit-graph files
+input: .github/workflows/schema-validation.yml before_sha256=172640c53b1e893c57d9dcb4e77a6b6595c1d12d5a816444c2306190b4a272e3 after_sha256=172640c53b1e893c57d9dcb4e77a6b6595c1d12d5a816444c2306190b4a272e3
+warning: unable to find all commit-graph files
+input: .github/workflows/security-scan.yml before_sha256=98713b03c153b7797d19cb9c1f92d803017d995267332df631606aac9f52436c after_sha256=98713b03c153b7797d19cb9c1f92d803017d995267332df631606aac9f52436c
+warning: unable to find all commit-graph files
+input: .github/workflows/security.yml before_sha256=df0e05c83c4834a5715a85453bbe06a408c73fbfa577e8fb47288031ce14c3ec after_sha256=df0e05c83c4834a5715a85453bbe06a408c73fbfa577e8fb47288031ce14c3ec
+warning: unable to find all commit-graph files
+input: .github/workflows/workflow-guard-tests.yml before_sha256=80a70d5e9b399358ba874aeeebe1654eec637eeff9f542dda8f186aa86517479 after_sha256=80a70d5e9b399358ba874aeeebe1654eec637eeff9f542dda8f186aa86517479
+warning: unable to find all commit-graph files
+input: .github/workflows/zap-scan.yml before_sha256=5ba3aa33c184acbf49f7d9a5f79a43f9612c92432e4309e55daba90657f4426a after_sha256=5ba3aa33c184acbf49f7d9a5f79a43f9612c92432e4309e55daba90657f4426a
+warning: unable to find all commit-graph files
+input: Dockerfile before_sha256=6dec86eba4289f834c84e9675bc661e6b81c6290ad5a007cecd1916db666857d after_sha256=6dec86eba4289f834c84e9675bc661e6b81c6290ad5a007cecd1916db666857d
+warning: unable to find all commit-graph files
+input: apps/portal/Dockerfile before_sha256=b63d1846b9e8e7f17428205185b3ac8ef6e1b7c48653ba9a9f94a27ef9bfe524 after_sha256=b63d1846b9e8e7f17428205185b3ac8ef6e1b7c48653ba9a9f94a27ef9bfe524
+warning: unable to find all commit-graph files
+input: apps/portal/Dockerfile.e2e before_sha256=a41307f5018da39629a736ba171a34079ae5bdeded680a8d5dc80622fbfe86fd after_sha256=d713b7358131adb6c6f6be1037c8213b7ed7a11ddaf7527a7420d8cd3408b8cd
+warning: unable to find all commit-graph files
+input: backend/Dockerfile before_sha256=56fc043ee4d573c0b01ac58f875ae526983807ecc9026ea5198fee2140157dd3 after_sha256=56fc043ee4d573c0b01ac58f875ae526983807ecc9026ea5198fee2140157dd3
+warning: unable to find all commit-graph files
+input: backend/Dockerfile.selfhost before_sha256=811664dd21d2bbece48497a07a49d303284e1b20aba35b5d4363f208e024f49a after_sha256=811664dd21d2bbece48497a07a49d303284e1b20aba35b5d4363f208e024f49a
+warning: unable to find all commit-graph files
+input: deploy/selfhost/docker-compose.practice-release.yml before_sha256=52fe2c92c003e979043dbed81a0758c4c9d64f194d45992c19ee7ef3048aabcb after_sha256=52fe2c92c003e979043dbed81a0758c4c9d64f194d45992c19ee7ef3048aabcb
+warning: unable to find all commit-graph files
+input: deploy/selfhost/docker-compose.staging.yml before_sha256=d730f8de783badecba3e319d4c28404e99f463d5f8d93fb6e8ffb022ad27125d after_sha256=d730f8de783badecba3e319d4c28404e99f463d5f8d93fb6e8ffb022ad27125d
+warning: unable to find all commit-graph files
+input: deploy/selfhost/docker-compose.yml before_sha256=64c8fe075fa9f0343c829bba92d64f796dba78bb7ec86db475658856bd267b9c after_sha256=64c8fe075fa9f0343c829bba92d64f796dba78bb7ec86db475658856bd267b9c
+warning: unable to find all commit-graph files
+input: docker-compose.production.yml before_sha256=629fb763e49c7a30be6716ea0864be1254725ff663db7d71effe54fddbc2de7a after_sha256=629fb763e49c7a30be6716ea0864be1254725ff663db7d71effe54fddbc2de7a
+warning: unable to find all commit-graph files
+input: docker-compose.yml before_sha256=b2bbe82efa2863bd6eeb7833900a479a9dfe282577be1c690b543c892ba4c00b after_sha256=b2bbe82efa2863bd6eeb7833900a479a9dfe282577be1c690b543c892ba4c00b
+warning: unable to find all commit-graph files
+input: monitoring/docker-compose.yaml before_sha256=155851a340e77e73363b68d94b24620ea47c613a8798d16c55c22c089798dbd2 after_sha256=155851a340e77e73363b68d94b24620ea47c613a8798d16c55c22c089798dbd2
+warning: unable to find all commit-graph files
+input: scripts/ge-images/backend.Dockerfile before_sha256=8a334c26f229c5b1ce7b26f51ea60b139f48207fd248cd5093fbee4511e82c35 after_sha256=c885ba9114c853d0ae0e962dffc10bdf4766efd235a4447e8aea22aac326a806
+warning: unable to find all commit-graph files
+input: scripts/ge-images/edge.Dockerfile before_sha256=7bde0a9eea3f176bb1883ce28c311ad4bc0b38e2dc764c5c7f605ee0397ae563 after_sha256=7bde0a9eea3f176bb1883ce28c311ad4bc0b38e2dc764c5c7f605ee0397ae563
+warning: unable to find all commit-graph files
+input: scripts/ge-images/portal.Dockerfile before_sha256=f63b484ec247803ebee7d38061f6035b3c45461cd9442c48e9191e5942dd8665 after_sha256=f63b484ec247803ebee7d38061f6035b3c45461cd9442c48e9191e5942dd8665
+warning: unable to find all commit-graph files
+input: scripts/ge-images/python.Dockerfile before_sha256=554c82a50eb1e73129a31687100b2e605be79cc964112980cb34edfcf7d8ffa2 after_sha256=554c82a50eb1e73129a31687100b2e605be79cc964112980cb34edfcf7d8ffa2
+warning: unable to find all commit-graph files
+input: scripts/ops/runner/Dockerfile before_sha256=58bbcd235826c2a4c5608ec0bc0ca12633685f6945113f1906012e5b83f13f17 after_sha256=58bbcd235826c2a4c5608ec0bc0ca12633685f6945113f1906012e5b83f13f17Trivy no-weakening comparison exit_code=0

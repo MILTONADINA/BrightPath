@@ -76,12 +76,13 @@ describe('configureApp — shared bootstrap across both entries', () => {
       // FR-002) + payment-provider raw (feature 19 FR-023) + video webhook raw
       // (feature 72 FR-003) + communication status callback raw (feature 09
       // FR-013 / feature 55 FR-002) + per-route body cap (feature 79 FR-015) +
-      // express.json + express.urlencoded
-      expect(fake.use).toHaveBeenCalledTimes(9);
+      // machine metadata intake + attendance raw + express.json + express.urlencoded
+      expect(fake.use).toHaveBeenCalledTimes(11);
       // Each signed-callback prefix keeps its exact raw bytes: mounted on its
       // own path, before the global JSON parser.
       const mounts = fake.use.mock.calls.map((call: unknown[]) => call[0]);
-      expect(mounts.slice(2, 6)).toEqual([
+      expect(mounts.slice(3, 8)).toEqual([
+        '/api/v1/integrations/:provider/attendance',
         '/api/v1/integrations/callbacks',
         '/api/v1/payments/providers',
         '/api/v1/internal/communication/provider-callback',

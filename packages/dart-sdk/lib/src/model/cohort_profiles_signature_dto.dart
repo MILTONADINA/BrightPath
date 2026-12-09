@@ -30,9 +30,9 @@ abstract class CohortProfilesSignatureDto
 
   CohortProfilesSignatureDto._();
 
-  factory CohortProfilesSignatureDto([
-    void updates(CohortProfilesSignatureDtoBuilder b),
-  ]) = _$CohortProfilesSignatureDto;
+  factory CohortProfilesSignatureDto(
+          [void updates(CohortProfilesSignatureDtoBuilder b)]) =
+      _$CohortProfilesSignatureDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CohortProfilesSignatureDtoBuilder b) => b;
@@ -47,7 +47,7 @@ class _$CohortProfilesSignatureDtoSerializer
   @override
   final Iterable<Type> types = const [
     CohortProfilesSignatureDto,
-    _$CohortProfilesSignatureDto,
+    _$CohortProfilesSignatureDto
   ];
 
   @override
@@ -81,11 +81,9 @@ class _$CohortProfilesSignatureDtoSerializer
     CohortProfilesSignatureDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

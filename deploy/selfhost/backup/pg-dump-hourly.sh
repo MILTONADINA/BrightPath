@@ -16,7 +16,8 @@
 #   BP_DB_CONTAINER      optional container name instead of the compose db service (tests).
 #   BP_STORAGE_BACKEND   file (default, matches compose) archives the Storage directory with the database.
 #                        s3 means object bytes live in the external Storage backend and are not archived.
-#   BP_STORAGE_DIR       Storage directory for the file backend (default deploy/selfhost/volumes/storage).
+#   BP_STORAGE_DIR       optional explicit host directory; otherwise archive the storage service's actual mount.
+#   BP_STORAGE_CONTAINER optional explicit storage container for isolated proofs (running or stopped).
 set -euo pipefail
 
 BACKUP_DIR_SCRIPT="$(cd "$(dirname "$0")" && pwd)"
@@ -30,7 +31,6 @@ BP_LOCAL_KEEP_DAYS="${BP_LOCAL_KEEP_DAYS:-7}"
 BP_REMOTE_KEEP_DAYS="${BP_REMOTE_KEEP_DAYS:-30}"
 BP_REMOTES="${BP_REMOTES:-}"
 BP_STORAGE_BACKEND="${BP_STORAGE_BACKEND:-file}"
-BP_STORAGE_DIR="${BP_STORAGE_DIR:-$SELFHOST_DIR/volumes/storage}"
 
 die() { log "backup failed: $*"; exit 1; }
 
@@ -62,7 +62,7 @@ key_mode="$( (stat -c '%a' "$BP_BACKUP_KEY_FILE" 2>/dev/null) || stat -f '%Lp' "
 [ "$key_mode" = "600" ] || die "key file must be mode 600 (is $key_mode)"
 command -v openssl >/dev/null 2>&1 || die "openssl not found"
 case "$BP_STORAGE_BACKEND" in
-  file) [ -d "$BP_STORAGE_DIR" ] && [ -r "$BP_STORAGE_DIR" ] || die "BP_STORAGE_DIR is not a readable directory" ;;
+  file) storage_check || die "Storage data mount is unavailable" ;;
   s3) ;;
   *) die "BP_STORAGE_BACKEND must be file or s3" ;;
 esac
@@ -159,8 +159,8 @@ finish_snapshot
 # bytes that no longer exist. The s3 backend keeps its bytes in the external Storage backend, which the
 # operator must protect separately.
 if [ "$BP_STORAGE_BACKEND" = file ]; then
-  log "archiving Storage objects from $BP_STORAGE_DIR"
-  tar -C "$BP_STORAGE_DIR" -cf "$work/storage.tar" . || die "could not archive $BP_STORAGE_DIR"
+  log "archiving Storage objects with extended attributes"
+  storage_tar c > "$work/storage.tar" || die "could not archive Storage data mount"
   tar -C "$work" -cf "$work/payload.tar" dump.custom manifest.tsv roles.sql storage.tar
 else
   log "Storage backend is s3: object bytes are not in this archive"

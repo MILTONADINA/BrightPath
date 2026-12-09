@@ -22,10 +22,8 @@ part 'principal_permission_check_view.g.dart';
 @BuiltValue()
 abstract class PrincipalPermissionCheckView
     implements
-        Built<
-          PrincipalPermissionCheckView,
-          PrincipalPermissionCheckViewBuilder
-        > {
+        Built<PrincipalPermissionCheckView,
+            PrincipalPermissionCheckViewBuilder> {
   @BuiltValueField(wireName: r'allowed')
   bool get allowed;
 
@@ -55,9 +53,9 @@ abstract class PrincipalPermissionCheckView
 
   PrincipalPermissionCheckView._();
 
-  factory PrincipalPermissionCheckView([
-    void updates(PrincipalPermissionCheckViewBuilder b),
-  ]) = _$PrincipalPermissionCheckView;
+  factory PrincipalPermissionCheckView(
+          [void updates(PrincipalPermissionCheckViewBuilder b)]) =
+      _$PrincipalPermissionCheckView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrincipalPermissionCheckViewBuilder b) => b;
@@ -72,7 +70,7 @@ class _$PrincipalPermissionCheckViewSerializer
   @override
   final Iterable<Type> types = const [
     PrincipalPermissionCheckView,
-    _$PrincipalPermissionCheckView,
+    _$PrincipalPermissionCheckView
   ];
 
   @override
@@ -136,11 +134,9 @@ class _$PrincipalPermissionCheckViewSerializer
     PrincipalPermissionCheckView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -202,9 +198,8 @@ class _$PrincipalPermissionCheckViewSerializer
         case r'reason':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PrincipalPermissionCheckViewReasonEnum,
-            ),
+            specifiedType:
+                const FullType(PrincipalPermissionCheckViewReasonEnum),
           ) as PrincipalPermissionCheckViewReasonEnum;
           result.reason = valueDes;
           break;

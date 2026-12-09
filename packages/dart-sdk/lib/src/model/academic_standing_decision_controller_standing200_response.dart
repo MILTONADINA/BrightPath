@@ -20,10 +20,8 @@ part 'academic_standing_decision_controller_standing200_response.g.dart';
 @BuiltValue()
 abstract class AcademicStandingDecisionControllerStanding200Response
     implements
-        Built<
-          AcademicStandingDecisionControllerStanding200Response,
-          AcademicStandingDecisionControllerStanding200ResponseBuilder
-        > {
+        Built<AcademicStandingDecisionControllerStanding200Response,
+            AcademicStandingDecisionControllerStanding200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class AcademicStandingDecisionControllerStanding200Response
 
   AcademicStandingDecisionControllerStanding200Response._();
 
-  factory AcademicStandingDecisionControllerStanding200Response([
-    void updates(
-      AcademicStandingDecisionControllerStanding200ResponseBuilder b,
-    ),
-  ]) = _$AcademicStandingDecisionControllerStanding200Response;
+  factory AcademicStandingDecisionControllerStanding200Response(
+      [void updates(
+          AcademicStandingDecisionControllerStanding200ResponseBuilder
+              b)]) = _$AcademicStandingDecisionControllerStanding200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AcademicStandingDecisionControllerStanding200ResponseBuilder b,
-  ) => b;
+          AcademicStandingDecisionControllerStanding200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AcademicStandingDecisionControllerStanding200Response>
-  get serializer =>
-      _$AcademicStandingDecisionControllerStanding200ResponseSerializer();
+      get serializer =>
+          _$AcademicStandingDecisionControllerStanding200ResponseSerializer();
 }
 
 class _$AcademicStandingDecisionControllerStanding200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AcademicStandingDecisionControllerStanding200Response
-        > {
+            AcademicStandingDecisionControllerStanding200Response> {
   @override
   final Iterable<Type> types = const [
     AcademicStandingDecisionControllerStanding200Response,
-    _$AcademicStandingDecisionControllerStanding200Response,
+    _$AcademicStandingDecisionControllerStanding200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$AcademicStandingDecisionControllerStanding200ResponseSerializer
     AcademicStandingDecisionControllerStanding200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$AcademicStandingDecisionControllerStanding200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AcademicStandingDecisionControllerStanding200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +131,8 @@ class _$AcademicStandingDecisionControllerStanding200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AcademicStandingProjectionResponseDto,
-            ),
+            specifiedType:
+                const FullType(AcademicStandingProjectionResponseDto),
           ) as AcademicStandingProjectionResponseDto;
           result.data.replace(valueDes);
           break;

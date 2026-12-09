@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Feature 69 FR-005: the approved data-cost warning is shown before a costly
 /// transfer starts. Nothing starts until the learner confirms, and the copy

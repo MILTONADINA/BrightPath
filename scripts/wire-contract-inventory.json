@@ -1,12 +1,12 @@
 {
   "totals": {
-    "fields": 483,
-    "decimal": 198,
+    "fields": 484,
+    "decimal": 199,
     "date": 285,
-    "mappedFields": 31,
-    "mappings": 34,
-    "unmapped": 452,
-    "handlersWithResponseDto": 837
+    "mappedFields": 34,
+    "mappings": 37,
+    "unmapped": 450,
+    "handlersWithResponseDto": 841
   },
   "mapped": [
     {
@@ -37,7 +37,8 @@
       "property": "amount_minor",
       "dtoFile": "backend/src/alumni-outcomes/dto/alumni-outcomes-response.dto.ts",
       "projected": false,
-      "handler": "backend/src/alumni-outcomes/alumni-international.controller.ts:82"
+      "handler": "backend/src/alumni-outcomes/alumni-international.controller.ts:82",
+      "decimalScale": 0
     },
     {
       "model": "assessment_policy_versions",
@@ -67,7 +68,8 @@
       "property": "required_total",
       "dtoFile": "backend/src/academic/dto/academic-structure.dto.ts",
       "projected": false,
-      "handler": "backend/src/academic/academic-assessment-policy.controller.ts:91"
+      "handler": "backend/src/academic/academic-assessment-policy.controller.ts:91",
+      "decimalScale": 4
     },
     {
       "model": "attendance_exports",
@@ -100,6 +102,39 @@
       "handler": "backend/src/clinic-visits/clinical.controller.ts:75"
     },
     {
+      "model": "comm_recipient_operations",
+      "field": "cost_minor",
+      "kind": "Decimal",
+      "dto": "CommDispatchRecipientStateDto",
+      "property": "cost_minor",
+      "dtoFile": "backend/src/communication/dto/comm-outbox.dto.ts",
+      "projected": true,
+      "handler": "backend/src/communication/outbox/comm-dispatch-state.controller.ts:39",
+      "decimalScale": 0
+    },
+    {
+      "model": "commercial_offers",
+      "field": "price_amount",
+      "kind": "Decimal",
+      "dto": "TenancyLifecycleActivationOfferDto",
+      "property": "price_amount",
+      "dtoFile": "backend/src/tenancy-lifecycle/dto/activation-offers.dto.ts",
+      "projected": true,
+      "handler": "backend/src/tenancy-lifecycle/tenant-subscription-terms.controller.ts:74",
+      "decimalScale": 2
+    },
+    {
+      "model": "commercial_offers",
+      "field": "tax_rate",
+      "kind": "Decimal",
+      "dto": "TenancyLifecycleActivationOfferDto",
+      "property": "tax_rate",
+      "dtoFile": "backend/src/tenancy-lifecycle/dto/activation-offers.dto.ts",
+      "projected": true,
+      "handler": "backend/src/tenancy-lifecycle/tenant-subscription-terms.controller.ts:74",
+      "decimalScale": 4
+    },
+    {
       "model": "disciplinary_hearings",
       "field": "hearing_date",
       "kind": "Date",
@@ -127,7 +162,8 @@
       "property": "gpa",
       "dtoFile": "backend/src/grades/dto/gpa-projection-response.dto.ts",
       "projected": false,
-      "handler": "backend/src/grades/gpa-projection.controller.ts:66"
+      "handler": "backend/src/grades/gpa-projection.controller.ts:66",
+      "decimalScale": 2
     },
     {
       "model": "gpa_projections",
@@ -137,7 +173,8 @@
       "property": "total_credits",
       "dtoFile": "backend/src/grades/dto/gpa-projection-response.dto.ts",
       "projected": false,
-      "handler": "backend/src/grades/gpa-projection.controller.ts:66"
+      "handler": "backend/src/grades/gpa-projection.controller.ts:66",
+      "decimalScale": 2
     },
     {
       "model": "gpa_projections",
@@ -147,7 +184,8 @@
       "property": "total_grade_points",
       "dtoFile": "backend/src/grades/dto/gpa-projection-response.dto.ts",
       "projected": false,
-      "handler": "backend/src/grades/gpa-projection.controller.ts:66"
+      "handler": "backend/src/grades/gpa-projection.controller.ts:66",
+      "decimalScale": 2
     },
     {
       "model": "invoices",
@@ -157,7 +195,8 @@
       "property": "balance",
       "dtoFile": "backend/src/finance/dto/student-outstanding-invoice-response.dto.ts",
       "projected": false,
-      "handler": "backend/src/finance/finance-student-unpaid-invoices.controller.ts:48"
+      "handler": "backend/src/finance/finance-student-unpaid-invoices.controller.ts:48",
+      "decimalScale": 2
     },
     {
       "model": "invoices",
@@ -177,7 +216,8 @@
       "property": "total_amount",
       "dtoFile": "backend/src/finance/dto/student-outstanding-invoice-response.dto.ts",
       "projected": false,
-      "handler": "backend/src/finance/finance-student-unpaid-invoices.controller.ts:48"
+      "handler": "backend/src/finance/finance-student-unpaid-invoices.controller.ts:48",
+      "decimalScale": 2
     },
     {
       "model": "learner_batches",
@@ -207,7 +247,8 @@
       "property": "deduction_points",
       "dtoFile": "backend/src/lms/dto/lms-assignment-model-response.dto.ts",
       "projected": false,
-      "handler": "backend/src/lms/lms-assignment-audit.controller.ts:113"
+      "handler": "backend/src/lms/lms-assignment-audit.controller.ts:113",
+      "decimalScale": 3
     },
     {
       "model": "payments",
@@ -217,7 +258,8 @@
       "property": "amount",
       "dtoFile": "backend/src/finance/dto/payment-by-reference-response.dto.ts",
       "projected": false,
-      "handler": "backend/src/finance/payments-gateway.controller.ts:60"
+      "handler": "backend/src/finance/payments-gateway.controller.ts:60",
+      "decimalScale": 2
     },
     {
       "model": "result_mappings",
@@ -227,7 +269,8 @@
       "property": "points",
       "dtoFile": "backend/src/grades/dto/result-mapping-response.dto.ts",
       "projected": false,
-      "handler": "backend/src/grades/result-mapping.controller.ts:36"
+      "handler": "backend/src/grades/result-mapping.controller.ts:36",
+      "decimalScale": 4
     },
     {
       "model": "result_mappings",
@@ -237,7 +280,8 @@
       "property": "source_marks",
       "dtoFile": "backend/src/grades/dto/result-mapping-response.dto.ts",
       "projected": false,
-      "handler": "backend/src/grades/result-mapping.controller.ts:36"
+      "handler": "backend/src/grades/result-mapping.controller.ts:36",
+      "decimalScale": 2
     },
     {
       "model": "result_mappings",
@@ -277,7 +321,8 @@
       "property": "final_score",
       "dtoFile": "backend/src/tertiary/dto/tertiary-progression-response.dto.ts",
       "projected": false,
-      "handler": "backend/src/tertiary/tertiary-award.controller.ts:49"
+      "handler": "backend/src/tertiary/tertiary-award.controller.ts:49",
+      "decimalScale": 4
     },
     {
       "model": "tertiary_awards",
@@ -979,21 +1024,7 @@
       "table": "comm_outbox",
       "field": "cost_minor",
       "kind": "Decimal",
-      "serializer": "backend/src/communication/outbox/comm-dispatch-state.service.ts:45"
-    },
-    {
-      "model": "commercial_offers",
-      "table": "commercial_offers",
-      "field": "price_amount",
-      "kind": "Decimal",
-      "serializer": "backend/src/tenancy-lifecycle/activation-offers.service.ts:63"
-    },
-    {
-      "model": "commercial_offers",
-      "table": "commercial_offers",
-      "field": "tax_rate",
-      "kind": "Decimal",
-      "serializer": "backend/src/tenancy-lifecycle/activation-offers.service.ts:63"
+      "serializer": "backend/src/communication/outbox/comm-dispatch-accept.helper.ts:172"
     },
     {
       "model": "competency_assessments",
@@ -1280,7 +1311,7 @@
       "table": "fee_structures",
       "field": "amount",
       "kind": "Decimal",
-      "serializer": "backend/src/academic/grade-level-reparent.helper.ts:99"
+      "serializer": "backend/src/academic/grade-level-reparent.helper.ts:104"
     },
     {
       "model": "feeding_logs",
@@ -1490,28 +1521,28 @@
       "table": "hostel_allocations",
       "field": "amount_due",
       "kind": "Decimal",
-      "serializer": "backend/src/boarding/mess-bill-payment-state.ts:45"
+      "serializer": "backend/src/boarding/mess-bill-payment-state.ts:69"
     },
     {
       "model": "hostel_allocations",
       "table": "hostel_allocations",
       "field": "amount_paid",
       "kind": "Decimal",
-      "serializer": "backend/src/boarding/mess-bill-payment-state.ts:45"
+      "serializer": "backend/src/boarding/mess-bill-payment-state.ts:69"
     },
     {
       "model": "hostel_allocations",
       "table": "hostel_allocations",
       "field": "check_in_date",
       "kind": "Date",
-      "serializer": "backend/src/boarding/mess-bill-payment-state.ts:45"
+      "serializer": "backend/src/boarding/mess-bill-payment-state.ts:69"
     },
     {
       "model": "hostel_allocations",
       "table": "hostel_allocations",
       "field": "check_out_date",
       "kind": "Date",
-      "serializer": "backend/src/boarding/mess-bill-payment-state.ts:45"
+      "serializer": "backend/src/boarding/mess-bill-payment-state.ts:69"
     },
     {
       "model": "house_points",
@@ -2120,35 +2151,35 @@
       "table": "mess_bills",
       "field": "amount_paid",
       "kind": "Decimal",
-      "serializer": "backend/src/boarding/boarding-exeat.service.ts:180"
+      "serializer": "backend/src/boarding/boarding-exeat.service.ts:181"
     },
     {
       "model": "mess_bills",
       "table": "mess_bills",
       "field": "billing_period_end",
       "kind": "Date",
-      "serializer": "backend/src/boarding/boarding-exeat.service.ts:180"
+      "serializer": "backend/src/boarding/boarding-exeat.service.ts:181"
     },
     {
       "model": "mess_bills",
       "table": "mess_bills",
       "field": "billing_period_start",
       "kind": "Date",
-      "serializer": "backend/src/boarding/boarding-exeat.service.ts:180"
+      "serializer": "backend/src/boarding/boarding-exeat.service.ts:181"
     },
     {
       "model": "mess_bills",
       "table": "mess_bills",
       "field": "due_date",
       "kind": "Date",
-      "serializer": "backend/src/boarding/boarding-exeat.service.ts:180"
+      "serializer": "backend/src/boarding/boarding-exeat.service.ts:181"
     },
     {
       "model": "mess_bills",
       "table": "mess_bills",
       "field": "total_amount",
       "kind": "Decimal",
-      "serializer": "backend/src/boarding/boarding-exeat.service.ts:180"
+      "serializer": "backend/src/boarding/boarding-exeat.service.ts:181"
     },
     {
       "model": "nap_logs",
@@ -2288,21 +2319,21 @@
       "table": "payroll_calculations",
       "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:163"
+      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:164"
     },
     {
       "model": "payroll_calculations",
       "table": "payroll_calculations",
       "field": "effective_to",
       "kind": "Date",
-      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:163"
+      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:164"
     },
     {
       "model": "payroll_cohort_inputs",
       "table": "payroll_cohort_inputs",
       "field": "amount",
       "kind": "Decimal",
-      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:146"
+      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:147"
     },
     {
       "model": "payroll_corrections",
@@ -2337,21 +2368,21 @@
       "table": "payroll_lines",
       "field": "amount",
       "kind": "Decimal",
-      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:285"
+      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:286"
     },
     {
       "model": "payroll_payee_accounts",
       "table": "payroll_payee_accounts",
       "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:305"
+      "serializer": "backend/src/staff/payroll/payroll-payee-scope.helper.ts:22"
     },
     {
       "model": "payroll_payee_accounts",
       "table": "payroll_payee_accounts",
       "field": "effective_to",
       "kind": "Date",
-      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:305"
+      "serializer": "backend/src/staff/payroll/payroll-payee-scope.helper.ts:22"
     },
     {
       "model": "payroll_provider_evidence",
@@ -2372,28 +2403,28 @@
       "table": "payroll_rule_sets",
       "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:343"
+      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:344"
     },
     {
       "model": "payroll_rule_sets",
       "table": "payroll_rule_sets",
       "field": "effective_to",
       "kind": "Date",
-      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:343"
+      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:344"
     },
     {
       "model": "payroll_runs",
       "table": "payroll_runs",
       "field": "period_end",
       "kind": "Date",
-      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:88"
+      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:89"
     },
     {
       "model": "payroll_runs",
       "table": "payroll_runs",
       "field": "period_start",
       "kind": "Date",
-      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:88"
+      "serializer": "backend/src/staff/payroll/payroll-run-hydrate.helper.ts:89"
     },
     {
       "model": "payroll_settlements",
@@ -2512,7 +2543,7 @@
       "table": "programs",
       "field": "duration_years",
       "kind": "Decimal",
-      "serializer": "backend/src/academic/academic-delete-guard.ts:268"
+      "serializer": "backend/src/academic/academic-delete-guard.ts:274"
     },
     {
       "model": "progression_decisions",
@@ -3142,14 +3173,14 @@
       "table": "terms",
       "field": "end_date",
       "kind": "Date",
-      "serializer": "backend/src/academic/academic-delete-guard.ts:198"
+      "serializer": "backend/src/academic/academic-delete-guard.ts:199"
     },
     {
       "model": "terms",
       "table": "terms",
       "field": "start_date",
       "kind": "Date",
-      "serializer": "backend/src/academic/academic-delete-guard.ts:198"
+      "serializer": "backend/src/academic/academic-delete-guard.ts:199"
     },
     {
       "model": "tertiary_academic_period_versions",

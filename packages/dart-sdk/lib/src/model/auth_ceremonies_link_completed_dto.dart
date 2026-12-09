@@ -17,10 +17,8 @@ part 'auth_ceremonies_link_completed_dto.g.dart';
 @BuiltValue()
 abstract class AuthCeremoniesLinkCompletedDto
     implements
-        Built<
-          AuthCeremoniesLinkCompletedDto,
-          AuthCeremoniesLinkCompletedDtoBuilder
-        > {
+        Built<AuthCeremoniesLinkCompletedDto,
+            AuthCeremoniesLinkCompletedDtoBuilder> {
   @BuiltValueField(wireName: r'status')
   AuthCeremoniesLinkCompletedDtoStatusEnum get status;
   // enum statusEnum {  completed,  };
@@ -31,9 +29,9 @@ abstract class AuthCeremoniesLinkCompletedDto
 
   AuthCeremoniesLinkCompletedDto._();
 
-  factory AuthCeremoniesLinkCompletedDto([
-    void updates(AuthCeremoniesLinkCompletedDtoBuilder b),
-  ]) = _$AuthCeremoniesLinkCompletedDto;
+  factory AuthCeremoniesLinkCompletedDto(
+          [void updates(AuthCeremoniesLinkCompletedDtoBuilder b)]) =
+      _$AuthCeremoniesLinkCompletedDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AuthCeremoniesLinkCompletedDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$AuthCeremoniesLinkCompletedDtoSerializer
   @override
   final Iterable<Type> types = const [
     AuthCeremoniesLinkCompletedDto,
-    _$AuthCeremoniesLinkCompletedDto,
+    _$AuthCeremoniesLinkCompletedDto
   ];
 
   @override
@@ -77,11 +75,9 @@ class _$AuthCeremoniesLinkCompletedDtoSerializer
     AuthCeremoniesLinkCompletedDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -99,9 +95,8 @@ class _$AuthCeremoniesLinkCompletedDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AuthCeremoniesLinkCompletedDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(AuthCeremoniesLinkCompletedDtoStatusEnum),
           ) as AuthCeremoniesLinkCompletedDtoStatusEnum;
           result.status = valueDes;
           break;

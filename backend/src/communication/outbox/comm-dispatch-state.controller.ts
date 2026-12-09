@@ -12,6 +12,7 @@ import { AuthenticatedRequest } from '../../auth/authenticated-request.interface
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { requireActorId } from '../../common/require-actor-id';
 import { requireTenantId } from '../../common/require-tenant-id';
+import { ProjectResponseOnto } from '../../common/validation/response-projection';
 import {
   CommDispatchStateParamsDto,
   CommDispatchStateQueryDto,
@@ -40,6 +41,7 @@ export class CommDispatchStateController {
     summary: 'Read the per-recipient and per-channel states of one dispatch',
   })
   @ApiOkResponse({ type: CommDispatchStateResponseDto })
+  @ProjectResponseOnto(CommDispatchStateResponseDto)
   read(
     @Param() params: CommDispatchStateParamsDto,
     @Query() query: CommDispatchStateQueryDto,

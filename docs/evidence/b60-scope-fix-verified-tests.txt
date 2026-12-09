@@ -1,0 +1,57 @@
+[Nest] 98806  - 12/08/2026, 3:20:34 AM   DEBUG [IdempotencyInterceptor] Idempotency cache hit: __none__:POST:/api/v1/things:dup
+[Nest] 98806  - 12/08/2026, 3:20:34 AM   DEBUG [IdempotencyInterceptor] Idempotency cache hit: tenant-a:POST:/api/v1/invoices/invoice-1/apply:effect-bound
+[Nest] 98806  - 12/08/2026, 3:20:34 AM   DEBUG [IdempotencyInterceptor] Idempotency cache hit: tenant-a:POST:/api/v1/role-scoped:role-scope
+[Nest] 98806  - 12/08/2026, 3:20:34 AM    WARN [IdempotencyInterceptor] Idempotency completion write failed
+[Nest] 98806  - 12/08/2026, 3:20:34 AM   DEBUG [IdempotencyInterceptor] Idempotency cache hit: __none__:POST:/api/v1/things:n
+[Nest] 98806  - 12/08/2026, 3:20:34 AM   DEBUG [IdempotencyInterceptor] Idempotency cache hit: tenant-a:POST:/api/v1/invoices:invoice-123
+[Nest] 98806  - 12/08/2026, 3:20:34 AM    WARN [IdempotencyInterceptor] Idempotency reservation release failed
+[Nest] 98806  - 12/08/2026, 3:20:34 AM    WARN [IdempotencyInterceptor] Idempotency reservation write failed
+[Nest] 98806  - 12/08/2026, 3:20:34 AM    WARN [IdempotencyInterceptor] Idempotency reservation lookup failed
+[Nest] 98806  - 12/08/2026, 3:20:34 AM    WARN [IdempotencyInterceptor] Idempotency reservation lookup failed
+[Nest] 98806  - 12/08/2026, 3:20:34 AM    WARN [IdempotencyInterceptor] Idempotency indeterminate mark failed: Error: mark unavailable
+[Nest] 98806  - 12/08/2026, 3:20:34 AM   DEBUG [IdempotencyInterceptor] Idempotency cache hit: 11111111-1111-4111-8111-111111111111:POST:/api/v1/attendance/sessions/sess-1/commit:register-1
+[Nest] 98806  - 12/08/2026, 3:20:34 AM   DEBUG [IdempotencyInterceptor] Idempotency cache hit: 11111111-1111-4111-8111-111111111111:POST:/api/v1/attendance/sessions/sess-1/commit:register-1
+[Nest] 98806  - 12/08/2026, 3:20:34 AM   DEBUG [IdempotencyInterceptor] Idempotency cache hit: 11111111-1111-4111-8111-111111111111:POST:/api/v1/attendance/sessions/sess-1/commit:register-1
+[Nest] 98806  - 12/08/2026, 3:20:34 AM   DEBUG [IdempotencyInterceptor] Idempotency cache hit: tenant-1:POST:/api/v1/attendance/policies/p1/publish:intent-workflow-publish-01
+[Nest] 98806  - 12/08/2026, 3:20:34 AM   DEBUG [IdempotencyInterceptor] Idempotency cache hit: tenant-a:POST:/api/v1/attendance/rec-1/corrections:intent-1
+[Nest] 98808  - 12/08/2026, 3:20:36 AM   ERROR [SecurityLockoutService] [SECURITY ALERT] account_locked: Account locked after 5 failed login attempts from IP 10.0.0.5 | user=u1 tenant=00000000-0000-0000-0000-000000000000 ip=10.0.0.5
+[Nest] 98808  - 12/08/2026, 3:20:36 AM   ERROR [SecurityLockoutService] [SECURITY ALERT] account_locked: Account locked after 6 failed login attempts from IP 1.1.1.1 | user=u1 tenant=00000000-0000-0000-0000-000000000000 ip=1.1.1.1
+[Nest] 98808  - 12/08/2026, 3:20:36 AM   ERROR [SecurityService] adminUnlockAccount failed
+this.prisma.profiles.update is not a function
+[Nest] 98808  - 12/08/2026, 3:20:36 AM   ERROR [SecurityService] [SECURITY ALERT] test: No description | user=unknown tenant=unknown ip=unknown
+[Nest] 98808  - 12/08/2026, 3:20:36 AM   ERROR [SecurityService] recordLoginAttempt failed
+raw error
+[Nest] 98808  - 12/08/2026, 3:20:36 AM   ERROR [SecurityService] checkAndLockAccount failed
+this.prisma.login_attempts.count is not a function
+[Nest] 98808  - 12/08/2026, 3:20:36 AM   ERROR [SecurityService] adminUnlockAccount failed
+raw error
+[Nest] 98808  - 12/08/2026, 3:20:37 AM   ERROR [SecurityService] checkAndLockAccount failed
+raw error
+[Nest] 98808  - 12/08/2026, 3:20:37 AM   ERROR [SecurityService] adminUnlockAccount failed
+this.prisma.profiles.findUnique is not a function
+[Nest] 98808  - 12/08/2026, 3:20:37 AM   ERROR [SecurityService] checkAndLockAccount failed
+this.prisma.profiles.updateMany is not a function
+[Nest] 98806  - 12/08/2026, 3:20:43 AM    WARN [AuditDisclosure] {"event":"audit.disclosure.denied","route":"POST /audit-logs/exports"}
+[Nest] 98809  - 12/08/2026, 3:20:53 AM    WARN [AuditReadScope] {"event":"audit.disclosure.denied","scope":"platform","route":"GET /platform/audit-logs"}
+[Nest] 98809  - 12/08/2026, 3:20:53 AM   ERROR [AuditReadScope] audit.disclosure.denied receipt not persisted
+[Nest] 98808  - 12/08/2026, 3:20:55 AM     LOG [InvitationReissueService] invitation reissue invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa new_invitation_id=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb result=reissued
+[Nest] 98808  - 12/08/2026, 3:20:55 AM     LOG [InvitationReissueService] invitation reissue invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa new_invitation_id=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb result=reissued
+[Nest] 98808  - 12/08/2026, 3:20:55 AM     LOG [InvitationReissueService] invitation reissue invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa new_invitation_id=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb result=reissued
+[Nest] 98808  - 12/08/2026, 3:20:55 AM     LOG [InvitationReissueService] invitation reissue invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa new_invitation_id=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb result=reissued
+[Nest] 98808  - 12/08/2026, 3:20:55 AM     LOG [InvitationReissueService] invitation reissue invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa new_invitation_id=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb result=reissued
+[Nest] 98808  - 12/08/2026, 3:20:55 AM     LOG [InvitationReissueService] invitation reissue invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa new_invitation_id=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb result=reissued
+[Nest] 98808  - 12/08/2026, 3:20:55 AM     LOG [InvitationReissueService] invitation reissue invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa result=refused
+[Nest] 98808  - 12/08/2026, 3:20:55 AM     LOG [InvitationReissueService] invitation reissue invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa new_invitation_id=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb result=delivery_not_confirmed
+[Nest] 98809  - 12/08/2026, 3:21:08 AM     LOG [InvitationRevokeService] invitation revoke invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa result=revoked
+[Nest] 98808  - 12/08/2026, 3:21:09 AM     LOG [InvitationRevokeService] invitation revoke invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa result=revoked
+[Nest] 98808  - 12/08/2026, 3:21:09 AM     LOG [InvitationRevokeService] invitation revoke invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa result=revoked
+[Nest] 98808  - 12/08/2026, 3:21:09 AM     LOG [InvitationRevokeService] invitation revoke invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa result=revoked
+[Nest] 98809  - 12/08/2026, 3:21:09 AM     LOG [InvitationRevokeService] invitation revoke invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa result=revoked
+[Nest] 98806  - 12/08/2026, 3:21:10 AM     LOG [InvitationRevokeService] invitation revoke invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa result=revoked
+[Nest] 98806  - 12/08/2026, 3:21:10 AM     LOG [InvitationRevokeService] invitation revoke invitation_id=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa result=refused
+
+Test Suites: 32 passed, 32 total
+Tests:       593 passed, 593 total
+Snapshots:   0 total
+Time:        56.497 s
+Ran all test suites within paths "src/security/b60-review-session-alias-opacity.spec.ts", "src/security/b60-review-audit-read-school-scope.spec.ts", "src/onboarding/b60-review-invitation-reissue-replay.spec.ts", "src/audit/audit-school-scope.helper.spec.ts", "src/security/security-write.controller.spec.ts", "src/security/security-write.service.spec.ts", "src/security/security.service.spec.ts", "src/settings/settings.service.spec.ts", "src/settings/settings.controller.spec.ts", "src/settings/audit-logs-read.helper.spec.ts", "src/onboarding/feature96-FR-009.invitation-reissue.spec.ts", "src/security/principal-session-revoke.az-041.spec.ts", "src/security/security-session-admin-scope.az-041.spec.ts", "src/security/same-tenant-user.guard.spec.ts", "src/security/security-audit-resolve-scope.az-010.spec.ts", "src/security/security-old-gap-coverage.spec.ts", "src/security/security.controller.spec.ts", "src/security/security-events.controller.spec.ts", "src/security/security-request-identity.controllers.spec.ts", "src/audit/security-audit-fr-011.spec.ts", "src/audit/security-audit-fr-013.spec.ts", "src/audit/bp-audit-export-001-proof.spec.ts", "src/audit/audit-search-school-id-space.spec.ts", "src/onboarding/feature96-FR-007.invitation-revoke.spec.ts", "src/onboarding/feature96-FR-008.invitation-revoke-cas.spec.ts", "src/onboarding/feature96-FR-010.invitation-revoke-audit.spec.ts", "src/onboarding/feature96-FR-011.invitation-revoke-authority.spec.ts", "src/onboarding/feature96-FR-012.invitation-revoke-class-gate.spec.ts", "src/onboarding/invitation-reissue.helper.cov.spec.ts", "src/onboarding/invitation-reissue.controller.delegation.spec.ts", "src/common/interceptors/idempotency.interceptor.spec.ts", "src/import/bulk-import-job.service.spec.ts".

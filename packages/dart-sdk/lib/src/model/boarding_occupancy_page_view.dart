@@ -32,9 +32,9 @@ abstract class BoardingOccupancyPageView
 
   BoardingOccupancyPageView._();
 
-  factory BoardingOccupancyPageView([
-    void updates(BoardingOccupancyPageViewBuilder b),
-  ]) = _$BoardingOccupancyPageView;
+  factory BoardingOccupancyPageView(
+          [void updates(BoardingOccupancyPageViewBuilder b)]) =
+      _$BoardingOccupancyPageView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BoardingOccupancyPageViewBuilder b) => b;
@@ -49,7 +49,7 @@ class _$BoardingOccupancyPageViewSerializer
   @override
   final Iterable<Type> types = const [
     BoardingOccupancyPageView,
-    _$BoardingOccupancyPageView,
+    _$BoardingOccupancyPageView
   ];
 
   @override
@@ -68,9 +68,8 @@ class _$BoardingOccupancyPageViewSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(BoardingOccupancyEntryView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(BoardingOccupancyEntryView)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -85,11 +84,9 @@ class _$BoardingOccupancyPageViewSerializer
     BoardingOccupancyPageView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -114,9 +111,8 @@ class _$BoardingOccupancyPageViewSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(BoardingOccupancyEntryView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(BoardingOccupancyEntryView)]),
           ) as BuiltList<BoardingOccupancyEntryView>;
           result.data.replace(valueDes);
           break;

@@ -22,10 +22,8 @@ part 'create_employment_transition_dto.g.dart';
 @BuiltValue()
 abstract class CreateEmploymentTransitionDto
     implements
-        Built<
-          CreateEmploymentTransitionDto,
-          CreateEmploymentTransitionDtoBuilder
-        > {
+        Built<CreateEmploymentTransitionDto,
+            CreateEmploymentTransitionDtoBuilder> {
   /// Exit type. Dismissal, redundancy and transfer are not admitted by this endpoint.
   @BuiltValueField(wireName: r'transition_type')
   CreateEmploymentTransitionDtoTransitionTypeEnum get transitionType;
@@ -57,9 +55,9 @@ abstract class CreateEmploymentTransitionDto
 
   CreateEmploymentTransitionDto._();
 
-  factory CreateEmploymentTransitionDto([
-    void updates(CreateEmploymentTransitionDtoBuilder b),
-  ]) = _$CreateEmploymentTransitionDto;
+  factory CreateEmploymentTransitionDto(
+          [void updates(CreateEmploymentTransitionDtoBuilder b)]) =
+      _$CreateEmploymentTransitionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateEmploymentTransitionDtoBuilder b) => b;
@@ -74,7 +72,7 @@ class _$CreateEmploymentTransitionDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateEmploymentTransitionDto,
-    _$CreateEmploymentTransitionDto,
+    _$CreateEmploymentTransitionDto
   ];
 
   @override
@@ -88,9 +86,8 @@ class _$CreateEmploymentTransitionDtoSerializer
     yield r'transition_type';
     yield serializers.serialize(
       object.transitionType,
-      specifiedType: const FullType(
-        CreateEmploymentTransitionDtoTransitionTypeEnum,
-      ),
+      specifiedType:
+          const FullType(CreateEmploymentTransitionDtoTransitionTypeEnum),
     );
     yield r'intent_id';
     yield serializers.serialize(
@@ -134,11 +131,9 @@ class _$CreateEmploymentTransitionDtoSerializer
     CreateEmploymentTransitionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -156,9 +151,8 @@ class _$CreateEmploymentTransitionDtoSerializer
         case r'transition_type':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CreateEmploymentTransitionDtoTransitionTypeEnum,
-            ),
+            specifiedType:
+                const FullType(CreateEmploymentTransitionDtoTransitionTypeEnum),
           ) as CreateEmploymentTransitionDtoTransitionTypeEnum;
           result.transitionType = valueDes;
           break;
@@ -255,10 +249,11 @@ class CreateEmploymentTransitionDtoTransitionTypeEnum extends EnumClass {
       _$createEmploymentTransitionDtoTransitionTypeEnum_deathClosure;
 
   static Serializer<CreateEmploymentTransitionDtoTransitionTypeEnum>
-  get serializer => _$createEmploymentTransitionDtoTransitionTypeEnumSerializer;
+      get serializer =>
+          _$createEmploymentTransitionDtoTransitionTypeEnumSerializer;
 
   const CreateEmploymentTransitionDtoTransitionTypeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<CreateEmploymentTransitionDtoTransitionTypeEnum> get values =>
       _$createEmploymentTransitionDtoTransitionTypeEnumValues;

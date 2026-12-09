@@ -212,6 +212,7 @@ const GOOD_CSP =
   "default-src 'self'; script-src 'self' 'nonce-abc123'; style-src 'self' 'nonce-abc123'; connect-src 'self' https://api.example.org; " +
   "frame-ancestors 'none'; object-src 'none'; base-uri 'self'";
 const GOOD_HEADERS: Record<string, string> = {
+  'cross-origin-embedder-policy': 'credentialless',
   'content-security-policy': GOOD_CSP,
   'strict-transport-security': 'max-age=86400',
   'x-content-type-options': 'nosniff',

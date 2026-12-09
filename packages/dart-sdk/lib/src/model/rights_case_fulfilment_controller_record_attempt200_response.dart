@@ -20,10 +20,8 @@ part 'rights_case_fulfilment_controller_record_attempt200_response.g.dart';
 @BuiltValue()
 abstract class RightsCaseFulfilmentControllerRecordAttempt200Response
     implements
-        Built<
-          RightsCaseFulfilmentControllerRecordAttempt200Response,
-          RightsCaseFulfilmentControllerRecordAttempt200ResponseBuilder
-        > {
+        Built<RightsCaseFulfilmentControllerRecordAttempt200Response,
+            RightsCaseFulfilmentControllerRecordAttempt200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class RightsCaseFulfilmentControllerRecordAttempt200Response
 
   RightsCaseFulfilmentControllerRecordAttempt200Response._();
 
-  factory RightsCaseFulfilmentControllerRecordAttempt200Response([
-    void updates(
-      RightsCaseFulfilmentControllerRecordAttempt200ResponseBuilder b,
-    ),
-  ]) = _$RightsCaseFulfilmentControllerRecordAttempt200Response;
+  factory RightsCaseFulfilmentControllerRecordAttempt200Response(
+      [void updates(
+          RightsCaseFulfilmentControllerRecordAttempt200ResponseBuilder
+              b)]) = _$RightsCaseFulfilmentControllerRecordAttempt200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RightsCaseFulfilmentControllerRecordAttempt200ResponseBuilder b,
-  ) => b;
+          RightsCaseFulfilmentControllerRecordAttempt200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RightsCaseFulfilmentControllerRecordAttempt200Response>
-  get serializer =>
-      _$RightsCaseFulfilmentControllerRecordAttempt200ResponseSerializer();
+      get serializer =>
+          _$RightsCaseFulfilmentControllerRecordAttempt200ResponseSerializer();
 }
 
 class _$RightsCaseFulfilmentControllerRecordAttempt200ResponseSerializer
     implements
         PrimitiveSerializer<
-          RightsCaseFulfilmentControllerRecordAttempt200Response
-        > {
+            RightsCaseFulfilmentControllerRecordAttempt200Response> {
   @override
   final Iterable<Type> types = const [
     RightsCaseFulfilmentControllerRecordAttempt200Response,
-    _$RightsCaseFulfilmentControllerRecordAttempt200Response,
+    _$RightsCaseFulfilmentControllerRecordAttempt200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$RightsCaseFulfilmentControllerRecordAttempt200ResponseSerializer
     RightsCaseFulfilmentControllerRecordAttempt200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$RightsCaseFulfilmentControllerRecordAttempt200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required RightsCaseFulfilmentControllerRecordAttempt200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

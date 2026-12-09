@@ -20,10 +20,8 @@ part 'finance_waiver_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class FinanceWaiverControllerList200Response
     implements
-        Built<
-          FinanceWaiverControllerList200Response,
-          FinanceWaiverControllerList200ResponseBuilder
-        > {
+        Built<FinanceWaiverControllerList200Response,
+            FinanceWaiverControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class FinanceWaiverControllerList200Response
 
   FinanceWaiverControllerList200Response._();
 
-  factory FinanceWaiverControllerList200Response([
-    void updates(FinanceWaiverControllerList200ResponseBuilder b),
-  ]) = _$FinanceWaiverControllerList200Response;
+  factory FinanceWaiverControllerList200Response(
+          [void updates(FinanceWaiverControllerList200ResponseBuilder b)]) =
+      _$FinanceWaiverControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceWaiverControllerList200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$FinanceWaiverControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     FinanceWaiverControllerList200Response,
-    _$FinanceWaiverControllerList200Response,
+    _$FinanceWaiverControllerList200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$FinanceWaiverControllerList200ResponseSerializer
     FinanceWaiverControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

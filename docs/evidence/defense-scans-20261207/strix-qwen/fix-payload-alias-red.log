@@ -1,0 +1,48 @@
+FAIL src/common/errors/error-contract-auth-siblings.SEC-028.spec.ts
+  ✕ SEC-028 generic upload-size refusals bind to the existing 413 payload registration (4 ms)
+  ✓ SEC-028 auth sibling AUTH.CALLBACK.NOT_PUBLISHED has an explicit fail-safe registry binding (1 ms)
+  ✓ SEC-028 auth sibling AUTH.CALLBACK.UNAUTHENTICATED has an explicit fail-safe registry binding (1 ms)
+  ✓ SEC-028 auth sibling AUTH.CALLBACK.INPUT_INVALID has an explicit fail-safe registry binding
+  ✓ SEC-028 auth sibling AUTH.CALLBACK.CORRELATION_MISSING has an explicit fail-safe registry binding (1 ms)
+  ✓ SEC-028 auth sibling AUTH.CALLBACK.IDEMPOTENCY_MISSING has an explicit fail-safe registry binding
+  ✓ SEC-028 auth sibling AUTH.CALLBACK.STALE has an explicit fail-safe registry binding
+  ✓ SEC-028 auth sibling ACCESS.OPERATION.UNKNOWN has an explicit fail-safe registry binding (1 ms)
+  ✓ SEC-028 auth sibling ACCESS.OPERATION.NOT_DELEGABLE has an explicit fail-safe registry binding
+  ✓ SEC-028 auth sibling ACCESS.EXIT.NOT_FOUND has an explicit fail-safe registry binding
+  ✓ SEC-028 auth sibling ACCESS.GRANT.STALE_GRANTOR has an explicit fail-safe registry binding
+  ✓ SEC-028 auth sibling ACCESS.GRANT.NOT_NARROWER has an explicit fail-safe registry binding
+  ✓ SEC-028 auth sibling SECURITY.KEY_VERSION.UNAVAILABLE has an explicit fail-safe registry binding
+  ✓ SEC-028 auth sibling SECURITY.ROTATION.SELF_APPROVAL has an explicit fail-safe registry binding
+  ✓ SEC-028 auth sibling SECURITY.ROTATION.EXPIRED has an explicit fail-safe registry binding
+  ✓ SEC-028 auth sibling SECURITY.CAPABILITY.DENIED has an explicit fail-safe registry binding (1 ms)
+  ✓ SEC-028 auth sibling SECURITY.STEP_UP.REQUIRED has an explicit fail-safe registry binding
+  ✓ SEC-028 auth sibling SECURITY.EVIDENCE.MISSING has an explicit fail-safe registry binding
+  ✓ SEC-028 auth sibling APPLICATION.FIELD.PROTECTED has an explicit fail-safe registry binding
+  ✓ SEC-028 auth sibling AUTH.IDENTITY.LINK_CONFLICT has an explicit fail-safe registry binding
+  ✓ SEC-028 auth sibling AUTH.IDENTITY.LAST_FACTOR has an explicit fail-safe registry binding
+  ✓ SEC-028 callback registration retains rejection metadata and invalid field names (9 ms)
+
+  ● SEC-028 generic upload-size refusals bind to the existing 413 payload registration
+
+    expect(received).not.toBeNull()
+
+    Received: null
+
+      30 | it('SEC-028 generic upload-size refusals bind to the existing 413 payload registration', () => {
+      31 |   const entry = registryEntryFor('PAYLOAD_TOO_LARGE');
+    > 32 |   expect(entry).not.toBeNull();
+         |                     ^
+      33 |   expect(entry?.status).toBe(413);
+      34 |   expect(entry?.message_key).toBe('error.security.payload.too_large');
+      35 | });
+
+      at Object.<anonymous> (common/errors/error-contract-auth-siblings.SEC-028.spec.ts:32:21)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 21 passed, 22 total
+Snapshots:   0 total
+Time:        2.657 s
+Ran all test suites within paths "src/common/errors/error-contract-auth-siblings.SEC-028.spec.ts".
+undefined
+/Users/milto/Projects/BrightPath-runtime/work/w-def-strix-qwen-1207/backend:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: jest --maxWorkers=2 --no-cache --runTestsByPath src/common/errors/error-contract-auth-siblings.SEC-028.spec.ts

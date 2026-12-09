@@ -22,10 +22,8 @@ part 'work_leave_payroll_time_input_dto.g.dart';
 @BuiltValue()
 abstract class WorkLeavePayrollTimeInputDto
     implements
-        Built<
-          WorkLeavePayrollTimeInputDto,
-          WorkLeavePayrollTimeInputDtoBuilder
-        > {
+        Built<WorkLeavePayrollTimeInputDto,
+            WorkLeavePayrollTimeInputDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -51,9 +49,9 @@ abstract class WorkLeavePayrollTimeInputDto
 
   WorkLeavePayrollTimeInputDto._();
 
-  factory WorkLeavePayrollTimeInputDto([
-    void updates(WorkLeavePayrollTimeInputDtoBuilder b),
-  ]) = _$WorkLeavePayrollTimeInputDto;
+  factory WorkLeavePayrollTimeInputDto(
+          [void updates(WorkLeavePayrollTimeInputDtoBuilder b)]) =
+      _$WorkLeavePayrollTimeInputDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WorkLeavePayrollTimeInputDtoBuilder b) => b;
@@ -68,7 +66,7 @@ class _$WorkLeavePayrollTimeInputDtoSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeavePayrollTimeInputDto,
-    _$WorkLeavePayrollTimeInputDto,
+    _$WorkLeavePayrollTimeInputDto
   ];
 
   @override
@@ -128,11 +126,9 @@ class _$WorkLeavePayrollTimeInputDtoSerializer
     WorkLeavePayrollTimeInputDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -171,9 +167,8 @@ class _$WorkLeavePayrollTimeInputDtoSerializer
         case r'source_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              WorkLeavePayrollTimeInputDtoSourceKindEnum,
-            ),
+            specifiedType:
+                const FullType(WorkLeavePayrollTimeInputDtoSourceKindEnum),
           ) as WorkLeavePayrollTimeInputDtoSourceKindEnum;
           result.sourceKind = valueDes;
           break;
@@ -236,7 +231,7 @@ class WorkLeavePayrollTimeInputDtoSourceKindEnum extends EnumClass {
       _$workLeavePayrollTimeInputDtoSourceKindEnum_LEAVE;
 
   static Serializer<WorkLeavePayrollTimeInputDtoSourceKindEnum>
-  get serializer => _$workLeavePayrollTimeInputDtoSourceKindEnumSerializer;
+      get serializer => _$workLeavePayrollTimeInputDtoSourceKindEnumSerializer;
 
   const WorkLeavePayrollTimeInputDtoSourceKindEnum._(String name) : super(name);
 

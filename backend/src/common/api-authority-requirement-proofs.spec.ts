@@ -657,7 +657,7 @@ describe('BP-BLUEPRINT-0383-001 FR-008 rejected before credential selection and 
     // Host is rewritten by the transport; the point is no forwarded value admits or blocks.
     expect([200, 201]).toContain(res.status);
     expect(effect).toHaveBeenCalledTimes(1);
-    expect(auth.authenticate).toHaveBeenCalledWith(handle);
+    expect(auth.authenticate).toHaveBeenCalledWith(handle, expect.anything());
   });
 
   it('BP-BLUEPRINT-0383-001 FR-008 duplicate or raw-vs-parsed mismatched sensitive headers are refused', () => {

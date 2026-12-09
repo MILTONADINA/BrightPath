@@ -23,6 +23,7 @@ import {
 import { providerCallbackRawParser } from './common/provider-callback-raw-parser.helper';
 import { SENSITIVE_NO_STORE_CACHE_CONTROL } from './common/interceptors/response.interceptor';
 import { answerUnregisteredRoutesAsDisabled } from './release-catalogue/adr007-unregistered-route.helper';
+import { machineRouteIntake } from './common/machine-route-intake.helper';
 
 // Single source of truth for runtime app configuration, shared by the
 // long-running server entry (`main.ts` → app.listen, used locally and by any
@@ -160,12 +161,17 @@ export function configureApp(
   // (build-absent or never existing) answers 404 RELEASE.OPERATION.DISABLED.
   answerUnregisteredRoutesAsDisabled(app);
 
+  // Classify before a parser can reject; this grants no execution authority.
+  app.use(machineRouteIntake(app));
   // Body parsing
   // Feature 55 FR-002: provider callbacks are verified over their exact raw
   // bytes, so this prefix (and only this prefix) keeps the body as a Buffer.
   // Mounted before express.json so the JSON parser never re-serialises it.
   // Operator routes under .../callbacks/receipts keep ordinary JSON parsing.
   const rawCallbackBody = providerCallbackRawParser('64kb');
+  // SEC-057: only the provider attendance receiver is raw, not neighbouring
+  // user-session integrations. The adapter authenticates before JSON/DTO work.
+  app.use('/api/v1/integrations/:provider/attendance', rawCallbackBody);
   app.use(
     '/api/v1/integrations/callbacks',
     (

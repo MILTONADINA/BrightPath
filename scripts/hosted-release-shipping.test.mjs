@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { generateKeyPairSync, sign } from 'node:crypto';
+import { generateKeyPairSync, randomBytes, sign } from 'node:crypto';
 import {
   chmodSync,
   cpSync,
@@ -7,6 +7,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   renameSync,
   symlinkSync,
   unlinkSync,
@@ -81,6 +82,9 @@ function fixture() {
   }
   const env = {
     NODE_ENV: 'production',
+    // A hosted deployment configures the scheduler credential; readiness is down without it
+    // (CRON_SECRET_NOT_CONFIGURED). A fresh random value per run, never a fixed literal.
+    CRON_SECRET: randomBytes(24).toString('hex'),
     BRIGHTPATH_RELEASE_PRACTICE_STACK: 'practice-evidence-only-never-ac-012',
     BRIGHTPATH_SELF_HOSTED_INSTANCE_ID: request.target.instance_id,
     BRIGHTPATH_RELEASE_ENVIRONMENT: request.target.environment,
@@ -122,7 +126,10 @@ async function bootHttp(env) {
   const { NestFactory, Reflector } = req(join(BACKEND, 'node_modules/@nestjs/core'));
   const { PrismaService } = load('prisma/prisma.service');
   const { CacheService } = load('cache/cache.service');
-  const { HealthController } = load('common/health.controller');
+  const { HealthController, CRON_AUTHENTICATION_HEALTH } = load('common/health.controller');
+  // The shipped controller takes the cron-authentication check by injection (CommonModule provides it);
+  // the probe module wires the same shipped function, so the readiness body is the production one.
+  const { cronAuthenticationHealth } = load('common/cron-authentication-health.helper');
   const { ReleaseAdmissionGuard } = load('common/guards/release-admission.guard');
   const { ReleaseAuthorityGate } = load('release-authority/release-authority-gate.service');
   const { bootReleaseAuthority } = load('release-authority/release-authority-boot.provider');
@@ -163,6 +170,7 @@ async function bootHttp(env) {
     providers: [
       { provide: PrismaService, useValue: db },
       { provide: CacheService, useValue: { isAvailable: () => true } },
+      { provide: CRON_AUTHENTICATION_HEALTH, useValue: cronAuthenticationHealth },
     ],
   })(BootModule);
   const app = await NestFactory.create(BootModule, { logger: false });
@@ -325,7 +333,7 @@ test('the shipped owner-acceptance location refuses both missing and invalid pub
   const acceptance = req(join(BUNDLE, 'dist/release-authority/release-control-acceptance.helper'));
   assert.equal(
     acceptance.AMENDMENT_RECEIPT_PATH,
-    join(BUNDLE, 'release-control-acceptance/ADR-007-AMENDMENT-4.receipt')
+    join(realpathSync(BUNDLE), 'release-control-acceptance/ADR-007-AMENDMENT-4.receipt')
   );
   assert.equal(acceptance.releaseControlAmendmentAccepted(), false);
   // Invalid TEST-only public material in the disposable bundle, never the repository.

@@ -19,10 +19,8 @@ part 'tertiary_registration_evaluate_window_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryRegistrationEvaluateWindowDto
     implements
-        Built<
-          TertiaryRegistrationEvaluateWindowDto,
-          TertiaryRegistrationEvaluateWindowDtoBuilder
-        > {
+        Built<TertiaryRegistrationEvaluateWindowDto,
+            TertiaryRegistrationEvaluateWindowDtoBuilder> {
   @BuiltValueField(wireName: r'open')
   bool get open;
 
@@ -38,9 +36,9 @@ abstract class TertiaryRegistrationEvaluateWindowDto
 
   TertiaryRegistrationEvaluateWindowDto._();
 
-  factory TertiaryRegistrationEvaluateWindowDto([
-    void updates(TertiaryRegistrationEvaluateWindowDtoBuilder b),
-  ]) = _$TertiaryRegistrationEvaluateWindowDto;
+  factory TertiaryRegistrationEvaluateWindowDto(
+          [void updates(TertiaryRegistrationEvaluateWindowDtoBuilder b)]) =
+      _$TertiaryRegistrationEvaluateWindowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryRegistrationEvaluateWindowDtoBuilder b) => b;
@@ -55,7 +53,7 @@ class _$TertiaryRegistrationEvaluateWindowDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryRegistrationEvaluateWindowDto,
-    _$TertiaryRegistrationEvaluateWindowDto,
+    _$TertiaryRegistrationEvaluateWindowDto
   ];
 
   @override
@@ -74,9 +72,8 @@ class _$TertiaryRegistrationEvaluateWindowDtoSerializer
     yield r'source';
     yield serializers.serialize(
       object.source_,
-      specifiedType: const FullType(
-        TertiaryRegistrationEvaluateWindowDtoSource_Enum,
-      ),
+      specifiedType:
+          const FullType(TertiaryRegistrationEvaluateWindowDtoSource_Enum),
     );
     yield r'period_key';
     yield object.periodKey == null
@@ -100,11 +97,9 @@ class _$TertiaryRegistrationEvaluateWindowDtoSerializer
     TertiaryRegistrationEvaluateWindowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -130,8 +125,7 @@ class _$TertiaryRegistrationEvaluateWindowDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              TertiaryRegistrationEvaluateWindowDtoSource_Enum,
-            ),
+                TertiaryRegistrationEvaluateWindowDtoSource_Enum),
           ) as TertiaryRegistrationEvaluateWindowDtoSource_Enum;
           result.source_ = valueDes;
           break;
@@ -189,14 +183,15 @@ class TertiaryRegistrationEvaluateWindowDtoSource_Enum extends EnumClass {
       _$tertiaryRegistrationEvaluateWindowDtoSourceEnum_semester;
 
   static Serializer<TertiaryRegistrationEvaluateWindowDtoSource_Enum>
-  get serializer => _$tertiaryRegistrationEvaluateWindowDtoSourceEnumSerializer;
+      get serializer =>
+          _$tertiaryRegistrationEvaluateWindowDtoSourceEnumSerializer;
 
   const TertiaryRegistrationEvaluateWindowDtoSource_Enum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TertiaryRegistrationEvaluateWindowDtoSource_Enum>
-  get values => _$tertiaryRegistrationEvaluateWindowDtoSourceEnumValues;
+      get values => _$tertiaryRegistrationEvaluateWindowDtoSourceEnumValues;
   static TertiaryRegistrationEvaluateWindowDtoSource_Enum valueOf(
-    String name,
-  ) => _$tertiaryRegistrationEvaluateWindowDtoSourceEnumValueOf(name);
+          String name) =>
+      _$tertiaryRegistrationEvaluateWindowDtoSourceEnumValueOf(name);
 }

@@ -19,10 +19,8 @@ part 'employment_relationships_linkage_page_dto.g.dart';
 @BuiltValue()
 abstract class EmploymentRelationshipsLinkagePageDto
     implements
-        Built<
-          EmploymentRelationshipsLinkagePageDto,
-          EmploymentRelationshipsLinkagePageDtoBuilder
-        > {
+        Built<EmploymentRelationshipsLinkagePageDto,
+            EmploymentRelationshipsLinkagePageDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<EmploymentRelationshipsLinkageViewDto> get data;
 
@@ -31,9 +29,9 @@ abstract class EmploymentRelationshipsLinkagePageDto
 
   EmploymentRelationshipsLinkagePageDto._();
 
-  factory EmploymentRelationshipsLinkagePageDto([
-    void updates(EmploymentRelationshipsLinkagePageDtoBuilder b),
-  ]) = _$EmploymentRelationshipsLinkagePageDto;
+  factory EmploymentRelationshipsLinkagePageDto(
+          [void updates(EmploymentRelationshipsLinkagePageDtoBuilder b)]) =
+      _$EmploymentRelationshipsLinkagePageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentRelationshipsLinkagePageDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$EmploymentRelationshipsLinkagePageDtoSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentRelationshipsLinkagePageDto,
-    _$EmploymentRelationshipsLinkagePageDto,
+    _$EmploymentRelationshipsLinkagePageDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$EmploymentRelationshipsLinkagePageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(EmploymentRelationshipsLinkageViewDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(EmploymentRelationshipsLinkageViewDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$EmploymentRelationshipsLinkagePageDtoSerializer
     EmploymentRelationshipsLinkagePageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$EmploymentRelationshipsLinkagePageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(EmploymentRelationshipsLinkageViewDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(EmploymentRelationshipsLinkageViewDto)]),
           ) as BuiltList<EmploymentRelationshipsLinkageViewDto>;
           result.data.replace(valueDes);
           break;

@@ -6,9 +6,19 @@ import {
   ThrottlerStorage,
   InjectThrottlerOptions,
   InjectThrottlerStorage,
+  type ThrottlerLimitDetail,
+  type ThrottlerRequest,
 } from '@nestjs/throttler';
+import { createHash } from 'node:crypto';
+import { principalAggregateBudget } from './throttler-tiers.helper';
 import { hasValidatedBffPrincipal } from '../../auth/bff-request-intake.guard';
 import { resolveAuthenticatedUserId } from './subscription-tenant-resolver';
+
+/** Requests whose tracker is a verified principal (not an address), by tracker. */
+const PRINCIPAL_TRACKERS = new WeakMap<object, string>();
+/** Throttler tier whose verdict also charges the principal-wide bucket. */
+const AGGREGATE_AT_TIER = 'long';
+const AGGREGATE_THROTTLER = 'principal-aggregate';
 
 const HEALTH_PATHS = new Set(['/health', '/api/health', '/api/v1/health']);
 
@@ -45,10 +55,75 @@ export class AppThrottlerGuard extends ThrottlerGuard {
     return super.canActivate(context);
   }
 
+  protected override async throwThrottlingException(
+    context: ExecutionContext,
+    detail: ThrottlerLimitDetail,
+  ): Promise<void> {
+    // SEC-029: named-tier headers are retained; standard clients need the
+    // unsuffixed delay from this verdict's remaining block, in seconds.
+    const { res } = this.getRequestResponse(context);
+    this.setResponseHeader(
+      res,
+      'Retry-After',
+      Math.ceil(detail.timeToBlockExpire),
+    );
+    return super.throwThrottlingException(context, detail);
+  }
+
+  /**
+   * INV-SEC-124: after the per-route verdict, a VERIFIED principal also
+   * spends one principal-wide bucket shared by every route it can reach.
+   * Anonymous (address-tracked) requests and routes that skip the tier (the
+   * login route skips them all, INV-SEC-080) never reach this charge.
+   */
+  protected override async handleRequest(
+    props: ThrottlerRequest,
+  ): Promise<boolean> {
+    const allowed = await super.handleRequest(props);
+    if (!allowed || props.throttler.name !== AGGREGATE_AT_TIER) return allowed;
+    const { req } = this.getRequestResponse(props.context);
+    const principal = PRINCIPAL_TRACKERS.get(req as object);
+    if (principal === undefined) return allowed;
+    const budget = principalAggregateBudget(process.env);
+    const key = createHash('sha256')
+      .update(`${AGGREGATE_THROTTLER}-${principal}`)
+      .digest('hex');
+    const record = await this.storageService.increment(
+      key,
+      budget.ttl,
+      budget.limit,
+      budget.ttl,
+      AGGREGATE_THROTTLER,
+    );
+    if (record.isBlocked) {
+      const { res } = this.getRequestResponse(props.context);
+      this.setResponseHeader(
+        res,
+        'Retry-After',
+        Math.max(1, Math.ceil(record.timeToBlockExpire)),
+      );
+      await this.throwThrottlingException(props.context, {
+        limit: budget.limit,
+        ttl: budget.ttl,
+        key,
+        tracker: principal,
+        totalHits: record.totalHits,
+        timeToExpire: record.timeToExpire,
+        isBlocked: true,
+        timeToBlockExpire: record.timeToBlockExpire,
+      });
+    }
+    return true;
+  }
+
   protected async getTracker(req: Record<string, unknown>): Promise<string> {
     const cookieSubject = validatedBffSubject(req);
-    if (cookieSubject) return cookieSubject;
+    if (cookieSubject) {
+      PRINCIPAL_TRACKERS.set(req, cookieSubject);
+      return cookieSubject;
+    }
     const userId = await resolveAuthenticatedUserId(req);
+    if (userId) PRINCIPAL_TRACKERS.set(req, userId);
     // Anonymous: the stock tracker normalizes the address (IPv4-mapped IPv6
     // to IPv4, IPv6 to its /64), so rotating host bits cannot evade a bound.
     return userId ?? super.getTracker(req);

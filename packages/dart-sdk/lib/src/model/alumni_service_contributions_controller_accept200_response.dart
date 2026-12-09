@@ -20,10 +20,8 @@ part 'alumni_service_contributions_controller_accept200_response.g.dart';
 @BuiltValue()
 abstract class AlumniServiceContributionsControllerAccept200Response
     implements
-        Built<
-          AlumniServiceContributionsControllerAccept200Response,
-          AlumniServiceContributionsControllerAccept200ResponseBuilder
-        > {
+        Built<AlumniServiceContributionsControllerAccept200Response,
+            AlumniServiceContributionsControllerAccept200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class AlumniServiceContributionsControllerAccept200Response
 
   AlumniServiceContributionsControllerAccept200Response._();
 
-  factory AlumniServiceContributionsControllerAccept200Response([
-    void updates(
-      AlumniServiceContributionsControllerAccept200ResponseBuilder b,
-    ),
-  ]) = _$AlumniServiceContributionsControllerAccept200Response;
+  factory AlumniServiceContributionsControllerAccept200Response(
+      [void updates(
+          AlumniServiceContributionsControllerAccept200ResponseBuilder
+              b)]) = _$AlumniServiceContributionsControllerAccept200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniServiceContributionsControllerAccept200ResponseBuilder b,
-  ) => b;
+          AlumniServiceContributionsControllerAccept200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniServiceContributionsControllerAccept200Response>
-  get serializer =>
-      _$AlumniServiceContributionsControllerAccept200ResponseSerializer();
+      get serializer =>
+          _$AlumniServiceContributionsControllerAccept200ResponseSerializer();
 }
 
 class _$AlumniServiceContributionsControllerAccept200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AlumniServiceContributionsControllerAccept200Response
-        > {
+            AlumniServiceContributionsControllerAccept200Response> {
   @override
   final Iterable<Type> types = const [
     AlumniServiceContributionsControllerAccept200Response,
-    _$AlumniServiceContributionsControllerAccept200Response,
+    _$AlumniServiceContributionsControllerAccept200Response
   ];
 
   @override
@@ -83,9 +79,8 @@ class _$AlumniServiceContributionsControllerAccept200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(
-        AlumniServiceContributionAcceptedResponseDto,
-      ),
+      specifiedType:
+          const FullType(AlumniServiceContributionAcceptedResponseDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -109,11 +104,9 @@ class _$AlumniServiceContributionsControllerAccept200ResponseSerializer
     AlumniServiceContributionsControllerAccept200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +115,7 @@ class _$AlumniServiceContributionsControllerAccept200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AlumniServiceContributionsControllerAccept200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -139,9 +132,8 @@ class _$AlumniServiceContributionsControllerAccept200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniServiceContributionAcceptedResponseDto,
-            ),
+            specifiedType:
+                const FullType(AlumniServiceContributionAcceptedResponseDto),
           ) as AlumniServiceContributionAcceptedResponseDto;
           result.data.replace(valueDes);
           break;

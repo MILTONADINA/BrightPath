@@ -37,10 +37,10 @@ class PlatformJobSchedulesApi {
   /// Returns a [Future] containing a [Response] with a [WorkflowFilesOfflineJobsControllerCreateVersion201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<WorkflowFilesOfflineJobsControllerCreateVersion201Response>>
-  workflowFilesOfflineJobsControllerCreateVersion({
+      workflowFilesOfflineJobsControllerCreateVersion({
     required String id,
     required WorkflowJobsCreateScheduleVersionDto
-    workflowJobsCreateScheduleVersionDto,
+        workflowJobsCreateScheduleVersionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -49,17 +49,21 @@ class PlatformJobSchedulesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/platform/job-schedules/{id}/versions'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -71,13 +75,14 @@ class PlatformJobSchedulesApi {
 
     try {
       const _type = FullType(WorkflowJobsCreateScheduleVersionDto);
-      _bodyData = _serializers.serialize(
-        workflowJobsCreateScheduleVersionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(workflowJobsCreateScheduleVersionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -102,8 +107,7 @@ class PlatformJobSchedulesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                WorkflowFilesOfflineJobsControllerCreateVersion201Response,
-              ),
+                  WorkflowFilesOfflineJobsControllerCreateVersion201Response),
             ) as WorkflowFilesOfflineJobsControllerCreateVersion201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -143,7 +147,7 @@ class PlatformJobSchedulesApi {
   /// Returns a [Future] containing a [Response] with a [WorkflowFilesOfflineJobsControllerCreateVersion201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<WorkflowFilesOfflineJobsControllerCreateVersion201Response>>
-  workflowFilesOfflineJobsControllerDisable({
+      workflowFilesOfflineJobsControllerDisable({
     required String id,
     required WorkflowJobsDisableScheduleDto workflowJobsDisableScheduleDto,
     CancelToken? cancelToken,
@@ -154,17 +158,21 @@ class PlatformJobSchedulesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/platform/job-schedules/{id}/disable'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -176,13 +184,14 @@ class PlatformJobSchedulesApi {
 
     try {
       const _type = FullType(WorkflowJobsDisableScheduleDto);
-      _bodyData = _serializers.serialize(
-        workflowJobsDisableScheduleDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(workflowJobsDisableScheduleDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -207,8 +216,7 @@ class PlatformJobSchedulesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                WorkflowFilesOfflineJobsControllerCreateVersion201Response,
-              ),
+                  WorkflowFilesOfflineJobsControllerCreateVersion201Response),
             ) as WorkflowFilesOfflineJobsControllerCreateVersion201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -248,7 +256,7 @@ class PlatformJobSchedulesApi {
   /// Returns a [Future] containing a [Response] with a [WorkflowFilesOfflineJobsControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<WorkflowFilesOfflineJobsControllerList200Response>>
-  workflowFilesOfflineJobsControllerList({
+      workflowFilesOfflineJobsControllerList({
     num? limit = 25,
     String? after,
     CancelToken? cancelToken,
@@ -261,10 +269,16 @@ class PlatformJobSchedulesApi {
     final _path = r'/api/v1/platform/job-schedules';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -273,17 +287,11 @@ class PlatformJobSchedulesApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -304,8 +312,7 @@ class PlatformJobSchedulesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                WorkflowFilesOfflineJobsControllerList200Response,
-              ),
+                  WorkflowFilesOfflineJobsControllerList200Response),
             ) as WorkflowFilesOfflineJobsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(

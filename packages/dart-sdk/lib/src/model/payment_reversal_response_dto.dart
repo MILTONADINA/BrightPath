@@ -95,9 +95,9 @@ abstract class PaymentReversalResponseDto
 
   PaymentReversalResponseDto._();
 
-  factory PaymentReversalResponseDto([
-    void updates(PaymentReversalResponseDtoBuilder b),
-  ]) = _$PaymentReversalResponseDto;
+  factory PaymentReversalResponseDto(
+          [void updates(PaymentReversalResponseDtoBuilder b)]) =
+      _$PaymentReversalResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PaymentReversalResponseDtoBuilder b) => b;
@@ -112,7 +112,7 @@ class _$PaymentReversalResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PaymentReversalResponseDto,
-    _$PaymentReversalResponseDto,
+    _$PaymentReversalResponseDto
   ];
 
   @override
@@ -163,9 +163,8 @@ class _$PaymentReversalResponseDtoSerializer
     yield r'payment_method';
     yield serializers.serialize(
       object.paymentMethod,
-      specifiedType: const FullType(
-        PaymentReversalResponseDtoPaymentMethodEnum,
-      ),
+      specifiedType:
+          const FullType(PaymentReversalResponseDtoPaymentMethodEnum),
     );
     yield r'reason';
     yield serializers.serialize(
@@ -231,11 +230,9 @@ class _$PaymentReversalResponseDtoSerializer
     PaymentReversalResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -303,9 +300,8 @@ class _$PaymentReversalResponseDtoSerializer
         case r'payment_method':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PaymentReversalResponseDtoPaymentMethodEnum,
-            ),
+            specifiedType:
+                const FullType(PaymentReversalResponseDtoPaymentMethodEnum),
           ) as PaymentReversalResponseDtoPaymentMethodEnum;
           result.paymentMethod = valueDes;
           break;
@@ -423,10 +419,10 @@ class PaymentReversalResponseDtoPaymentMethodEnum extends EnumClass {
       _$paymentReversalResponseDtoPaymentMethodEnum_bankTransfer;
 
   static Serializer<PaymentReversalResponseDtoPaymentMethodEnum>
-  get serializer => _$paymentReversalResponseDtoPaymentMethodEnumSerializer;
+      get serializer => _$paymentReversalResponseDtoPaymentMethodEnumSerializer;
 
   const PaymentReversalResponseDtoPaymentMethodEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<PaymentReversalResponseDtoPaymentMethodEnum> get values =>
       _$paymentReversalResponseDtoPaymentMethodEnumValues;

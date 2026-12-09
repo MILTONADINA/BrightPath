@@ -20,10 +20,8 @@ part 'tertiary_ceremony_controller_register201_response.g.dart';
 @BuiltValue()
 abstract class TertiaryCeremonyControllerRegister201Response
     implements
-        Built<
-          TertiaryCeremonyControllerRegister201Response,
-          TertiaryCeremonyControllerRegister201ResponseBuilder
-        > {
+        Built<TertiaryCeremonyControllerRegister201Response,
+            TertiaryCeremonyControllerRegister201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class TertiaryCeremonyControllerRegister201Response
 
   TertiaryCeremonyControllerRegister201Response._();
 
-  factory TertiaryCeremonyControllerRegister201Response([
-    void updates(TertiaryCeremonyControllerRegister201ResponseBuilder b),
-  ]) = _$TertiaryCeremonyControllerRegister201Response;
+  factory TertiaryCeremonyControllerRegister201Response(
+          [void updates(
+              TertiaryCeremonyControllerRegister201ResponseBuilder b)]) =
+      _$TertiaryCeremonyControllerRegister201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryCeremonyControllerRegister201ResponseBuilder b,
-  ) => b;
+          TertiaryCeremonyControllerRegister201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryCeremonyControllerRegister201Response>
-  get serializer => _$TertiaryCeremonyControllerRegister201ResponseSerializer();
+      get serializer =>
+          _$TertiaryCeremonyControllerRegister201ResponseSerializer();
 }
 
 class _$TertiaryCeremonyControllerRegister201ResponseSerializer
@@ -58,7 +58,7 @@ class _$TertiaryCeremonyControllerRegister201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryCeremonyControllerRegister201Response,
-    _$TertiaryCeremonyControllerRegister201Response,
+    _$TertiaryCeremonyControllerRegister201Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$TertiaryCeremonyControllerRegister201ResponseSerializer
     TertiaryCeremonyControllerRegister201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

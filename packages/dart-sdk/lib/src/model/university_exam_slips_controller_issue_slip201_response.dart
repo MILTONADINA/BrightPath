@@ -20,10 +20,8 @@ part 'university_exam_slips_controller_issue_slip201_response.g.dart';
 @BuiltValue()
 abstract class UniversityExamSlipsControllerIssueSlip201Response
     implements
-        Built<
-          UniversityExamSlipsControllerIssueSlip201Response,
-          UniversityExamSlipsControllerIssueSlip201ResponseBuilder
-        > {
+        Built<UniversityExamSlipsControllerIssueSlip201Response,
+            UniversityExamSlipsControllerIssueSlip201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class UniversityExamSlipsControllerIssueSlip201Response
 
   UniversityExamSlipsControllerIssueSlip201Response._();
 
-  factory UniversityExamSlipsControllerIssueSlip201Response([
-    void updates(UniversityExamSlipsControllerIssueSlip201ResponseBuilder b),
-  ]) = _$UniversityExamSlipsControllerIssueSlip201Response;
+  factory UniversityExamSlipsControllerIssueSlip201Response(
+          [void updates(
+              UniversityExamSlipsControllerIssueSlip201ResponseBuilder b)]) =
+      _$UniversityExamSlipsControllerIssueSlip201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityExamSlipsControllerIssueSlip201ResponseBuilder b,
-  ) => b;
+          UniversityExamSlipsControllerIssueSlip201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<UniversityExamSlipsControllerIssueSlip201Response>
-  get serializer =>
-      _$UniversityExamSlipsControllerIssueSlip201ResponseSerializer();
+      get serializer =>
+          _$UniversityExamSlipsControllerIssueSlip201ResponseSerializer();
 }
 
 class _$UniversityExamSlipsControllerIssueSlip201ResponseSerializer
@@ -59,7 +58,7 @@ class _$UniversityExamSlipsControllerIssueSlip201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamSlipsControllerIssueSlip201Response,
-    _$UniversityExamSlipsControllerIssueSlip201Response,
+    _$UniversityExamSlipsControllerIssueSlip201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$UniversityExamSlipsControllerIssueSlip201ResponseSerializer
     UniversityExamSlipsControllerIssueSlip201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

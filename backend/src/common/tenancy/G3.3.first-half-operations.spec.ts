@@ -2,10 +2,10 @@
  * PREFLIGHT G3.3 first half (docs/architecture/PREFLIGHT_CHECKLIST.md row G3.3;
  * docs/evidence/preflight-g3-3-revocation-a-20261202.md): one test title per
  * operation id of the FIRST HALF of RELEASE_CATALOGUE_ENTRIES (indices
- * 0 .. floor(N/2)-1; N = 110 on this tree, so 0 .. 54). The second half is
+ * 0 .. floor(N/2)-1; N = 124 on the combined tree, so 0 .. 61). The second half is
  * covered by a sibling worker.
  *
- * Operations decided by a finance guard (entries 15 .. 54) run through the REAL
+ * Operations decided by finance or dispatch guards run through the REAL
  * guard over the grant-store double that applies the Prisma where the backend
  * sends (service_role bypasses RLS, so the where is the isolation):
  *  (1) positive: a live grant at A1 admits with scope exactly [A1], if a school
@@ -51,6 +51,12 @@ import {
 } from '../../finance-adjustments/finance-adjustments-admission.guard';
 import * as financeAdjustmentsCatalogue from '../../finance-adjustments/finance-adjustments.catalogue';
 import { PrismaService } from '../../prisma/prisma.service';
+import { CommDispatchCapabilityGuard } from '../../communication/outbox/comm-dispatch-capability.guard';
+import {
+  COMM_CAPABILITY_GRANTS,
+  DenyAllCommCapabilityGrants,
+  type CommCapabilityRequest,
+} from '../../communication/outbox/comm-capability-grants';
 import {
   RELEASE_AUTHORITY_ADMISSION,
   type ReleaseAuthorityAdmission,
@@ -152,7 +158,7 @@ const NOT_PROVEN: Readonly<
   },
 };
 
-type GuardKind = 'COLLECTION' | 'ADJUSTMENTS';
+type GuardKind = 'COLLECTION' | 'ADJUSTMENTS' | 'DISPATCH';
 
 interface Row {
   readonly id: string;
@@ -167,6 +173,10 @@ const SCHOOL_ROLES = FIRST_SCHOOL_ROLES.filter(
 );
 const DISABLED = `404 ${ErrorCode.RELEASE_OPERATION_DISABLED}`;
 const ADJ_DENIED = `403 ${ErrorCode.FINANCE_CAPABILITY_DENIED}`;
+const DISPATCH_DENIED = `403 ${ErrorCode.OPERATION_NOT_PERMITTED}`;
+const MESSAGE_REF = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+const AUDIENCE_REF = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeef';
+const CONVERSATION_REF = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeef0';
 const SIBLING_NAMED: Record<string, unknown>[] = [
   { query: { organization_id: LEAF_A2, school_id: LEAF_A2 } },
   { body: { organization_id: LEAF_A2, school_id: LEAF_A2 } },
@@ -205,6 +215,9 @@ function holderOf(capabilities: readonly string[]): string | undefined {
 
 function rowOf(id: string, route: CompiledRoute): Row | undefined {
   const guards = routeGuards(route);
+  if (guards.includes(CommDispatchCapabilityGuard)) {
+    return { id, route, guard: 'DISPATCH', holder: 'dispatch-test-source' };
+  }
   if (guards.includes(FinanceCollectionCapabilityGuard)) {
     const declared = reflector.getAllAndOverride<
       Parameters<typeof collectionCapabilities>[0]
@@ -264,13 +277,17 @@ interface Store {
   grants: Rec[];
   revocations: Rec[];
   reads: { count: number };
+  dispatchRequests: CommCapabilityRequest[];
 }
 
 function store(): Store {
   const grants: Rec[] = [];
   const revocations: Rec[] = [];
   const reads = { count: 0 };
+  const dispatchRequests: CommCapabilityRequest[] = [];
   const table = (data: Rec[]) => ({
+    findFirst: (a: { where: Rec }) =>
+      Promise.resolve(data.find((r) => matches(r, a.where)) ?? null),
     findMany: (a?: { where?: Rec; take?: number }) => {
       reads.count += 1;
       return Promise.resolve(
@@ -279,8 +296,45 @@ function store(): Store {
     },
   });
   const prisma = {
+    // The SEC-038 settlement fence stamps an authority-generation snapshot at admission.
+    authority_generations: { findMany: () => Promise.resolve([]) },
     access_grants: table(grants),
     access_grant_revocations: table(revocations),
+    comm_dispatch_audiences: table([
+      {
+        id: AUDIENCE_REF,
+        tenant_id: TENANT_A,
+        sender_principal_id: PRINCIPAL_A1,
+        organization_id: LEAF_A1,
+        conversation_id: CONVERSATION_REF,
+        purpose: 'guardian_messaging',
+        locale: 'en',
+      },
+    ]),
+    conversation_messages: table([
+      {
+        id: MESSAGE_REF,
+        tenant_id: TENANT_A,
+        sender_id: PRINCIPAL_A1,
+        conversation_id: CONVERSATION_REF,
+        is_deleted: false,
+        content: 'Meeting tomorrow',
+      },
+    ]),
+    conversation_participants: table([
+      {
+        id: 'participant',
+        tenant_id: TENANT_A,
+        conversation_id: CONVERSATION_REF,
+        user_id: PRINCIPAL_A1,
+        left_at: null,
+      },
+    ]),
+    communication_language_activations: table([
+      { id: 'language', tenant_id: TENANT_A, language_code: 'en' },
+    ]),
+    comm_moderation_restrictions: table([]),
+    comm_moderation_steps: table([]),
     organizations: table(
       [LEAF_A1, LEAF_A2].map((id) => ({
         id,
@@ -291,7 +345,7 @@ function store(): Store {
       })),
     ),
   };
-  return { prisma, grants, revocations, reads };
+  return { prisma, grants, revocations, reads, dispatchRequests };
 }
 
 let grantSeq = 0;
@@ -305,6 +359,9 @@ function grant(s: Store, tenant: string, school: string, role: string): string {
     organization_id: school,
     principal_id: PRINCIPAL_A1,
     role,
+    // An explicit capability in the test source, NOT authority from a role label.
+    capability:
+      role === 'dispatch-test-source' ? 'communication.dispatch' : null,
     status: 'ACTIVE',
     effective_from: new Date('2026-01-01T00:00:00Z'),
     effective_to: null,
@@ -333,7 +390,10 @@ function request(row: Row, extra: Rec = {}): Req {
     headers: {},
     params: {},
     query: {},
-    body: {},
+    body:
+      row.guard === 'DISPATCH'
+        ? { message_ref: MESSAGE_REF, audience_ref: AUDIENCE_REF }
+        : {},
     [RELEASE_AUTHORITY_ADMISSION]: admission,
     ...extra,
   };
@@ -343,16 +403,50 @@ function request(row: Row, extra: Rec = {}): Req {
  * The real guard, built by Nest DI: the store double is the PrismaService
  * useValue, so no constructor is called by hand and no type is cast.
  */
-async function guardFor(row: Row, s: Store) {
+async function guardFor(row: Row, s: Store, defaultDispatchGrants = false) {
   const moduleRef = await Test.createTestingModule({
     providers: [
       Reflector,
       FinanceCollectionCapabilityService,
       FinanceCollectionCapabilityGuard,
       FinanceAdjustmentsAdmissionGuard,
+      CommDispatchCapabilityGuard,
+      {
+        provide: COMM_CAPABILITY_GRANTS,
+        // OWNER-GRANT-001 still denies all in production. Inject only a scoped,
+        // revocable test source here to exercise the real guard's positive path.
+        useValue: defaultDispatchGrants
+          ? new DenyAllCommCapabilityGrants()
+          : {
+              isGranted: (r: CommCapabilityRequest) => {
+                s.dispatchRequests.push(r);
+                return Promise.resolve(
+                  r.capability === 'communication.dispatch' &&
+                    r.resourceRef === AUDIENCE_REF &&
+                    r.purpose === 'guardian_messaging' &&
+                    r.channel === 'sms' &&
+                    s.grants.some(
+                      (g) =>
+                        g.capability === r.capability &&
+                        g.principal_id === r.actorId &&
+                        g.tenant_id === r.tenantId &&
+                        g.organization_id === r.organizationId &&
+                        g.status === 'ACTIVE' &&
+                        !s.revocations.some(
+                          (revoked) =>
+                            revoked.tenant_id === r.tenantId &&
+                            revoked.grant_id === g.id,
+                        ),
+                    ),
+                );
+              },
+            },
+      },
       { provide: PrismaService, useValue: s.prisma },
     ],
   }).compile();
+  if (row.guard === 'DISPATCH')
+    return moduleRef.get(CommDispatchCapabilityGuard);
   return row.guard === 'COLLECTION'
     ? moduleRef.get(FinanceCollectionCapabilityGuard)
     : moduleRef.get(FinanceAdjustmentsAdmissionGuard);
@@ -372,6 +466,7 @@ async function decide(
     if (error instanceof HttpException) return `${error.getStatus()}`;
     throw error;
   }
+  if (row.guard === 'DISPATCH') return 'ADMIT';
   const scope =
     row.guard === 'COLLECTION'
       ? (req.organizationScope?.organizationIds ?? [])
@@ -379,7 +474,12 @@ async function decide(
   return `ADMIT:${scope.join(',')}`;
 }
 
-const refusal = (row: Row) => (row.guard === 'COLLECTION' ? '403' : ADJ_DENIED);
+const refusal = (row: Row) =>
+  row.guard === 'DISPATCH'
+    ? DISPATCH_DENIED
+    : row.guard === 'COLLECTION'
+      ? '403'
+      : ADJ_DENIED;
 
 /** The four scenarios plus impersonation, through the real guard. */
 async function matrix(row: Row): Promise<Record<string, string>> {
@@ -388,12 +488,42 @@ async function matrix(row: Row): Promise<Record<string, string>> {
   const positive = store();
   grant(positive, TENANT_A, LEAF_A1, role);
   out.positive = await decide(await guardFor(row, positive), row, request(row));
-  for (const [i, named] of SIBLING_NAMED.entries())
+  for (const [i, named] of SIBLING_NAMED.entries()) {
     out[`sibling${i}`] = await decide(
       await guardFor(row, positive),
       row,
-      request(row, named),
+      request(
+        row,
+        row.guard === 'DISPATCH' && 'body' in named
+          ? {
+              body: {
+                message_ref: MESSAGE_REF,
+                audience_ref: AUDIENCE_REF,
+                ...(named.body as Rec),
+              },
+            }
+          : named,
+      ),
     );
+  }
+  if (row.guard === 'DISPATCH') {
+    // Scope is derived from the stored audience even when a sibling is named.
+    expect(positive.dispatchRequests).toEqual(
+      Array.from({ length: 4 }, () => ({
+        actorId: PRINCIPAL_A1,
+        tenantId: TENANT_A,
+        organizationId: LEAF_A1,
+        capability: 'communication.dispatch',
+        resourceRef: AUDIENCE_REF,
+        purpose: 'guardian_messaging',
+        channel: 'sms',
+      })),
+    );
+    expect(await new DenyAllCommCapabilityGrants().isGranted()).toBe(false);
+    expect(
+      await decide(await guardFor(row, positive, true), row, request(row)),
+    ).toBe(DISPATCH_DENIED);
+  }
   const foreign = store();
   grant(foreign, TENANT_B, LEAF_A1, role);
   out.foreignTenant = await decide(
@@ -452,7 +582,7 @@ function expected(row: Row, admissionOpen: boolean): Record<string, string> {
       ].map((k) => [k, refusal(row)]),
     );
   }
-  const admit = `ADMIT:${LEAF_A1}`;
+  const admit = row.guard === 'DISPATCH' ? 'ADMIT' : `ADMIT:${LEAF_A1}`;
   return {
     positive: admit,
     sibling0: admit,
@@ -505,11 +635,16 @@ describe('PREFLIGHT G3.3 first half: enumeration', () => {
     expect(GUARD_IDS.length + NOT_PROVEN_IDS.length).toBe(FIRST_HALF.length);
   });
 
-  it('G3.3 every guard-decided first-half operation resolves to one finance guard, and the NOT_PROVEN set is exactly the non-guard set', () => {
+  it('G3.3 every guard-decided first-half operation resolves to its real guard, and the NOT_PROVEN set is exactly the non-guard set', () => {
     expect(
       GUARD_IDS.map((id) => rowsById.get(id)?.guard ?? 'MISSING'),
     ).not.toContain('MISSING');
-    expect(GUARD_IDS.length).toBe(40);
+    // Dispatch plus the shifted finance boundary: measured from the 124-entry
+    // combined catalogue, not a wider NOT_PROVEN exception.
+    expect(GUARD_IDS.length).toBe(47);
+    expect(rowsById.get('communication.dispatch.accept')?.guard).toBe(
+      'DISPATCH',
+    );
     expect(NOT_PROVEN_IDS.length).toBe(15);
   });
 });
@@ -528,6 +663,7 @@ describe('PREFLIGHT G3.3 first half: NOT_PROVEN at this layer (no finance or sch
         names.some(
           (n) =>
             n === 'SchoolCapabilityGuard' ||
+            n === 'CommDispatchCapabilityGuard' ||
             n === 'FinanceCollectionCapabilityGuard' ||
             n === 'FinanceAdjustmentsAdmissionGuard',
         ),
@@ -538,7 +674,7 @@ describe('PREFLIGHT G3.3 first half: NOT_PROVEN at this layer (no finance or sch
 
 describe('PREFLIGHT G3.3 first half: per-operation authority scenarios through the real deciding guard', () => {
   it.each(GUARD_IDS.map((id) => [id]))(
-    'G3.3 %s: positive, sibling, foreign tenant, impersonation, revocation through the real finance guard',
+    'G3.3 %s: positive, sibling, foreign tenant, impersonation, revocation through the real deciding guard',
     async (id) => {
       const row = rowsById.get(id);
       expect(row).toBeDefined();

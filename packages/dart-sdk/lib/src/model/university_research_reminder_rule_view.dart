@@ -25,10 +25,8 @@ part 'university_research_reminder_rule_view.g.dart';
 @BuiltValue()
 abstract class UniversityResearchReminderRuleView
     implements
-        Built<
-          UniversityResearchReminderRuleView,
-          UniversityResearchReminderRuleViewBuilder
-        > {
+        Built<UniversityResearchReminderRuleView,
+            UniversityResearchReminderRuleViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -64,9 +62,9 @@ abstract class UniversityResearchReminderRuleView
 
   UniversityResearchReminderRuleView._();
 
-  factory UniversityResearchReminderRuleView([
-    void updates(UniversityResearchReminderRuleViewBuilder b),
-  ]) = _$UniversityResearchReminderRuleView;
+  factory UniversityResearchReminderRuleView(
+          [void updates(UniversityResearchReminderRuleViewBuilder b)]) =
+      _$UniversityResearchReminderRuleView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityResearchReminderRuleViewBuilder b) => b;
@@ -81,7 +79,7 @@ class _$UniversityResearchReminderRuleViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityResearchReminderRuleView,
-    _$UniversityResearchReminderRuleView,
+    _$UniversityResearchReminderRuleView
   ];
 
   @override
@@ -155,11 +153,9 @@ class _$UniversityResearchReminderRuleViewSerializer
     UniversityResearchReminderRuleView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

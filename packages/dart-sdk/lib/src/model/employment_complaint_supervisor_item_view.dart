@@ -18,10 +18,8 @@ part 'employment_complaint_supervisor_item_view.g.dart';
 @BuiltValue()
 abstract class EmploymentComplaintSupervisorItemView
     implements
-        Built<
-          EmploymentComplaintSupervisorItemView,
-          EmploymentComplaintSupervisorItemViewBuilder
-        > {
+        Built<EmploymentComplaintSupervisorItemView,
+            EmploymentComplaintSupervisorItemViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -33,9 +31,9 @@ abstract class EmploymentComplaintSupervisorItemView
 
   EmploymentComplaintSupervisorItemView._();
 
-  factory EmploymentComplaintSupervisorItemView([
-    void updates(EmploymentComplaintSupervisorItemViewBuilder b),
-  ]) = _$EmploymentComplaintSupervisorItemView;
+  factory EmploymentComplaintSupervisorItemView(
+          [void updates(EmploymentComplaintSupervisorItemViewBuilder b)]) =
+      _$EmploymentComplaintSupervisorItemView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentComplaintSupervisorItemViewBuilder b) => b;
@@ -50,7 +48,7 @@ class _$EmploymentComplaintSupervisorItemViewSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentComplaintSupervisorItemView,
-    _$EmploymentComplaintSupervisorItemView,
+    _$EmploymentComplaintSupervisorItemView
   ];
 
   @override
@@ -84,11 +82,9 @@ class _$EmploymentComplaintSupervisorItemViewSerializer
     EmploymentComplaintSupervisorItemView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

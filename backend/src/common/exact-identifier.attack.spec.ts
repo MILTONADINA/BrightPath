@@ -103,6 +103,17 @@ describe('exact identifier helper', () => {
       mode: 'insensitive',
     });
   });
+  it.each(['a_b', 'a%b', 'a\\b', 'a\\_%b', '%_\\'])(
+    'INV-SEC-101 literal metacharacter corpus preserves only the exact identifier %s',
+    (literal) => {
+      const rows = [literal, literal.toUpperCase(), 'victim', 'axb', 'ab'];
+      const selected = rows.filter((value) =>
+        ilike(exactInsensitive(literal).equals, value),
+      );
+      expect(selected).toEqual(rows.slice(0, 2));
+      expect(soleMatch(selected)).toBeNull();
+    },
+  );
   it('soleMatch refuses zero and two rows', () => {
     expect(soleMatch([])).toBeNull();
     expect(soleMatch([1, 2])).toBeNull();
@@ -239,6 +250,7 @@ describe('F2 users create identity invitation check', () => {
   function prismaFor(authEmail: string) {
     return {
       auth_users: { findUnique: async () => ({ email: authEmail }) },
+      $queryRaw: jest.fn(() => Promise.resolve([{ email: authEmail }])),
       user_invitations_v2: table([invitation]),
     };
   }

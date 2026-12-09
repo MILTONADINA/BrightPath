@@ -20,10 +20,8 @@ part 'conduct_protective_measure_controller_record201_response.g.dart';
 @BuiltValue()
 abstract class ConductProtectiveMeasureControllerRecord201Response
     implements
-        Built<
-          ConductProtectiveMeasureControllerRecord201Response,
-          ConductProtectiveMeasureControllerRecord201ResponseBuilder
-        > {
+        Built<ConductProtectiveMeasureControllerRecord201Response,
+            ConductProtectiveMeasureControllerRecord201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class ConductProtectiveMeasureControllerRecord201Response
 
   ConductProtectiveMeasureControllerRecord201Response._();
 
-  factory ConductProtectiveMeasureControllerRecord201Response([
-    void updates(ConductProtectiveMeasureControllerRecord201ResponseBuilder b),
-  ]) = _$ConductProtectiveMeasureControllerRecord201Response;
+  factory ConductProtectiveMeasureControllerRecord201Response(
+          [void updates(
+              ConductProtectiveMeasureControllerRecord201ResponseBuilder b)]) =
+      _$ConductProtectiveMeasureControllerRecord201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ConductProtectiveMeasureControllerRecord201ResponseBuilder b,
-  ) => b;
+          ConductProtectiveMeasureControllerRecord201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ConductProtectiveMeasureControllerRecord201Response>
-  get serializer =>
-      _$ConductProtectiveMeasureControllerRecord201ResponseSerializer();
+      get serializer =>
+          _$ConductProtectiveMeasureControllerRecord201ResponseSerializer();
 }
 
 class _$ConductProtectiveMeasureControllerRecord201ResponseSerializer
     implements
         PrimitiveSerializer<
-          ConductProtectiveMeasureControllerRecord201Response
-        > {
+            ConductProtectiveMeasureControllerRecord201Response> {
   @override
   final Iterable<Type> types = const [
     ConductProtectiveMeasureControllerRecord201Response,
-    _$ConductProtectiveMeasureControllerRecord201Response,
+    _$ConductProtectiveMeasureControllerRecord201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$ConductProtectiveMeasureControllerRecord201ResponseSerializer
     ConductProtectiveMeasureControllerRecord201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -20,10 +20,8 @@ part 'employment_case_workspace_controller_mine200_response.g.dart';
 @BuiltValue()
 abstract class EmploymentCaseWorkspaceControllerMine200Response
     implements
-        Built<
-          EmploymentCaseWorkspaceControllerMine200Response,
-          EmploymentCaseWorkspaceControllerMine200ResponseBuilder
-        > {
+        Built<EmploymentCaseWorkspaceControllerMine200Response,
+            EmploymentCaseWorkspaceControllerMine200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class EmploymentCaseWorkspaceControllerMine200Response
 
   EmploymentCaseWorkspaceControllerMine200Response._();
 
-  factory EmploymentCaseWorkspaceControllerMine200Response([
-    void updates(EmploymentCaseWorkspaceControllerMine200ResponseBuilder b),
-  ]) = _$EmploymentCaseWorkspaceControllerMine200Response;
+  factory EmploymentCaseWorkspaceControllerMine200Response(
+          [void updates(
+              EmploymentCaseWorkspaceControllerMine200ResponseBuilder b)]) =
+      _$EmploymentCaseWorkspaceControllerMine200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    EmploymentCaseWorkspaceControllerMine200ResponseBuilder b,
-  ) => b;
+          EmploymentCaseWorkspaceControllerMine200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<EmploymentCaseWorkspaceControllerMine200Response>
-  get serializer =>
-      _$EmploymentCaseWorkspaceControllerMine200ResponseSerializer();
+      get serializer =>
+          _$EmploymentCaseWorkspaceControllerMine200ResponseSerializer();
 }
 
 class _$EmploymentCaseWorkspaceControllerMine200ResponseSerializer
@@ -59,7 +58,7 @@ class _$EmploymentCaseWorkspaceControllerMine200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentCaseWorkspaceControllerMine200Response,
-    _$EmploymentCaseWorkspaceControllerMine200Response,
+    _$EmploymentCaseWorkspaceControllerMine200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$EmploymentCaseWorkspaceControllerMine200ResponseSerializer
     EmploymentCaseWorkspaceControllerMine200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

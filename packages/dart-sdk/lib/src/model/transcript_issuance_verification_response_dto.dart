@@ -21,10 +21,8 @@ part 'transcript_issuance_verification_response_dto.g.dart';
 @BuiltValue()
 abstract class TranscriptIssuanceVerificationResponseDto
     implements
-        Built<
-          TranscriptIssuanceVerificationResponseDto,
-          TranscriptIssuanceVerificationResponseDtoBuilder
-        > {
+        Built<TranscriptIssuanceVerificationResponseDto,
+            TranscriptIssuanceVerificationResponseDtoBuilder> {
   @BuiltValueField(wireName: r'algorithm')
   String get algorithm;
 
@@ -46,9 +44,9 @@ abstract class TranscriptIssuanceVerificationResponseDto
 
   TranscriptIssuanceVerificationResponseDto._();
 
-  factory TranscriptIssuanceVerificationResponseDto([
-    void updates(TranscriptIssuanceVerificationResponseDtoBuilder b),
-  ]) = _$TranscriptIssuanceVerificationResponseDto;
+  factory TranscriptIssuanceVerificationResponseDto(
+          [void updates(TranscriptIssuanceVerificationResponseDtoBuilder b)]) =
+      _$TranscriptIssuanceVerificationResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TranscriptIssuanceVerificationResponseDtoBuilder b) =>
@@ -64,7 +62,7 @@ class _$TranscriptIssuanceVerificationResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptIssuanceVerificationResponseDto,
-    _$TranscriptIssuanceVerificationResponseDto,
+    _$TranscriptIssuanceVerificationResponseDto
   ];
 
   @override
@@ -96,8 +94,7 @@ class _$TranscriptIssuanceVerificationResponseDtoSerializer
         : serializers.serialize(
             object.keyState,
             specifiedType: const FullType.nullable(
-              TranscriptIssuanceVerificationResponseDtoKeyStateEnum,
-            ),
+                TranscriptIssuanceVerificationResponseDtoKeyStateEnum),
           );
     yield r'digest_matches';
     yield serializers.serialize(
@@ -117,11 +114,9 @@ class _$TranscriptIssuanceVerificationResponseDtoSerializer
     TranscriptIssuanceVerificationResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -161,8 +156,7 @@ class _$TranscriptIssuanceVerificationResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              TranscriptIssuanceVerificationResponseDtoKeyStateEnum,
-            ),
+                TranscriptIssuanceVerificationResponseDtoKeyStateEnum),
           ) as TranscriptIssuanceVerificationResponseDtoKeyStateEnum?;
           if (valueDes == null) continue;
           result.keyState = valueDes;
@@ -216,22 +210,23 @@ class TranscriptIssuanceVerificationResponseDtoKeyStateEnum extends EnumClass {
       _$transcriptIssuanceVerificationResponseDtoKeyStateEnum_active;
   @BuiltValueEnumConst(wireName: r'superseded')
   static const TranscriptIssuanceVerificationResponseDtoKeyStateEnum
-  superseded =
+      superseded =
       _$transcriptIssuanceVerificationResponseDtoKeyStateEnum_superseded;
   @BuiltValueEnumConst(wireName: r'revoked')
   static const TranscriptIssuanceVerificationResponseDtoKeyStateEnum revoked =
       _$transcriptIssuanceVerificationResponseDtoKeyStateEnum_revoked;
 
   static Serializer<TranscriptIssuanceVerificationResponseDtoKeyStateEnum>
-  get serializer =>
-      _$transcriptIssuanceVerificationResponseDtoKeyStateEnumSerializer;
+      get serializer =>
+          _$transcriptIssuanceVerificationResponseDtoKeyStateEnumSerializer;
 
   const TranscriptIssuanceVerificationResponseDtoKeyStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TranscriptIssuanceVerificationResponseDtoKeyStateEnum>
-  get values => _$transcriptIssuanceVerificationResponseDtoKeyStateEnumValues;
+      get values =>
+          _$transcriptIssuanceVerificationResponseDtoKeyStateEnumValues;
   static TranscriptIssuanceVerificationResponseDtoKeyStateEnum valueOf(
-    String name,
-  ) => _$transcriptIssuanceVerificationResponseDtoKeyStateEnumValueOf(name);
+          String name) =>
+      _$transcriptIssuanceVerificationResponseDtoKeyStateEnumValueOf(name);
 }

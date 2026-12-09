@@ -49,10 +49,14 @@ function sandbox({ amendmentBytes } = {}) {
 }
 
 test('pure functions: pinned digest, receipt bytes and paths match the backend helper', () => {
-  const out = JSON.parse(py(`${load}import json,hashlib
+  const out = JSON.parse(
+    py(`${load}import json,hashlib
 print(json.dumps({'digest':m.AMENDMENT_SHA256,'receipt':m.RECEIPT,'sig':m.SIGNATURE,
-'ns':m.NAMESPACE,'fp':m.OWNER_FINGERPRINT,'bytes':m.receipt_bytes().decode()}))`));
-  const actual = createHash('sha256').update(readFileSync(join(root, AMENDMENT))).digest('hex');
+'ns':m.NAMESPACE,'fp':m.OWNER_FINGERPRINT,'bytes':m.receipt_bytes().decode()}))`)
+  );
+  const actual = createHash('sha256')
+    .update(readFileSync(join(root, AMENDMENT)))
+    .digest('hex');
   assert.equal(out.digest, actual);
   assert.equal(out.sig, `${out.receipt}.sig`);
   assert.equal(out.receipt, 'backend/release-control-acceptance/ADR-007-AMENDMENT-4.receipt');
@@ -64,7 +68,7 @@ print(json.dumps({'digest':m.AMENDMENT_SHA256,'receipt':m.RECEIPT,'sig':m.SIGNAT
     'brightpath.release-control-amendment-receipt.v1\n' +
       `amendment: ${AMENDMENT}\nsha256: ${out.digest}\n` +
       'decision: CTO-RELEASE-CONTROL-PROPOSAL-001\n' +
-      `signer: owner ${out.fp}\n`,
+      `signer: owner ${out.fp}\n`
   );
 });
 
@@ -104,9 +108,25 @@ test('SIGN refusals in this repository: wrong digest, dirty tree, existing recei
   execFileSync('git', ['clone', '-q', '--shared', '--no-checkout', root, wt], { env });
   const git = (...a) => execFileSync('git', a, { cwd: wt, env, encoding: 'utf8' });
   const commit = (msg) =>
-    git('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false',
-      'commit', '-q', '--allow-empty', '-m', msg);
-  git('checkout', '-q', '--detach', execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim());
+    git(
+      '-c',
+      'user.name=t',
+      '-c',
+      'user.email=t@example.invalid',
+      '-c',
+      'commit.gpgsign=false',
+      'commit',
+      '-q',
+      '--allow-empty',
+      '-m',
+      msg
+    );
+  git(
+    'checkout',
+    '-q',
+    '--detach',
+    execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim()
+  );
   // The script and amendment under test are the working copies.
   cpSync(join(root, SCRIPT), join(wt, SCRIPT));
   cpSync(join(root, AMENDMENT), join(wt, AMENDMENT));

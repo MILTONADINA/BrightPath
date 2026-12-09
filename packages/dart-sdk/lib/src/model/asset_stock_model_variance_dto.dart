@@ -41,9 +41,9 @@ abstract class AssetStockModelVarianceDto
 
   AssetStockModelVarianceDto._();
 
-  factory AssetStockModelVarianceDto([
-    void updates(AssetStockModelVarianceDtoBuilder b),
-  ]) = _$AssetStockModelVarianceDto;
+  factory AssetStockModelVarianceDto(
+          [void updates(AssetStockModelVarianceDtoBuilder b)]) =
+      _$AssetStockModelVarianceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetStockModelVarianceDtoBuilder b) => b;
@@ -58,7 +58,7 @@ class _$AssetStockModelVarianceDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetStockModelVarianceDto,
-    _$AssetStockModelVarianceDto,
+    _$AssetStockModelVarianceDto
   ];
 
   @override
@@ -107,11 +107,9 @@ class _$AssetStockModelVarianceDtoSerializer
     AssetStockModelVarianceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

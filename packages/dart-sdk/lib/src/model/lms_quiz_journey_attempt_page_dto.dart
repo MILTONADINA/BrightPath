@@ -18,10 +18,8 @@ part 'lms_quiz_journey_attempt_page_dto.g.dart';
 @BuiltValue()
 abstract class LmsQuizJourneyAttemptPageDto
     implements
-        Built<
-          LmsQuizJourneyAttemptPageDto,
-          LmsQuizJourneyAttemptPageDtoBuilder
-        > {
+        Built<LmsQuizJourneyAttemptPageDto,
+            LmsQuizJourneyAttemptPageDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<LmsQuizJourneyAttemptDto> get items;
 
@@ -30,9 +28,9 @@ abstract class LmsQuizJourneyAttemptPageDto
 
   LmsQuizJourneyAttemptPageDto._();
 
-  factory LmsQuizJourneyAttemptPageDto([
-    void updates(LmsQuizJourneyAttemptPageDtoBuilder b),
-  ]) = _$LmsQuizJourneyAttemptPageDto;
+  factory LmsQuizJourneyAttemptPageDto(
+          [void updates(LmsQuizJourneyAttemptPageDtoBuilder b)]) =
+      _$LmsQuizJourneyAttemptPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsQuizJourneyAttemptPageDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$LmsQuizJourneyAttemptPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsQuizJourneyAttemptPageDto,
-    _$LmsQuizJourneyAttemptPageDto,
+    _$LmsQuizJourneyAttemptPageDto
   ];
 
   @override
@@ -61,9 +59,8 @@ class _$LmsQuizJourneyAttemptPageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LmsQuizJourneyAttemptDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(LmsQuizJourneyAttemptDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -80,11 +77,9 @@ class _$LmsQuizJourneyAttemptPageDtoSerializer
     LmsQuizJourneyAttemptPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -102,9 +97,8 @@ class _$LmsQuizJourneyAttemptPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsQuizJourneyAttemptDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(LmsQuizJourneyAttemptDto)]),
           ) as BuiltList<LmsQuizJourneyAttemptDto>;
           result.items.replace(valueDes);
           break;

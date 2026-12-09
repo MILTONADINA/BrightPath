@@ -20,10 +20,8 @@ part 'feature96_learner_batch_create_dto.g.dart';
 @BuiltValue()
 abstract class Feature96LearnerBatchCreateDto
     implements
-        Built<
-          Feature96LearnerBatchCreateDto,
-          Feature96LearnerBatchCreateDtoBuilder
-        > {
+        Built<Feature96LearnerBatchCreateDto,
+            Feature96LearnerBatchCreateDtoBuilder> {
   /// Client intent id (OWNER-API-001)
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -41,9 +39,9 @@ abstract class Feature96LearnerBatchCreateDto
 
   Feature96LearnerBatchCreateDto._();
 
-  factory Feature96LearnerBatchCreateDto([
-    void updates(Feature96LearnerBatchCreateDtoBuilder b),
-  ]) = _$Feature96LearnerBatchCreateDto;
+  factory Feature96LearnerBatchCreateDto(
+          [void updates(Feature96LearnerBatchCreateDtoBuilder b)]) =
+      _$Feature96LearnerBatchCreateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(Feature96LearnerBatchCreateDtoBuilder b) => b;
@@ -58,7 +56,7 @@ class _$Feature96LearnerBatchCreateDtoSerializer
   @override
   final Iterable<Type> types = const [
     Feature96LearnerBatchCreateDto,
-    _$Feature96LearnerBatchCreateDto,
+    _$Feature96LearnerBatchCreateDto
   ];
 
   @override
@@ -87,9 +85,8 @@ class _$Feature96LearnerBatchCreateDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(Feature96LearnerBatchItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(Feature96LearnerBatchItemDto)]),
     );
   }
 
@@ -99,11 +96,9 @@ class _$Feature96LearnerBatchCreateDtoSerializer
     Feature96LearnerBatchCreateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -142,9 +137,8 @@ class _$Feature96LearnerBatchCreateDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(Feature96LearnerBatchItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(Feature96LearnerBatchItemDto)]),
           ) as BuiltList<Feature96LearnerBatchItemDto>;
           result.items.replace(valueDes);
           break;

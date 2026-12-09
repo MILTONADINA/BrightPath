@@ -25,10 +25,8 @@ part 'webhook_delivery_history_row_view.g.dart';
 @BuiltValue()
 abstract class WebhookDeliveryHistoryRowView
     implements
-        Built<
-          WebhookDeliveryHistoryRowView,
-          WebhookDeliveryHistoryRowViewBuilder
-        > {
+        Built<WebhookDeliveryHistoryRowView,
+            WebhookDeliveryHistoryRowViewBuilder> {
   @BuiltValueField(wireName: r'delivery_id')
   String get deliveryId;
 
@@ -62,9 +60,9 @@ abstract class WebhookDeliveryHistoryRowView
 
   WebhookDeliveryHistoryRowView._();
 
-  factory WebhookDeliveryHistoryRowView([
-    void updates(WebhookDeliveryHistoryRowViewBuilder b),
-  ]) = _$WebhookDeliveryHistoryRowView;
+  factory WebhookDeliveryHistoryRowView(
+          [void updates(WebhookDeliveryHistoryRowViewBuilder b)]) =
+      _$WebhookDeliveryHistoryRowView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WebhookDeliveryHistoryRowViewBuilder b) => b;
@@ -79,7 +77,7 @@ class _$WebhookDeliveryHistoryRowViewSerializer
   @override
   final Iterable<Type> types = const [
     WebhookDeliveryHistoryRowView,
-    _$WebhookDeliveryHistoryRowView,
+    _$WebhookDeliveryHistoryRowView
   ];
 
   @override
@@ -156,11 +154,9 @@ class _$WebhookDeliveryHistoryRowViewSerializer
     WebhookDeliveryHistoryRowView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -206,9 +202,8 @@ class _$WebhookDeliveryHistoryRowViewSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              WebhookDeliveryHistoryRowViewStatusEnum,
-            ),
+            specifiedType:
+                const FullType(WebhookDeliveryHistoryRowViewStatusEnum),
           ) as WebhookDeliveryHistoryRowViewStatusEnum;
           result.status = valueDes;
           break;

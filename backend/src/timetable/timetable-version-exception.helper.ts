@@ -27,6 +27,7 @@ const SELECT = {
   accommodation_version: true,
   expires_at: true,
   reason: true,
+  offering_versions: true,
 } as const;
 
 type ExceptionRow = Prisma.timetable_clash_exceptionsGetPayload<{
@@ -50,8 +51,10 @@ function viewOf(row: ExceptionRow): TimetableExceptionView {
 /** The exception this intent recorded: the same request replays, another conflicts. */
 export async function exceptionByIntent(
   prisma: PrismaService,
+  actorId: string,
   tenantId: string,
   org: string,
+  draftId: string,
   dto: TimetableVersionExceptionDto,
 ): Promise<TimetableExceptionView | null> {
   const row = await prisma.timetable_clash_exceptions.findFirst({
@@ -64,6 +67,12 @@ export async function exceptionByIntent(
   });
   if (!row) return null;
   if (
+    row.version_id !== draftId ||
+    row.reviewer_id !== actorId ||
+    row.expires_at.getTime() !== new Date(dto.expires_at).getTime() ||
+    row.accommodation_version !== dto.accommodation_version ||
+    JSON.stringify(row.offering_versions) !==
+      JSON.stringify(dto.offering_version_ids) ||
     row.slot_no_a !== dto.slot_no_a ||
     row.slot_no_b !== dto.slot_no_b ||
     row.resource_id !== dto.cohort_id ||
@@ -144,7 +153,14 @@ export async function writeException(
     return viewOf(row);
   } catch (error) {
     if (!isUniqueViolation(error)) throw error;
-    const winner = await exceptionByIntent(prisma, tenantId, org, dto);
+    const winner = await exceptionByIntent(
+      prisma,
+      actorId,
+      tenantId,
+      org,
+      draftId,
+      dto,
+    );
     if (winner) return winner;
     throw timetableIntentConflict();
   }

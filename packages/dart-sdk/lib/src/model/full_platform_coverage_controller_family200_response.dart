@@ -20,10 +20,8 @@ part 'full_platform_coverage_controller_family200_response.g.dart';
 @BuiltValue()
 abstract class FullPlatformCoverageControllerFamily200Response
     implements
-        Built<
-          FullPlatformCoverageControllerFamily200Response,
-          FullPlatformCoverageControllerFamily200ResponseBuilder
-        > {
+        Built<FullPlatformCoverageControllerFamily200Response,
+            FullPlatformCoverageControllerFamily200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class FullPlatformCoverageControllerFamily200Response
 
   FullPlatformCoverageControllerFamily200Response._();
 
-  factory FullPlatformCoverageControllerFamily200Response([
-    void updates(FullPlatformCoverageControllerFamily200ResponseBuilder b),
-  ]) = _$FullPlatformCoverageControllerFamily200Response;
+  factory FullPlatformCoverageControllerFamily200Response(
+          [void updates(
+              FullPlatformCoverageControllerFamily200ResponseBuilder b)]) =
+      _$FullPlatformCoverageControllerFamily200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FullPlatformCoverageControllerFamily200ResponseBuilder b,
-  ) => b;
+          FullPlatformCoverageControllerFamily200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FullPlatformCoverageControllerFamily200Response>
-  get serializer =>
-      _$FullPlatformCoverageControllerFamily200ResponseSerializer();
+      get serializer =>
+          _$FullPlatformCoverageControllerFamily200ResponseSerializer();
 }
 
 class _$FullPlatformCoverageControllerFamily200ResponseSerializer
@@ -59,7 +58,7 @@ class _$FullPlatformCoverageControllerFamily200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     FullPlatformCoverageControllerFamily200Response,
-    _$FullPlatformCoverageControllerFamily200Response,
+    _$FullPlatformCoverageControllerFamily200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$FullPlatformCoverageControllerFamily200ResponseSerializer
     FullPlatformCoverageControllerFamily200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -131,9 +128,8 @@ class _$FullPlatformCoverageControllerFamily200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FullPlatformCoverageFamilyResponseDto,
-            ),
+            specifiedType:
+                const FullType(FullPlatformCoverageFamilyResponseDto),
           ) as FullPlatformCoverageFamilyResponseDto;
           result.data.replace(valueDes);
           break;

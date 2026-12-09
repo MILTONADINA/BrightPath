@@ -53,9 +53,9 @@ abstract class BoardingHandoverDisputeView
 
   BoardingHandoverDisputeView._();
 
-  factory BoardingHandoverDisputeView([
-    void updates(BoardingHandoverDisputeViewBuilder b),
-  ]) = _$BoardingHandoverDisputeView;
+  factory BoardingHandoverDisputeView(
+          [void updates(BoardingHandoverDisputeViewBuilder b)]) =
+      _$BoardingHandoverDisputeView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BoardingHandoverDisputeViewBuilder b) => b;
@@ -70,7 +70,7 @@ class _$BoardingHandoverDisputeViewSerializer
   @override
   final Iterable<Type> types = const [
     BoardingHandoverDisputeView,
-    _$BoardingHandoverDisputeView,
+    _$BoardingHandoverDisputeView
   ];
 
   @override
@@ -134,11 +134,9 @@ class _$BoardingHandoverDisputeViewSerializer
     BoardingHandoverDisputeView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

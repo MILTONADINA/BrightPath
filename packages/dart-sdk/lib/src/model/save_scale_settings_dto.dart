@@ -39,7 +39,7 @@ class _$SaveScaleSettingsDtoSerializer
   @override
   final Iterable<Type> types = const [
     SaveScaleSettingsDto,
-    _$SaveScaleSettingsDto,
+    _$SaveScaleSettingsDto
   ];
 
   @override
@@ -63,11 +63,9 @@ class _$SaveScaleSettingsDtoSerializer
     SaveScaleSettingsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -85,9 +83,8 @@ class _$SaveScaleSettingsDtoSerializer
         case r'settings':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(GradeScaleItemDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(GradeScaleItemDto)]),
           ) as BuiltList<GradeScaleItemDto>;
           result.settings.replace(valueDes);
           break;

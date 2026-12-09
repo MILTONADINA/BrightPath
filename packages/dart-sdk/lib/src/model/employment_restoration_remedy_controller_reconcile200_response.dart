@@ -20,10 +20,8 @@ part 'employment_restoration_remedy_controller_reconcile200_response.g.dart';
 @BuiltValue()
 abstract class EmploymentRestorationRemedyControllerReconcile200Response
     implements
-        Built<
-          EmploymentRestorationRemedyControllerReconcile200Response,
-          EmploymentRestorationRemedyControllerReconcile200ResponseBuilder
-        > {
+        Built<EmploymentRestorationRemedyControllerReconcile200Response,
+            EmploymentRestorationRemedyControllerReconcile200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,31 @@ abstract class EmploymentRestorationRemedyControllerReconcile200Response
 
   EmploymentRestorationRemedyControllerReconcile200Response._();
 
-  factory EmploymentRestorationRemedyControllerReconcile200Response([
-    void updates(
-      EmploymentRestorationRemedyControllerReconcile200ResponseBuilder b,
-    ),
-  ]) = _$EmploymentRestorationRemedyControllerReconcile200Response;
+  factory EmploymentRestorationRemedyControllerReconcile200Response(
+          [void updates(
+              EmploymentRestorationRemedyControllerReconcile200ResponseBuilder
+                  b)]) =
+      _$EmploymentRestorationRemedyControllerReconcile200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    EmploymentRestorationRemedyControllerReconcile200ResponseBuilder b,
-  ) => b;
+          EmploymentRestorationRemedyControllerReconcile200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<EmploymentRestorationRemedyControllerReconcile200Response>
-  get serializer =>
-      _$EmploymentRestorationRemedyControllerReconcile200ResponseSerializer();
+      get serializer =>
+          _$EmploymentRestorationRemedyControllerReconcile200ResponseSerializer();
 }
 
 class _$EmploymentRestorationRemedyControllerReconcile200ResponseSerializer
     implements
         PrimitiveSerializer<
-          EmploymentRestorationRemedyControllerReconcile200Response
-        > {
+            EmploymentRestorationRemedyControllerReconcile200Response> {
   @override
   final Iterable<Type> types = const [
     EmploymentRestorationRemedyControllerReconcile200Response,
-    _$EmploymentRestorationRemedyControllerReconcile200Response,
+    _$EmploymentRestorationRemedyControllerReconcile200Response
   ];
 
   @override
@@ -107,11 +104,9 @@ class _$EmploymentRestorationRemedyControllerReconcile200ResponseSerializer
     EmploymentRestorationRemedyControllerReconcile200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +115,7 @@ class _$EmploymentRestorationRemedyControllerReconcile200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required EmploymentRestorationRemedyControllerReconcile200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

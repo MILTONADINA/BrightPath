@@ -3,11 +3,11 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-readonly MINIMUM_MIGRATION_FILES=193
-readonly MINIMUM_PORTABLE_MIGRATION_TESTS=1172
+readonly MINIMUM_MIGRATION_FILES=196
+readonly MINIMUM_PORTABLE_MIGRATION_TESTS=1188
 readonly MINIMUM_R124_FINANCE_PGLITE_TESTS=46
 readonly MINIMUM_R124_SCHOOL_SCOPE_PGLITE_TESTS=5
-readonly MINIMUM_MIGRATION_TESTS=1223
+readonly MINIMUM_MIGRATION_TESTS=1239
 readonly R124_FINANCE_PGLITE_FILE="supabase/migrations/tests/r124_finance_relation_coherence.test.mjs"
 readonly R124_SCHOOL_SCOPE_PGLITE_FILE="supabase/migrations/tests/r124_school_authorization_scope.test.mjs"
 readonly R124_FINANCE_POSTGRES_FILE="supabase/migrations/tests/r124_finance_writer_lock_concurrency.test.mjs"
@@ -29,6 +29,8 @@ readonly REQUIRED_MIGRATION_FILES=(
   supabase/migrations/tests/bff_session_stale_handle.test.mjs
   supabase/migrations/tests/bpa_transport.postgres.test.mjs
   supabase/migrations/tests/bpa_transport.test.mjs
+  supabase/migrations/tests/comm-dispatch-messages.test.mjs
+  supabase/migrations/tests/comm-dispatch-reference-contract.test.mjs
   supabase/migrations/tests/fee_policy_versions.test.mjs
   supabase/migrations/tests/fr016_grades_organization_scope.test.mjs
   supabase/migrations/tests/grade_revisions_truncate_guard.test.mjs
@@ -43,6 +45,7 @@ readonly REQUIRED_MIGRATION_FILES=(
   supabase/migrations/tests/payment_reversal_ledger.test.mjs
   supabase/migrations/tests/payment_reversal_source_money_binding.test.mjs
   supabase/migrations/tests/payment_reversal_money_binding_race.postgres.test.mjs
+  supabase/migrations/tests/provisioning_identity_custody_fence.test.mjs
   supabase/migrations/tests/r100_atomic_stripe_financial_lifecycle.test.mjs
   supabase/migrations/tests/r101_assessment_grade_max_marks.test.mjs
   supabase/migrations/tests/r101_atomic_stripe_subscription_lifecycle.test.mjs
@@ -235,7 +238,9 @@ done
 portable_output=""
 portable_status=1
 if [ "${#portable_migration_files[@]}" -gt 0 ]; then
-  portable_output=$(node --test --test-reporter=tap "${portable_migration_files[@]}" 2>&1)
+  # Each file may own several WASM PostgreSQL engines. Keep discovery complete
+  # without letting CPU-count-based fanout exhaust a shared worker's memory.
+  portable_output=$(node --test --test-concurrency=2 --test-reporter=tap "${portable_migration_files[@]}" 2>&1)
   portable_status=$?
 fi
 

@@ -24,6 +24,7 @@ import {
   readAllPayrollRows,
 } from './payroll-complete-read.helper';
 import { payrollStoreIntegrity } from './payroll-errors';
+import { payeeNotFound } from './payroll-payee-scope.helper';
 import type {
   PayrollRunMember,
   StoredBankExport,
@@ -364,7 +365,7 @@ export function hydrateRun(
   if (payrollDigest(ruleSet) !== rows.ruleSet.content_digest) {
     throw payrollStoreIntegrity();
   }
-  const members = hydrateMembers(rows, vault);
+  const members = hydrateMembers(rows);
   const frozen = freezeCohort({
     runId: run.id,
     version: run.version,
@@ -415,21 +416,25 @@ export function hydrateRun(
   };
 }
 
-function hydrateMembers(
-  rows: PayrollRunRows,
-  vault: PayrollPayeeVault,
-): PayrollRunMember[] {
-  const payees = new Map(rows.payees.map((p) => [p.id, p.encrypted_account]));
+function hydrateMembers(rows: PayrollRunRows): PayrollRunMember[] {
+  const payees = new Map(rows.payees.map((p) => [p.id, p]));
   return rows.members.map((m) => {
     const own = rows.inputs.filter((i) => i.employee_id === m.employee_id);
     const base = own.find((i) => i.input_kind === 'BASE');
-    const sealed = payees.get(m.payee_account_id);
-    if (!base || !sealed) throw payrollStoreIntegrity();
+    const payee = payees.get(m.payee_account_id);
+    if (
+      !payee ||
+      payee.tenant_id !== rows.run.tenant_id ||
+      payee.organization_id !== rows.run.organization_id ||
+      payee.employee_id !== m.employee_id
+    )
+      throw payeeNotFound();
+    if (!base || !payee.encrypted_account) throw payrollStoreIntegrity();
     return {
       employeeId: m.employee_id,
       employmentVersionId: m.employment_version_id,
       compensationVersionId: m.compensation_version_id,
-      payeeAccountId: vault.open(sealed),
+      payeeAccountId: payee.id,
       inputsDigest: m.inputs_digest,
       userId: m.user_id ?? null,
       base: { amount: raw(base.amount_raw), currency: raw(base.currency_raw) },

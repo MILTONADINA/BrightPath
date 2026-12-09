@@ -21,10 +21,8 @@ part 'security_incident_actor_change_view.g.dart';
 @BuiltValue()
 abstract class SecurityIncidentActorChangeView
     implements
-        Built<
-          SecurityIncidentActorChangeView,
-          SecurityIncidentActorChangeViewBuilder
-        > {
+        Built<SecurityIncidentActorChangeView,
+            SecurityIncidentActorChangeViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -46,9 +44,9 @@ abstract class SecurityIncidentActorChangeView
 
   SecurityIncidentActorChangeView._();
 
-  factory SecurityIncidentActorChangeView([
-    void updates(SecurityIncidentActorChangeViewBuilder b),
-  ]) = _$SecurityIncidentActorChangeView;
+  factory SecurityIncidentActorChangeView(
+          [void updates(SecurityIncidentActorChangeViewBuilder b)]) =
+      _$SecurityIncidentActorChangeView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityIncidentActorChangeViewBuilder b) => b;
@@ -63,7 +61,7 @@ class _$SecurityIncidentActorChangeViewSerializer
   @override
   final Iterable<Type> types = const [
     SecurityIncidentActorChangeView,
-    _$SecurityIncidentActorChangeView,
+    _$SecurityIncidentActorChangeView
   ];
 
   @override
@@ -114,11 +112,9 @@ class _$SecurityIncidentActorChangeViewSerializer
     SecurityIncidentActorChangeView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -157,9 +153,8 @@ class _$SecurityIncidentActorChangeViewSerializer
         case r'role':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SecurityIncidentActorChangeViewRoleEnum,
-            ),
+            specifiedType:
+                const FullType(SecurityIncidentActorChangeViewRoleEnum),
           ) as SecurityIncidentActorChangeViewRoleEnum;
           result.role = valueDes;
           break;

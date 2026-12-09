@@ -25,6 +25,7 @@
  * live in error-contract-v1-rows.ts and join this one registry below.
  */
 import { ErrorCode, ERROR_STATUS_MAP } from './error-codes';
+import { AUTH_SIBLING_ERROR_ROWS } from './error-contract-auth-sibling-rows';
 import {
   FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS,
   FIRST_SCHOOL_PORTAL_V1_LEGACY_ALIASES,
@@ -88,6 +89,17 @@ export interface ErrorRegistryEntry {
 const entry = (e: ErrorRegistryEntry): ErrorRegistryEntry => Object.freeze(e);
 
 export const ERROR_REGISTRY: readonly ErrorRegistryEntry[] = Object.freeze([
+  entry({
+    code: ErrorCode.AUTH_MACHINE_REFUSED,
+    status: ERROR_STATUS_MAP[ErrorCode.AUTH_MACHINE_REFUSED],
+    meaning: 'The machine request was not admitted',
+    message_key: 'error.auth.machine_refused',
+    details: [],
+    retryability: 'never',
+    reconciliation: 'none',
+    client_transition: 'unavailable',
+    disclosure: 'non_disclosing',
+  }),
   entry({
     code: 'VALIDATION.FAILED',
     status: 400,
@@ -252,7 +264,32 @@ export const ERROR_REGISTRY: readonly ErrorRegistryEntry[] = Object.freeze([
     client_transition: 'retry_later',
     disclosure: 'opaque',
   }),
+  entry({
+    code: ErrorCode.SECURITY_PAYLOAD_TOO_LARGE,
+    status: ERROR_STATUS_MAP[ErrorCode.SECURITY_PAYLOAD_TOO_LARGE],
+    meaning:
+      "The request body exceeds this operation's size limit; reduce it before resubmitting",
+    message_key: 'error.security.payload_too_large',
+    details: [],
+    retryability: 'after_user_action',
+    reconciliation: 'none',
+    client_transition: 'show_field_errors',
+    disclosure: 'opaque',
+  }),
+  entry({
+    code: ErrorCode.SECURITY_CONTENT_TYPE_UNSUPPORTED,
+    status: ERROR_STATUS_MAP[ErrorCode.SECURITY_CONTENT_TYPE_UNSUPPORTED],
+    meaning:
+      'The request body uses an unsupported media type or encoding; correct it before resubmitting',
+    message_key: 'error.security.content_type_unsupported',
+    details: [],
+    retryability: 'after_user_action',
+    reconciliation: 'none',
+    client_transition: 'show_field_errors',
+    disclosure: 'opaque',
+  }),
   ...FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS,
+  ...AUTH_SIBLING_ERROR_ROWS,
 ]);
 
 /**
@@ -262,6 +299,9 @@ export const ERROR_REGISTRY: readonly ErrorRegistryEntry[] = Object.freeze([
 export const LEGACY_CODE_ALIASES: Readonly<Record<string, string>> =
   Object.freeze({
     UNAUTHORIZED: ErrorCode.AUTH_SESSION_EXPIRED,
+    FORBIDDEN: ErrorCode.OPERATION_NOT_PERMITTED,
+    BAD_REQUEST: ErrorCode.VALIDATION_FAILED,
+    PAYLOAD_TOO_LARGE: ErrorCode.SECURITY_PAYLOAD_TOO_LARGE,
     [ErrorCode.AUTH_TOKEN_EXPIRED]: ErrorCode.AUTH_SESSION_EXPIRED,
     [ErrorCode.AUTH_TOKEN_INVALID]: ErrorCode.AUTH_SESSION_EXPIRED,
     NOT_FOUND: ErrorCode.RESOURCE_NOT_FOUND,

@@ -20,10 +20,8 @@ part 'transcript_issuer_key_version_response_dto.g.dart';
 @BuiltValue()
 abstract class TranscriptIssuerKeyVersionResponseDto
     implements
-        Built<
-          TranscriptIssuerKeyVersionResponseDto,
-          TranscriptIssuerKeyVersionResponseDtoBuilder
-        > {
+        Built<TranscriptIssuerKeyVersionResponseDto,
+            TranscriptIssuerKeyVersionResponseDtoBuilder> {
   @BuiltValueField(wireName: r'issuer_id')
   String get issuerId;
 
@@ -42,9 +40,9 @@ abstract class TranscriptIssuerKeyVersionResponseDto
 
   TranscriptIssuerKeyVersionResponseDto._();
 
-  factory TranscriptIssuerKeyVersionResponseDto([
-    void updates(TranscriptIssuerKeyVersionResponseDtoBuilder b),
-  ]) = _$TranscriptIssuerKeyVersionResponseDto;
+  factory TranscriptIssuerKeyVersionResponseDto(
+          [void updates(TranscriptIssuerKeyVersionResponseDtoBuilder b)]) =
+      _$TranscriptIssuerKeyVersionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TranscriptIssuerKeyVersionResponseDtoBuilder b) => b;
@@ -59,7 +57,7 @@ class _$TranscriptIssuerKeyVersionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptIssuerKeyVersionResponseDto,
-    _$TranscriptIssuerKeyVersionResponseDto,
+    _$TranscriptIssuerKeyVersionResponseDto
   ];
 
   @override
@@ -93,9 +91,8 @@ class _$TranscriptIssuerKeyVersionResponseDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        TranscriptIssuerKeyVersionResponseDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(TranscriptIssuerKeyVersionResponseDtoStateEnum),
     );
   }
 
@@ -105,11 +102,9 @@ class _$TranscriptIssuerKeyVersionResponseDtoSerializer
     TranscriptIssuerKeyVersionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -155,9 +150,8 @@ class _$TranscriptIssuerKeyVersionResponseDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TranscriptIssuerKeyVersionResponseDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(TranscriptIssuerKeyVersionResponseDtoStateEnum),
           ) as TranscriptIssuerKeyVersionResponseDtoStateEnum;
           result.state = valueDes;
           break;
@@ -202,10 +196,11 @@ class TranscriptIssuerKeyVersionResponseDtoStateEnum extends EnumClass {
       _$transcriptIssuerKeyVersionResponseDtoStateEnum_revoked;
 
   static Serializer<TranscriptIssuerKeyVersionResponseDtoStateEnum>
-  get serializer => _$transcriptIssuerKeyVersionResponseDtoStateEnumSerializer;
+      get serializer =>
+          _$transcriptIssuerKeyVersionResponseDtoStateEnumSerializer;
 
   const TranscriptIssuerKeyVersionResponseDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TranscriptIssuerKeyVersionResponseDtoStateEnum> get values =>
       _$transcriptIssuerKeyVersionResponseDtoStateEnumValues;

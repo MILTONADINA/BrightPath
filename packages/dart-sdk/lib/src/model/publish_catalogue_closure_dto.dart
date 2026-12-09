@@ -33,9 +33,9 @@ abstract class PublishCatalogueClosureDto
 
   PublishCatalogueClosureDto._();
 
-  factory PublishCatalogueClosureDto([
-    void updates(PublishCatalogueClosureDtoBuilder b),
-  ]) = _$PublishCatalogueClosureDto;
+  factory PublishCatalogueClosureDto(
+          [void updates(PublishCatalogueClosureDtoBuilder b)]) =
+      _$PublishCatalogueClosureDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PublishCatalogueClosureDtoBuilder b) => b;
@@ -50,7 +50,7 @@ class _$PublishCatalogueClosureDtoSerializer
   @override
   final Iterable<Type> types = const [
     PublishCatalogueClosureDto,
-    _$PublishCatalogueClosureDto,
+    _$PublishCatalogueClosureDto
   ];
 
   @override
@@ -74,9 +74,8 @@ class _$PublishCatalogueClosureDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(CatalogueManifestItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(CatalogueManifestItemDto)]),
     );
   }
 
@@ -86,11 +85,9 @@ class _$PublishCatalogueClosureDtoSerializer
     PublishCatalogueClosureDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,9 +119,8 @@ class _$PublishCatalogueClosureDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CatalogueManifestItemDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(CatalogueManifestItemDto)]),
           ) as BuiltList<CatalogueManifestItemDto>;
           result.items.replace(valueDes);
           break;

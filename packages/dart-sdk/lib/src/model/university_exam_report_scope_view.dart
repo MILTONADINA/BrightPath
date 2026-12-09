@@ -17,10 +17,8 @@ part 'university_exam_report_scope_view.g.dart';
 @BuiltValue()
 abstract class UniversityExamReportScopeView
     implements
-        Built<
-          UniversityExamReportScopeView,
-          UniversityExamReportScopeViewBuilder
-        > {
+        Built<UniversityExamReportScopeView,
+            UniversityExamReportScopeViewBuilder> {
   @BuiltValueField(wireName: r'tenant_id')
   String get tenantId;
 
@@ -30,9 +28,9 @@ abstract class UniversityExamReportScopeView
 
   UniversityExamReportScopeView._();
 
-  factory UniversityExamReportScopeView([
-    void updates(UniversityExamReportScopeViewBuilder b),
-  ]) = _$UniversityExamReportScopeView;
+  factory UniversityExamReportScopeView(
+          [void updates(UniversityExamReportScopeViewBuilder b)]) =
+      _$UniversityExamReportScopeView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityExamReportScopeViewBuilder b) => b;
@@ -47,7 +45,7 @@ class _$UniversityExamReportScopeViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamReportScopeView,
-    _$UniversityExamReportScopeView,
+    _$UniversityExamReportScopeView
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$UniversityExamReportScopeViewSerializer
     UniversityExamReportScopeView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -105,9 +101,8 @@ class _$UniversityExamReportScopeViewSerializer
         case r'level':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityExamReportScopeViewLevelEnum,
-            ),
+            specifiedType:
+                const FullType(UniversityExamReportScopeViewLevelEnum),
           ) as UniversityExamReportScopeViewLevelEnum;
           result.level = valueDes;
           break;

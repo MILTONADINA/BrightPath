@@ -29,6 +29,8 @@ describe('OnboardingInvitationAcceptanceService inviter ceiling (INV-AUTHZ-039)'
     user_roles: { create: jest.fn(), findMany: jest.fn() },
     audit_logs: { create: jest.fn() },
     tenants: { findUnique: jest.fn() },
+    // AUTH-004: the provider-confirmed address of the accepting subject.
+    $queryRaw: jest.fn(() => Promise.resolve([{ email: 'test@test.com' }])),
     $transaction: jest.fn((cb: (tx: unknown) => Promise<unknown>) =>
       cb(mockPrisma),
     ),

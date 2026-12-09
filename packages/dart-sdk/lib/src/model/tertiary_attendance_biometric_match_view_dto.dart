@@ -18,10 +18,8 @@ part 'tertiary_attendance_biometric_match_view_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryAttendanceBiometricMatchViewDto
     implements
-        Built<
-          TertiaryAttendanceBiometricMatchViewDto,
-          TertiaryAttendanceBiometricMatchViewDtoBuilder
-        > {
+        Built<TertiaryAttendanceBiometricMatchViewDto,
+            TertiaryAttendanceBiometricMatchViewDtoBuilder> {
   @BuiltValueField(wireName: r'commits_attendance')
   bool get commitsAttendance;
 
@@ -36,9 +34,9 @@ abstract class TertiaryAttendanceBiometricMatchViewDto
 
   TertiaryAttendanceBiometricMatchViewDto._();
 
-  factory TertiaryAttendanceBiometricMatchViewDto([
-    void updates(TertiaryAttendanceBiometricMatchViewDtoBuilder b),
-  ]) = _$TertiaryAttendanceBiometricMatchViewDto;
+  factory TertiaryAttendanceBiometricMatchViewDto(
+          [void updates(TertiaryAttendanceBiometricMatchViewDtoBuilder b)]) =
+      _$TertiaryAttendanceBiometricMatchViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryAttendanceBiometricMatchViewDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$TertiaryAttendanceBiometricMatchViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceBiometricMatchViewDto,
-    _$TertiaryAttendanceBiometricMatchViewDto,
+    _$TertiaryAttendanceBiometricMatchViewDto
   ];
 
   @override
@@ -94,11 +92,9 @@ class _$TertiaryAttendanceBiometricMatchViewDtoSerializer
     TertiaryAttendanceBiometricMatchViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

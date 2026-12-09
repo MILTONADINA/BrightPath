@@ -31,6 +31,7 @@ import type { ReleaseDisableStateService } from '../../release-control/release-d
 import { isReconciliationHandler } from '../graph-typed-offline-policy-helper';
 import { ReleaseOperationGuard } from './release-operation.guard';
 import { ReleaseAdmissionGuard } from './release-admission.guard';
+import { MachineCredentialBoundaryGuard } from './machine-credential-boundary.guard';
 import {
   appGuardsOf,
   compiledRoutesOf,
@@ -45,9 +46,12 @@ import {
  */
 // SEC-017 (75ee849c96): DELETE /api/v1/admin/test-data/cleanup is
 // contract-only unless explicitly enabled in dev/test, not a compiled binding.
-const COMPILED_BINDINGS = 3232;
+// Merged-tree census: one dispatch binding adds to 3232 compiled routes;
+// dispatch plus 13 existing timetable routes add 14 typed catalogue bindings.
+// Verified by this suite against the full AppModule graph after both picks.
+const COMPILED_BINDINGS = 3233;
 /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
-const TYPED_CATALOGUE_BINDINGS = 103;
+const TYPED_CATALOGUE_BINDINGS = 117;
 const PROBE_BINDINGS = 2;
 /** Bindings the emergency disable exempts (probes, release control, reconciliation). */
 const DISABLE_EXEMPT_BINDINGS = 5;
@@ -151,7 +155,10 @@ describe('PREFLIGHT G5.5 every compiled binding is refused server-side unless it
     );
     const admission = appGuards.indexOf(ReleaseAdmissionGuard);
     expect(admission).toBeGreaterThanOrEqual(0);
-    expect(appGuards.indexOf(ReleaseOperationGuard)).toBe(admission + 1);
+    expect(appGuards.indexOf(MachineCredentialBoundaryGuard)).toBe(
+      admission + 1,
+    );
+    expect(appGuards.indexOf(ReleaseOperationGuard)).toBe(admission + 2);
     expect(routes.filter(isProbe)).toHaveLength(PROBE_BINDINGS);
     // Every typed catalogue binding is compiled by exactly one handler.
     for (const binding of typedBindings) {

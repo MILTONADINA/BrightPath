@@ -20,10 +20,8 @@ part 'university_exam_views_controller_manifest200_response.g.dart';
 @BuiltValue()
 abstract class UniversityExamViewsControllerManifest200Response
     implements
-        Built<
-          UniversityExamViewsControllerManifest200Response,
-          UniversityExamViewsControllerManifest200ResponseBuilder
-        > {
+        Built<UniversityExamViewsControllerManifest200Response,
+            UniversityExamViewsControllerManifest200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class UniversityExamViewsControllerManifest200Response
 
   UniversityExamViewsControllerManifest200Response._();
 
-  factory UniversityExamViewsControllerManifest200Response([
-    void updates(UniversityExamViewsControllerManifest200ResponseBuilder b),
-  ]) = _$UniversityExamViewsControllerManifest200Response;
+  factory UniversityExamViewsControllerManifest200Response(
+          [void updates(
+              UniversityExamViewsControllerManifest200ResponseBuilder b)]) =
+      _$UniversityExamViewsControllerManifest200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityExamViewsControllerManifest200ResponseBuilder b,
-  ) => b;
+          UniversityExamViewsControllerManifest200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<UniversityExamViewsControllerManifest200Response>
-  get serializer =>
-      _$UniversityExamViewsControllerManifest200ResponseSerializer();
+      get serializer =>
+          _$UniversityExamViewsControllerManifest200ResponseSerializer();
 }
 
 class _$UniversityExamViewsControllerManifest200ResponseSerializer
@@ -59,7 +58,7 @@ class _$UniversityExamViewsControllerManifest200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamViewsControllerManifest200Response,
-    _$UniversityExamViewsControllerManifest200Response,
+    _$UniversityExamViewsControllerManifest200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$UniversityExamViewsControllerManifest200ResponseSerializer
     UniversityExamViewsControllerManifest200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

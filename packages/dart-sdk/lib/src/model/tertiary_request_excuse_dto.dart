@@ -50,9 +50,9 @@ abstract class TertiaryRequestExcuseDto
 
   TertiaryRequestExcuseDto._();
 
-  factory TertiaryRequestExcuseDto([
-    void updates(TertiaryRequestExcuseDtoBuilder b),
-  ]) = _$TertiaryRequestExcuseDto;
+  factory TertiaryRequestExcuseDto(
+          [void updates(TertiaryRequestExcuseDtoBuilder b)]) =
+      _$TertiaryRequestExcuseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryRequestExcuseDtoBuilder b) => b;
@@ -67,7 +67,7 @@ class _$TertiaryRequestExcuseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryRequestExcuseDto,
-    _$TertiaryRequestExcuseDto,
+    _$TertiaryRequestExcuseDto
   ];
 
   @override
@@ -125,11 +125,9 @@ class _$TertiaryRequestExcuseDtoSerializer
     TertiaryRequestExcuseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

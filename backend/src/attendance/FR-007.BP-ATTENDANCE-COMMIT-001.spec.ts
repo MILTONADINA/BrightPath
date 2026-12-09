@@ -143,7 +143,7 @@ describe("BP-ATTENDANCE-COMMIT-001 FR-007 a stale roster submission never overwr
 
   it('BP-ATTENDANCE-COMMIT-001 FR-007: committing and correcting absence depend on no messaging or notification service, so no guardian message can be created', () => {
     // Structural supplement only: the behavioural proof is the next test, which
-    // shows a commit and a correction write only attendance tables.
+    // shows a commit writes attendance plus its mandatory audit fact only.
     for (const cls of [
       AttendanceConfiguredCommitService,
       AttendanceCorrectionService,
@@ -154,7 +154,7 @@ describe("BP-ATTENDANCE-COMMIT-001 FR-007 a stale roster submission never overwr
     }
   });
 
-  it('BP-ATTENDANCE-COMMIT-001 FR-007: committing an absence writes only attendance rows (the unit exposes no other table)', async () => {
+  it('BP-ATTENDANCE-COMMIT-001 FR-007: committing an absence writes attendance and its mandatory audit row, never a guardian message', async () => {
     const dto = plainToInstance(CommitConfiguredSessionDto, {
       intent_id: INTENT,
       base_roster_version: 3,
@@ -164,8 +164,8 @@ describe("BP-ATTENDANCE-COMMIT-001 FR-007 a stale roster submission never overwr
     await expect(
       service.commit(ACTOR, TENANT, [], SESSION, dto),
     ).resolves.toMatchObject({ status: 'committed' });
-    // The commit resolved against doubles that model ONLY attendance tables, so a
-    // guardian message written through Prisma (any other model) would have thrown.
+    // The commit resolves with attendance, its audit and read-only scope/enrolment
+    // delegates only; a guardian-message write still has no delegate and fails.
     expect(
       Object.keys(h.prisma).filter(
         (k) => k !== '$transaction' && !k.startsWith('attendance_'),
@@ -175,10 +175,13 @@ describe("BP-ATTENDANCE-COMMIT-001 FR-007 a stale roster submission never overwr
       'attendance_commit_marks',
       'attendance_commits',
       'attendance_session_marks',
+      'audit_logs',
+      'schools',
       'student_enrollments',
     ]);
-    // The only non-attendance table in the unit is the G5.4 enrolment re-read,
-    // and it is read-only.
+    expect(h.tx.audit_logs.create).toHaveBeenCalledTimes(1);
+    expect(Object.keys(h.tx.schools)).toEqual(['findFirst']);
+    // Both scope and G5.4 enrolment lookups are read-only.
     expect(Object.keys(h.tx.student_enrollments)).toEqual(['findMany']);
     expect(
       h.tx.attendance_commit_marks.createMany.mock.calls[0][0].data[0],

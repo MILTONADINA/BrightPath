@@ -3,7 +3,6 @@ import {
   answersSignInChallenge,
   requirementLabels,
   resolvePrincipalCredentials,
-  type AuthPrincipal,
 } from '../../e2e/auth-principals';
 
 /**
@@ -24,10 +23,31 @@ const seed = {
 };
 
 describe('auth principals: seeded teacher and finance accounts', () => {
+  it('explicitly selects the record-11 invited administrator without borrowing another factor', () => {
+    const selected = resolvePrincipalCredentials(
+      { E2E_ADMIN_SEEDED_PRINCIPAL: 'stepup' },
+      {
+        SYNTH_STEPUP_EMAIL: 'stepup@example.test',
+        SYNTH_STEPUP_PASSWORD: 'placeholder-password',
+        SYNTH_STEPUP_TOTP_SECRET: 'A2'.repeat(8),
+      }
+    );
+    expect(selected.admin).toEqual(selected.stepup);
+    expect(selected.admin?.email).toBe('stepup@example.test');
+    expect(
+      resolvePrincipalCredentials({ E2E_ADMIN_SEEDED_PRINCIPAL: 'stepup' }, {}).admin
+    ).toBeNull();
+  });
   it('maps teacher from SYNTH_TEACHER_* and finance from the seeded preparer', () => {
     const resolved = resolvePrincipalCredentials({}, seed);
-    expect(resolved.teacher).toEqual({ email: 'synthetic.teacher@example.org', password: 'seed-teacher-password' });
-    expect(resolved.finance).toEqual({ email: 'synthetic.preparer@example.org', password: 'seed-preparer-password' });
+    expect(resolved.teacher).toEqual({
+      email: 'synthetic.teacher@example.org',
+      password: 'seed-teacher-password',
+    });
+    expect(resolved.finance).toEqual({
+      email: 'synthetic.preparer@example.org',
+      password: 'seed-preparer-password',
+    });
   });
 
   it('never maps finance from the approver alone', () => {
@@ -48,16 +68,25 @@ describe('auth principals: seeded teacher and finance accounts', () => {
         E2E_FINANCE_EMAIL: 'finance@example.test',
         E2E_FINANCE_PASSWORD: 'env-finance',
       },
-      seed,
+      seed
     );
     expect(resolved.teacher).toEqual({ email: 'teacher@example.test', password: 'env-teacher' });
     expect(resolved.finance).toEqual({ email: 'finance@example.test', password: 'env-finance' });
   });
 
   it('falls back to the seeded pair when the E2E_* pair is incomplete, and never mixes the two', () => {
-    const resolved = resolvePrincipalCredentials({ E2E_TEACHER_EMAIL: 'teacher@example.test' }, seed);
-    expect(resolved.teacher).toEqual({ email: 'synthetic.teacher@example.org', password: 'seed-teacher-password' });
-    const half = resolvePrincipalCredentials({}, { SYNTH_TEACHER_EMAIL: 'synthetic.teacher@example.org' });
+    const resolved = resolvePrincipalCredentials(
+      { E2E_TEACHER_EMAIL: 'teacher@example.test' },
+      seed
+    );
+    expect(resolved.teacher).toEqual({
+      email: 'synthetic.teacher@example.org',
+      password: 'seed-teacher-password',
+    });
+    const half = resolvePrincipalCredentials(
+      {},
+      { SYNTH_TEACHER_EMAIL: 'synthetic.teacher@example.org' }
+    );
     expect(half.teacher).toBeNull();
   });
 
@@ -80,7 +109,10 @@ describe('auth principals: seeded teacher and finance accounts', () => {
       SYNTH_GRADE_APPROVER_PASSWORD: 'seed-approver-password',
       SYNTH_GRADE_APPROVER_TOTP_SECRET: 'JBSWY3DPEHPK3PXP',
     };
-    const env = { E2E_ADMIN_EMAIL: 'synthetic.stepup@example.org', E2E_ADMIN_PASSWORD: 'stepup-password' };
+    const env = {
+      E2E_ADMIN_EMAIL: 'synthetic.stepup@example.org',
+      E2E_ADMIN_PASSWORD: 'stepup-password',
+    };
     const resolved = resolvePrincipalCredentials(env, adminSeed);
     expect(resolved.gradeApprover).toEqual({
       email: 'synthetic.grade-approver@example.org',
@@ -92,13 +124,16 @@ describe('auth principals: seeded teacher and finance accounts', () => {
     expect(requirementLabels.gradeApprover).toMatch(/SYNTH_GRADE_APPROVER_EMAIL/);
   });
 
-  it('the full-*.spec.ts seeded administrator is always seed.sh\'s SYNTH_ADMIN_* triple, never the E2E_ADMIN_* step-up administrator', () => {
+  it("the full-*.spec.ts seeded administrator is always seed.sh's SYNTH_ADMIN_* triple, never the E2E_ADMIN_* step-up administrator", () => {
     const adminSeed = {
       SYNTH_ADMIN_EMAIL: 'synthetic.admin@example.org',
       SYNTH_ADMIN_PASSWORD: 'seed-admin-password',
       SYNTH_ADMIN_TOTP_SECRET: 'JBSWY3DPEHPK3PXP',
     };
-    const env = { E2E_ADMIN_EMAIL: 'synthetic.stepup@example.org', E2E_ADMIN_PASSWORD: 'stepup-password' };
+    const env = {
+      E2E_ADMIN_EMAIL: 'synthetic.stepup@example.org',
+      E2E_ADMIN_PASSWORD: 'stepup-password',
+    };
     expect(resolvePrincipalCredentials(env, adminSeed).seededAdmin).toEqual({
       email: 'synthetic.admin@example.org',
       password: 'seed-admin-password',
@@ -112,9 +147,8 @@ describe('auth principals: seeded teacher and finance accounts', () => {
 /**
  * P3 matrix step 9 (G-04/G-06, P-02): the synthetic guardian and payer. Both are seeded with a factor
  * (seed/e2e-principals.mjs enrols one for every synthetic principal it creates), and BOTH hold the `parent`
- * label, which is outside the backend's MFA-required population - so neither is challenged at sign-in. That
- * split is a policy of the product (backend/src/auth/mfa-required-principal.helper.ts), not of the seed, and
- * the Playwright fixture relies on it: a recorded secret must never be read as "the challenge is coming".
+ * label. INV-SEC-108 requires their verified factors on the current session; the live server decision,
+ * not the role label or possession of a seed secret, determines whether the fixture answers a challenge.
  * Synthetic placeholder values only.
  */
 const p3Seed = {
@@ -149,13 +183,20 @@ describe('auth principals: seeded P3 guardian and payer', () => {
         E2E_PAYER_EMAIL: 'payer@example.test',
         E2E_PAYER_PASSWORD: 'env-payer',
       },
-      p3Seed,
+      p3Seed
     );
-    expect(overridden.guardian).toEqual({ email: 'guardian@example.test', password: 'env-guardian' });
+    expect(overridden.guardian).toEqual({
+      email: 'guardian@example.test',
+      password: 'env-guardian',
+    });
     expect(overridden.payer).toEqual({ email: 'payer@example.test', password: 'env-payer' });
     const withSecret = resolvePrincipalCredentials(
-      { E2E_GUARDIAN_EMAIL: 'guardian@example.test', E2E_GUARDIAN_PASSWORD: 'env-guardian', E2E_GUARDIAN_TOTP_SECRET: 'MZXW6YTBOI======' },
-      p3Seed,
+      {
+        E2E_GUARDIAN_EMAIL: 'guardian@example.test',
+        E2E_GUARDIAN_PASSWORD: 'env-guardian',
+        E2E_GUARDIAN_TOTP_SECRET: 'MZXW6YTBOI======',
+      },
+      p3Seed
     );
     expect(withSecret.guardian).toEqual({
       email: 'guardian@example.test',
@@ -168,25 +209,27 @@ describe('auth principals: seeded P3 guardian and payer', () => {
     const empty = resolvePrincipalCredentials({}, {});
     expect(empty.guardian).toBeNull();
     expect(empty.payer).toBeNull();
-    expect(resolvePrincipalCredentials({}, { SYNTH_GUARDIAN_EMAIL: 'synthetic.guardian@example.org' }).guardian).toBeNull();
     expect(
-      resolvePrincipalCredentials({}, { ...p3Seed, SYNTH_PAYER_TOTP_SECRET: undefined }).payer,
+      resolvePrincipalCredentials({}, { SYNTH_GUARDIAN_EMAIL: 'synthetic.guardian@example.org' })
+        .guardian
+    ).toBeNull();
+    expect(
+      resolvePrincipalCredentials({}, { ...p3Seed, SYNTH_PAYER_TOTP_SECRET: undefined }).payer
     ).toBeNull();
   });
 
-  it('is password-only at sign-in even though a factor is recorded', () => {
-    // A factor without a challenge: the parent label is not in the MFA-required population.
+  it('answers the live server challenge for an enrolled guardian or payer', () => {
     expect(resolvePrincipalCredentials({}, p3Seed).guardian?.totpSecret).toBe('JBSWY3DPEHPK3PXP');
-    expect(answersSignInChallenge('guardian')).toBe(false);
-    expect(answersSignInChallenge('payer')).toBe(false);
+    expect(answersSignInChallenge('challenged')).toBe(true);
+    expect(answersSignInChallenge('landed')).toBe(false);
   });
 
-  it('still challenges every principal the backend puts in the MFA-required population', () => {
-    const challenged: AuthPrincipal[] = ['admin', 'stepup', 'operator', 'gradeApprover'];
+  it('never infers the server challenge from a principal label or public refusal', () => {
+    const challenged = ['challenged'];
     expect(challenged.filter(answersSignInChallenge)).toEqual(challenged);
     expect(answersSignInChallenge('teacher')).toBe(false);
     expect(answersSignInChallenge('finance')).toBe(false);
-    expect(answersSignInChallenge('parent')).toBe(false);
+    expect(answersSignInChallenge('refused')).toBe(false);
   });
 
   it('names both sources in the requirement labels', () => {
@@ -220,11 +263,14 @@ describe('auth principals: seeded student', () => {
   it('keeps E2E_STUDENT_* ahead of the seeded learner and declares nothing without either', () => {
     const resolved = resolvePrincipalCredentials(
       { E2E_STUDENT_EMAIL: 'student@example.test', E2E_STUDENT_PASSWORD: 'env-student' },
-      learnerSeed,
+      learnerSeed
     );
     expect(resolved.student).toEqual({ email: 'student@example.test', password: 'env-student' });
     expect(resolvePrincipalCredentials({}, {}).student).toBeNull();
-    expect(resolvePrincipalCredentials({}, { ...learnerSeed, SYNTH_LEARNER_TOTP_SECRET: undefined }).student).toBeNull();
+    expect(
+      resolvePrincipalCredentials({}, { ...learnerSeed, SYNTH_LEARNER_TOTP_SECRET: undefined })
+        .student
+    ).toBeNull();
   });
 
   it('names both sources in the student requirement label', () => {

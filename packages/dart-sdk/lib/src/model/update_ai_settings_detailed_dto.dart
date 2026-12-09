@@ -62,9 +62,9 @@ abstract class UpdateAISettingsDetailedDto
 
   UpdateAISettingsDetailedDto._();
 
-  factory UpdateAISettingsDetailedDto([
-    void updates(UpdateAISettingsDetailedDtoBuilder b),
-  ]) = _$UpdateAISettingsDetailedDto;
+  factory UpdateAISettingsDetailedDto(
+          [void updates(UpdateAISettingsDetailedDtoBuilder b)]) =
+      _$UpdateAISettingsDetailedDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateAISettingsDetailedDtoBuilder b) => b;
@@ -79,7 +79,7 @@ class _$UpdateAISettingsDetailedDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateAISettingsDetailedDto,
-    _$UpdateAISettingsDetailedDto,
+    _$UpdateAISettingsDetailedDto
   ];
 
   @override
@@ -161,11 +161,9 @@ class _$UpdateAISettingsDetailedDtoSerializer
     UpdateAISettingsDetailedDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

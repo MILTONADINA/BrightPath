@@ -29,7 +29,7 @@ export interface EmailResult {
   /** BPB-API-REPLAY: the reserved effect, when sent through the boundary. */
   effectId?: string;
   /** Boundary state; provider acceptance is INDETERMINATE until reconciled. */
-  effectState?: 'RESERVED' | 'INDETERMINATE';
+  effectState?: 'RESERVED' | 'INDETERMINATE' | 'FAILED';
 }
 
 @Injectable()

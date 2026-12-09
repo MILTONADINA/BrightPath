@@ -16,10 +16,8 @@ part 'privacy_redeem_rights_export_dto.g.dart';
 @BuiltValue()
 abstract class PrivacyRedeemRightsExportDto
     implements
-        Built<
-          PrivacyRedeemRightsExportDto,
-          PrivacyRedeemRightsExportDtoBuilder
-        > {
+        Built<PrivacyRedeemRightsExportDto,
+            PrivacyRedeemRightsExportDtoBuilder> {
   @BuiltValueField(wireName: r'case_id')
   String get caseId;
 
@@ -29,9 +27,9 @@ abstract class PrivacyRedeemRightsExportDto
 
   PrivacyRedeemRightsExportDto._();
 
-  factory PrivacyRedeemRightsExportDto([
-    void updates(PrivacyRedeemRightsExportDtoBuilder b),
-  ]) = _$PrivacyRedeemRightsExportDto;
+  factory PrivacyRedeemRightsExportDto(
+          [void updates(PrivacyRedeemRightsExportDtoBuilder b)]) =
+      _$PrivacyRedeemRightsExportDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyRedeemRightsExportDtoBuilder b) => b;
@@ -46,7 +44,7 @@ class _$PrivacyRedeemRightsExportDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyRedeemRightsExportDto,
-    _$PrivacyRedeemRightsExportDto,
+    _$PrivacyRedeemRightsExportDto
   ];
 
   @override
@@ -75,11 +73,9 @@ class _$PrivacyRedeemRightsExportDtoSerializer
     PrivacyRedeemRightsExportDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

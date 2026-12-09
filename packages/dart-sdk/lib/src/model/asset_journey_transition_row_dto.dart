@@ -28,10 +28,8 @@ part 'asset_journey_transition_row_dto.g.dart';
 @BuiltValue()
 abstract class AssetJourneyTransitionRowDto
     implements
-        Built<
-          AssetJourneyTransitionRowDto,
-          AssetJourneyTransitionRowDtoBuilder
-        > {
+        Built<AssetJourneyTransitionRowDto,
+            AssetJourneyTransitionRowDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -76,9 +74,9 @@ abstract class AssetJourneyTransitionRowDto
 
   AssetJourneyTransitionRowDto._();
 
-  factory AssetJourneyTransitionRowDto([
-    void updates(AssetJourneyTransitionRowDtoBuilder b),
-  ]) = _$AssetJourneyTransitionRowDto;
+  factory AssetJourneyTransitionRowDto(
+          [void updates(AssetJourneyTransitionRowDtoBuilder b)]) =
+      _$AssetJourneyTransitionRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyTransitionRowDtoBuilder b) => b;
@@ -93,7 +91,7 @@ class _$AssetJourneyTransitionRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyTransitionRowDto,
-    _$AssetJourneyTransitionRowDto,
+    _$AssetJourneyTransitionRowDto
   ];
 
   @override
@@ -186,11 +184,9 @@ class _$AssetJourneyTransitionRowDtoSerializer
     AssetJourneyTransitionRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

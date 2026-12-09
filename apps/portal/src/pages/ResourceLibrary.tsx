@@ -43,9 +43,9 @@ export default function ResourceLibrary() {
       });
 
       // Download the first file (or all files if multiple)
-      for (const filePath of resource.file_paths) {
+      for (const [fileIndex, filePath] of resource.file_paths.entries()) {
         // Get signed URL for download
-        const signedUrl = await createSignedUrl("shared-resources", filePath, 60);
+        const signedUrl = await createSignedUrl({ sharedResourceId: resource.id, fileIndex }, 60);
 
         // Trigger download
         const link = document.createElement("a");
@@ -76,11 +76,8 @@ export default function ResourceLibrary() {
         action: 'view',
       });
 
-      // View the first file
-      const filePath = resource.file_paths[0];
-
       // Get signed URL for viewing
-      const signedUrl = await createSignedUrl("shared-resources", filePath, 300);
+      const signedUrl = await createSignedUrl({ sharedResourceId: resource.id, fileIndex: 0 }, 300, 'view');
 
       // Open in new tab for viewing
       openSafeUrl(signedUrl);

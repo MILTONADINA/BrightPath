@@ -24,10 +24,8 @@ part 'platform_subscription_invoice_row_response_dto.g.dart';
 @BuiltValue()
 abstract class PlatformSubscriptionInvoiceRowResponseDto
     implements
-        Built<
-          PlatformSubscriptionInvoiceRowResponseDto,
-          PlatformSubscriptionInvoiceRowResponseDtoBuilder
-        > {
+        Built<PlatformSubscriptionInvoiceRowResponseDto,
+            PlatformSubscriptionInvoiceRowResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -59,9 +57,9 @@ abstract class PlatformSubscriptionInvoiceRowResponseDto
 
   PlatformSubscriptionInvoiceRowResponseDto._();
 
-  factory PlatformSubscriptionInvoiceRowResponseDto([
-    void updates(PlatformSubscriptionInvoiceRowResponseDtoBuilder b),
-  ]) = _$PlatformSubscriptionInvoiceRowResponseDto;
+  factory PlatformSubscriptionInvoiceRowResponseDto(
+          [void updates(PlatformSubscriptionInvoiceRowResponseDtoBuilder b)]) =
+      _$PlatformSubscriptionInvoiceRowResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PlatformSubscriptionInvoiceRowResponseDtoBuilder b) =>
@@ -77,7 +75,7 @@ class _$PlatformSubscriptionInvoiceRowResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PlatformSubscriptionInvoiceRowResponseDto,
-    _$PlatformSubscriptionInvoiceRowResponseDto,
+    _$PlatformSubscriptionInvoiceRowResponseDto
   ];
 
   @override
@@ -123,9 +121,8 @@ class _$PlatformSubscriptionInvoiceRowResponseDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        PlatformSubscriptionInvoiceRowResponseDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(PlatformSubscriptionInvoiceRowResponseDtoStatusEnum),
     );
     yield r'due_date';
     yield serializers.serialize(
@@ -147,11 +144,9 @@ class _$PlatformSubscriptionInvoiceRowResponseDtoSerializer
     PlatformSubscriptionInvoiceRowResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -213,8 +208,7 @@ class _$PlatformSubscriptionInvoiceRowResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              PlatformSubscriptionInvoiceRowResponseDtoStatusEnum,
-            ),
+                PlatformSubscriptionInvoiceRowResponseDtoStatusEnum),
           ) as PlatformSubscriptionInvoiceRowResponseDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -276,15 +270,15 @@ class PlatformSubscriptionInvoiceRowResponseDtoStatusEnum extends EnumClass {
       _$platformSubscriptionInvoiceRowResponseDtoStatusEnum_pending;
 
   static Serializer<PlatformSubscriptionInvoiceRowResponseDtoStatusEnum>
-  get serializer =>
-      _$platformSubscriptionInvoiceRowResponseDtoStatusEnumSerializer;
+      get serializer =>
+          _$platformSubscriptionInvoiceRowResponseDtoStatusEnumSerializer;
 
   const PlatformSubscriptionInvoiceRowResponseDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<PlatformSubscriptionInvoiceRowResponseDtoStatusEnum>
-  get values => _$platformSubscriptionInvoiceRowResponseDtoStatusEnumValues;
+      get values => _$platformSubscriptionInvoiceRowResponseDtoStatusEnumValues;
   static PlatformSubscriptionInvoiceRowResponseDtoStatusEnum valueOf(
-    String name,
-  ) => _$platformSubscriptionInvoiceRowResponseDtoStatusEnumValueOf(name);
+          String name) =>
+      _$platformSubscriptionInvoiceRowResponseDtoStatusEnumValueOf(name);
 }

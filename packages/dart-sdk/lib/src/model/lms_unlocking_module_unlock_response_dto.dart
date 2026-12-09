@@ -18,10 +18,8 @@ part 'lms_unlocking_module_unlock_response_dto.g.dart';
 @BuiltValue()
 abstract class LmsUnlockingModuleUnlockResponseDto
     implements
-        Built<
-          LmsUnlockingModuleUnlockResponseDto,
-          LmsUnlockingModuleUnlockResponseDtoBuilder
-        > {
+        Built<LmsUnlockingModuleUnlockResponseDto,
+            LmsUnlockingModuleUnlockResponseDtoBuilder> {
   @BuiltValueField(wireName: r'module_id')
   String get moduleId;
 
@@ -34,9 +32,9 @@ abstract class LmsUnlockingModuleUnlockResponseDto
 
   LmsUnlockingModuleUnlockResponseDto._();
 
-  factory LmsUnlockingModuleUnlockResponseDto([
-    void updates(LmsUnlockingModuleUnlockResponseDtoBuilder b),
-  ]) = _$LmsUnlockingModuleUnlockResponseDto;
+  factory LmsUnlockingModuleUnlockResponseDto(
+          [void updates(LmsUnlockingModuleUnlockResponseDtoBuilder b)]) =
+      _$LmsUnlockingModuleUnlockResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsUnlockingModuleUnlockResponseDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$LmsUnlockingModuleUnlockResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsUnlockingModuleUnlockResponseDto,
-    _$LmsUnlockingModuleUnlockResponseDto,
+    _$LmsUnlockingModuleUnlockResponseDto
   ];
 
   @override
@@ -85,11 +83,9 @@ class _$LmsUnlockingModuleUnlockResponseDtoSerializer
     LmsUnlockingModuleUnlockResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

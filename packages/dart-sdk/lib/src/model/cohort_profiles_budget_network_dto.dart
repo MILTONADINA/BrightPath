@@ -17,10 +17,8 @@ part 'cohort_profiles_budget_network_dto.g.dart';
 @BuiltValue()
 abstract class CohortProfilesBudgetNetworkDto
     implements
-        Built<
-          CohortProfilesBudgetNetworkDto,
-          CohortProfilesBudgetNetworkDtoBuilder
-        > {
+        Built<CohortProfilesBudgetNetworkDto,
+            CohortProfilesBudgetNetworkDtoBuilder> {
   @BuiltValueField(wireName: r'name')
   String? get name;
 
@@ -32,9 +30,9 @@ abstract class CohortProfilesBudgetNetworkDto
 
   CohortProfilesBudgetNetworkDto._();
 
-  factory CohortProfilesBudgetNetworkDto([
-    void updates(CohortProfilesBudgetNetworkDtoBuilder b),
-  ]) = _$CohortProfilesBudgetNetworkDto;
+  factory CohortProfilesBudgetNetworkDto(
+          [void updates(CohortProfilesBudgetNetworkDtoBuilder b)]) =
+      _$CohortProfilesBudgetNetworkDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CohortProfilesBudgetNetworkDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$CohortProfilesBudgetNetworkDtoSerializer
   @override
   final Iterable<Type> types = const [
     CohortProfilesBudgetNetworkDto,
-    _$CohortProfilesBudgetNetworkDto,
+    _$CohortProfilesBudgetNetworkDto
   ];
 
   @override
@@ -89,11 +87,9 @@ class _$CohortProfilesBudgetNetworkDtoSerializer
     CohortProfilesBudgetNetworkDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

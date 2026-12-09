@@ -1,0 +1,5 @@
+COMMAND: adb -s DRGGAM2872506159 shell am force-stop school.brightpath.brightpath
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+OWNED_PID: 43916
+
+RESULT: r6-70-d2-d2-rotate-kill-stop exit_code=0 timed_out=false

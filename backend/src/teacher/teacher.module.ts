@@ -6,6 +6,7 @@ import { TeacherAssessmentsController } from './teacher-assessments.controller';
 import { TeacherAssessmentReadsController } from './teacher-assessment-reads.controller';
 import { TeacherGradesController } from './teacher-grades.controller';
 import { TeacherAnalyticsController } from './teacher-analytics.controller';
+import { TeacherParentsController } from './teacher-parents.controller';
 import { TeacherDiscoveryController } from './teacher-discovery.controller';
 import { TeacherHomeworkController } from './teacher-homework.controller';
 import { TeacherActivityController } from './teacher-activity.controller';
@@ -41,6 +42,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     TeacherAssessmentReadsController,
     TeacherGradesController,
     TeacherAnalyticsController,
+    TeacherParentsController,
     TeacherDiscoveryController,
     TeacherHomeworkController,
     TeacherActivityController,

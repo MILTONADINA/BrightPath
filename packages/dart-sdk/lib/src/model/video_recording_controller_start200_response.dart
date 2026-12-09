@@ -20,10 +20,8 @@ part 'video_recording_controller_start200_response.g.dart';
 @BuiltValue()
 abstract class VideoRecordingControllerStart200Response
     implements
-        Built<
-          VideoRecordingControllerStart200Response,
-          VideoRecordingControllerStart200ResponseBuilder
-        > {
+        Built<VideoRecordingControllerStart200Response,
+            VideoRecordingControllerStart200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class VideoRecordingControllerStart200Response
 
   VideoRecordingControllerStart200Response._();
 
-  factory VideoRecordingControllerStart200Response([
-    void updates(VideoRecordingControllerStart200ResponseBuilder b),
-  ]) = _$VideoRecordingControllerStart200Response;
+  factory VideoRecordingControllerStart200Response(
+          [void updates(VideoRecordingControllerStart200ResponseBuilder b)]) =
+      _$VideoRecordingControllerStart200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(VideoRecordingControllerStart200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$VideoRecordingControllerStart200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     VideoRecordingControllerStart200Response,
-    _$VideoRecordingControllerStart200Response,
+    _$VideoRecordingControllerStart200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$VideoRecordingControllerStart200ResponseSerializer
     VideoRecordingControllerStart200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

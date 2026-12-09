@@ -36,9 +36,9 @@ abstract class AcademicCursorPageMetaDto
 
   AcademicCursorPageMetaDto._();
 
-  factory AcademicCursorPageMetaDto([
-    void updates(AcademicCursorPageMetaDtoBuilder b),
-  ]) = _$AcademicCursorPageMetaDto;
+  factory AcademicCursorPageMetaDto(
+          [void updates(AcademicCursorPageMetaDtoBuilder b)]) =
+      _$AcademicCursorPageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AcademicCursorPageMetaDtoBuilder b) => b;
@@ -53,7 +53,7 @@ class _$AcademicCursorPageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     AcademicCursorPageMetaDto,
-    _$AcademicCursorPageMetaDto,
+    _$AcademicCursorPageMetaDto
   ];
 
   @override
@@ -94,11 +94,9 @@ class _$AcademicCursorPageMetaDtoSerializer
     AcademicCursorPageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

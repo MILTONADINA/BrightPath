@@ -49,9 +49,8 @@ class _$SaveGradesDtoSerializer implements PrimitiveSerializer<SaveGradesDto> {
     yield r'grades';
     yield serializers.serialize(
       object.grades,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TeacherGradeEntryDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(TeacherGradeEntryDto)]),
     );
   }
 
@@ -61,11 +60,9 @@ class _$SaveGradesDtoSerializer implements PrimitiveSerializer<SaveGradesDto> {
     SaveGradesDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -83,9 +80,8 @@ class _$SaveGradesDtoSerializer implements PrimitiveSerializer<SaveGradesDto> {
         case r'grades':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TeacherGradeEntryDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(TeacherGradeEntryDto)]),
           ) as BuiltList<TeacherGradeEntryDto>;
           result.grades.replace(valueDes);
           break;

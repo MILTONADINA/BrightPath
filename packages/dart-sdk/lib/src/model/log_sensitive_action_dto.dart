@@ -33,9 +33,8 @@ abstract class LogSensitiveActionDto
 
   LogSensitiveActionDto._();
 
-  factory LogSensitiveActionDto([
-    void updates(LogSensitiveActionDtoBuilder b),
-  ]) = _$LogSensitiveActionDto;
+  factory LogSensitiveActionDto(
+      [void updates(LogSensitiveActionDtoBuilder b)]) = _$LogSensitiveActionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LogSensitiveActionDtoBuilder b) => b;
@@ -50,7 +49,7 @@ class _$LogSensitiveActionDtoSerializer
   @override
   final Iterable<Type> types = const [
     LogSensitiveActionDto,
-    _$LogSensitiveActionDto,
+    _$LogSensitiveActionDto
   ];
 
   @override
@@ -86,11 +85,9 @@ class _$LogSensitiveActionDtoSerializer
     LogSensitiveActionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

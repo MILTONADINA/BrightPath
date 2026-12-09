@@ -18,10 +18,8 @@ part 'staff_work_leave_evidence_response_dto.g.dart';
 @BuiltValue()
 abstract class StaffWorkLeaveEvidenceResponseDto
     implements
-        Built<
-          StaffWorkLeaveEvidenceResponseDto,
-          StaffWorkLeaveEvidenceResponseDtoBuilder
-        > {
+        Built<StaffWorkLeaveEvidenceResponseDto,
+            StaffWorkLeaveEvidenceResponseDtoBuilder> {
   @BuiltValueField(wireName: r'leave_request_id')
   String get leaveRequestId;
 
@@ -30,9 +28,9 @@ abstract class StaffWorkLeaveEvidenceResponseDto
 
   StaffWorkLeaveEvidenceResponseDto._();
 
-  factory StaffWorkLeaveEvidenceResponseDto([
-    void updates(StaffWorkLeaveEvidenceResponseDtoBuilder b),
-  ]) = _$StaffWorkLeaveEvidenceResponseDto;
+  factory StaffWorkLeaveEvidenceResponseDto(
+          [void updates(StaffWorkLeaveEvidenceResponseDtoBuilder b)]) =
+      _$StaffWorkLeaveEvidenceResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffWorkLeaveEvidenceResponseDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$StaffWorkLeaveEvidenceResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffWorkLeaveEvidenceResponseDto,
-    _$StaffWorkLeaveEvidenceResponseDto,
+    _$StaffWorkLeaveEvidenceResponseDto
   ];
 
   @override
@@ -66,9 +64,8 @@ class _$StaffWorkLeaveEvidenceResponseDtoSerializer
     yield r'evidence';
     yield serializers.serialize(
       object.evidence,
-      specifiedType: const FullType(BuiltList, [
-        FullType(StaffWorkLeaveEvidenceRefDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(StaffWorkLeaveEvidenceRefDto)]),
     );
   }
 
@@ -78,11 +75,9 @@ class _$StaffWorkLeaveEvidenceResponseDtoSerializer
     StaffWorkLeaveEvidenceResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -107,9 +102,8 @@ class _$StaffWorkLeaveEvidenceResponseDtoSerializer
         case r'evidence':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(StaffWorkLeaveEvidenceRefDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(StaffWorkLeaveEvidenceRefDto)]),
           ) as BuiltList<StaffWorkLeaveEvidenceRefDto>;
           result.evidence.replace(valueDes);
           break;

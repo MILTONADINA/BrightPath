@@ -37,9 +37,9 @@ abstract class SecurityOpsIncidentActorDto
 
   SecurityOpsIncidentActorDto._();
 
-  factory SecurityOpsIncidentActorDto([
-    void updates(SecurityOpsIncidentActorDtoBuilder b),
-  ]) = _$SecurityOpsIncidentActorDto;
+  factory SecurityOpsIncidentActorDto(
+          [void updates(SecurityOpsIncidentActorDtoBuilder b)]) =
+      _$SecurityOpsIncidentActorDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityOpsIncidentActorDtoBuilder b) => b;
@@ -54,7 +54,7 @@ class _$SecurityOpsIncidentActorDtoSerializer
   @override
   final Iterable<Type> types = const [
     SecurityOpsIncidentActorDto,
-    _$SecurityOpsIncidentActorDto,
+    _$SecurityOpsIncidentActorDto
   ];
 
   @override
@@ -93,11 +93,9 @@ class _$SecurityOpsIncidentActorDtoSerializer
     SecurityOpsIncidentActorDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -136,9 +134,8 @@ class _$SecurityOpsIncidentActorDtoSerializer
         case r'action':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SecurityOpsIncidentActorDtoActionEnum,
-            ),
+            specifiedType:
+                const FullType(SecurityOpsIncidentActorDtoActionEnum),
           ) as SecurityOpsIncidentActorDtoActionEnum;
           result.action = valueDes;
           break;

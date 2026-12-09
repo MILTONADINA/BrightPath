@@ -20,10 +20,8 @@ part 'tvet_competency_awards_controller_get_eligibility200_response.g.dart';
 @BuiltValue()
 abstract class TvetCompetencyAwardsControllerGetEligibility200Response
     implements
-        Built<
-          TvetCompetencyAwardsControllerGetEligibility200Response,
-          TvetCompetencyAwardsControllerGetEligibility200ResponseBuilder
-        > {
+        Built<TvetCompetencyAwardsControllerGetEligibility200Response,
+            TvetCompetencyAwardsControllerGetEligibility200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class TvetCompetencyAwardsControllerGetEligibility200Response
 
   TvetCompetencyAwardsControllerGetEligibility200Response._();
 
-  factory TvetCompetencyAwardsControllerGetEligibility200Response([
-    void updates(
-      TvetCompetencyAwardsControllerGetEligibility200ResponseBuilder b,
-    ),
-  ]) = _$TvetCompetencyAwardsControllerGetEligibility200Response;
+  factory TvetCompetencyAwardsControllerGetEligibility200Response(
+      [void updates(
+          TvetCompetencyAwardsControllerGetEligibility200ResponseBuilder
+              b)]) = _$TvetCompetencyAwardsControllerGetEligibility200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TvetCompetencyAwardsControllerGetEligibility200ResponseBuilder b,
-  ) => b;
+          TvetCompetencyAwardsControllerGetEligibility200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TvetCompetencyAwardsControllerGetEligibility200Response>
-  get serializer =>
-      _$TvetCompetencyAwardsControllerGetEligibility200ResponseSerializer();
+      get serializer =>
+          _$TvetCompetencyAwardsControllerGetEligibility200ResponseSerializer();
 }
 
 class _$TvetCompetencyAwardsControllerGetEligibility200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TvetCompetencyAwardsControllerGetEligibility200Response
-        > {
+            TvetCompetencyAwardsControllerGetEligibility200Response> {
   @override
   final Iterable<Type> types = const [
     TvetCompetencyAwardsControllerGetEligibility200Response,
-    _$TvetCompetencyAwardsControllerGetEligibility200Response,
+    _$TvetCompetencyAwardsControllerGetEligibility200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$TvetCompetencyAwardsControllerGetEligibility200ResponseSerializer
     TvetCompetencyAwardsControllerGetEligibility200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$TvetCompetencyAwardsControllerGetEligibility200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TvetCompetencyAwardsControllerGetEligibility200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

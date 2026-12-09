@@ -23,10 +23,8 @@ part 'university_research_ethics_approval_view.g.dart';
 @BuiltValue()
 abstract class UniversityResearchEthicsApprovalView
     implements
-        Built<
-          UniversityResearchEthicsApprovalView,
-          UniversityResearchEthicsApprovalViewBuilder
-        > {
+        Built<UniversityResearchEthicsApprovalView,
+            UniversityResearchEthicsApprovalViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -53,9 +51,9 @@ abstract class UniversityResearchEthicsApprovalView
 
   UniversityResearchEthicsApprovalView._();
 
-  factory UniversityResearchEthicsApprovalView([
-    void updates(UniversityResearchEthicsApprovalViewBuilder b),
-  ]) = _$UniversityResearchEthicsApprovalView;
+  factory UniversityResearchEthicsApprovalView(
+          [void updates(UniversityResearchEthicsApprovalViewBuilder b)]) =
+      _$UniversityResearchEthicsApprovalView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityResearchEthicsApprovalViewBuilder b) => b;
@@ -70,7 +68,7 @@ class _$UniversityResearchEthicsApprovalViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityResearchEthicsApprovalView,
-    _$UniversityResearchEthicsApprovalView,
+    _$UniversityResearchEthicsApprovalView
   ];
 
   @override
@@ -133,11 +131,9 @@ class _$UniversityResearchEthicsApprovalViewSerializer
     UniversityResearchEthicsApprovalView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

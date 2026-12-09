@@ -20,6 +20,9 @@ Status labels: [V] = run locally in this repository state (see Verified below). 
 - migrate.sh: applies supabase/migrations in filename order. It refuses a non-empty target.
 - seed.sh and seed/: synthetic local test data (see Synthetic seed). seed.sh writes seed-credentials.local.env, which is git-ignored.
 - backup/: hourly pg_dump, offsite copy, restore, restore drill, and WAL-G template (not wired in).
+- intrusion/: opt-in fail2ban observation rules, redacted log projection and offline proof.
+  All jails are OFF and the action never blocks an address; see intrusion/README.md
+  for shared-school-NAT safety, activation prerequisites and host-only checks (T16).
 - tests/regression.sh: regression checks for the config and backup fixes. It runs with docker and stubs
   rclone and docker for the backup script. Run it as: bash tests/regression.sh all
 - tests/backup-restore.test.mjs: backup -> fresh-restore proof against the running local stack
@@ -46,10 +49,10 @@ Business data goes through NestJS.
 ## Portal build [U]
 
 The portal is built on the Mac, like the images. The VM never builds it. Caddy serves the copy in
-deploy/selfhost/portal-dist, read-only, and the directory is git-ignored. Build with the public origin baked in,
-so the SPA calls /api/v1 on the same origin:
+deploy/selfhost/portal-dist, read-only, and the directory is git-ignored. The SPA always calls
+/api/v1 on the same origin; no backend origin is baked into the browser:
 
-  VITE_API_URL=/api/v1 pnpm --filter @brightpath/portal build
+  pnpm --filter @brightpath/portal build
   rsync -a --delete apps/portal/dist/ deploy/selfhost/portal-dist/
 
 The build takes no secret. The portal used to require VITE_STORAGE_ENCRYPTION_KEY and "encrypt" browser storage
@@ -204,6 +207,20 @@ prerequisites above or constitute a release/profile installation procedure.
 6. Check the API from inside the network (no host port):
    docker compose exec backend wget -qO- http://localhost:3000/api/v1/health
    and through the tunnel: https://API_EXTERNAL_URL/auth/v1/health
+7. Before any file journey is enabled, provision and probe all private buckets
+   from a trusted operations workstation at the repository root (Node.js 20+
+   and prepared workspace dependencies). Have the owner's secret manager inject
+   SUPABASE_SERVICE_ROLE_KEY for this exact stack; never copy or print its value:
+
+   `STORAGE_URL='https://<owner-domain>/storage/v1' node scripts/bootstrap-file-buckets.mjs`
+
+   Expected on an empty target: `PASS bootstrap: buckets=7 created=7 probes=21`;
+   rerun immediately: `PASS bootstrap: buckets=7 created=0 probes=21`, exit 0
+   both times. On any failure keep files disabled and follow
+   `docs/ops/RUNBOOKS/FILE_BUCKET_PROVISIONING.md` (source authority, exact runtime
+   environment, failure/cleanup steps and isolated local rehearsal). Do not use
+   SQL to write Storage metadata. This provisions infrastructure only;
+   OWNER-FILE-001 still disables files for FIRST_SCHOOL_PORTAL_V1.
 
 Known constraint: the backend's SUPABASE_URL must equal API_EXTERNAL_URL. It verifies
 iss = SUPABASE_URL + "/auth/v1", and GoTrue issues tokens with that iss. So the backend's own calls
@@ -224,10 +241,38 @@ to Supabase go out through Cloudflare and back in. That is a hairpin, not a bypa
   which drops and replaces everything the dump contains. Stop the API and the Supabase services
   first, as restore.sh describes.
 
+## Storage data volumes
+
+The file backend stores object metadata in Linux extended attributes. Linux hosts
+keep the existing bind mount by default:
+`${STORAGE_DATA_VOLUME:-./volumes/storage}:/var/lib/storage:z`. Compose accepts
+`:z` with either source form; it requests shared SELinux relabeling for a bind,
+and does not turn a named volume into a bind. Docker Desktop for Mac bind mounts
+do not support the required attributes. On a Mac, set `STORAGE_DATA_VOLUME=storage-data`
+in the stack's operator-managed Compose environment before creating Storage.
+The declared named volume is project-scoped (`<compose-project>_storage-data`)
+and lives in Docker's Linux filesystem, not `./volumes/storage`.
+
+Use the same project and setting for every subsequent Compose command. Verify
+with `docker compose config --format json` privately: the Storage mount target
+is `/var/lib/storage`, type `bind` by default and `volume` when selected. Do not
+publish the whole config: it can contain injected credentials. Bring-up step 7's
+bucket bootstrap performs a control upload/read before refusal probes. A failed
+upload exits non-zero with an extended-attribute prerequisite and the named-volume
+remedy on one line; keep files disabled until every preflight passes. This is not
+a diagnosis of every HTTP 500 (check provider health and credentials too).
+
+Changing the source does not migrate existing files. Before switching a populated
+host, stop writers and take a verified backup of the old mount. Create/recreate
+only Storage with the new source in the same project, then restore through the
+procedure below while writers remain stopped. Never remove the old folder/volume
+until restored bytes and metadata pass the control read; never use `down -v` on
+an operator stack. These are owner-controlled operations, not automatic migration.
+
 ## Backup [U]
 
 - backup/pg-dump-hourly.sh runs from host cron. It dumps the database in custom format, writes a
-  row-count manifest, archives the local Storage directory (volumes/storage, STORAGE_BACKEND=file),
+  row-count manifest, archives the actual Storage data mount (bind or named volume, STORAGE_BACKEND=file),
   packs them into one archive, encrypts it with AES-256-CBC and PBKDF2 (600k iterations), authenticates
   the ciphertext with HMAC-SHA256 (encrypt-then-MAC, sidecar <archive>.hmac), and copies all three files
   to two targets.
@@ -241,9 +286,23 @@ to Supabase go out through Cloudflare and back in. That is a hairpin, not a bypa
   matches the dump even while writes continue. Storage bytes are copied after the snapshot ends, so an
   object uploaded or deleted during the run can differ from the database; the restored metadata decides
   which objects are referenced.
-- Storage: with BP_STORAGE_BACKEND=file (default) the Storage directory is archived as storage.tar, and
-  restore.sh unpacks it into BP_STORAGE_DIR (default volumes/storage). With s3 the bytes live in the
-  external backend and are not in the archive; protect that backend separately.
+- Storage: with BP_STORAGE_BACKEND=file (default), `backup/pg-dump-hourly.sh` is
+  the volume backup command for BOTH forms, and `backup/restore.sh <archive> --force`
+  restores BOTH forms. Leave `BP_STORAGE_DIR` unset: these commands resolve the
+  actual Storage container mount (including a stopped container during restore),
+  not a guessed volume name or host folder. The already-pinned gateway image runs
+  GNU tar with `--xattrs` over that mount, read-only for backup, read-write for
+  restore, without network access or Storage credentials. A named volume is NOT
+  backed up by copying `./volumes/storage`; that would silently omit its objects.
+  Archive and restore `storage.tar` with its `user.*` extended attributes intact.
+  The same Compose project/environment must be selected for cron and restore;
+  keep the Storage container created (stop it, do not remove it) for restore.
+  `BP_STORAGE_CONTAINER` explicitly selects a container in isolated proofs.
+  `BP_STORAGE_DIR` is an explicit host-folder override for existing drills/custom
+  Linux paths; use a tar supporting `--xattrs`, never set it for a named-volume
+  stack. With s3 the bytes live in the external backend and are not in the archive;
+  protect that backend separately. Old archives that dropped attributes cannot
+  reconstruct file-backend metadata: retain the original data and take a new backup.
 - Key: openssl rand -hex 32 > ~/.config/brightpath/backup.key, then chmod 600. Keep a copy outside
   the VM. Without it the backups cannot be decrypted.
 - Targets: rclone.conf.example has Cloudflare R2 and Oracle Object Storage. Set RCLONE_CONFIG in
@@ -277,6 +336,11 @@ to Supabase go out through Cloudflare and back in. That is a hairpin, not a bypa
   restores into a second throwaway database, compares per-table row counts and drops both. Synthetic data
   only; it never writes to the stack's own databases and skips with a printed reason when Docker or the
   stack is not running.
+  Gate [71]'s `bash scripts/run-selfhost-backup-restore-proof.sh deploy/selfhost/tests/backup-restore.test.mjs`
+  (from the repository root) owns a disposable database and additionally archives,
+  deletes and restores synthetic Storage bytes through both real mount forms;
+  the named-volume test also compares extended attributes. A Mac bind's byte-only
+  archive test does not certify that its file backend can upload objects.
 - backup-drill.sh seeds synthetic rows (drill_* tables, known counts) into a throwaway container, runs
   pg-dump-hourly.sh against it, restores into a second, fresh container with restore.sh --force, and compares
   per-table row counts with the seed. It prints the table and a PASS or FAIL line, and exits non-zero on any

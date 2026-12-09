@@ -20,10 +20,8 @@ part 'university_exam_slips_controller_request_arrangement201_response.g.dart';
 @BuiltValue()
 abstract class UniversityExamSlipsControllerRequestArrangement201Response
     implements
-        Built<
-          UniversityExamSlipsControllerRequestArrangement201Response,
-          UniversityExamSlipsControllerRequestArrangement201ResponseBuilder
-        > {
+        Built<UniversityExamSlipsControllerRequestArrangement201Response,
+            UniversityExamSlipsControllerRequestArrangement201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class UniversityExamSlipsControllerRequestArrangement201Response
 
   UniversityExamSlipsControllerRequestArrangement201Response._();
 
-  factory UniversityExamSlipsControllerRequestArrangement201Response([
-    void updates(
-      UniversityExamSlipsControllerRequestArrangement201ResponseBuilder b,
-    ),
-  ]) = _$UniversityExamSlipsControllerRequestArrangement201Response;
+  factory UniversityExamSlipsControllerRequestArrangement201Response(
+          [void updates(
+              UniversityExamSlipsControllerRequestArrangement201ResponseBuilder
+                  b)]) =
+      _$UniversityExamSlipsControllerRequestArrangement201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityExamSlipsControllerRequestArrangement201ResponseBuilder b,
-  ) => b;
+          UniversityExamSlipsControllerRequestArrangement201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<UniversityExamSlipsControllerRequestArrangement201Response>
-  get serializer =>
-      _$UniversityExamSlipsControllerRequestArrangement201ResponseSerializer();
+      get serializer =>
+          _$UniversityExamSlipsControllerRequestArrangement201ResponseSerializer();
 }
 
 class _$UniversityExamSlipsControllerRequestArrangement201ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityExamSlipsControllerRequestArrangement201Response
-        > {
+            UniversityExamSlipsControllerRequestArrangement201Response> {
   @override
   final Iterable<Type> types = const [
     UniversityExamSlipsControllerRequestArrangement201Response,
-    _$UniversityExamSlipsControllerRequestArrangement201Response,
+    _$UniversityExamSlipsControllerRequestArrangement201Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$UniversityExamSlipsControllerRequestArrangement201ResponseSerializer
     UniversityExamSlipsControllerRequestArrangement201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$UniversityExamSlipsControllerRequestArrangement201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityExamSlipsControllerRequestArrangement201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

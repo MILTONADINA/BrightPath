@@ -53,9 +53,9 @@ abstract class AssetOwnershipRequestRowDto
 
   AssetOwnershipRequestRowDto._();
 
-  factory AssetOwnershipRequestRowDto([
-    void updates(AssetOwnershipRequestRowDtoBuilder b),
-  ]) = _$AssetOwnershipRequestRowDto;
+  factory AssetOwnershipRequestRowDto(
+          [void updates(AssetOwnershipRequestRowDtoBuilder b)]) =
+      _$AssetOwnershipRequestRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetOwnershipRequestRowDtoBuilder b) => b;
@@ -70,7 +70,7 @@ class _$AssetOwnershipRequestRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetOwnershipRequestRowDto,
-    _$AssetOwnershipRequestRowDto,
+    _$AssetOwnershipRequestRowDto
   ];
 
   @override
@@ -134,11 +134,9 @@ class _$AssetOwnershipRequestRowDtoSerializer
     AssetOwnershipRequestRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

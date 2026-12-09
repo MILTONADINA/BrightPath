@@ -4,7 +4,7 @@
 // actions, children, sync indicator), DashboardSection (title, trailing,
 // child), and the pure greetingFor() time-of-day boundaries.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

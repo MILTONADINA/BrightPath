@@ -31,9 +31,9 @@ abstract class AlumniMentorshipExitDto
 
   AlumniMentorshipExitDto._();
 
-  factory AlumniMentorshipExitDto([
-    void updates(AlumniMentorshipExitDtoBuilder b),
-  ]) = _$AlumniMentorshipExitDto;
+  factory AlumniMentorshipExitDto(
+          [void updates(AlumniMentorshipExitDtoBuilder b)]) =
+      _$AlumniMentorshipExitDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniMentorshipExitDtoBuilder b) => b;
@@ -48,7 +48,7 @@ class _$AlumniMentorshipExitDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniMentorshipExitDto,
-    _$AlumniMentorshipExitDto,
+    _$AlumniMentorshipExitDto
   ];
 
   @override
@@ -82,11 +82,9 @@ class _$AlumniMentorshipExitDtoSerializer
     AlumniMentorshipExitDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -118,9 +116,8 @@ class _$AlumniMentorshipExitDtoSerializer
         case r'reason_code':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniMentorshipExitDtoReasonCodeEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniMentorshipExitDtoReasonCodeEnum),
           ) as AlumniMentorshipExitDtoReasonCodeEnum;
           result.reasonCode = valueDes;
           break;

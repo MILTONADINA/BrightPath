@@ -6,6 +6,10 @@
   "framework": null,
   "rewrites": [
     {
+      "source": "/api/(.*)",
+      "destination": "${BACKEND_ORIGIN}/api/$1"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

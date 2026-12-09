@@ -19,10 +19,8 @@ part 'record_boundary_resource_page_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundaryResourcePageDto
     implements
-        Built<
-          RecordBoundaryResourcePageDto,
-          RecordBoundaryResourcePageDtoBuilder
-        > {
+        Built<RecordBoundaryResourcePageDto,
+            RecordBoundaryResourcePageDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<RecordBoundaryResourceViewDto> get data;
 
@@ -31,9 +29,9 @@ abstract class RecordBoundaryResourcePageDto
 
   RecordBoundaryResourcePageDto._();
 
-  factory RecordBoundaryResourcePageDto([
-    void updates(RecordBoundaryResourcePageDtoBuilder b),
-  ]) = _$RecordBoundaryResourcePageDto;
+  factory RecordBoundaryResourcePageDto(
+          [void updates(RecordBoundaryResourcePageDtoBuilder b)]) =
+      _$RecordBoundaryResourcePageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundaryResourcePageDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$RecordBoundaryResourcePageDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundaryResourcePageDto,
-    _$RecordBoundaryResourcePageDto,
+    _$RecordBoundaryResourcePageDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$RecordBoundaryResourcePageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(RecordBoundaryResourceViewDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(RecordBoundaryResourceViewDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$RecordBoundaryResourcePageDtoSerializer
     RecordBoundaryResourcePageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$RecordBoundaryResourcePageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RecordBoundaryResourceViewDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(RecordBoundaryResourceViewDto)]),
           ) as BuiltList<RecordBoundaryResourceViewDto>;
           result.data.replace(valueDes);
           break;

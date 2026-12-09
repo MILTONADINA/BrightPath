@@ -21,9 +21,9 @@ abstract class DocumentDownloadResponseDto
 
   DocumentDownloadResponseDto._();
 
-  factory DocumentDownloadResponseDto([
-    void updates(DocumentDownloadResponseDtoBuilder b),
-  ]) = _$DocumentDownloadResponseDto;
+  factory DocumentDownloadResponseDto(
+          [void updates(DocumentDownloadResponseDtoBuilder b)]) =
+      _$DocumentDownloadResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DocumentDownloadResponseDtoBuilder b) => b;
@@ -38,7 +38,7 @@ class _$DocumentDownloadResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     DocumentDownloadResponseDto,
-    _$DocumentDownloadResponseDto,
+    _$DocumentDownloadResponseDto
   ];
 
   @override
@@ -62,11 +62,9 @@ class _$DocumentDownloadResponseDtoSerializer
     DocumentDownloadResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

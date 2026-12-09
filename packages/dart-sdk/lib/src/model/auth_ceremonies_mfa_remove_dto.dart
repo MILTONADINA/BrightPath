@@ -25,9 +25,9 @@ abstract class AuthCeremoniesMfaRemoveDto
 
   AuthCeremoniesMfaRemoveDto._();
 
-  factory AuthCeremoniesMfaRemoveDto([
-    void updates(AuthCeremoniesMfaRemoveDtoBuilder b),
-  ]) = _$AuthCeremoniesMfaRemoveDto;
+  factory AuthCeremoniesMfaRemoveDto(
+          [void updates(AuthCeremoniesMfaRemoveDtoBuilder b)]) =
+      _$AuthCeremoniesMfaRemoveDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AuthCeremoniesMfaRemoveDtoBuilder b) => b;
@@ -42,7 +42,7 @@ class _$AuthCeremoniesMfaRemoveDtoSerializer
   @override
   final Iterable<Type> types = const [
     AuthCeremoniesMfaRemoveDto,
-    _$AuthCeremoniesMfaRemoveDto,
+    _$AuthCeremoniesMfaRemoveDto
   ];
 
   @override
@@ -71,11 +71,9 @@ class _$AuthCeremoniesMfaRemoveDtoSerializer
     AuthCeremoniesMfaRemoveDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

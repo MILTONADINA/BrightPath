@@ -21,9 +21,8 @@ part 'university_registration_coverage_controller_classify_coverage200_response.
 abstract class UniversityRegistrationCoverageControllerClassifyCoverage200Response
     implements
         Built<
-          UniversityRegistrationCoverageControllerClassifyCoverage200Response,
-          UniversityRegistrationCoverageControllerClassifyCoverage200ResponseBuilder
-        > {
+            UniversityRegistrationCoverageControllerClassifyCoverage200Response,
+            UniversityRegistrationCoverageControllerClassifyCoverage200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,36 +37,33 @@ abstract class UniversityRegistrationCoverageControllerClassifyCoverage200Respon
 
   UniversityRegistrationCoverageControllerClassifyCoverage200Response._();
 
-  factory UniversityRegistrationCoverageControllerClassifyCoverage200Response([
-    void updates(
-      UniversityRegistrationCoverageControllerClassifyCoverage200ResponseBuilder
-      b,
-    ),
-  ]) = _$UniversityRegistrationCoverageControllerClassifyCoverage200Response;
+  factory UniversityRegistrationCoverageControllerClassifyCoverage200Response(
+          [void updates(
+              UniversityRegistrationCoverageControllerClassifyCoverage200ResponseBuilder
+                  b)]) =
+      _$UniversityRegistrationCoverageControllerClassifyCoverage200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityRegistrationCoverageControllerClassifyCoverage200ResponseBuilder
-    b,
-  ) => b;
+          UniversityRegistrationCoverageControllerClassifyCoverage200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    UniversityRegistrationCoverageControllerClassifyCoverage200Response
-  >
-  get serializer =>
-      _$UniversityRegistrationCoverageControllerClassifyCoverage200ResponseSerializer();
+          UniversityRegistrationCoverageControllerClassifyCoverage200Response>
+      get serializer =>
+          _$UniversityRegistrationCoverageControllerClassifyCoverage200ResponseSerializer();
 }
 
 class _$UniversityRegistrationCoverageControllerClassifyCoverage200ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityRegistrationCoverageControllerClassifyCoverage200Response
-        > {
+            UniversityRegistrationCoverageControllerClassifyCoverage200Response> {
   @override
   final Iterable<Type> types = const [
     UniversityRegistrationCoverageControllerClassifyCoverage200Response,
-    _$UniversityRegistrationCoverageControllerClassifyCoverage200Response,
+    _$UniversityRegistrationCoverageControllerClassifyCoverage200Response
   ];
 
   @override
@@ -77,7 +73,7 @@ class _$UniversityRegistrationCoverageControllerClassifyCoverage200ResponseSeria
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
     UniversityRegistrationCoverageControllerClassifyCoverage200Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -110,14 +106,12 @@ class _$UniversityRegistrationCoverageControllerClassifyCoverage200ResponseSeria
   Object serialize(
     Serializers serializers,
     UniversityRegistrationCoverageControllerClassifyCoverage200Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -126,7 +120,7 @@ class _$UniversityRegistrationCoverageControllerClassifyCoverage200ResponseSeria
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityRegistrationCoverageControllerClassifyCoverage200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -171,7 +165,7 @@ class _$UniversityRegistrationCoverageControllerClassifyCoverage200ResponseSeria
 
   @override
   UniversityRegistrationCoverageControllerClassifyCoverage200Response
-  deserialize(
+      deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,

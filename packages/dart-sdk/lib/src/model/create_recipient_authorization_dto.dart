@@ -19,10 +19,8 @@ part 'create_recipient_authorization_dto.g.dart';
 @BuiltValue()
 abstract class CreateRecipientAuthorizationDto
     implements
-        Built<
-          CreateRecipientAuthorizationDto,
-          CreateRecipientAuthorizationDtoBuilder
-        > {
+        Built<CreateRecipientAuthorizationDto,
+            CreateRecipientAuthorizationDtoBuilder> {
   /// Client-generated idempotency key for this authorization
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -45,9 +43,9 @@ abstract class CreateRecipientAuthorizationDto
 
   CreateRecipientAuthorizationDto._();
 
-  factory CreateRecipientAuthorizationDto([
-    void updates(CreateRecipientAuthorizationDtoBuilder b),
-  ]) = _$CreateRecipientAuthorizationDto;
+  factory CreateRecipientAuthorizationDto(
+          [void updates(CreateRecipientAuthorizationDtoBuilder b)]) =
+      _$CreateRecipientAuthorizationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateRecipientAuthorizationDtoBuilder b) => b;
@@ -62,7 +60,7 @@ class _$CreateRecipientAuthorizationDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateRecipientAuthorizationDto,
-    _$CreateRecipientAuthorizationDto,
+    _$CreateRecipientAuthorizationDto
   ];
 
   @override
@@ -108,11 +106,9 @@ class _$CreateRecipientAuthorizationDtoSerializer
     CreateRecipientAuthorizationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

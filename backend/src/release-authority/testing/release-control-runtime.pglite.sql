@@ -56,6 +56,15 @@ CREATE TABLE public.bff_session_principals (
   user_id uuid PRIMARY KEY,
   epoch integer NOT NULL DEFAULT 0
 );
+-- The immutable-session snapshot trigger reads these four authority columns.
+-- Its implementation is applied from the real INV-SEC-166 migration below.
+CREATE TABLE public.authority_generations (
+  tenant_id uuid NOT NULL,
+  subject_kind varchar(16) NOT NULL,
+  subject_id uuid NOT NULL,
+  generation bigint NOT NULL,
+  PRIMARY KEY (tenant_id, subject_kind, subject_id)
+);
 CREATE TABLE public.bff_sessions (
   id uuid PRIMARY KEY,
   user_id uuid NOT NULL REFERENCES public.bff_session_principals (user_id),

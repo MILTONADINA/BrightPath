@@ -26,10 +26,8 @@ part 'asset_journey_disposal_evidence_row_dto.g.dart';
 @BuiltValue()
 abstract class AssetJourneyDisposalEvidenceRowDto
     implements
-        Built<
-          AssetJourneyDisposalEvidenceRowDto,
-          AssetJourneyDisposalEvidenceRowDtoBuilder
-        > {
+        Built<AssetJourneyDisposalEvidenceRowDto,
+            AssetJourneyDisposalEvidenceRowDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -69,9 +67,9 @@ abstract class AssetJourneyDisposalEvidenceRowDto
 
   AssetJourneyDisposalEvidenceRowDto._();
 
-  factory AssetJourneyDisposalEvidenceRowDto([
-    void updates(AssetJourneyDisposalEvidenceRowDtoBuilder b),
-  ]) = _$AssetJourneyDisposalEvidenceRowDto;
+  factory AssetJourneyDisposalEvidenceRowDto(
+          [void updates(AssetJourneyDisposalEvidenceRowDtoBuilder b)]) =
+      _$AssetJourneyDisposalEvidenceRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyDisposalEvidenceRowDtoBuilder b) => b;
@@ -86,7 +84,7 @@ class _$AssetJourneyDisposalEvidenceRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyDisposalEvidenceRowDto,
-    _$AssetJourneyDisposalEvidenceRowDto,
+    _$AssetJourneyDisposalEvidenceRowDto
   ];
 
   @override
@@ -169,11 +167,9 @@ class _$AssetJourneyDisposalEvidenceRowDtoSerializer
     AssetJourneyDisposalEvidenceRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

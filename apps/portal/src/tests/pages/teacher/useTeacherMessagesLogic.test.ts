@@ -12,16 +12,22 @@
  * individual recipients through the dead /users/profiles/by-ids round-trip.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { renderHook, act, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, renderHook, act, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-const backendPost = vi.fn();
+const backendPost =
+  vi.fn<
+    (
+      url: string,
+      body: { recipients: string[]; subject: string; body: string }
+    ) => Promise<{ data: { id: string } }>
+  >();
 const backendGet = vi.fn();
 vi.mock('@/lib/api/backendApi', () => ({
   backendApi: {
     get: (...a: unknown[]) => backendGet(...a),
-    post: (...a: unknown[]) => backendPost(...a),
+    post: (...args: Parameters<typeof backendPost>) => backendPost(...args),
     patch: vi.fn(),
     delete: vi.fn(),
   },
@@ -100,6 +106,24 @@ vi.mock('sonner', () => ({
 }));
 
 import { useTeacherMessagesLogic } from '@/pages/teacher/hooks/useTeacherMessagesLogic';
+import {
+  fetchAllParents,
+  PARENT_MAX_PAGES,
+  IncompleteParentsError,
+} from '@/lib/api/teacher/parent-pagination';
+import { sendMessage as sendInboxMessage } from '@/lib/api/messages';
+import { TeacherMessageComposer } from '@/pages/teacher/TeacherMessageComposer';
+
+vi.mock('@/hooks/useTeacher', () => ({
+  useTeacherClassesWithDetails: () => ({ data: [], isLoading: false }),
+}));
+
+const guardians = Array.from({ length: 250 }, (_, i) => ({
+  id: `parent-${String(i + 1).padStart(3, '0')}`,
+  user_id: `profile-${i + 1}`,
+  full_name: `Parent ${i + 1}`,
+  phone: `phone-${i + 1}`,
+}));
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -111,13 +135,175 @@ describe('useTeacherMessagesLogic — individual recipients (R34-02)', () => {
     vi.clearAllMocks();
     sendEmailMessage.mockResolvedValue({ id: 'email-message-1' });
     fetchTeacherParents.mockResolvedValue([
-      { id: 'p1', user_id: 'profile-p1', full_name: 'Parent One', email: 'p1@example.com', phone: '111' },
-      { id: 'p2', user_id: 'profile-p2', full_name: 'Parent Two', email: 'p2@example.com', phone: '222' },
-      { id: 'p3', user_id: 'profile-p3', full_name: 'Parent Three', email: 'p3@example.com', phone: '333' },
+      {
+        id: 'p1',
+        user_id: 'profile-p1',
+        full_name: 'Parent One',
+        email: 'p1@example.com',
+        phone: '111',
+      },
+      {
+        id: 'p2',
+        user_id: 'profile-p2',
+        full_name: 'Parent Two',
+        email: 'p2@example.com',
+        phone: '222',
+      },
+      {
+        id: 'p3',
+        user_id: 'profile-p3',
+        full_name: 'Parent Three',
+        email: 'p3@example.com',
+        phone: '333',
+      },
     ]);
     fetchClassParents.mockResolvedValue([]);
     messagesRead.error = null;
     messagesRead.refetch.mockClear();
+  });
+
+  it('loads three pages: all 250 guardians are selectable and included in send-to-all', async () => {
+    fetchTeacherParents.mockImplementation(fetchAllParents);
+    sendEmailMessage.mockImplementation(sendInboxMessage);
+    backendPost.mockReset().mockResolvedValue({ data: { id: 'sent' } });
+    backendGet
+      .mockReset()
+      .mockResolvedValueOnce({ data: guardians.slice(0, 100) })
+      .mockResolvedValueOnce({ data: guardians.slice(100, 200) })
+      .mockResolvedValueOnce({ data: guardians.slice(200) });
+    const { result } = renderHook(() => useTeacherMessagesLogic(), { wrapper });
+    await waitFor(() => expect(result.current.recipientCount).toBe(250));
+    expect(backendGet.mock.calls).toEqual([
+      ['/teacher/parents', { params: { limit: 100 } }],
+      ['/teacher/parents', { params: { limit: 100, after: 'parent-100' } }],
+      ['/teacher/parents', { params: { limit: 100, after: 'parent-200' } }],
+    ]);
+    act(() => result.current.setRecipientType('individual'));
+    render(React.createElement(TeacherMessageComposer, result.current));
+    const checkboxes = screen.getAllByRole('checkbox');
+    expect(checkboxes).toHaveLength(250);
+    fireEvent.click(checkboxes[249]);
+    expect(result.current.selectedRecipients).toEqual(['parent-250']);
+    act(() => {
+      result.current.setRecipientType('all_parents');
+      result.current.setSubject('Everyone');
+      result.current.setBody('Announcement');
+    });
+    await act(async () => result.current.handleSend());
+    expect(sendEmailMessage).toHaveBeenCalledTimes(3);
+    expect(backendPost.mock.calls.map((call) => call[1].recipients.length)).toEqual([100, 100, 50]);
+    expect(backendPost.mock.calls.flatMap((call) => call[1].recipients)).toEqual(
+      guardians.map((parent) => parent.user_id)
+    );
+    expect(backendPost.mock.calls.every((call) => call[0] === '/communication/messages')).toBe(
+      true
+    );
+  });
+
+  it('a send failure reports the accepted prefix and never replays an ambiguous batch', async () => {
+    fetchTeacherParents.mockResolvedValue(guardians);
+    sendEmailMessage
+      .mockResolvedValueOnce({ id: 'first-batch' })
+      .mockRejectedValueOnce(new Error('network lost'));
+    const { result } = renderHook(() => useTeacherMessagesLogic(), { wrapper });
+    await waitFor(() => expect(result.current.recipientCount).toBe(250));
+    act(() => {
+      result.current.setSubject('Everyone');
+      result.current.setBody('Announcement');
+    });
+    await act(async () => result.current.handleSend());
+    expect(sendEmailMessage).toHaveBeenCalledTimes(2);
+    expect(toastError).toHaveBeenCalledWith(
+      expect.stringContaining('100 of 250 recipients were accepted')
+    );
+    expect(toastError).toHaveBeenCalledWith(
+      expect.stringContaining('failed batch may have been delivered')
+    );
+    expect(result.current.body).toBe('Announcement');
+  });
+
+  it('send-to-all SMS also includes all 250 guardians in bounded writes', async () => {
+    fetchTeacherParents.mockResolvedValue(guardians);
+    const { result } = renderHook(() => useTeacherMessagesLogic(), { wrapper });
+    await waitFor(() => expect(result.current.recipientCount).toBe(250));
+    act(() => {
+      result.current.setChannel('sms');
+      result.current.setSubject('Everyone');
+      result.current.setBody('Announcement');
+    });
+    await act(async () => result.current.handleSend());
+    expect(sendSMSAsync).toHaveBeenCalledTimes(3);
+    expect(sendSMSAsync.mock.calls.flatMap((call) => call[0].to)).toEqual(
+      guardians.map((parent) => parent.phone)
+    );
+  });
+
+  it('a failing second page refuses all-parent delivery and visibly marks the selector incomplete', async () => {
+    fetchTeacherParents.mockImplementation(fetchAllParents);
+    backendGet
+      .mockReset()
+      .mockResolvedValueOnce({ data: guardians.slice(0, 100) })
+      .mockRejectedValue(new Error('page two unavailable'));
+    const { result } = renderHook(() => useTeacherMessagesLogic(), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.parentsIncomplete).toBe(true);
+    expect(result.current.allParents).toBeUndefined();
+    act(() => {
+      result.current.setSubject('Everyone');
+      result.current.setBody('Announcement');
+    });
+    await act(async () => result.current.handleSend());
+    expect(sendEmailMessage).not.toHaveBeenCalled();
+    expect(sendSMSAsync).not.toHaveBeenCalled();
+    expect(toastError).toHaveBeenCalledWith(expect.stringContaining('Parent list is incomplete'));
+    act(() => result.current.setRecipientType('individual'));
+    render(React.createElement(TeacherMessageComposer, result.current));
+    expect(screen.getByRole('alert')).toHaveTextContent('Parent list is incomplete');
+    expect(screen.getByRole('button', { name: /Send to/ })).toBeDisabled();
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+  });
+
+  it('one page keeps all guardians selectable and sendable', async () => {
+    fetchTeacherParents.mockImplementation(fetchAllParents);
+    backendGet.mockReset().mockResolvedValue({ data: guardians.slice(0, 3) });
+    const { result } = renderHook(() => useTeacherMessagesLogic(), { wrapper });
+    await waitFor(() => expect(result.current.recipientCount).toBe(3));
+    expect(result.current.parentsIncomplete).toBe(false);
+    act(() => {
+      result.current.setSubject('One page');
+      result.current.setBody('Body');
+      result.current.setRecipientType('individual');
+    });
+    render(React.createElement(TeacherMessageComposer, result.current));
+    expect(screen.getAllByRole('checkbox')).toHaveLength(3);
+    act(() => result.current.setRecipientType('all_parents'));
+    await act(async () => result.current.handleSend());
+    expect(sendEmailMessage).toHaveBeenCalledWith({
+      subject: 'One page',
+      body: 'Body',
+      recipients: guardians.slice(0, 3).map((parent) => parent.user_id),
+    });
+    expect(backendGet).toHaveBeenCalledTimes(1);
+  });
+
+  it('the page bound and a stalled cursor throw typed incomplete errors, never partial data', async () => {
+    backendGet.mockReset().mockImplementation(() =>
+      Promise.resolve({
+        data: Array.from({ length: 100 }, () => ({
+          id: `page-${String(backendGet.mock.calls.length).padStart(3, '0')}`,
+          user_id: 'u',
+          full_name: 'Parent',
+        })),
+      })
+    );
+    await expect(fetchAllParents('s1')).rejects.toMatchObject({
+      name: 'IncompleteParentsError',
+      reason: 'page-bound',
+    });
+    expect(backendGet).toHaveBeenCalledTimes(PARENT_MAX_PAGES);
+    backendGet.mockReset().mockResolvedValue({ data: guardians.slice(0, 100) });
+    await expect(fetchAllParents('s1')).rejects.toBeInstanceOf(IncompleteParentsError);
+    expect(backendGet).toHaveBeenCalledTimes(2);
   });
 
   it('propagates the sent-mail error and retry contract to the routed page', () => {
@@ -133,11 +319,9 @@ describe('useTeacherMessagesLogic — individual recipients (R34-02)', () => {
 
     await waitFor(() => expect(result.current.recipientCount).toBe(3));
 
-    expect((result.current.allParents as Array<{ id: string }>).map((parent) => parent.id)).toEqual([
-      'p1',
-      'p2',
-      'p3',
-    ]);
+    expect((result.current.allParents as Array<{ id: string }>).map((parent) => parent.id)).toEqual(
+      ['p1', 'p2', 'p3']
+    );
     expect(fetchTeacherParents).toHaveBeenCalledTimes(1);
     expect(fetchTeacherParents).toHaveBeenCalledWith('s1');
     expect(fetchOrganizationParents).not.toHaveBeenCalled();
@@ -149,9 +333,7 @@ describe('useTeacherMessagesLogic — individual recipients (R34-02)', () => {
     act(() => result.current.setRecipientType('individual'));
     act(() => result.current.setChannel('sms'));
     // The composer checkbox list is populated from allParents (await the query).
-    await waitFor(() =>
-      expect((result.current.allParents as unknown[])?.length).toBe(3),
-    );
+    await waitFor(() => expect((result.current.allParents as unknown[])?.length).toBe(3));
 
     act(() => result.current.setSelectedRecipients(['p1', 'p3']));
     act(() => {
@@ -169,7 +351,7 @@ describe('useTeacherMessagesLogic — individual recipients (R34-02)', () => {
     // ...and the dead round-trip is never made.
     expect(fetchProfilesByIds).not.toHaveBeenCalled();
     const deadCall = backendPost.mock.calls.find(
-      (c) => typeof c[0] === 'string' && c[0].includes('/users/profiles/by-ids'),
+      (c) => typeof c[0] === 'string' && c[0].includes('/users/profiles/by-ids')
     );
     expect(deadCall).toBeUndefined();
   });
@@ -179,9 +361,7 @@ describe('useTeacherMessagesLogic — individual recipients (R34-02)', () => {
 
     act(() => result.current.setRecipientType('individual'));
     act(() => result.current.setChannel('sms'));
-    await waitFor(() =>
-      expect((result.current.allParents as unknown[])?.length).toBe(3),
-    );
+    await waitFor(() => expect((result.current.allParents as unknown[])?.length).toBe(3));
 
     act(() => result.current.setSelectedRecipients(['p2', 'ghost']));
     act(() => {
@@ -214,10 +394,9 @@ describe('useTeacherMessagesLogic — individual recipients (R34-02)', () => {
 
     await waitFor(() => expect(result.current.recipientCount).toBe(2));
 
-    expect((result.current.classParents as Array<{ id: string }>).map((parent) => parent.id)).toEqual([
-      'class-p1',
-      'class-p2',
-    ]);
+    expect(
+      (result.current.classParents as Array<{ id: string }>).map((parent) => parent.id)
+    ).toEqual(['class-p1', 'class-p2']);
     expect(fetchClassParents).toHaveBeenCalledTimes(1);
     expect(fetchClassParents).toHaveBeenCalledWith('class-section-real');
     expect(fetchTeacherParents).not.toHaveBeenCalled();
@@ -226,8 +405,18 @@ describe('useTeacherMessagesLogic — individual recipients (R34-02)', () => {
 
   it('awaits email delivery to the tagged class audience and clears the sent draft', async () => {
     fetchClassParents.mockResolvedValue([
-      { id: 'class-email-p1', user_id: 'profile-class-1', full_name: 'Class Email Parent One', email: 'one@example.com' },
-      { id: 'class-email-p2', user_id: 'profile-class-2', full_name: 'Class Email Parent Two', email: 'two@example.com' },
+      {
+        id: 'class-email-p1',
+        user_id: 'profile-class-1',
+        full_name: 'Class Email Parent One',
+        email: 'one@example.com',
+      },
+      {
+        id: 'class-email-p2',
+        user_id: 'profile-class-2',
+        full_name: 'Class Email Parent Two',
+        email: 'two@example.com',
+      },
     ]);
     const { result } = renderHook(() => useTeacherMessagesLogic(), { wrapper });
 

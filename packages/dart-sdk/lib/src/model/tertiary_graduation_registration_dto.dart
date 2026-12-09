@@ -24,10 +24,8 @@ part 'tertiary_graduation_registration_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryGraduationRegistrationDto
     implements
-        Built<
-          TertiaryGraduationRegistrationDto,
-          TertiaryGraduationRegistrationDtoBuilder
-        > {
+        Built<TertiaryGraduationRegistrationDto,
+            TertiaryGraduationRegistrationDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -54,9 +52,9 @@ abstract class TertiaryGraduationRegistrationDto
 
   TertiaryGraduationRegistrationDto._();
 
-  factory TertiaryGraduationRegistrationDto([
-    void updates(TertiaryGraduationRegistrationDtoBuilder b),
-  ]) = _$TertiaryGraduationRegistrationDto;
+  factory TertiaryGraduationRegistrationDto(
+          [void updates(TertiaryGraduationRegistrationDtoBuilder b)]) =
+      _$TertiaryGraduationRegistrationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryGraduationRegistrationDtoBuilder b) => b;
@@ -71,7 +69,7 @@ class _$TertiaryGraduationRegistrationDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryGraduationRegistrationDto,
-    _$TertiaryGraduationRegistrationDto,
+    _$TertiaryGraduationRegistrationDto
   ];
 
   @override
@@ -110,16 +108,14 @@ class _$TertiaryGraduationRegistrationDtoSerializer
     yield r'events';
     yield serializers.serialize(
       object.events,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryGraduationRegistrationEventDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(TertiaryGraduationRegistrationEventDto)]),
     );
     yield r'attendance';
     yield serializers.serialize(
       object.attendance,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryGraduationAttendanceVersionDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(TertiaryGraduationAttendanceVersionDto)]),
     );
   }
 
@@ -129,11 +125,9 @@ class _$TertiaryGraduationRegistrationDtoSerializer
     TertiaryGraduationRegistrationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -172,9 +166,8 @@ class _$TertiaryGraduationRegistrationDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryGraduationRegistrationDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryGraduationRegistrationDtoStateEnum),
           ) as TertiaryGraduationRegistrationDtoStateEnum;
           result.state = valueDes;
           break;
@@ -188,18 +181,16 @@ class _$TertiaryGraduationRegistrationDtoSerializer
         case r'events':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryGraduationRegistrationEventDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TertiaryGraduationRegistrationEventDto)]),
           ) as BuiltList<TertiaryGraduationRegistrationEventDto>;
           result.events.replace(valueDes);
           break;
         case r'attendance':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryGraduationAttendanceVersionDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TertiaryGraduationAttendanceVersionDto)]),
           ) as BuiltList<TertiaryGraduationAttendanceVersionDto>;
           result.attendance.replace(valueDes);
           break;
@@ -241,7 +232,7 @@ class TertiaryGraduationRegistrationDtoStateEnum extends EnumClass {
       _$tertiaryGraduationRegistrationDtoStateEnum_CANCELLED;
 
   static Serializer<TertiaryGraduationRegistrationDtoStateEnum>
-  get serializer => _$tertiaryGraduationRegistrationDtoStateEnumSerializer;
+      get serializer => _$tertiaryGraduationRegistrationDtoStateEnumSerializer;
 
   const TertiaryGraduationRegistrationDtoStateEnum._(String name) : super(name);
 

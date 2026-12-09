@@ -37,9 +37,9 @@ abstract class PrivacyWorkItemAttemptView
 
   PrivacyWorkItemAttemptView._();
 
-  factory PrivacyWorkItemAttemptView([
-    void updates(PrivacyWorkItemAttemptViewBuilder b),
-  ]) = _$PrivacyWorkItemAttemptView;
+  factory PrivacyWorkItemAttemptView(
+          [void updates(PrivacyWorkItemAttemptViewBuilder b)]) =
+      _$PrivacyWorkItemAttemptView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyWorkItemAttemptViewBuilder b) => b;
@@ -54,7 +54,7 @@ class _$PrivacyWorkItemAttemptViewSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyWorkItemAttemptView,
-    _$PrivacyWorkItemAttemptView,
+    _$PrivacyWorkItemAttemptView
   ];
 
   @override
@@ -93,11 +93,9 @@ class _$PrivacyWorkItemAttemptViewSerializer
     PrivacyWorkItemAttemptView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

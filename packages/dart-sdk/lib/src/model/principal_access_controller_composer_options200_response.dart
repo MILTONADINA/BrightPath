@@ -20,10 +20,8 @@ part 'principal_access_controller_composer_options200_response.g.dart';
 @BuiltValue()
 abstract class PrincipalAccessControllerComposerOptions200Response
     implements
-        Built<
-          PrincipalAccessControllerComposerOptions200Response,
-          PrincipalAccessControllerComposerOptions200ResponseBuilder
-        > {
+        Built<PrincipalAccessControllerComposerOptions200Response,
+            PrincipalAccessControllerComposerOptions200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class PrincipalAccessControllerComposerOptions200Response
 
   PrincipalAccessControllerComposerOptions200Response._();
 
-  factory PrincipalAccessControllerComposerOptions200Response([
-    void updates(PrincipalAccessControllerComposerOptions200ResponseBuilder b),
-  ]) = _$PrincipalAccessControllerComposerOptions200Response;
+  factory PrincipalAccessControllerComposerOptions200Response(
+          [void updates(
+              PrincipalAccessControllerComposerOptions200ResponseBuilder b)]) =
+      _$PrincipalAccessControllerComposerOptions200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    PrincipalAccessControllerComposerOptions200ResponseBuilder b,
-  ) => b;
+          PrincipalAccessControllerComposerOptions200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PrincipalAccessControllerComposerOptions200Response>
-  get serializer =>
-      _$PrincipalAccessControllerComposerOptions200ResponseSerializer();
+      get serializer =>
+          _$PrincipalAccessControllerComposerOptions200ResponseSerializer();
 }
 
 class _$PrincipalAccessControllerComposerOptions200ResponseSerializer
     implements
         PrimitiveSerializer<
-          PrincipalAccessControllerComposerOptions200Response
-        > {
+            PrincipalAccessControllerComposerOptions200Response> {
   @override
   final Iterable<Type> types = const [
     PrincipalAccessControllerComposerOptions200Response,
-    _$PrincipalAccessControllerComposerOptions200Response,
+    _$PrincipalAccessControllerComposerOptions200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$PrincipalAccessControllerComposerOptions200ResponseSerializer
     PrincipalAccessControllerComposerOptions200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

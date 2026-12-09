@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createCsvBlob } from '@/lib/exports/portal-export';
 import Box from "@mui/material/Box";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import DownloadIcon from "@mui/icons-material/Download";
@@ -17,7 +18,7 @@ import { format } from "date-fns";
 import { DateRange } from "react-day-picker";
 import { getConfig } from "@/lib/config";
 import { downloadBlob, downloadDayLabel } from "@/lib/utils/download";
-import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
+import { buildAuditLogCsv } from "./audit-log-csv";
 
 export function AuditLogViewer() {
   const { profile } = useAuth();
@@ -51,14 +52,8 @@ export function AuditLogViewer() {
 
   const exportLogs = () => {
     if (!filteredLogs) return;
-    const csv = [
-      ["Timestamp", "User ID", "Action", "Entity Type", "Entity ID", "Metadata"],
-      ...filteredLogs.map((log) => [
-        format(new Date(log.created_at), "PPpp"), log.user_id || "System", log.action,
-        log.entity_type, log.entity_id || "", JSON.stringify(log.metadata || {}),
-      ]),
-    ].map((row) => row.map(neutralizeSpreadsheetValue).join(",")).join("\n");
-    const blob = new Blob([csv], { type: "text/csv" });
+    const csv = buildAuditLogCsv(filteredLogs, (createdAt) => format(new Date(createdAt), "PPpp"));
+    const blob = createCsvBlob(csv);
     downloadBlob(blob, `audit-logs-${downloadDayLabel()}.csv`);
   };
 

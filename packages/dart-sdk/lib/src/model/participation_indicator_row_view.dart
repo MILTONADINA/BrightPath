@@ -25,10 +25,8 @@ part 'participation_indicator_row_view.g.dart';
 @BuiltValue()
 abstract class ParticipationIndicatorRowView
     implements
-        Built<
-          ParticipationIndicatorRowView,
-          ParticipationIndicatorRowViewBuilder
-        > {
+        Built<ParticipationIndicatorRowView,
+            ParticipationIndicatorRowViewBuilder> {
   @BuiltValueField(wireName: r'definitionId')
   String get definitionId;
 
@@ -60,9 +58,9 @@ abstract class ParticipationIndicatorRowView
 
   ParticipationIndicatorRowView._();
 
-  factory ParticipationIndicatorRowView([
-    void updates(ParticipationIndicatorRowViewBuilder b),
-  ]) = _$ParticipationIndicatorRowView;
+  factory ParticipationIndicatorRowView(
+          [void updates(ParticipationIndicatorRowViewBuilder b)]) =
+      _$ParticipationIndicatorRowView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ParticipationIndicatorRowViewBuilder b) => b;
@@ -77,7 +75,7 @@ class _$ParticipationIndicatorRowViewSerializer
   @override
   final Iterable<Type> types = const [
     ParticipationIndicatorRowView,
-    _$ParticipationIndicatorRowView,
+    _$ParticipationIndicatorRowView
   ];
 
   @override
@@ -143,11 +141,9 @@ class _$ParticipationIndicatorRowViewSerializer
     ParticipationIndicatorRowView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -187,9 +183,8 @@ class _$ParticipationIndicatorRowViewSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ParticipationIndicatorRowViewStatusEnum,
-            ),
+            specifiedType:
+                const FullType(ParticipationIndicatorRowViewStatusEnum),
           ) as ParticipationIndicatorRowViewStatusEnum;
           result.status = valueDes;
           break;
@@ -210,9 +205,8 @@ class _$ParticipationIndicatorRowViewSerializer
         case r'completeness':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ParticipationIndicatorCompletenessView,
-            ),
+            specifiedType:
+                const FullType(ParticipationIndicatorCompletenessView),
           ) as ParticipationIndicatorCompletenessView;
           result.completeness.replace(valueDes);
           break;

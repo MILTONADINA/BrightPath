@@ -19,9 +19,18 @@
 import { createHash } from 'node:crypto';
 import { clientAddressKey } from '../guards/client-address-key.helper';
 import type { ThrottlerStorage } from '@nestjs/throttler';
+import { recordCharge, type BudgetRank } from './budget-ledger.helper';
+import {
+  recordRollingRelease,
+  rollingHit,
+  type RollingStorage,
+} from './rolling-counter.helper';
+import { isFamiliarAddress } from './login-familiar-address.helper';
+import { normalizeBudgetIdentifier } from './budget-identifier.helper';
 import {
   classifyBudgetRoute,
   identifierBudgetKey,
+  unfamiliarBudgetKey,
   type BudgetCeilings,
   type BudgetCounts,
   type BudgetRouteClass,
@@ -120,12 +129,30 @@ export function addressBudgetKey(
 
 export const GLOBAL_LOGIN_BUDGET_KEY = 'budget:login:global';
 
+/** What one counter increment said: the count and the true time left. */
+interface Hit {
+  readonly total: number;
+  readonly retryAfterSeconds: number;
+}
+
+/** A storage that can hand one charge back (floored at zero). */
+type ReleasableStorage = ThrottlerStorage & {
+  release?: (
+    key: string,
+    ttlMs: number,
+    throttlerName: string,
+    windowStart?: number,
+  ) => Promise<void>;
+};
+
 async function hit(
   storage: ThrottlerStorage,
+  req: object,
+  rank: BudgetRank,
   key: string,
   windowMs: number,
   limit: number,
-): Promise<number> {
+): Promise<Hit> {
   const record = await storage.increment(
     key,
     windowMs,
@@ -133,50 +160,150 @@ async function hit(
     windowMs,
     LOGIN_BUDGET_THROTTLER,
   );
-  return record.totalHits;
+  const windowStart = (record as { windowStart?: number }).windowStart;
+  const store = storage as ReleasableStorage;
+  const release = store.release;
+  if (release) {
+    recordCharge(req, {
+      rank,
+      release: () =>
+        release.call(store, key, windowMs, LOGIN_BUDGET_THROTTLER, windowStart),
+    });
+  }
+  const remaining =
+    record.isBlocked && record.timeToBlockExpire > 0
+      ? record.timeToBlockExpire
+      : record.timeToExpire;
+  return {
+    total: record.totalHits,
+    retryAfterSeconds: Math.max(1, Math.ceil(remaining)),
+  };
+}
+
+/** The (identifier, address) pair key: the strict, attacker-local budget. */
+export function pairBudgetKey(
+  routeClass: Exclude<BudgetRouteClass, 'transition'>,
+  submitted: string,
+  req: BudgetRequest,
+): string {
+  const digest = createHash('sha256')
+    .update(normalizeBudgetIdentifier(submitted))
+    .update('\u0000')
+    .update(clientAddressKey(req))
+    .digest('hex');
+  return `budget:${routeClass}:pair:${digest}`;
+}
+
+export interface BudgetStep {
+  readonly counts: BudgetCounts;
+  /** True time left on the counter of the step that decided the verdict. */
+  readonly retryAfterSeconds: number;
 }
 
 /**
- * Counts this attempt against the per-identifier, per-address and (login
- * only) global counters. An absent identifier counts 0 on that axis; the
- * request carries no credential the DTO would accept.
+ * Charges the attempt NARROW TO WIDE and stops at the first refusal
+ * (CTO-LOGIN-BUDGET-001, INV-SEC-123): the (identifier, address) pair, then
+ * the address, then the identifier-only ceiling, then the global ceiling. A
+ * refused attempt therefore never consumes a budget wider than the one that
+ * refused it. `verdictOf` is called after every step with the counts so far.
+ * An absent identifier skips the pair and ceiling steps.
  */
-export async function countBudgetAttempt(
+export async function chargeBudgetAttempt(
   storage: ThrottlerStorage,
   routeClass: Exclude<BudgetRouteClass, 'transition'>,
   ceilings: BudgetCeilings,
   req: BudgetRequest,
-): Promise<BudgetCounts> {
+  verdictOf: (counts: BudgetCounts) => { allowed: boolean },
+): Promise<BudgetStep> {
   const identifier = submittedIdentifier(req.body);
-  const [identifierHits, addressHits, globalHits] = await Promise.all([
-    identifier === null
-      ? Promise.resolve(0)
-      : hit(
-          storage,
-          identifierBudgetKey(routeClass, identifier),
-          ceilings.identifierWindowSeconds * 1000,
-          ceilings.identifierLimit,
-        ),
-    hit(
-      storage,
-      addressBudgetKey(routeClass, req),
-      MINUTE_MS,
-      ceilings.addressLimitPerMinute,
-    ),
-    ceilings.globalLimitPerMinute === null
-      ? Promise.resolve(0)
-      : hit(
-          storage,
-          GLOBAL_LOGIN_BUDGET_KEY,
-          MINUTE_MS,
-          ceilings.globalLimitPerMinute,
-        ),
-  ]);
-  return {
-    identifier: identifierHits,
-    address: addressHits,
-    global: globalHits,
+  const idMs = ceilings.identifierWindowSeconds * 1000;
+  let counts: BudgetCounts = { identifier: 0, address: 0, global: 0 };
+  let retry = 1;
+  const charge = async (
+    rank: BudgetRank,
+    key: string,
+    windowMs: number,
+    limit: number,
+    into: (total: number) => Partial<BudgetCounts>,
+  ): Promise<void> => {
+    const h = await hit(storage, req, rank, key, windowMs, limit);
+    retry = h.retryAfterSeconds;
+    counts = { ...counts, ...into(h.total) };
   };
+  /**
+   * The sign-in account ceiling (CTO-LOGIN-BUDGET-001): an address this
+   * account has signed in from lately is governed by its pair budget alone;
+   * every other address spends the one account-wide rolling ceiling. The
+   * familiarity read happens for every identifier, known or not, so the
+   * work and the answer do not depend on whether the account exists.
+   */
+  const chargeUnfamiliar = async (name: string): Promise<void> => {
+    const store = storage as RollingStorage;
+    if (await isFamiliarAddress(store, name, req)) return;
+    const key = unfamiliarBudgetKey(name);
+    const bucketMs = ceilings.identifierCeilingWindowSeconds * 1000;
+    const h = await rollingHit(store, key, bucketMs, LOGIN_BUDGET_THROTTLER);
+    recordRollingRelease(
+      req,
+      store,
+      'ceiling',
+      key,
+      bucketMs,
+      LOGIN_BUDGET_THROTTLER,
+      h.windowStart,
+    );
+    retry = h.secondsToRoll;
+    counts = { ...counts, identifierCeiling: h.current + h.previous };
+  };
+  const steps: Array<() => Promise<void> | null> = [
+    () =>
+      identifier === null
+        ? null
+        : charge(
+            'pair',
+            pairBudgetKey(routeClass, identifier, req),
+            idMs,
+            ceilings.identifierLimit,
+            (total) => ({ identifier: total }),
+          ),
+    () =>
+      charge(
+        'address',
+        addressBudgetKey(routeClass, req),
+        MINUTE_MS,
+        ceilings.addressLimitPerMinute,
+        (total) => ({ address: total }),
+      ),
+    () =>
+      identifier === null
+        ? null
+        : ceilings.identifierCeilingBuckets === 2
+          ? chargeUnfamiliar(identifier)
+          : charge(
+              'ceiling',
+              identifierBudgetKey(routeClass, identifier),
+              idMs,
+              ceilings.identifierCeilingLimit,
+              (total) => ({ identifierCeiling: total }),
+            ),
+    () =>
+      ceilings.globalLimitPerMinute === null
+        ? null
+        : charge(
+            'global',
+            GLOBAL_LOGIN_BUDGET_KEY,
+            MINUTE_MS,
+            ceilings.globalLimitPerMinute,
+            (total) => ({ global: total }),
+          ),
+  ];
+  for (const step of steps) {
+    const pending = step();
+    if (pending === null) continue;
+    await pending;
+    if (!verdictOf(counts).allowed) break;
+  }
+  return { counts, retryAfterSeconds: retry };
 }
 
 /** One fixed, identity-opaque refusal message for every exhausted ceiling. */

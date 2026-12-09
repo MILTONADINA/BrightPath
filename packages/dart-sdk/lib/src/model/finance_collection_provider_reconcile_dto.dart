@@ -15,19 +15,17 @@ part 'finance_collection_provider_reconcile_dto.g.dart';
 @BuiltValue()
 abstract class FinanceCollectionProviderReconcileDto
     implements
-        Built<
-          FinanceCollectionProviderReconcileDto,
-          FinanceCollectionProviderReconcileDtoBuilder
-        > {
+        Built<FinanceCollectionProviderReconcileDto,
+            FinanceCollectionProviderReconcileDtoBuilder> {
   /// Client reconcile intent id (sent again as Idempotency-Key)
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
   FinanceCollectionProviderReconcileDto._();
 
-  factory FinanceCollectionProviderReconcileDto([
-    void updates(FinanceCollectionProviderReconcileDtoBuilder b),
-  ]) = _$FinanceCollectionProviderReconcileDto;
+  factory FinanceCollectionProviderReconcileDto(
+          [void updates(FinanceCollectionProviderReconcileDtoBuilder b)]) =
+      _$FinanceCollectionProviderReconcileDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceCollectionProviderReconcileDtoBuilder b) => b;
@@ -42,7 +40,7 @@ class _$FinanceCollectionProviderReconcileDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceCollectionProviderReconcileDto,
-    _$FinanceCollectionProviderReconcileDto,
+    _$FinanceCollectionProviderReconcileDto
   ];
 
   @override
@@ -66,11 +64,9 @@ class _$FinanceCollectionProviderReconcileDtoSerializer
     FinanceCollectionProviderReconcileDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

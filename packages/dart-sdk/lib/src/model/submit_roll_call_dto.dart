@@ -79,11 +79,9 @@ class _$SubmitRollCallDtoSerializer
     SubmitRollCallDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -108,9 +106,8 @@ class _$SubmitRollCallDtoSerializer
         case r'entries':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RollCallEntryDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(RollCallEntryDto)]),
           ) as BuiltList<RollCallEntryDto>;
           result.entries.replace(valueDes);
           break;

@@ -70,7 +70,7 @@ class _$AuditAccessGrantViewSerializer
   @override
   final Iterable<Type> types = const [
     AuditAccessGrantView,
-    _$AuditAccessGrantView,
+    _$AuditAccessGrantView
   ];
 
   @override
@@ -138,11 +138,9 @@ class _$AuditAccessGrantViewSerializer
     AuditAccessGrantView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -21,10 +21,8 @@ part 'typed_offline_operation_result_dto.g.dart';
 @BuiltValue()
 abstract class TypedOfflineOperationResultDto
     implements
-        Built<
-          TypedOfflineOperationResultDto,
-          TypedOfflineOperationResultDtoBuilder
-        > {
+        Built<TypedOfflineOperationResultDto,
+            TypedOfflineOperationResultDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -46,9 +44,9 @@ abstract class TypedOfflineOperationResultDto
 
   TypedOfflineOperationResultDto._();
 
-  factory TypedOfflineOperationResultDto([
-    void updates(TypedOfflineOperationResultDtoBuilder b),
-  ]) = _$TypedOfflineOperationResultDto;
+  factory TypedOfflineOperationResultDto(
+          [void updates(TypedOfflineOperationResultDtoBuilder b)]) =
+      _$TypedOfflineOperationResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TypedOfflineOperationResultDtoBuilder b) => b;
@@ -63,7 +61,7 @@ class _$TypedOfflineOperationResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     TypedOfflineOperationResultDto,
-    _$TypedOfflineOperationResultDto,
+    _$TypedOfflineOperationResultDto
   ];
 
   @override
@@ -101,10 +99,8 @@ class _$TypedOfflineOperationResultDtoSerializer
         ? null
         : serializers.serialize(
             object.result,
-            specifiedType: const FullType.nullable(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           );
   }
 
@@ -114,11 +110,9 @@ class _$TypedOfflineOperationResultDtoSerializer
     TypedOfflineOperationResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -150,9 +144,8 @@ class _$TypedOfflineOperationResultDtoSerializer
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TypedOfflineOperationResultDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(TypedOfflineOperationResultDtoOutcomeEnum),
           ) as TypedOfflineOperationResultDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
@@ -167,10 +160,8 @@ class _$TypedOfflineOperationResultDtoSerializer
         case r'result':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>?;
           if (valueDes == null) continue;
           result.result.replace(valueDes);

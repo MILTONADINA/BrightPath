@@ -26,9 +26,8 @@ abstract class CountryProfilePageDto
 
   CountryProfilePageDto._();
 
-  factory CountryProfilePageDto([
-    void updates(CountryProfilePageDtoBuilder b),
-  ]) = _$CountryProfilePageDto;
+  factory CountryProfilePageDto(
+      [void updates(CountryProfilePageDtoBuilder b)]) = _$CountryProfilePageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CountryProfilePageDtoBuilder b) => b;
@@ -43,7 +42,7 @@ class _$CountryProfilePageDtoSerializer
   @override
   final Iterable<Type> types = const [
     CountryProfilePageDto,
-    _$CountryProfilePageDto,
+    _$CountryProfilePageDto
   ];
 
   @override
@@ -57,9 +56,8 @@ class _$CountryProfilePageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(CountryProfileSummaryDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(CountryProfileSummaryDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -76,11 +74,9 @@ class _$CountryProfilePageDtoSerializer
     CountryProfilePageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -98,9 +94,8 @@ class _$CountryProfilePageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CountryProfileSummaryDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(CountryProfileSummaryDto)]),
           ) as BuiltList<CountryProfileSummaryDto>;
           result.items.replace(valueDes);
           break;

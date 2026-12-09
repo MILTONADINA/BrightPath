@@ -48,7 +48,7 @@ class _$ReviewSupportCueDtoSerializer
   @override
   final Iterable<Type> types = const [
     ReviewSupportCueDto,
-    _$ReviewSupportCueDto,
+    _$ReviewSupportCueDto
   ];
 
   @override
@@ -84,11 +84,9 @@ class _$ReviewSupportCueDtoSerializer
     ReviewSupportCueDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

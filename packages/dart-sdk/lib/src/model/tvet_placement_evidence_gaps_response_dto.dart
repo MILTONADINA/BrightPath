@@ -22,10 +22,8 @@ part 'tvet_placement_evidence_gaps_response_dto.g.dart';
 @BuiltValue()
 abstract class TvetPlacementEvidenceGapsResponseDto
     implements
-        Built<
-          TvetPlacementEvidenceGapsResponseDto,
-          TvetPlacementEvidenceGapsResponseDtoBuilder
-        > {
+        Built<TvetPlacementEvidenceGapsResponseDto,
+            TvetPlacementEvidenceGapsResponseDtoBuilder> {
   @BuiltValueField(wireName: r'placement_id')
   String get placementId;
 
@@ -48,9 +46,9 @@ abstract class TvetPlacementEvidenceGapsResponseDto
 
   TvetPlacementEvidenceGapsResponseDto._();
 
-  factory TvetPlacementEvidenceGapsResponseDto([
-    void updates(TvetPlacementEvidenceGapsResponseDtoBuilder b),
-  ]) = _$TvetPlacementEvidenceGapsResponseDto;
+  factory TvetPlacementEvidenceGapsResponseDto(
+          [void updates(TvetPlacementEvidenceGapsResponseDtoBuilder b)]) =
+      _$TvetPlacementEvidenceGapsResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetPlacementEvidenceGapsResponseDtoBuilder b) => b;
@@ -65,7 +63,7 @@ class _$TvetPlacementEvidenceGapsResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TvetPlacementEvidenceGapsResponseDto,
-    _$TvetPlacementEvidenceGapsResponseDto,
+    _$TvetPlacementEvidenceGapsResponseDto
   ];
 
   @override
@@ -99,17 +97,14 @@ class _$TvetPlacementEvidenceGapsResponseDtoSerializer
     yield r'versions';
     yield serializers.serialize(
       object.versions,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType(int),
-      ]),
+      specifiedType:
+          const FullType(BuiltMap, [FullType(String), FullType(int)]),
     );
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TvetPlacementEvidenceItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(TvetPlacementEvidenceItemDto)]),
     );
   }
 
@@ -119,11 +114,9 @@ class _$TvetPlacementEvidenceGapsResponseDtoSerializer
     TvetPlacementEvidenceGapsResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -169,19 +162,16 @@ class _$TvetPlacementEvidenceGapsResponseDtoSerializer
         case r'versions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType(int),
-            ]),
+            specifiedType:
+                const FullType(BuiltMap, [FullType(String), FullType(int)]),
           ) as BuiltMap<String, int>;
           result.versions.replace(valueDes);
           break;
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TvetPlacementEvidenceItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TvetPlacementEvidenceItemDto)]),
           ) as BuiltList<TvetPlacementEvidenceItemDto>;
           result.items.replace(valueDes);
           break;

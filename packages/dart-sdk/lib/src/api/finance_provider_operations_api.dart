@@ -41,9 +41,9 @@ class FinanceProviderOperationsApi {
   /// Returns a [Future] containing a [Response] with a [ProviderMoneyMessagesIdentityControllerCreateMandate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<ProviderMoneyMessagesIdentityControllerCreateMandate201Response>
-  >
-  providerMandateRevokeControllerRevoke({
+          Response<
+              ProviderMoneyMessagesIdentityControllerCreateMandate201Response>>
+      providerMandateRevokeControllerRevoke({
     required String id,
     required ProviderMandateRevokeDto providerMandateRevokeDto,
     CancelToken? cancelToken,
@@ -54,17 +54,21 @@ class FinanceProviderOperationsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/finance/mandates/{id}/revoke'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -76,13 +80,14 @@ class FinanceProviderOperationsApi {
 
     try {
       const _type = FullType(ProviderMandateRevokeDto);
-      _bodyData = _serializers.serialize(
-        providerMandateRevokeDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(providerMandateRevokeDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -99,7 +104,7 @@ class FinanceProviderOperationsApi {
     );
 
     ProviderMoneyMessagesIdentityControllerCreateMandate201Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -108,8 +113,7 @@ class FinanceProviderOperationsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ProviderMoneyMessagesIdentityControllerCreateMandate201Response,
-              ),
+                  ProviderMoneyMessagesIdentityControllerCreateMandate201Response),
             ) as ProviderMoneyMessagesIdentityControllerCreateMandate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -122,8 +126,7 @@ class FinanceProviderOperationsApi {
     }
 
     return Response<
-      ProviderMoneyMessagesIdentityControllerCreateMandate201Response
-    >(
+        ProviderMoneyMessagesIdentityControllerCreateMandate201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -150,9 +153,9 @@ class FinanceProviderOperationsApi {
   /// Returns a [Future] containing a [Response] with a [ProviderMoneyMessagesIdentityControllerCreateMandate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<ProviderMoneyMessagesIdentityControllerCreateMandate201Response>
-  >
-  providerMoneyMessagesIdentityControllerCreateMandate({
+          Response<
+              ProviderMoneyMessagesIdentityControllerCreateMandate201Response>>
+      providerMoneyMessagesIdentityControllerCreateMandate({
     required ProviderMandateCreateDto providerMandateCreateDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -164,10 +167,16 @@ class FinanceProviderOperationsApi {
     final _path = r'/api/v1/finance/mandates';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -179,13 +188,14 @@ class FinanceProviderOperationsApi {
 
     try {
       const _type = FullType(ProviderMandateCreateDto);
-      _bodyData = _serializers.serialize(
-        providerMandateCreateDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(providerMandateCreateDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -202,7 +212,7 @@ class FinanceProviderOperationsApi {
     );
 
     ProviderMoneyMessagesIdentityControllerCreateMandate201Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -211,8 +221,7 @@ class FinanceProviderOperationsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ProviderMoneyMessagesIdentityControllerCreateMandate201Response,
-              ),
+                  ProviderMoneyMessagesIdentityControllerCreateMandate201Response),
             ) as ProviderMoneyMessagesIdentityControllerCreateMandate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -225,8 +234,7 @@ class FinanceProviderOperationsApi {
     }
 
     return Response<
-      ProviderMoneyMessagesIdentityControllerCreateMandate201Response
-    >(
+        ProviderMoneyMessagesIdentityControllerCreateMandate201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -253,9 +261,9 @@ class FinanceProviderOperationsApi {
   /// Returns a [Future] containing a [Response] with a [ProviderMoneyMessagesIdentityControllerCreateMandate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<ProviderMoneyMessagesIdentityControllerCreateMandate201Response>
-  >
-  providerMoneyMessagesIdentityControllerCreatePayout({
+          Response<
+              ProviderMoneyMessagesIdentityControllerCreateMandate201Response>>
+      providerMoneyMessagesIdentityControllerCreatePayout({
     required ProviderPayoutCreateDto providerPayoutCreateDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -267,10 +275,16 @@ class FinanceProviderOperationsApi {
     final _path = r'/api/v1/finance/payouts';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -282,13 +296,14 @@ class FinanceProviderOperationsApi {
 
     try {
       const _type = FullType(ProviderPayoutCreateDto);
-      _bodyData = _serializers.serialize(
-        providerPayoutCreateDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(providerPayoutCreateDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -305,7 +320,7 @@ class FinanceProviderOperationsApi {
     );
 
     ProviderMoneyMessagesIdentityControllerCreateMandate201Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -314,8 +329,7 @@ class FinanceProviderOperationsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ProviderMoneyMessagesIdentityControllerCreateMandate201Response,
-              ),
+                  ProviderMoneyMessagesIdentityControllerCreateMandate201Response),
             ) as ProviderMoneyMessagesIdentityControllerCreateMandate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -328,8 +342,7 @@ class FinanceProviderOperationsApi {
     }
 
     return Response<
-      ProviderMoneyMessagesIdentityControllerCreateMandate201Response
-    >(
+        ProviderMoneyMessagesIdentityControllerCreateMandate201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -356,9 +369,9 @@ class FinanceProviderOperationsApi {
   /// Returns a [Future] containing a [Response] with a [ProviderMoneyMessagesIdentityControllerCreateMandate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<ProviderMoneyMessagesIdentityControllerCreateMandate201Response>
-  >
-  providerMoneyMessagesIdentityControllerCreatePrompt({
+          Response<
+              ProviderMoneyMessagesIdentityControllerCreateMandate201Response>>
+      providerMoneyMessagesIdentityControllerCreatePrompt({
     required ProviderPromptCreateDto providerPromptCreateDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -370,10 +383,16 @@ class FinanceProviderOperationsApi {
     final _path = r'/api/v1/finance/payment-prompts';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -385,13 +404,14 @@ class FinanceProviderOperationsApi {
 
     try {
       const _type = FullType(ProviderPromptCreateDto);
-      _bodyData = _serializers.serialize(
-        providerPromptCreateDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(providerPromptCreateDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -408,7 +428,7 @@ class FinanceProviderOperationsApi {
     );
 
     ProviderMoneyMessagesIdentityControllerCreateMandate201Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -417,8 +437,7 @@ class FinanceProviderOperationsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ProviderMoneyMessagesIdentityControllerCreateMandate201Response,
-              ),
+                  ProviderMoneyMessagesIdentityControllerCreateMandate201Response),
             ) as ProviderMoneyMessagesIdentityControllerCreateMandate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -431,8 +450,7 @@ class FinanceProviderOperationsApi {
     }
 
     return Response<
-      ProviderMoneyMessagesIdentityControllerCreateMandate201Response
-    >(
+        ProviderMoneyMessagesIdentityControllerCreateMandate201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -459,9 +477,9 @@ class FinanceProviderOperationsApi {
   /// Returns a [Future] containing a [Response] with a [ProviderMoneyMessagesIdentityControllerCreateMandate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<ProviderMoneyMessagesIdentityControllerCreateMandate201Response>
-  >
-  providerMoneyMessagesIdentityControllerStartTokenization({
+          Response<
+              ProviderMoneyMessagesIdentityControllerCreateMandate201Response>>
+      providerMoneyMessagesIdentityControllerStartTokenization({
     required ProviderTokenizationSessionDto providerTokenizationSessionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -473,10 +491,16 @@ class FinanceProviderOperationsApi {
     final _path = r'/api/v1/finance/tokenization/sessions';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -488,13 +512,14 @@ class FinanceProviderOperationsApi {
 
     try {
       const _type = FullType(ProviderTokenizationSessionDto);
-      _bodyData = _serializers.serialize(
-        providerTokenizationSessionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(providerTokenizationSessionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -511,7 +536,7 @@ class FinanceProviderOperationsApi {
     );
 
     ProviderMoneyMessagesIdentityControllerCreateMandate201Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -520,8 +545,7 @@ class FinanceProviderOperationsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ProviderMoneyMessagesIdentityControllerCreateMandate201Response,
-              ),
+                  ProviderMoneyMessagesIdentityControllerCreateMandate201Response),
             ) as ProviderMoneyMessagesIdentityControllerCreateMandate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -534,8 +558,7 @@ class FinanceProviderOperationsApi {
     }
 
     return Response<
-      ProviderMoneyMessagesIdentityControllerCreateMandate201Response
-    >(
+        ProviderMoneyMessagesIdentityControllerCreateMandate201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -563,9 +586,9 @@ class FinanceProviderOperationsApi {
   /// Returns a [Future] containing a [Response] with a [ProviderMoneyMessagesIdentityControllerCreateMandate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<ProviderMoneyMessagesIdentityControllerCreateMandate201Response>
-  >
-  providerOperationsReadControllerApprovePayout({
+          Response<
+              ProviderMoneyMessagesIdentityControllerCreateMandate201Response>>
+      providerOperationsReadControllerApprovePayout({
     required String id,
     required ProviderPayoutApproveDto providerPayoutApproveDto,
     CancelToken? cancelToken,
@@ -576,17 +599,21 @@ class FinanceProviderOperationsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/finance/payouts/{id}/approve'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -598,13 +625,14 @@ class FinanceProviderOperationsApi {
 
     try {
       const _type = FullType(ProviderPayoutApproveDto);
-      _bodyData = _serializers.serialize(
-        providerPayoutApproveDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(providerPayoutApproveDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -621,7 +649,7 @@ class FinanceProviderOperationsApi {
     );
 
     ProviderMoneyMessagesIdentityControllerCreateMandate201Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -630,8 +658,7 @@ class FinanceProviderOperationsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ProviderMoneyMessagesIdentityControllerCreateMandate201Response,
-              ),
+                  ProviderMoneyMessagesIdentityControllerCreateMandate201Response),
             ) as ProviderMoneyMessagesIdentityControllerCreateMandate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -644,8 +671,7 @@ class FinanceProviderOperationsApi {
     }
 
     return Response<
-      ProviderMoneyMessagesIdentityControllerCreateMandate201Response
-    >(
+        ProviderMoneyMessagesIdentityControllerCreateMandate201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -672,9 +698,9 @@ class FinanceProviderOperationsApi {
   /// Returns a [Future] containing a [Response] with a [ProviderMoneyMessagesIdentityControllerCreateMandate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<ProviderMoneyMessagesIdentityControllerCreateMandate201Response>
-  >
-  providerOperationsReadControllerGet({
+          Response<
+              ProviderMoneyMessagesIdentityControllerCreateMandate201Response>>
+      providerOperationsReadControllerGet({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -684,17 +710,21 @@ class FinanceProviderOperationsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/finance/operations/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -710,7 +740,7 @@ class FinanceProviderOperationsApi {
     );
 
     ProviderMoneyMessagesIdentityControllerCreateMandate201Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -719,8 +749,7 @@ class FinanceProviderOperationsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ProviderMoneyMessagesIdentityControllerCreateMandate201Response,
-              ),
+                  ProviderMoneyMessagesIdentityControllerCreateMandate201Response),
             ) as ProviderMoneyMessagesIdentityControllerCreateMandate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -733,8 +762,7 @@ class FinanceProviderOperationsApi {
     }
 
     return Response<
-      ProviderMoneyMessagesIdentityControllerCreateMandate201Response
-    >(
+        ProviderMoneyMessagesIdentityControllerCreateMandate201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -763,7 +791,7 @@ class FinanceProviderOperationsApi {
   /// Returns a [Future] containing a [Response] with a [ProviderOperationsReadControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ProviderOperationsReadControllerList200Response>>
-  providerOperationsReadControllerList({
+      providerOperationsReadControllerList({
     required String organizationId,
     String? cursor,
     num? limit = 25,
@@ -777,10 +805,16 @@ class FinanceProviderOperationsApi {
     final _path = r'/api/v1/finance/operations';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -789,22 +823,13 @@ class FinanceProviderOperationsApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -825,8 +850,7 @@ class FinanceProviderOperationsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ProviderOperationsReadControllerList200Response,
-              ),
+                  ProviderOperationsReadControllerList200Response),
             ) as ProviderOperationsReadControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -865,9 +889,9 @@ class FinanceProviderOperationsApi {
   /// Returns a [Future] containing a [Response] with a [ProviderMoneyMessagesIdentityControllerCreateMandate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<ProviderMoneyMessagesIdentityControllerCreateMandate201Response>
-  >
-  providerOperationsReadControllerReconcile({
+          Response<
+              ProviderMoneyMessagesIdentityControllerCreateMandate201Response>>
+      providerOperationsReadControllerReconcile({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -877,17 +901,21 @@ class FinanceProviderOperationsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/finance/operations/{id}/reconcile'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -903,7 +931,7 @@ class FinanceProviderOperationsApi {
     );
 
     ProviderMoneyMessagesIdentityControllerCreateMandate201Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -912,8 +940,7 @@ class FinanceProviderOperationsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ProviderMoneyMessagesIdentityControllerCreateMandate201Response,
-              ),
+                  ProviderMoneyMessagesIdentityControllerCreateMandate201Response),
             ) as ProviderMoneyMessagesIdentityControllerCreateMandate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -926,8 +953,7 @@ class FinanceProviderOperationsApi {
     }
 
     return Response<
-      ProviderMoneyMessagesIdentityControllerCreateMandate201Response
-    >(
+        ProviderMoneyMessagesIdentityControllerCreateMandate201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

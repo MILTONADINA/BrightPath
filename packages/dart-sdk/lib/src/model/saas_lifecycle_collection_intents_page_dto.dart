@@ -18,10 +18,8 @@ part 'saas_lifecycle_collection_intents_page_dto.g.dart';
 @BuiltValue()
 abstract class SaasLifecycleCollectionIntentsPageDto
     implements
-        Built<
-          SaasLifecycleCollectionIntentsPageDto,
-          SaasLifecycleCollectionIntentsPageDtoBuilder
-        > {
+        Built<SaasLifecycleCollectionIntentsPageDto,
+            SaasLifecycleCollectionIntentsPageDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<SaasLifecycleCollectionIntentRowDto> get data;
 
@@ -30,9 +28,9 @@ abstract class SaasLifecycleCollectionIntentsPageDto
 
   SaasLifecycleCollectionIntentsPageDto._();
 
-  factory SaasLifecycleCollectionIntentsPageDto([
-    void updates(SaasLifecycleCollectionIntentsPageDtoBuilder b),
-  ]) = _$SaasLifecycleCollectionIntentsPageDto;
+  factory SaasLifecycleCollectionIntentsPageDto(
+          [void updates(SaasLifecycleCollectionIntentsPageDtoBuilder b)]) =
+      _$SaasLifecycleCollectionIntentsPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SaasLifecycleCollectionIntentsPageDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$SaasLifecycleCollectionIntentsPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     SaasLifecycleCollectionIntentsPageDto,
-    _$SaasLifecycleCollectionIntentsPageDto,
+    _$SaasLifecycleCollectionIntentsPageDto
   ];
 
   @override
@@ -61,9 +59,8 @@ class _$SaasLifecycleCollectionIntentsPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(SaasLifecycleCollectionIntentRowDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(SaasLifecycleCollectionIntentRowDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -80,11 +77,9 @@ class _$SaasLifecycleCollectionIntentsPageDtoSerializer
     SaasLifecycleCollectionIntentsPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -102,9 +97,8 @@ class _$SaasLifecycleCollectionIntentsPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SaasLifecycleCollectionIntentRowDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(SaasLifecycleCollectionIntentRowDto)]),
           ) as BuiltList<SaasLifecycleCollectionIntentRowDto>;
           result.data.replace(valueDes);
           break;

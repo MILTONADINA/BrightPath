@@ -4,7 +4,7 @@
 // unsynced data it loses, keep the unsynced work the reset does not discard, and
 // never count or delete another principal's intents.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/auth/auth_service.dart';

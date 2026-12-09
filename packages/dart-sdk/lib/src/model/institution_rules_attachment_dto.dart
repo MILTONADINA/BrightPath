@@ -16,10 +16,8 @@ part 'institution_rules_attachment_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionRulesAttachmentDto
     implements
-        Built<
-          InstitutionRulesAttachmentDto,
-          InstitutionRulesAttachmentDtoBuilder
-        > {
+        Built<InstitutionRulesAttachmentDto,
+            InstitutionRulesAttachmentDtoBuilder> {
   @BuiltValueField(wireName: r'required')
   bool? get required_;
 
@@ -28,9 +26,9 @@ abstract class InstitutionRulesAttachmentDto
 
   InstitutionRulesAttachmentDto._();
 
-  factory InstitutionRulesAttachmentDto([
-    void updates(InstitutionRulesAttachmentDtoBuilder b),
-  ]) = _$InstitutionRulesAttachmentDto;
+  factory InstitutionRulesAttachmentDto(
+          [void updates(InstitutionRulesAttachmentDtoBuilder b)]) =
+      _$InstitutionRulesAttachmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionRulesAttachmentDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$InstitutionRulesAttachmentDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionRulesAttachmentDto,
-    _$InstitutionRulesAttachmentDto,
+    _$InstitutionRulesAttachmentDto
   ];
 
   @override
@@ -78,11 +76,9 @@ class _$InstitutionRulesAttachmentDtoSerializer
     InstitutionRulesAttachmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

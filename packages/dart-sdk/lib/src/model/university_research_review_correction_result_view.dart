@@ -18,10 +18,8 @@ part 'university_research_review_correction_result_view.g.dart';
 @BuiltValue()
 abstract class UniversityResearchReviewCorrectionResultView
     implements
-        Built<
-          UniversityResearchReviewCorrectionResultView,
-          UniversityResearchReviewCorrectionResultViewBuilder
-        > {
+        Built<UniversityResearchReviewCorrectionResultView,
+            UniversityResearchReviewCorrectionResultViewBuilder> {
   @BuiltValueField(wireName: r'correction')
   UniversityResearchReviewCorrectionView get correction;
 
@@ -34,18 +32,20 @@ abstract class UniversityResearchReviewCorrectionResultView
 
   UniversityResearchReviewCorrectionResultView._();
 
-  factory UniversityResearchReviewCorrectionResultView([
-    void updates(UniversityResearchReviewCorrectionResultViewBuilder b),
-  ]) = _$UniversityResearchReviewCorrectionResultView;
+  factory UniversityResearchReviewCorrectionResultView(
+          [void updates(
+              UniversityResearchReviewCorrectionResultViewBuilder b)]) =
+      _$UniversityResearchReviewCorrectionResultView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityResearchReviewCorrectionResultViewBuilder b,
-  ) => b;
+          UniversityResearchReviewCorrectionResultViewBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<UniversityResearchReviewCorrectionResultView>
-  get serializer => _$UniversityResearchReviewCorrectionResultViewSerializer();
+      get serializer =>
+          _$UniversityResearchReviewCorrectionResultViewSerializer();
 }
 
 class _$UniversityResearchReviewCorrectionResultViewSerializer
@@ -54,7 +54,7 @@ class _$UniversityResearchReviewCorrectionResultViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityResearchReviewCorrectionResultView,
-    _$UniversityResearchReviewCorrectionResultView,
+    _$UniversityResearchReviewCorrectionResultView
   ];
 
   @override
@@ -88,11 +88,9 @@ class _$UniversityResearchReviewCorrectionResultViewSerializer
     UniversityResearchReviewCorrectionResultView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -110,9 +108,8 @@ class _$UniversityResearchReviewCorrectionResultViewSerializer
         case r'correction':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityResearchReviewCorrectionView,
-            ),
+            specifiedType:
+                const FullType(UniversityResearchReviewCorrectionView),
           ) as UniversityResearchReviewCorrectionView;
           result.correction.replace(valueDes);
           break;

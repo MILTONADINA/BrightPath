@@ -12,14 +12,18 @@
 // never written to, and no hosted Supabase, Vercel, Stripe or production service is contacted: psql, pg_dump
 // and pg_restore run inside the local container over its own socket. No password, key or .env file is read.
 //
-// Skips with a printed reason (never silently) when Docker is absent, the daemon is unreachable, or no
-// self-host database container is running. BP_BACKUP_TEST_DB_CONTAINER=<name> names the container
-// explicitly; BP_BACKUP_TEST_DB_ADMIN (default: supabase_admin) names the dump role.
+// The database leg skips with a printed reason when no database is available; the
+// INV-STORAGE-050 mount legs require Docker and fail closed. Gate [71]'s runner
+// owns the database and its pass floor refuses skipped cases. BP_BACKUP_TEST_DB_CONTAINER names
+// that container; BP_BACKUP_TEST_DB_ADMIN (default: supabase_admin) names the dump role.
 //
 // Run: node --test deploy/selfhost/tests/backup-restore.test.mjs
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { mkdtempSync, readFileSync, rmdirSync, unlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -27,6 +31,64 @@ import { fileURLToPath } from 'node:url';
 const SELFHOST_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ADMIN = process.env.BP_BACKUP_TEST_DB_ADMIN || 'supabase_admin';
 const MAX_BUFFER = 256 * 1024 * 1024;
+
+// Both mount forms run through the production archive/restore boundary. A Mac
+// bind mount cannot supply Linux xattrs; only the named-volume case certifies
+// file-backend metadata as well as bytes. No live service or volume is selected.
+for (const kind of ['bind', 'volume']) {
+  test(`Storage ${kind} archive restores bytes${kind === 'volume' ? ' and extended attributes' : ''}`, (t) => {
+    const identity = `bp-job-storage-proof-${randomUUID()}`;
+    const directory = mkdtempSync(path.join(tmpdir(), 'bp-job-storage-proof-'));
+    const compose = readFileSync(path.join(SELFHOST_DIR, 'docker-compose.yml'), 'utf8');
+    const image = compose.match(/^ {2}storage:\n[\s\S]*?^ {4}image: (\S+)/m)[1];
+    const source = kind === 'bind' ? directory : identity;
+    let created = false;
+    t.after(() => {
+      if (created) {
+        assert.ok(ok(docker(['rm', '--force', '--volumes', identity])));
+        assert.equal(docker(['container', 'inspect', identity]).status, 1);
+      }
+      if (kind === 'volume') {
+        assert.ok(ok(docker(['volume', 'rm', identity])));
+        assert.equal(docker(['volume', 'inspect', identity]).status, 1);
+      }
+      else {
+        try { unlinkSync(path.join(directory, 'object')); } catch (error) {
+          if (error.code !== 'ENOENT') throw error;
+        }
+      }
+      rmdirSync(directory);
+    });
+    const made = docker(['create', '--name', identity, '--network', 'none',
+      '--mount', `type=${kind},source=${source},target=/var/lib/storage`, image]);
+    assert.ok(ok(made), why(made));
+    created = true;
+    const run = (script) => docker(['run', '--rm', '--name', `${identity}-io`, '--network', 'none',
+      '--volumes-from', identity, '--entrypoint', 'python3', image, '-c', script]);
+    const file = '/var/lib/storage/object';
+    const seeded = run(`import os\np=${JSON.stringify(file)}\nopen(p,'wb').write(b'proof-object')\n` +
+      (kind === 'volume' ? "os.setxattr(p, 'user.content-type', b'application/pdf')\nos.setxattr(p, 'user.etag', b'proof-etag')" : ''));
+    assert.ok(ok(seeded), why(seeded));
+    const env = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
+      /^(PATH|HOME|TMPDIR|DOCKER_[A-Z_]+)$/.test(key)));
+    env.BP_STORAGE_CONTAINER = identity;
+    const archive = spawnSync('bash', ['-c', '. ./deploy/selfhost/lib-db.sh; storage_check && storage_tar c'], {
+      cwd: path.join(SELFHOST_DIR, '../..'), env, timeout: 120000, maxBuffer: MAX_BUFFER,
+    });
+    assert.equal(archive.status, 0, String(archive.stderr));
+    assert.ok(archive.stdout.length > 0);
+    assert.ok(ok(run(`import os\nos.unlink(${JSON.stringify(file)})`)));
+    const restored = spawnSync('bash', ['-c', '. ./deploy/selfhost/lib-db.sh; storage_check && storage_tar x'], {
+      cwd: path.join(SELFHOST_DIR, '../..'), env, input: archive.stdout,
+      timeout: 120000, maxBuffer: MAX_BUFFER,
+    });
+    assert.equal(restored.status, 0, String(restored.stderr));
+    const checked = run(`import os\np=${JSON.stringify(file)}\nassert open(p,'rb').read()==b'proof-object'\n` +
+      (kind === 'volume' ? "assert os.getxattr(p, 'user.content-type')==b'application/pdf'\nassert os.getxattr(p, 'user.etag')==b'proof-etag'" : ''));
+    assert.ok(ok(checked), why(checked));
+    t.diagnostic(`PASS Storage ${kind} backup/restore: bytes${kind === 'volume' ? '+xattrs' : ''} matched`);
+  });
+}
 
 const SEED_TABLES = ['proof_schools', 'proof_learners', 'proof_attendance', 'proof_empty'];
 const SEED_SQL = `

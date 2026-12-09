@@ -20,10 +20,8 @@ part 'tvet_competency_programmes_controller_create_reference201_response.g.dart'
 @BuiltValue()
 abstract class TvetCompetencyProgrammesControllerCreateReference201Response
     implements
-        Built<
-          TvetCompetencyProgrammesControllerCreateReference201Response,
-          TvetCompetencyProgrammesControllerCreateReference201ResponseBuilder
-        > {
+        Built<TvetCompetencyProgrammesControllerCreateReference201Response,
+            TvetCompetencyProgrammesControllerCreateReference201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class TvetCompetencyProgrammesControllerCreateReference201Response
 
   TvetCompetencyProgrammesControllerCreateReference201Response._();
 
-  factory TvetCompetencyProgrammesControllerCreateReference201Response([
-    void updates(
-      TvetCompetencyProgrammesControllerCreateReference201ResponseBuilder b,
-    ),
-  ]) = _$TvetCompetencyProgrammesControllerCreateReference201Response;
+  factory TvetCompetencyProgrammesControllerCreateReference201Response(
+          [void updates(
+              TvetCompetencyProgrammesControllerCreateReference201ResponseBuilder
+                  b)]) =
+      _$TvetCompetencyProgrammesControllerCreateReference201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TvetCompetencyProgrammesControllerCreateReference201ResponseBuilder b,
-  ) => b;
+          TvetCompetencyProgrammesControllerCreateReference201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    TvetCompetencyProgrammesControllerCreateReference201Response
-  >
-  get serializer =>
-      _$TvetCompetencyProgrammesControllerCreateReference201ResponseSerializer();
+          TvetCompetencyProgrammesControllerCreateReference201Response>
+      get serializer =>
+          _$TvetCompetencyProgrammesControllerCreateReference201ResponseSerializer();
 }
 
 class _$TvetCompetencyProgrammesControllerCreateReference201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TvetCompetencyProgrammesControllerCreateReference201Response
-        > {
+            TvetCompetencyProgrammesControllerCreateReference201Response> {
   @override
   final Iterable<Type> types = const [
     TvetCompetencyProgrammesControllerCreateReference201Response,
-    _$TvetCompetencyProgrammesControllerCreateReference201Response,
+    _$TvetCompetencyProgrammesControllerCreateReference201Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$TvetCompetencyProgrammesControllerCreateReference201ResponseSerializer
     TvetCompetencyProgrammesControllerCreateReference201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$TvetCompetencyProgrammesControllerCreateReference201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TvetCompetencyProgrammesControllerCreateReference201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

@@ -16,6 +16,7 @@ import { validate } from 'class-validator';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { AuditSearchQueryDto } from './dto/audit-search-query.dto';
+import { resetPurposeKeysForTest } from '../common/purpose-keys.helper';
 
 const caller: BoundAuditSearchCaller = {
   principalId: 'admin-a',
@@ -47,6 +48,16 @@ const codeOf = (e: unknown) =>
   e instanceof DomainException ? e.code : String(e);
 
 describe('US-37.3 pagination tells the truth about completeness', () => {
+  const savedRoot = process.env.ENCRYPTION_KEY;
+  beforeAll(() => {
+    process.env.ENCRYPTION_KEY = 'audit-pagination-test-root-0123456789abcdef';
+    resetPurposeKeysForTest();
+  });
+  afterAll(() => {
+    if (savedRoot === undefined) delete process.env.ENCRYPTION_KEY;
+    else process.env.ENCRYPTION_KEY = savedRoot;
+    resetPurposeKeysForTest();
+  });
   it('US-37.3: a snapshot traversal returns exactly its cohort even when rows are inserted between pages', async () => {
     const rows = Array.from({ length: 5 }, () =>
       auditRow({ created_at: new Date(Date.UTC(2026, 0, 1)) }),

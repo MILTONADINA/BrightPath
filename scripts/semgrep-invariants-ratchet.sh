@@ -202,7 +202,10 @@ echo "semgrep targets (derived from paths.include): $SEMGREP_TARGETS"
 # Prisma/migration sources; every hand-authored portal file remains in this
 # scan and any parser error there is rejected by check-semgrep-errors.py.
 # shellcheck disable=SC2086
-semgrep scan --disable-version-check --no-git-ignore --config "$CONFIG" \
+# SEC-039: the shared host produced three 5-second rule/file timeouts. Give
+# the unchanged corpus/rules more time and bound worker concurrency; scan-error
+# accounting still requires zero and the timeout-threshold is not relaxed.
+semgrep scan --disable-version-check --no-git-ignore --jobs=3 --timeout=30 --config "$CONFIG" \
   $SEMGREP_TARGETS \
   --exclude apps/portal/src/integrations/supabase/types.ts \
   --exclude apps/portal/src/types/database.types.ts \

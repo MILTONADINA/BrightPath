@@ -36,10 +36,8 @@ part 'record_boundaries_report_card_issue_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundariesReportCardIssueDto
     implements
-        Built<
-          RecordBoundariesReportCardIssueDto,
-          RecordBoundariesReportCardIssueDtoBuilder
-        > {
+        Built<RecordBoundariesReportCardIssueDto,
+            RecordBoundariesReportCardIssueDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -106,9 +104,9 @@ abstract class RecordBoundariesReportCardIssueDto
 
   RecordBoundariesReportCardIssueDto._();
 
-  factory RecordBoundariesReportCardIssueDto([
-    void updates(RecordBoundariesReportCardIssueDtoBuilder b),
-  ]) = _$RecordBoundariesReportCardIssueDto;
+  factory RecordBoundariesReportCardIssueDto(
+          [void updates(RecordBoundariesReportCardIssueDtoBuilder b)]) =
+      _$RecordBoundariesReportCardIssueDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundariesReportCardIssueDtoBuilder b) => b;
@@ -123,7 +121,7 @@ class _$RecordBoundariesReportCardIssueDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundariesReportCardIssueDto,
-    _$RecordBoundariesReportCardIssueDto,
+    _$RecordBoundariesReportCardIssueDto
   ];
 
   @override
@@ -193,8 +191,7 @@ class _$RecordBoundariesReportCardIssueDtoSerializer
     yield serializers.serialize(
       object.publicationState,
       specifiedType: const FullType(
-        RecordBoundariesReportCardIssueDtoPublicationStateEnum,
-      ),
+          RecordBoundariesReportCardIssueDtoPublicationStateEnum),
     );
     yield r'supersedes_id';
     yield object.supersedesId == null
@@ -232,17 +229,14 @@ class _$RecordBoundariesReportCardIssueDtoSerializer
         ? null
         : serializers.serialize(
             object.document,
-            specifiedType: const FullType.nullable(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           );
     yield r'deliveries';
     yield serializers.serialize(
       object.deliveries,
-      specifiedType: const FullType(BuiltList, [
-        FullType(RecordBoundariesReportCardDeliveryDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(RecordBoundariesReportCardDeliveryDto)]),
     );
   }
 
@@ -252,11 +246,9 @@ class _$RecordBoundariesReportCardIssueDtoSerializer
     RecordBoundariesReportCardIssueDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -352,8 +344,7 @@ class _$RecordBoundariesReportCardIssueDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              RecordBoundariesReportCardIssueDtoPublicationStateEnum,
-            ),
+                RecordBoundariesReportCardIssueDtoPublicationStateEnum),
           ) as RecordBoundariesReportCardIssueDtoPublicationStateEnum;
           result.publicationState = valueDes;
           break;
@@ -398,10 +389,8 @@ class _$RecordBoundariesReportCardIssueDtoSerializer
         case r'document':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>?;
           if (valueDes == null) continue;
           result.document.replace(valueDes);
@@ -409,9 +398,8 @@ class _$RecordBoundariesReportCardIssueDtoSerializer
         case r'deliveries':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RecordBoundariesReportCardDeliveryDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(RecordBoundariesReportCardDeliveryDto)]),
           ) as BuiltList<RecordBoundariesReportCardDeliveryDto>;
           result.deliveries.replace(valueDes);
           break;
@@ -448,19 +436,20 @@ class RecordBoundariesReportCardIssueDtoPublicationStateEnum extends EnumClass {
   /// Publication state; independent of delivery
   @BuiltValueEnumConst(wireName: r'PUBLISHED')
   static const RecordBoundariesReportCardIssueDtoPublicationStateEnum
-  PUBLISHED =
+      PUBLISHED =
       _$recordBoundariesReportCardIssueDtoPublicationStateEnum_PUBLISHED;
 
   static Serializer<RecordBoundariesReportCardIssueDtoPublicationStateEnum>
-  get serializer =>
-      _$recordBoundariesReportCardIssueDtoPublicationStateEnumSerializer;
+      get serializer =>
+          _$recordBoundariesReportCardIssueDtoPublicationStateEnumSerializer;
 
   const RecordBoundariesReportCardIssueDtoPublicationStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecordBoundariesReportCardIssueDtoPublicationStateEnum>
-  get values => _$recordBoundariesReportCardIssueDtoPublicationStateEnumValues;
+      get values =>
+          _$recordBoundariesReportCardIssueDtoPublicationStateEnumValues;
   static RecordBoundariesReportCardIssueDtoPublicationStateEnum valueOf(
-    String name,
-  ) => _$recordBoundariesReportCardIssueDtoPublicationStateEnumValueOf(name);
+          String name) =>
+      _$recordBoundariesReportCardIssueDtoPublicationStateEnumValueOf(name);
 }

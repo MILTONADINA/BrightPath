@@ -18,10 +18,8 @@ part 'tvet_placement_log_device_ack_dto.g.dart';
 @BuiltValue()
 abstract class TvetPlacementLogDeviceAckDto
     implements
-        Built<
-          TvetPlacementLogDeviceAckDto,
-          TvetPlacementLogDeviceAckDtoBuilder
-        > {
+        Built<TvetPlacementLogDeviceAckDto,
+            TvetPlacementLogDeviceAckDtoBuilder> {
   @BuiltValueField(wireName: r'device_id')
   String get deviceId;
 
@@ -37,9 +35,9 @@ abstract class TvetPlacementLogDeviceAckDto
 
   TvetPlacementLogDeviceAckDto._();
 
-  factory TvetPlacementLogDeviceAckDto([
-    void updates(TvetPlacementLogDeviceAckDtoBuilder b),
-  ]) = _$TvetPlacementLogDeviceAckDto;
+  factory TvetPlacementLogDeviceAckDto(
+          [void updates(TvetPlacementLogDeviceAckDtoBuilder b)]) =
+      _$TvetPlacementLogDeviceAckDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetPlacementLogDeviceAckDtoBuilder b) => b;
@@ -54,7 +52,7 @@ class _$TvetPlacementLogDeviceAckDtoSerializer
   @override
   final Iterable<Type> types = const [
     TvetPlacementLogDeviceAckDto,
-    _$TvetPlacementLogDeviceAckDto,
+    _$TvetPlacementLogDeviceAckDto
   ];
 
   @override
@@ -93,11 +91,9 @@ class _$TvetPlacementLogDeviceAckDtoSerializer
     TvetPlacementLogDeviceAckDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

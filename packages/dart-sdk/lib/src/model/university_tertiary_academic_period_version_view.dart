@@ -31,10 +31,8 @@ part 'university_tertiary_academic_period_version_view.g.dart';
 @BuiltValue()
 abstract class UniversityTertiaryAcademicPeriodVersionView
     implements
-        Built<
-          UniversityTertiaryAcademicPeriodVersionView,
-          UniversityTertiaryAcademicPeriodVersionViewBuilder
-        > {
+        Built<UniversityTertiaryAcademicPeriodVersionView,
+            UniversityTertiaryAcademicPeriodVersionViewBuilder> {
   @BuiltValueField(wireName: r'periodId')
   String get periodId;
 
@@ -85,9 +83,10 @@ abstract class UniversityTertiaryAcademicPeriodVersionView
 
   UniversityTertiaryAcademicPeriodVersionView._();
 
-  factory UniversityTertiaryAcademicPeriodVersionView([
-    void updates(UniversityTertiaryAcademicPeriodVersionViewBuilder b),
-  ]) = _$UniversityTertiaryAcademicPeriodVersionView;
+  factory UniversityTertiaryAcademicPeriodVersionView(
+          [void updates(
+              UniversityTertiaryAcademicPeriodVersionViewBuilder b)]) =
+      _$UniversityTertiaryAcademicPeriodVersionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityTertiaryAcademicPeriodVersionViewBuilder b) =>
@@ -95,7 +94,8 @@ abstract class UniversityTertiaryAcademicPeriodVersionView
 
   @BuiltValueSerializer(custom: true)
   static Serializer<UniversityTertiaryAcademicPeriodVersionView>
-  get serializer => _$UniversityTertiaryAcademicPeriodVersionViewSerializer();
+      get serializer =>
+          _$UniversityTertiaryAcademicPeriodVersionViewSerializer();
 }
 
 class _$UniversityTertiaryAcademicPeriodVersionViewSerializer
@@ -104,7 +104,7 @@ class _$UniversityTertiaryAcademicPeriodVersionViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityTertiaryAcademicPeriodVersionView,
-    _$UniversityTertiaryAcademicPeriodVersionView,
+    _$UniversityTertiaryAcademicPeriodVersionView
   ];
 
   @override
@@ -123,9 +123,8 @@ class _$UniversityTertiaryAcademicPeriodVersionViewSerializer
     yield r'model';
     yield serializers.serialize(
       object.model,
-      specifiedType: const FullType(
-        UniversityTertiaryAcademicPeriodVersionViewModelEnum,
-      ),
+      specifiedType:
+          const FullType(UniversityTertiaryAcademicPeriodVersionViewModelEnum),
     );
     yield r'timezone';
     yield serializers.serialize(
@@ -204,11 +203,9 @@ class _$UniversityTertiaryAcademicPeriodVersionViewSerializer
     UniversityTertiaryAcademicPeriodVersionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -234,8 +231,7 @@ class _$UniversityTertiaryAcademicPeriodVersionViewSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              UniversityTertiaryAcademicPeriodVersionViewModelEnum,
-            ),
+                UniversityTertiaryAcademicPeriodVersionViewModelEnum),
           ) as UniversityTertiaryAcademicPeriodVersionViewModelEnum;
           result.model = valueDes;
           break;
@@ -374,15 +370,16 @@ class UniversityTertiaryAcademicPeriodVersionViewModelEnum extends EnumClass {
       _$universityTertiaryAcademicPeriodVersionViewModelEnum_other;
 
   static Serializer<UniversityTertiaryAcademicPeriodVersionViewModelEnum>
-  get serializer =>
-      _$universityTertiaryAcademicPeriodVersionViewModelEnumSerializer;
+      get serializer =>
+          _$universityTertiaryAcademicPeriodVersionViewModelEnumSerializer;
 
   const UniversityTertiaryAcademicPeriodVersionViewModelEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UniversityTertiaryAcademicPeriodVersionViewModelEnum>
-  get values => _$universityTertiaryAcademicPeriodVersionViewModelEnumValues;
+      get values =>
+          _$universityTertiaryAcademicPeriodVersionViewModelEnumValues;
   static UniversityTertiaryAcademicPeriodVersionViewModelEnum valueOf(
-    String name,
-  ) => _$universityTertiaryAcademicPeriodVersionViewModelEnumValueOf(name);
+          String name) =>
+      _$universityTertiaryAcademicPeriodVersionViewModelEnumValueOf(name);
 }

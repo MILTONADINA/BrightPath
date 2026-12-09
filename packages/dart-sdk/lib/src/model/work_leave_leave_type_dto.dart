@@ -43,9 +43,8 @@ abstract class WorkLeaveLeaveTypeDto
 
   WorkLeaveLeaveTypeDto._();
 
-  factory WorkLeaveLeaveTypeDto([
-    void updates(WorkLeaveLeaveTypeDtoBuilder b),
-  ]) = _$WorkLeaveLeaveTypeDto;
+  factory WorkLeaveLeaveTypeDto(
+      [void updates(WorkLeaveLeaveTypeDtoBuilder b)]) = _$WorkLeaveLeaveTypeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WorkLeaveLeaveTypeDtoBuilder b) => b;
@@ -60,7 +59,7 @@ class _$WorkLeaveLeaveTypeDtoSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeaveLeaveTypeDto,
-    _$WorkLeaveLeaveTypeDto,
+    _$WorkLeaveLeaveTypeDto
   ];
 
   @override
@@ -111,11 +110,9 @@ class _$WorkLeaveLeaveTypeDtoSerializer
     WorkLeaveLeaveTypeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

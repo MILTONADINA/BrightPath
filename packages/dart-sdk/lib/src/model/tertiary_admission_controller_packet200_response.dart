@@ -20,10 +20,8 @@ part 'tertiary_admission_controller_packet200_response.g.dart';
 @BuiltValue()
 abstract class TertiaryAdmissionControllerPacket200Response
     implements
-        Built<
-          TertiaryAdmissionControllerPacket200Response,
-          TertiaryAdmissionControllerPacket200ResponseBuilder
-        > {
+        Built<TertiaryAdmissionControllerPacket200Response,
+            TertiaryAdmissionControllerPacket200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class TertiaryAdmissionControllerPacket200Response
 
   TertiaryAdmissionControllerPacket200Response._();
 
-  factory TertiaryAdmissionControllerPacket200Response([
-    void updates(TertiaryAdmissionControllerPacket200ResponseBuilder b),
-  ]) = _$TertiaryAdmissionControllerPacket200Response;
+  factory TertiaryAdmissionControllerPacket200Response(
+          [void updates(
+              TertiaryAdmissionControllerPacket200ResponseBuilder b)]) =
+      _$TertiaryAdmissionControllerPacket200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryAdmissionControllerPacket200ResponseBuilder b,
-  ) => b;
+          TertiaryAdmissionControllerPacket200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryAdmissionControllerPacket200Response>
-  get serializer => _$TertiaryAdmissionControllerPacket200ResponseSerializer();
+      get serializer =>
+          _$TertiaryAdmissionControllerPacket200ResponseSerializer();
 }
 
 class _$TertiaryAdmissionControllerPacket200ResponseSerializer
@@ -58,7 +58,7 @@ class _$TertiaryAdmissionControllerPacket200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAdmissionControllerPacket200Response,
-    _$TertiaryAdmissionControllerPacket200Response,
+    _$TertiaryAdmissionControllerPacket200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$TertiaryAdmissionControllerPacket200ResponseSerializer
     TertiaryAdmissionControllerPacket200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -1,9 +1,12 @@
 import { Prisma } from '@prisma/client';
+import { persistAuditWrite } from '../audit/integrity/audit-dual-write.helper';
+import { PrismaService } from '../prisma/prisma.service';
 import {
   COMMIT_MARK_STATUSES,
   CommitConfiguredSessionDto,
 } from './dto/attendance-configured-commit.dto';
 import { COMMIT_SELECT } from './attendance-configured-commit.helper';
+import { attendanceAuditSchoolId } from './attendance-audit-scope.helper';
 
 /**
  * Write the marks and the commit in one serializable unit. The session's own
@@ -11,6 +14,7 @@ import { COMMIT_SELECT } from './attendance-configured-commit.helper';
  * with coded messages that commitDbRefusal maps to 409.
  */
 export async function writeCommit(
+  prisma: PrismaService,
   tx: Prisma.TransactionClient,
   input: {
     actorId: string;
@@ -59,5 +63,17 @@ export async function writeCommit(
       status: m.status,
     })),
   });
+  await persistAuditWrite(
+    prisma,
+    {
+      tenantId,
+      schoolId: await attendanceAuditSchoolId(tx, tenantId, organizationId),
+      userId: actorId,
+      action: 'CREATE',
+      resourceType: 'AttendanceCommit',
+      resourceId: commit.id,
+    },
+    { tx },
+  );
   return commit;
 }

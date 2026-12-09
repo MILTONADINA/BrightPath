@@ -1,0 +1,20 @@
+{
+  "extends": "../../backend/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "incremental": false,
+    "declaration": false,
+    "typeRoots": ["../../backend/node_modules/@types"],
+    "types": ["node", "jest"]
+  },
+  "include": [
+    "../../backend/src/types/express.d.ts",
+    "../../backend/src/admin/b60-review-dev-cleanup-registration.spec.ts",
+    "../../backend/src/security/b60-review-session-alias-opacity.spec.ts",
+    "../../backend/src/security/b60-review-audit-read-school-scope.spec.ts",
+    "../../backend/src/finance/b60-review-provider-query-deadline.spec.ts",
+    "../../backend/src/onboarding/b60-review-invitation-reissue-replay.spec.ts",
+    "../../backend/src/communication/email/system-email/resolvers/b60-review-resume-link-escaping.spec.ts"
+  ],
+  "exclude": []
+}

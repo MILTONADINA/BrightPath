@@ -44,7 +44,7 @@ class SettingsCountryProfilesApi {
   /// Returns a [Future] containing a [Response] with a [CountryProfilesControllerGetSelection200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<CountryProfilesControllerGetSelection200Response>>
-  countryProfilesControllerGetSelection({
+      countryProfilesControllerGetSelection({
     String? xOrganizationId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -62,7 +62,11 @@ class SettingsCountryProfilesApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -86,8 +90,7 @@ class SettingsCountryProfilesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                CountryProfilesControllerGetSelection200Response,
-              ),
+                  CountryProfilesControllerGetSelection200Response),
             ) as CountryProfilesControllerGetSelection200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -127,7 +130,7 @@ class SettingsCountryProfilesApi {
   /// Returns a [Future] containing a [Response] with a [CountryProfilesControllerGetVersion200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<CountryProfilesControllerGetVersion200Response>>
-  countryProfilesControllerGetVersion({
+      countryProfilesControllerGetVersion({
     required String code,
     required num version,
     CancelToken? cancelToken,
@@ -139,31 +142,25 @@ class SettingsCountryProfilesApi {
   }) async {
     final _path = r'/api/v1/settings/country-profiles/{code}/versions/{version}'
         .replaceAll(
-          '{'
-          r'code'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            code,
-            const FullType(String),
-          ).toString(),
-        )
+            '{' r'code' '}',
+            encodeQueryParameter(_serializers, code, const FullType(String))
+                .toString())
         .replaceAll(
-          '{'
-          r'version'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            version,
-            const FullType(num),
-          ).toString(),
-        );
+            '{' r'version' '}',
+            encodeQueryParameter(_serializers, version, const FullType(num))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -187,8 +184,7 @@ class SettingsCountryProfilesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                CountryProfilesControllerGetVersion200Response,
-              ),
+                  CountryProfilesControllerGetVersion200Response),
             ) as CountryProfilesControllerGetVersion200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -229,7 +225,7 @@ class SettingsCountryProfilesApi {
   /// Returns a [Future] containing a [Response] with a [CountryProfilesControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<CountryProfilesControllerList200Response>>
-  countryProfilesControllerList({
+      countryProfilesControllerList({
     int? limit = 25,
     String? after,
     String? countryCode,
@@ -243,10 +239,16 @@ class SettingsCountryProfilesApi {
     final _path = r'/api/v1/settings/country-profiles';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -255,23 +257,14 @@ class SettingsCountryProfilesApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (countryCode != null)
         r'country_code': encodeQueryParameter(
-          _serializers,
-          countryCode,
-          const FullType(String),
-        ),
+            _serializers, countryCode, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -291,9 +284,8 @@ class SettingsCountryProfilesApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                CountryProfilesControllerList200Response,
-              ),
+              specifiedType:
+                  const FullType(CountryProfilesControllerList200Response),
             ) as CountryProfilesControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -334,7 +326,7 @@ class SettingsCountryProfilesApi {
   /// Returns a [Future] containing a [Response] with a [CountryProfilesControllerSelect200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<CountryProfilesControllerSelect200Response>>
-  countryProfilesControllerSelect({
+      countryProfilesControllerSelect({
     required String idempotencyKey,
     required CountryProfileSelectDto countryProfileSelectDto,
     String? xOrganizationId,
@@ -355,7 +347,11 @@ class SettingsCountryProfilesApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -367,13 +363,14 @@ class SettingsCountryProfilesApi {
 
     try {
       const _type = FullType(CountryProfileSelectDto);
-      _bodyData = _serializers.serialize(
-        countryProfileSelectDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(countryProfileSelectDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -397,9 +394,8 @@ class SettingsCountryProfilesApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                CountryProfilesControllerSelect200Response,
-              ),
+              specifiedType:
+                  const FullType(CountryProfilesControllerSelect200Response),
             ) as CountryProfilesControllerSelect200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -440,7 +436,7 @@ class SettingsCountryProfilesApi {
   /// Returns a [Future] containing a [Response] with a [CountryProfilesControllerUpdateLabels200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<CountryProfilesControllerUpdateLabels200Response>>
-  countryProfilesControllerUpdateLabels({
+      countryProfilesControllerUpdateLabels({
     required String idempotencyKey,
     required CountryProfileUpdateLabelSetDto countryProfileUpdateLabelSetDto,
     String? xOrganizationId,
@@ -461,7 +457,11 @@ class SettingsCountryProfilesApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -473,13 +473,14 @@ class SettingsCountryProfilesApi {
 
     try {
       const _type = FullType(CountryProfileUpdateLabelSetDto);
-      _bodyData = _serializers.serialize(
-        countryProfileUpdateLabelSetDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(countryProfileUpdateLabelSetDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -504,8 +505,7 @@ class SettingsCountryProfilesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                CountryProfilesControllerUpdateLabels200Response,
-              ),
+                  CountryProfilesControllerUpdateLabels200Response),
             ) as CountryProfilesControllerUpdateLabels200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -546,7 +546,7 @@ class SettingsCountryProfilesApi {
   /// Returns a [Future] containing a [Response] with a [CountryProfilesControllerGetVersion200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<CountryProfilesControllerGetVersion200Response>>
-  countryProfilesControllerUpsert({
+      countryProfilesControllerUpsert({
     required String code,
     required String idempotencyKey,
     required CountryProfileUpsertDto countryProfileUpsertDto,
@@ -558,15 +558,9 @@ class SettingsCountryProfilesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/platform/country-profiles/{code}'.replaceAll(
-      '{'
-      r'code'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        code,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'code' '}',
+        encodeQueryParameter(_serializers, code, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PUT',
       headers: <String, dynamic>{
@@ -575,7 +569,11 @@ class SettingsCountryProfilesApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -587,13 +585,14 @@ class SettingsCountryProfilesApi {
 
     try {
       const _type = FullType(CountryProfileUpsertDto);
-      _bodyData = _serializers.serialize(
-        countryProfileUpsertDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(countryProfileUpsertDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -618,8 +617,7 @@ class SettingsCountryProfilesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                CountryProfilesControllerGetVersion200Response,
-              ),
+                  CountryProfilesControllerGetVersion200Response),
             ) as CountryProfilesControllerGetVersion200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -659,7 +657,7 @@ class SettingsCountryProfilesApi {
   /// Returns a [Future] containing a [Response] with a [CountryProfilesControllerValidateContact200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<CountryProfilesControllerValidateContact200Response>>
-  countryProfilesControllerValidateContact({
+      countryProfilesControllerValidateContact({
     required CountryProfileValidateContactDto countryProfileValidateContactDto,
     String? xOrganizationId,
     CancelToken? cancelToken,
@@ -678,7 +676,11 @@ class SettingsCountryProfilesApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -690,13 +692,14 @@ class SettingsCountryProfilesApi {
 
     try {
       const _type = FullType(CountryProfileValidateContactDto);
-      _bodyData = _serializers.serialize(
-        countryProfileValidateContactDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(countryProfileValidateContactDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -721,8 +724,7 @@ class SettingsCountryProfilesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                CountryProfilesControllerValidateContact200Response,
-              ),
+                  CountryProfilesControllerValidateContact200Response),
             ) as CountryProfilesControllerValidateContact200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -761,7 +763,7 @@ class SettingsCountryProfilesApi {
   /// Returns a [Future] containing a [Response] with a [CountryProfilesControllerValidateName200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<CountryProfilesControllerValidateName200Response>>
-  countryProfilesControllerValidateName({
+      countryProfilesControllerValidateName({
     required CountryProfileValidateNameDto countryProfileValidateNameDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -773,10 +775,16 @@ class SettingsCountryProfilesApi {
     final _path = r'/api/v1/settings/locale/validate-name';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -788,13 +796,14 @@ class SettingsCountryProfilesApi {
 
     try {
       const _type = FullType(CountryProfileValidateNameDto);
-      _bodyData = _serializers.serialize(
-        countryProfileValidateNameDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(countryProfileValidateNameDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -819,8 +828,7 @@ class SettingsCountryProfilesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                CountryProfilesControllerValidateName200Response,
-              ),
+                  CountryProfilesControllerValidateName200Response),
             ) as CountryProfilesControllerValidateName200Response;
     } catch (error, stackTrace) {
       throw DioException(

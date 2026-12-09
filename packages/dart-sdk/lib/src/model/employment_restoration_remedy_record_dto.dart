@@ -23,10 +23,8 @@ part 'employment_restoration_remedy_record_dto.g.dart';
 @BuiltValue()
 abstract class EmploymentRestorationRemedyRecordDto
     implements
-        Built<
-          EmploymentRestorationRemedyRecordDto,
-          EmploymentRestorationRemedyRecordDtoBuilder
-        > {
+        Built<EmploymentRestorationRemedyRecordDto,
+            EmploymentRestorationRemedyRecordDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -56,9 +54,9 @@ abstract class EmploymentRestorationRemedyRecordDto
 
   EmploymentRestorationRemedyRecordDto._();
 
-  factory EmploymentRestorationRemedyRecordDto([
-    void updates(EmploymentRestorationRemedyRecordDtoBuilder b),
-  ]) = _$EmploymentRestorationRemedyRecordDto;
+  factory EmploymentRestorationRemedyRecordDto(
+          [void updates(EmploymentRestorationRemedyRecordDtoBuilder b)]) =
+      _$EmploymentRestorationRemedyRecordDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentRestorationRemedyRecordDtoBuilder b) => b;
@@ -73,7 +71,7 @@ class _$EmploymentRestorationRemedyRecordDtoSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentRestorationRemedyRecordDto,
-    _$EmploymentRestorationRemedyRecordDto,
+    _$EmploymentRestorationRemedyRecordDto
   ];
 
   @override
@@ -97,16 +95,14 @@ class _$EmploymentRestorationRemedyRecordDtoSerializer
     yield r'kind';
     yield serializers.serialize(
       object.kind,
-      specifiedType: const FullType(
-        EmploymentRestorationRemedyRecordDtoKindEnum,
-      ),
+      specifiedType:
+          const FullType(EmploymentRestorationRemedyRecordDtoKindEnum),
     );
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        EmploymentRestorationRemedyRecordDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(EmploymentRestorationRemedyRecordDtoStatusEnum),
     );
     yield r'reason';
     yield object.reason == null
@@ -142,11 +138,9 @@ class _$EmploymentRestorationRemedyRecordDtoSerializer
     EmploymentRestorationRemedyRecordDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -178,18 +172,16 @@ class _$EmploymentRestorationRemedyRecordDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              EmploymentRestorationRemedyRecordDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(EmploymentRestorationRemedyRecordDtoKindEnum),
           ) as EmploymentRestorationRemedyRecordDtoKindEnum;
           result.kind = valueDes;
           break;
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              EmploymentRestorationRemedyRecordDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(EmploymentRestorationRemedyRecordDtoStatusEnum),
           ) as EmploymentRestorationRemedyRecordDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -268,10 +260,11 @@ class EmploymentRestorationRemedyRecordDtoKindEnum extends EnumClass {
       _$employmentRestorationRemedyRecordDtoKindEnum_payroll;
 
   static Serializer<EmploymentRestorationRemedyRecordDtoKindEnum>
-  get serializer => _$employmentRestorationRemedyRecordDtoKindEnumSerializer;
+      get serializer =>
+          _$employmentRestorationRemedyRecordDtoKindEnumSerializer;
 
   const EmploymentRestorationRemedyRecordDtoKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<EmploymentRestorationRemedyRecordDtoKindEnum> get values =>
       _$employmentRestorationRemedyRecordDtoKindEnumValues;
@@ -288,10 +281,11 @@ class EmploymentRestorationRemedyRecordDtoStatusEnum extends EnumClass {
       _$employmentRestorationRemedyRecordDtoStatusEnum_reconciled;
 
   static Serializer<EmploymentRestorationRemedyRecordDtoStatusEnum>
-  get serializer => _$employmentRestorationRemedyRecordDtoStatusEnumSerializer;
+      get serializer =>
+          _$employmentRestorationRemedyRecordDtoStatusEnumSerializer;
 
   const EmploymentRestorationRemedyRecordDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<EmploymentRestorationRemedyRecordDtoStatusEnum> get values =>
       _$employmentRestorationRemedyRecordDtoStatusEnumValues;

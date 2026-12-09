@@ -17,10 +17,8 @@ part 'web_native_credentials_revoke_outcome_dto.g.dart';
 @BuiltValue()
 abstract class WebNativeCredentialsRevokeOutcomeDto
     implements
-        Built<
-          WebNativeCredentialsRevokeOutcomeDto,
-          WebNativeCredentialsRevokeOutcomeDtoBuilder
-        > {
+        Built<WebNativeCredentialsRevokeOutcomeDto,
+            WebNativeCredentialsRevokeOutcomeDtoBuilder> {
   @BuiltValueField(wireName: r'status')
   WebNativeCredentialsRevokeStatus get status;
   // enum statusEnum {  REVOKED,  };
@@ -31,9 +29,9 @@ abstract class WebNativeCredentialsRevokeOutcomeDto
 
   WebNativeCredentialsRevokeOutcomeDto._();
 
-  factory WebNativeCredentialsRevokeOutcomeDto([
-    void updates(WebNativeCredentialsRevokeOutcomeDtoBuilder b),
-  ]) = _$WebNativeCredentialsRevokeOutcomeDto;
+  factory WebNativeCredentialsRevokeOutcomeDto(
+          [void updates(WebNativeCredentialsRevokeOutcomeDtoBuilder b)]) =
+      _$WebNativeCredentialsRevokeOutcomeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WebNativeCredentialsRevokeOutcomeDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$WebNativeCredentialsRevokeOutcomeDtoSerializer
   @override
   final Iterable<Type> types = const [
     WebNativeCredentialsRevokeOutcomeDto,
-    _$WebNativeCredentialsRevokeOutcomeDto,
+    _$WebNativeCredentialsRevokeOutcomeDto
   ];
 
   @override
@@ -77,11 +75,9 @@ class _$WebNativeCredentialsRevokeOutcomeDtoSerializer
     WebNativeCredentialsRevokeOutcomeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

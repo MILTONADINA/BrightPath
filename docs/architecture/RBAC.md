@@ -224,6 +224,30 @@ one) and omits grades the caller entered. A head of department without the
 grant sees `verifyGrades: false`, no Verify action in the portal, and a 403 on
 the pending queue. Both reads refuse impersonated requests.
 
+## Communication dispatch (feature 09 FR-023 / FR-024)
+
+`POST /communication/dispatches` is catalogued as
+`communication.dispatch.accept`, scope `TENANT_SCHOOL_RESOURCE`. Its request is
+`{message_ref, audience_ref, channels, intent_id}`. A backend-held immutable
+audience definition supplies the exact leaf school, conversation, purpose,
+locale and relationship selectors; no request supplies a recipient list,
+school, purpose or contact address.
+
+`CommDispatchCapabilityGuard` checks the current explicit
+`communication.dispatch` capability before the idempotency response cache.
+Acceptance repeats that check inside its transaction and also checks sender
+ownership, current conversation participation, tenant/school/resource and
+purpose-specific recipient relationships. The worker repeats current authority
+before each new effect. Impersonated requests are refused. The legacy
+`communication_role_permissions` matrix is not consulted on this path.
+
+The shipped communication grant source still grants nothing, and feature 09
+O-09-1 admits no communication channel in FIRST_SCHOOL_PORTAL_V1. Registration
+does not activate this operation or create a first-school role grant. Missing,
+foreign, restricted or unauthorized selectors disclose no failed recipient.
+Blocked/departed/opted-out recipients are excluded by the server; response
+references are opaque and exclusions are aggregate only.
+
 ## Canonical references
 
 - [Product Specification](../product/PRODUCT_SPEC.md)

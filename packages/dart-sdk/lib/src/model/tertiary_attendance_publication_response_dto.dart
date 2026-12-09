@@ -20,10 +20,8 @@ part 'tertiary_attendance_publication_response_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryAttendancePublicationResponseDto
     implements
-        Built<
-          TertiaryAttendancePublicationResponseDto,
-          TertiaryAttendancePublicationResponseDtoBuilder
-        > {
+        Built<TertiaryAttendancePublicationResponseDto,
+            TertiaryAttendancePublicationResponseDtoBuilder> {
   @BuiltValueField(wireName: r'batch_id')
   String get batchId;
 
@@ -44,9 +42,9 @@ abstract class TertiaryAttendancePublicationResponseDto
 
   TertiaryAttendancePublicationResponseDto._();
 
-  factory TertiaryAttendancePublicationResponseDto([
-    void updates(TertiaryAttendancePublicationResponseDtoBuilder b),
-  ]) = _$TertiaryAttendancePublicationResponseDto;
+  factory TertiaryAttendancePublicationResponseDto(
+          [void updates(TertiaryAttendancePublicationResponseDtoBuilder b)]) =
+      _$TertiaryAttendancePublicationResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryAttendancePublicationResponseDtoBuilder b) => b;
@@ -61,7 +59,7 @@ class _$TertiaryAttendancePublicationResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAttendancePublicationResponseDto,
-    _$TertiaryAttendancePublicationResponseDto,
+    _$TertiaryAttendancePublicationResponseDto
   ];
 
   @override
@@ -87,9 +85,8 @@ class _$TertiaryAttendancePublicationResponseDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        TertiaryAttendancePublicationResponseDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(TertiaryAttendancePublicationResponseDtoStatusEnum),
     );
     yield r'superseded_version';
     yield object.supersededVersion == null
@@ -111,11 +108,9 @@ class _$TertiaryAttendancePublicationResponseDtoSerializer
     TertiaryAttendancePublicationResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -149,8 +144,7 @@ class _$TertiaryAttendancePublicationResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              TertiaryAttendancePublicationResponseDtoStatusEnum,
-            ),
+                TertiaryAttendancePublicationResponseDtoStatusEnum),
           ) as TertiaryAttendancePublicationResponseDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -204,15 +198,15 @@ class TertiaryAttendancePublicationResponseDtoStatusEnum extends EnumClass {
       _$tertiaryAttendancePublicationResponseDtoStatusEnum_published;
 
   static Serializer<TertiaryAttendancePublicationResponseDtoStatusEnum>
-  get serializer =>
-      _$tertiaryAttendancePublicationResponseDtoStatusEnumSerializer;
+      get serializer =>
+          _$tertiaryAttendancePublicationResponseDtoStatusEnumSerializer;
 
   const TertiaryAttendancePublicationResponseDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TertiaryAttendancePublicationResponseDtoStatusEnum>
-  get values => _$tertiaryAttendancePublicationResponseDtoStatusEnumValues;
+      get values => _$tertiaryAttendancePublicationResponseDtoStatusEnumValues;
   static TertiaryAttendancePublicationResponseDtoStatusEnum valueOf(
-    String name,
-  ) => _$tertiaryAttendancePublicationResponseDtoStatusEnumValueOf(name);
+          String name) =>
+      _$tertiaryAttendancePublicationResponseDtoStatusEnumValueOf(name);
 }

@@ -16,10 +16,8 @@ part 'placement_assessment_outcome_dto.g.dart';
 @BuiltValue()
 abstract class PlacementAssessmentOutcomeDto
     implements
-        Built<
-          PlacementAssessmentOutcomeDto,
-          PlacementAssessmentOutcomeDtoBuilder
-        > {
+        Built<PlacementAssessmentOutcomeDto,
+            PlacementAssessmentOutcomeDtoBuilder> {
   @BuiltValueField(wireName: r'component_key')
   String get componentKey;
 
@@ -29,9 +27,9 @@ abstract class PlacementAssessmentOutcomeDto
 
   PlacementAssessmentOutcomeDto._();
 
-  factory PlacementAssessmentOutcomeDto([
-    void updates(PlacementAssessmentOutcomeDtoBuilder b),
-  ]) = _$PlacementAssessmentOutcomeDto;
+  factory PlacementAssessmentOutcomeDto(
+          [void updates(PlacementAssessmentOutcomeDtoBuilder b)]) =
+      _$PlacementAssessmentOutcomeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PlacementAssessmentOutcomeDtoBuilder b) => b;
@@ -46,7 +44,7 @@ class _$PlacementAssessmentOutcomeDtoSerializer
   @override
   final Iterable<Type> types = const [
     PlacementAssessmentOutcomeDto,
-    _$PlacementAssessmentOutcomeDto,
+    _$PlacementAssessmentOutcomeDto
   ];
 
   @override
@@ -75,11 +73,9 @@ class _$PlacementAssessmentOutcomeDtoSerializer
     PlacementAssessmentOutcomeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

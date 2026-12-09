@@ -20,10 +20,8 @@ part 'university_exam_conflicts_controller_declare_conflict201_response.g.dart';
 @BuiltValue()
 abstract class UniversityExamConflictsControllerDeclareConflict201Response
     implements
-        Built<
-          UniversityExamConflictsControllerDeclareConflict201Response,
-          UniversityExamConflictsControllerDeclareConflict201ResponseBuilder
-        > {
+        Built<UniversityExamConflictsControllerDeclareConflict201Response,
+            UniversityExamConflictsControllerDeclareConflict201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class UniversityExamConflictsControllerDeclareConflict201Response
 
   UniversityExamConflictsControllerDeclareConflict201Response._();
 
-  factory UniversityExamConflictsControllerDeclareConflict201Response([
-    void updates(
-      UniversityExamConflictsControllerDeclareConflict201ResponseBuilder b,
-    ),
-  ]) = _$UniversityExamConflictsControllerDeclareConflict201Response;
+  factory UniversityExamConflictsControllerDeclareConflict201Response(
+          [void updates(
+              UniversityExamConflictsControllerDeclareConflict201ResponseBuilder
+                  b)]) =
+      _$UniversityExamConflictsControllerDeclareConflict201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityExamConflictsControllerDeclareConflict201ResponseBuilder b,
-  ) => b;
+          UniversityExamConflictsControllerDeclareConflict201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<UniversityExamConflictsControllerDeclareConflict201Response>
-  get serializer =>
-      _$UniversityExamConflictsControllerDeclareConflict201ResponseSerializer();
+      get serializer =>
+          _$UniversityExamConflictsControllerDeclareConflict201ResponseSerializer();
 }
 
 class _$UniversityExamConflictsControllerDeclareConflict201ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityExamConflictsControllerDeclareConflict201Response
-        > {
+            UniversityExamConflictsControllerDeclareConflict201Response> {
   @override
   final Iterable<Type> types = const [
     UniversityExamConflictsControllerDeclareConflict201Response,
-    _$UniversityExamConflictsControllerDeclareConflict201Response,
+    _$UniversityExamConflictsControllerDeclareConflict201Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$UniversityExamConflictsControllerDeclareConflict201ResponseSerializer
     UniversityExamConflictsControllerDeclareConflict201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$UniversityExamConflictsControllerDeclareConflict201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityExamConflictsControllerDeclareConflict201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +133,8 @@ class _$UniversityExamConflictsControllerDeclareConflict201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityExamConflictDeclarationView,
-            ),
+            specifiedType:
+                const FullType(UniversityExamConflictDeclarationView),
           ) as UniversityExamConflictDeclarationView;
           result.data.replace(valueDes);
           break;

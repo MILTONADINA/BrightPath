@@ -3,10 +3,10 @@ import {
   ExecutionContext,
   Injectable,
   Logger,
-  UnauthorizedException,
 } from '@nestjs/common';
 import { createHash, timingSafeEqual } from 'crypto';
 import type { Request } from 'express';
+import { machineRefused } from '../machine-refusal.helper';
 
 function safeEqual(left: string, right: string): boolean {
   const leftDigest = createHash('sha256').update(left).digest();
@@ -29,7 +29,7 @@ export class ServiceRoleBearerGuard implements CanActivate {
       this.logger.error(
         'SUPABASE_SERVICE_ROLE_KEY is not configured; refusing machine request.',
       );
-      throw new UnauthorizedException('Machine endpoint is not configured');
+      throw machineRefused();
     }
 
     const request = context.switchToHttp().getRequest<Request>();
@@ -39,7 +39,7 @@ export class ServiceRoleBearerGuard implements CanActivate {
       !safeEqual(authorization, `Bearer ${secret}`)
     ) {
       this.logger.warn('Rejected unauthorized machine request');
-      throw new UnauthorizedException('Invalid or missing machine credentials');
+      throw machineRefused();
     }
     return true;
   }

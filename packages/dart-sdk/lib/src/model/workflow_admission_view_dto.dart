@@ -84,9 +84,9 @@ abstract class WorkflowAdmissionViewDto
 
   WorkflowAdmissionViewDto._();
 
-  factory WorkflowAdmissionViewDto([
-    void updates(WorkflowAdmissionViewDtoBuilder b),
-  ]) = _$WorkflowAdmissionViewDto;
+  factory WorkflowAdmissionViewDto(
+          [void updates(WorkflowAdmissionViewDtoBuilder b)]) =
+      _$WorkflowAdmissionViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WorkflowAdmissionViewDtoBuilder b) => b;
@@ -101,7 +101,7 @@ class _$WorkflowAdmissionViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     WorkflowAdmissionViewDto,
-    _$WorkflowAdmissionViewDto,
+    _$WorkflowAdmissionViewDto
   ];
 
   @override
@@ -152,9 +152,8 @@ class _$WorkflowAdmissionViewDtoSerializer
     yield r'unapproved_elements';
     yield serializers.serialize(
       object.unapprovedElements,
-      specifiedType: const FullType(BuiltList, [
-        FullType(WorkflowUnapprovedElementDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(WorkflowUnapprovedElementDto)]),
     );
     yield r'reachable';
     yield serializers.serialize(
@@ -164,9 +163,8 @@ class _$WorkflowAdmissionViewDtoSerializer
     yield r'reachability_reason';
     yield serializers.serialize(
       object.reachabilityReason,
-      specifiedType: const FullType(
-        WorkflowAdmissionViewDtoReachabilityReasonEnum,
-      ),
+      specifiedType:
+          const FullType(WorkflowAdmissionViewDtoReachabilityReasonEnum),
     );
     yield r'enabled_in_profiles';
     yield serializers.serialize(
@@ -201,11 +199,9 @@ class _$WorkflowAdmissionViewDtoSerializer
     WorkflowAdmissionViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -237,9 +233,8 @@ class _$WorkflowAdmissionViewDtoSerializer
         case r'subject_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              WorkflowAdmissionViewDtoSubjectKindEnum,
-            ),
+            specifiedType:
+                const FullType(WorkflowAdmissionViewDtoSubjectKindEnum),
           ) as WorkflowAdmissionViewDtoSubjectKindEnum;
           result.subjectKind = valueDes;
           break;
@@ -275,9 +270,8 @@ class _$WorkflowAdmissionViewDtoSerializer
         case r'unapproved_elements':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(WorkflowUnapprovedElementDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(WorkflowUnapprovedElementDto)]),
           ) as BuiltList<WorkflowUnapprovedElementDto>;
           result.unapprovedElements.replace(valueDes);
           break;
@@ -291,9 +285,8 @@ class _$WorkflowAdmissionViewDtoSerializer
         case r'reachability_reason':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              WorkflowAdmissionViewDtoReachabilityReasonEnum,
-            ),
+            specifiedType:
+                const FullType(WorkflowAdmissionViewDtoReachabilityReasonEnum),
           ) as WorkflowAdmissionViewDtoReachabilityReasonEnum;
           result.reachabilityReason = valueDes;
           break;
@@ -307,9 +300,8 @@ class _$WorkflowAdmissionViewDtoSerializer
         case r'signed_decision':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              WorkflowAdmissionViewDtoSignedDecisionEnum,
-            ),
+            specifiedType:
+                const FullType(WorkflowAdmissionViewDtoSignedDecisionEnum),
           ) as WorkflowAdmissionViewDtoSignedDecisionEnum;
           result.signedDecision = valueDes;
           break;
@@ -404,22 +396,23 @@ class WorkflowAdmissionViewDtoVerdictEnum extends EnumClass {
 class WorkflowAdmissionViewDtoReachabilityReasonEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'declaration_refused')
   static const WorkflowAdmissionViewDtoReachabilityReasonEnum
-  declarationRefused =
+      declarationRefused =
       _$workflowAdmissionViewDtoReachabilityReasonEnum_declarationRefused;
   @BuiltValueEnumConst(wireName: r'release_authority_unavailable')
   static const WorkflowAdmissionViewDtoReachabilityReasonEnum
-  releaseAuthorityUnavailable =
+      releaseAuthorityUnavailable =
       _$workflowAdmissionViewDtoReachabilityReasonEnum_releaseAuthorityUnavailable;
   @BuiltValueEnumConst(wireName: r'no_profile_enables_outcome')
   static const WorkflowAdmissionViewDtoReachabilityReasonEnum
-  noProfileEnablesOutcome =
+      noProfileEnablesOutcome =
       _$workflowAdmissionViewDtoReachabilityReasonEnum_noProfileEnablesOutcome;
 
   static Serializer<WorkflowAdmissionViewDtoReachabilityReasonEnum>
-  get serializer => _$workflowAdmissionViewDtoReachabilityReasonEnumSerializer;
+      get serializer =>
+          _$workflowAdmissionViewDtoReachabilityReasonEnumSerializer;
 
   const WorkflowAdmissionViewDtoReachabilityReasonEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<WorkflowAdmissionViewDtoReachabilityReasonEnum> get values =>
       _$workflowAdmissionViewDtoReachabilityReasonEnumValues;
@@ -433,7 +426,7 @@ class WorkflowAdmissionViewDtoSignedDecisionEnum extends EnumClass {
       _$workflowAdmissionViewDtoSignedDecisionEnum_absent;
 
   static Serializer<WorkflowAdmissionViewDtoSignedDecisionEnum>
-  get serializer => _$workflowAdmissionViewDtoSignedDecisionEnumSerializer;
+      get serializer => _$workflowAdmissionViewDtoSignedDecisionEnumSerializer;
 
   const WorkflowAdmissionViewDtoSignedDecisionEnum._(String name) : super(name);
 

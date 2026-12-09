@@ -21,10 +21,8 @@ part 'comm_emergency_step_response_dto.g.dart';
 @BuiltValue()
 abstract class CommEmergencyStepResponseDto
     implements
-        Built<
-          CommEmergencyStepResponseDto,
-          CommEmergencyStepResponseDtoBuilder
-        > {
+        Built<CommEmergencyStepResponseDto,
+            CommEmergencyStepResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -47,9 +45,9 @@ abstract class CommEmergencyStepResponseDto
 
   CommEmergencyStepResponseDto._();
 
-  factory CommEmergencyStepResponseDto([
-    void updates(CommEmergencyStepResponseDtoBuilder b),
-  ]) = _$CommEmergencyStepResponseDto;
+  factory CommEmergencyStepResponseDto(
+          [void updates(CommEmergencyStepResponseDtoBuilder b)]) =
+      _$CommEmergencyStepResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommEmergencyStepResponseDtoBuilder b) => b;
@@ -64,7 +62,7 @@ class _$CommEmergencyStepResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommEmergencyStepResponseDto,
-    _$CommEmergencyStepResponseDto,
+    _$CommEmergencyStepResponseDto
   ];
 
   @override
@@ -86,7 +84,10 @@ class _$CommEmergencyStepResponseDtoSerializer
       specifiedType: const FullType(String),
     );
     yield r'seq';
-    yield serializers.serialize(object.seq, specifiedType: const FullType(num));
+    yield serializers.serialize(
+      object.seq,
+      specifiedType: const FullType(num),
+    );
     yield r'kind';
     yield serializers.serialize(
       object.kind,
@@ -110,11 +111,9 @@ class _$CommEmergencyStepResponseDtoSerializer
     CommEmergencyStepResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

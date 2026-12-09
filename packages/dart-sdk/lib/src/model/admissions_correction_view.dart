@@ -51,9 +51,9 @@ abstract class AdmissionsCorrectionView
 
   AdmissionsCorrectionView._();
 
-  factory AdmissionsCorrectionView([
-    void updates(AdmissionsCorrectionViewBuilder b),
-  ]) = _$AdmissionsCorrectionView;
+  factory AdmissionsCorrectionView(
+          [void updates(AdmissionsCorrectionViewBuilder b)]) =
+      _$AdmissionsCorrectionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsCorrectionViewBuilder b) => b;
@@ -68,7 +68,7 @@ class _$AdmissionsCorrectionViewSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsCorrectionView,
-    _$AdmissionsCorrectionView,
+    _$AdmissionsCorrectionView
   ];
 
   @override
@@ -127,11 +127,9 @@ class _$AdmissionsCorrectionViewSerializer
     AdmissionsCorrectionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -177,9 +175,8 @@ class _$AdmissionsCorrectionViewSerializer
         case r'correction_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AdmissionsCorrectionViewCorrectionKindEnum,
-            ),
+            specifiedType:
+                const FullType(AdmissionsCorrectionViewCorrectionKindEnum),
           ) as AdmissionsCorrectionViewCorrectionKindEnum;
           result.correctionKind = valueDes;
           break;
@@ -242,7 +239,7 @@ class AdmissionsCorrectionViewCorrectionKindEnum extends EnumClass {
       _$admissionsCorrectionViewCorrectionKindEnum_IDENTITY_MISTAKEN;
 
   static Serializer<AdmissionsCorrectionViewCorrectionKindEnum>
-  get serializer => _$admissionsCorrectionViewCorrectionKindEnumSerializer;
+      get serializer => _$admissionsCorrectionViewCorrectionKindEnumSerializer;
 
   const AdmissionsCorrectionViewCorrectionKindEnum._(String name) : super(name);
 

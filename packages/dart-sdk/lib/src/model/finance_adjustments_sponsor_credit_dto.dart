@@ -22,10 +22,8 @@ part 'finance_adjustments_sponsor_credit_dto.g.dart';
 @BuiltValue()
 abstract class FinanceAdjustmentsSponsorCreditDto
     implements
-        Built<
-          FinanceAdjustmentsSponsorCreditDto,
-          FinanceAdjustmentsSponsorCreditDtoBuilder
-        > {
+        Built<FinanceAdjustmentsSponsorCreditDto,
+            FinanceAdjustmentsSponsorCreditDtoBuilder> {
   @BuiltValueField(wireName: r'credit_id')
   String get creditId;
 
@@ -52,9 +50,9 @@ abstract class FinanceAdjustmentsSponsorCreditDto
 
   FinanceAdjustmentsSponsorCreditDto._();
 
-  factory FinanceAdjustmentsSponsorCreditDto([
-    void updates(FinanceAdjustmentsSponsorCreditDtoBuilder b),
-  ]) = _$FinanceAdjustmentsSponsorCreditDto;
+  factory FinanceAdjustmentsSponsorCreditDto(
+          [void updates(FinanceAdjustmentsSponsorCreditDtoBuilder b)]) =
+      _$FinanceAdjustmentsSponsorCreditDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceAdjustmentsSponsorCreditDtoBuilder b) => b;
@@ -69,7 +67,7 @@ class _$FinanceAdjustmentsSponsorCreditDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceAdjustmentsSponsorCreditDto,
-    _$FinanceAdjustmentsSponsorCreditDto,
+    _$FinanceAdjustmentsSponsorCreditDto
   ];
 
   @override
@@ -103,9 +101,8 @@ class _$FinanceAdjustmentsSponsorCreditDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        FinanceAdjustmentsSponsorCreditDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(FinanceAdjustmentsSponsorCreditDtoStatusEnum),
     );
     yield r'awarded_at';
     yield serializers.serialize(
@@ -125,11 +122,9 @@ class _$FinanceAdjustmentsSponsorCreditDtoSerializer
     FinanceAdjustmentsSponsorCreditDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -175,9 +170,8 @@ class _$FinanceAdjustmentsSponsorCreditDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinanceAdjustmentsSponsorCreditDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(FinanceAdjustmentsSponsorCreditDtoStatusEnum),
           ) as FinanceAdjustmentsSponsorCreditDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -230,10 +224,11 @@ class FinanceAdjustmentsSponsorCreditDtoStatusEnum extends EnumClass {
       _$financeAdjustmentsSponsorCreditDtoStatusEnum_applied;
 
   static Serializer<FinanceAdjustmentsSponsorCreditDtoStatusEnum>
-  get serializer => _$financeAdjustmentsSponsorCreditDtoStatusEnumSerializer;
+      get serializer =>
+          _$financeAdjustmentsSponsorCreditDtoStatusEnumSerializer;
 
   const FinanceAdjustmentsSponsorCreditDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<FinanceAdjustmentsSponsorCreditDtoStatusEnum> get values =>
       _$financeAdjustmentsSponsorCreditDtoStatusEnumValues;

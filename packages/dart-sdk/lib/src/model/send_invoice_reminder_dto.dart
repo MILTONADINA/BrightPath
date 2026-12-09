@@ -43,9 +43,9 @@ abstract class SendInvoiceReminderDto
 
   SendInvoiceReminderDto._();
 
-  factory SendInvoiceReminderDto([
-    void updates(SendInvoiceReminderDtoBuilder b),
-  ]) = _$SendInvoiceReminderDto;
+  factory SendInvoiceReminderDto(
+          [void updates(SendInvoiceReminderDtoBuilder b)]) =
+      _$SendInvoiceReminderDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SendInvoiceReminderDtoBuilder b) =>
@@ -61,7 +61,7 @@ class _$SendInvoiceReminderDtoSerializer
   @override
   final Iterable<Type> types = const [
     SendInvoiceReminderDto,
-    _$SendInvoiceReminderDto,
+    _$SendInvoiceReminderDto
   ];
 
   @override
@@ -115,11 +115,9 @@ class _$SendInvoiceReminderDtoSerializer
     SendInvoiceReminderDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

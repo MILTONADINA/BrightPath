@@ -57,9 +57,9 @@ abstract class TertiaryAdmissionOfferView
 
   TertiaryAdmissionOfferView._();
 
-  factory TertiaryAdmissionOfferView([
-    void updates(TertiaryAdmissionOfferViewBuilder b),
-  ]) = _$TertiaryAdmissionOfferView;
+  factory TertiaryAdmissionOfferView(
+          [void updates(TertiaryAdmissionOfferViewBuilder b)]) =
+      _$TertiaryAdmissionOfferView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryAdmissionOfferViewBuilder b) => b;
@@ -74,7 +74,7 @@ class _$TertiaryAdmissionOfferViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAdmissionOfferView,
-    _$TertiaryAdmissionOfferView,
+    _$TertiaryAdmissionOfferView
   ];
 
   @override
@@ -118,16 +118,14 @@ class _$TertiaryAdmissionOfferViewSerializer
     yield r'versions';
     yield serializers.serialize(
       object.versions,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryOfferVersionView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(TertiaryOfferVersionView)]),
     );
     yield r'responses';
     yield serializers.serialize(
       object.responses,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryOfferResponseHistoryItemView),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(TertiaryOfferResponseHistoryItemView)]),
     );
   }
 
@@ -137,11 +135,9 @@ class _$TertiaryAdmissionOfferViewSerializer
     TertiaryAdmissionOfferView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -166,9 +162,8 @@ class _$TertiaryAdmissionOfferViewSerializer
         case r'case_status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryAdmissionOfferViewCaseStatusEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryAdmissionOfferViewCaseStatusEnum),
           ) as TertiaryAdmissionOfferViewCaseStatusEnum;
           result.caseStatus = valueDes;
           break;
@@ -203,18 +198,16 @@ class _$TertiaryAdmissionOfferViewSerializer
         case r'versions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryOfferVersionView),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(TertiaryOfferVersionView)]),
           ) as BuiltList<TertiaryOfferVersionView>;
           result.versions.replace(valueDes);
           break;
         case r'responses':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryOfferResponseHistoryItemView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TertiaryOfferResponseHistoryItemView)]),
           ) as BuiltList<TertiaryOfferResponseHistoryItemView>;
           result.responses.replace(valueDes);
           break;

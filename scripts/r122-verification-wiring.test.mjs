@@ -231,12 +231,22 @@ test('every current migration semantic suite is pinned at the current file and t
   const files = readdirSync(new URL('../supabase/migrations/tests/', import.meta.url)).filter(
     (name) => name.endsWith('.test.mjs')
   );
-  assert.equal(files.length, 193);
-  assert.match(migrationRunner, /MINIMUM_MIGRATION_FILES=193/);
-  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=1172/);
+  assert.equal(files.length, 196);
+  assert.match(migrationRunner, /MINIMUM_MIGRATION_FILES=196/);
+  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=1188/);
   assert.match(migrationRunner, /MINIMUM_R124_FINANCE_PGLITE_TESTS=46/);
   assert.match(migrationRunner, /MINIMUM_R124_SCHOOL_SCOPE_PGLITE_TESTS=5/);
-  assert.match(migrationRunner, /MINIMUM_MIGRATION_TESTS=1223/);
+  assert.match(migrationRunner, /MINIMUM_MIGRATION_TESTS=1239/);
+  assert.equal(files.length, 196);
+  assert.match(migrationRunner, /MINIMUM_MIGRATION_FILES=196/);
+  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=1188/);
+  assert.match(migrationRunner, /MINIMUM_R124_FINANCE_PGLITE_TESTS=46/);
+  assert.match(migrationRunner, /MINIMUM_R124_SCHOOL_SCOPE_PGLITE_TESTS=5/);
+  assert.match(migrationRunner, /MINIMUM_MIGRATION_TESTS=1239/);
+  assert.match(
+    migrationRunner,
+    /node --test --test-concurrency=2 --test-reporter=tap "\$\{portable_migration_files\[@\]\}"/
+  );
   for (const file of files) {
     assert.ok(
       migrationRunner.includes(`supabase/migrations/tests/${file}`),
@@ -590,6 +600,8 @@ function assertPortalSecurityLane(section) {
   assert.match(section, /PLAYWRIGHT_JSON_OUTPUT_FILE="\$PORTAL_SECURITY_REPORT"/);
   assert.match(section, /PORTAL_SECURITY_REPORT=\$\(mktemp /);
   assert.match(section, /PORTAL_SECURITY_BUILD_STATUS=\$\?/);
+  assert.match(section, /pnpm --filter @brightpath\/portal build 2>&1 &&\s+env -i/);
+  assert.match(section, /--config e2e\/fixtures\/selfhost-styles\/vite\.config\.ts/);
   assert.match(section, /if \[ "\$PORTAL_SECURITY_BUILD_STATUS" -ne 0 \]; then/);
   assert.match(section, /PORTAL_SECURITY_STATUS=\$\?/);
   assert.match(section, /PORTAL_SECURITY_VERIFY_STATUS=\$\?/);
@@ -620,6 +632,17 @@ test('portal security wiring proof rejects build and process-status mutations', 
   const section = portalSecuritySection(gates);
   for (const [label, mutant] of [
     ['fresh build removed', section.replace('pnpm --filter @brightpath/portal build', 'true')],
+    [
+      'style fixture build removed',
+      section.replace(
+        '--config e2e/fixtures/selfhost-styles/vite.config.ts',
+        '--config missing.ts'
+      ),
+    ],
+    [
+      'portal build failure masked by fixture success',
+      section.replace('build 2>&1 &&', 'build 2>&1;'),
+    ],
     [
       'build status forged',
       section.replace('PORTAL_SECURITY_BUILD_STATUS=$?', 'PORTAL_SECURITY_BUILD_STATUS=0'),
@@ -735,7 +758,7 @@ function assertPortalReportContract(verifier, manifest, config) {
   assert.equal(
     manifest.match(/^ {2}Object\.freeze\(\[/gm)?.length,
     135,
-    'the exact portal E2E manifest must bind all 135 tests'
+    'the exact portal E2E manifest must bind all 135 default-discovery tests; gate [71] owns the 12 selfhost cases (b80a69716c)'
   );
   assert.match(verifier, /import \{ EXPECTED_E2E_TESTS \} from '\.\/portal-e2e-manifest\.mjs'/);
   assert.match(
@@ -749,10 +772,24 @@ function assertPortalReportContract(verifier, manifest, config) {
   assert.match(verifier, /report\.config\?\.failOnFlakyTests === true/);
   assert.match(verifier, /results\.length === 1/);
   assert.match(config, /retries: 0/);
+  assert.match(config, /outputDir: '\.\/test-results\/portal'/);
 }
 
 test('portal report verifier binds every identity, category, annotation, and one-attempt policy', () => {
   assertPortalReportContract(portalE2EReportVerifier, portalE2EManifest, portalPlaywrightConfig);
+  assert.match(
+    portalPlaywrightConfig,
+    /testIgnore: \['roles\/\*\*', 'selfhost-headers\.spec\.ts'\]/
+  );
+  const selfhost = gates.split('hr; echo "[71]')[1].split('hr; echo "[72]')[0];
+  assert.match(selfhost, /pnpm --filter @brightpath\/portal build/);
+  assert.match(
+    selfhost,
+    /--config playwright\.selfhost\.config\.ts --workers=2 --reporter=json --fail-on-flaky-tests/
+  );
+  assert.match(selfhost, /assert\.equal\(report\.stats\.expected, 12\)/);
+  assert.match(selfhost, /assert\.equal\(test\.results\.length, 1\)/);
+  assert.match(selfhost, /SELFHOST_BROWSER_STATUS" -ne 0.*SELFHOST_BROWSER_VERIFY_STATUS" -ne 0/);
 });
 
 test('portal report wiring rejects parser, manifest, category, and retry mutations', () => {
@@ -780,7 +817,7 @@ test('portal report wiring rejects parser, manifest, category, and retry mutatio
     ],
     [
       portalE2EReportVerifier,
-      portalE2EManifest.replace(/^ {2}Object\.freeze\(\[[^\n]+\),\n/m, ''),
+      portalE2EManifest.replace(/^ {2}Object\.freeze\(\[\n[\s\S]*?^ {2}\]\),\n/m, ''),
       portalPlaywrightConfig,
     ],
     [
@@ -788,8 +825,21 @@ test('portal report wiring rejects parser, manifest, category, and retry mutatio
       portalE2EManifest,
       portalPlaywrightConfig.replace('retries: 0', 'retries: 1'),
     ],
+    [
+      portalE2EReportVerifier,
+      portalE2EManifest,
+      portalPlaywrightConfig.replace(
+        "outputDir: './test-results/portal'",
+        "outputDir: './test-results'"
+      ),
+    ],
   ];
   for (const [verifier, manifest, config] of mutations) {
+    assert.notDeepEqual(
+      [verifier, manifest, config],
+      [portalE2EReportVerifier, portalE2EManifest, portalPlaywrightConfig],
+      'each mutation must change the contract it is meant to challenge'
+    );
     assert.throws(() => assertPortalReportContract(verifier, manifest, config));
   }
 });
@@ -945,5 +995,6 @@ test('payment reversal DB binding and money-lock reproducers stay wired into the
   );
   assert.match(ledgerSource, /BP-PAYMENT-REVERSAL-001/);
   assert.match(bindingSource, /BP-PAYMENT-REVERSAL-001/);
-  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=1172/);
+  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=1188/);
+  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=1188/);
 });

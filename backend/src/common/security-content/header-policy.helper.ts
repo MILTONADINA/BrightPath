@@ -54,6 +54,9 @@ export interface HeaderViolation {
 export type SecurityHeadersDecision =
   { outcome: 'pass' } | { outcome: 'fail'; violations: HeaderViolation[] };
 
+/** CTO T03: static portal matches the root host; not a JSON API policy. */
+export const STATIC_PORTAL_COEP = 'credentialless';
+
 /** Headers whose empty value is always a defect (FR-012). */
 const SECURITY_HEADERS = [
   'content-security-policy',
@@ -65,6 +68,7 @@ const SECURITY_HEADERS = [
   'cache-control',
   'access-control-allow-origin',
   'cross-origin-opener-policy',
+  'cross-origin-embedder-policy',
   'cross-origin-resource-policy',
 ];
 
@@ -341,6 +345,15 @@ export function evaluateResponseHeaders(
     v.push({ header: 'permissions-policy', reason: 'missing' });
   }
   evaluateCache(nonEmpty('cache-control'), response, v);
+  if (
+    policy.surface === 'portal' &&
+    nonEmpty('cross-origin-embedder-policy').join(',') !== STATIC_PORTAL_COEP
+  ) {
+    v.push({
+      header: 'cross-origin-embedder-policy',
+      reason: 'portal_policy_mismatch',
+    });
+  }
   return v.length === 0
     ? { outcome: 'pass' }
     : { outcome: 'fail', violations: v };

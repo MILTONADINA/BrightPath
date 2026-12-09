@@ -21,10 +21,8 @@ part 'staff_payroll_payment_summary_response_dto.g.dart';
 @BuiltValue()
 abstract class StaffPayrollPaymentSummaryResponseDto
     implements
-        Built<
-          StaffPayrollPaymentSummaryResponseDto,
-          StaffPayrollPaymentSummaryResponseDtoBuilder
-        > {
+        Built<StaffPayrollPaymentSummaryResponseDto,
+            StaffPayrollPaymentSummaryResponseDtoBuilder> {
   @BuiltValueField(wireName: r'currencies')
   BuiltList<StaffPayrollCurrencyTotalDto> get currencies;
 
@@ -36,9 +34,9 @@ abstract class StaffPayrollPaymentSummaryResponseDto
 
   StaffPayrollPaymentSummaryResponseDto._();
 
-  factory StaffPayrollPaymentSummaryResponseDto([
-    void updates(StaffPayrollPaymentSummaryResponseDtoBuilder b),
-  ]) = _$StaffPayrollPaymentSummaryResponseDto;
+  factory StaffPayrollPaymentSummaryResponseDto(
+          [void updates(StaffPayrollPaymentSummaryResponseDtoBuilder b)]) =
+      _$StaffPayrollPaymentSummaryResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffPayrollPaymentSummaryResponseDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$StaffPayrollPaymentSummaryResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffPayrollPaymentSummaryResponseDto,
-    _$StaffPayrollPaymentSummaryResponseDto,
+    _$StaffPayrollPaymentSummaryResponseDto
   ];
 
   @override
@@ -67,23 +65,20 @@ class _$StaffPayrollPaymentSummaryResponseDtoSerializer
     yield r'currencies';
     yield serializers.serialize(
       object.currencies,
-      specifiedType: const FullType(BuiltList, [
-        FullType(StaffPayrollCurrencyTotalDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(StaffPayrollCurrencyTotalDto)]),
     );
     yield r'unresolved';
     yield serializers.serialize(
       object.unresolved,
-      specifiedType: const FullType(BuiltList, [
-        FullType(StaffPayrollUnresolvedAmountDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(StaffPayrollUnresolvedAmountDto)]),
     );
     yield r'instructions';
     yield serializers.serialize(
       object.instructions,
-      specifiedType: const FullType(BuiltList, [
-        FullType(StaffPayrollInstructionStateDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(StaffPayrollInstructionStateDto)]),
     );
   }
 
@@ -93,11 +88,9 @@ class _$StaffPayrollPaymentSummaryResponseDtoSerializer
     StaffPayrollPaymentSummaryResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -115,27 +108,24 @@ class _$StaffPayrollPaymentSummaryResponseDtoSerializer
         case r'currencies':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(StaffPayrollCurrencyTotalDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(StaffPayrollCurrencyTotalDto)]),
           ) as BuiltList<StaffPayrollCurrencyTotalDto>;
           result.currencies.replace(valueDes);
           break;
         case r'unresolved':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(StaffPayrollUnresolvedAmountDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(StaffPayrollUnresolvedAmountDto)]),
           ) as BuiltList<StaffPayrollUnresolvedAmountDto>;
           result.unresolved.replace(valueDes);
           break;
         case r'instructions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(StaffPayrollInstructionStateDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(StaffPayrollInstructionStateDto)]),
           ) as BuiltList<StaffPayrollInstructionStateDto>;
           result.instructions.replace(valueDes);
           break;

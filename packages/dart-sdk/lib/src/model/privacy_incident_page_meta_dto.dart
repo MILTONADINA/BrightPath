@@ -29,9 +29,9 @@ abstract class PrivacyIncidentPageMetaDto
 
   PrivacyIncidentPageMetaDto._();
 
-  factory PrivacyIncidentPageMetaDto([
-    void updates(PrivacyIncidentPageMetaDtoBuilder b),
-  ]) = _$PrivacyIncidentPageMetaDto;
+  factory PrivacyIncidentPageMetaDto(
+          [void updates(PrivacyIncidentPageMetaDtoBuilder b)]) =
+      _$PrivacyIncidentPageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyIncidentPageMetaDtoBuilder b) => b;
@@ -46,7 +46,7 @@ class _$PrivacyIncidentPageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyIncidentPageMetaDto,
-    _$PrivacyIncidentPageMetaDto,
+    _$PrivacyIncidentPageMetaDto
   ];
 
   @override
@@ -82,11 +82,9 @@ class _$PrivacyIncidentPageMetaDtoSerializer
     PrivacyIncidentPageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

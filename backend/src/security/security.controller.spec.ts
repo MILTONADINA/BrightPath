@@ -677,6 +677,7 @@ describe('SecurityController', () => {
       expect(mockSecurityService.fetchAuditLogs).toHaveBeenCalledWith(
         'tenant-1',
         {},
+        undefined,
       );
     });
 
@@ -689,6 +690,7 @@ describe('SecurityController', () => {
       expect(mockSecurityService.fetchAuditLogs).toHaveBeenCalledWith(
         'tenant-1',
         { limit: 20 },
+        undefined,
       );
     });
 
@@ -709,6 +711,7 @@ describe('SecurityController', () => {
           after: 'opaque-cursor',
           severity: 'critical',
         },
+        undefined,
       );
     });
 
@@ -721,6 +724,7 @@ describe('SecurityController', () => {
       expect(mockSecurityService.fetchAuditLogs).toHaveBeenCalledWith(
         'tenant-1',
         { limit: 100, resolved: false },
+        undefined,
       );
     });
 

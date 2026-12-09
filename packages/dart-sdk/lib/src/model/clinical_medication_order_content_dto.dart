@@ -17,10 +17,8 @@ part 'clinical_medication_order_content_dto.g.dart';
 @BuiltValue()
 abstract class ClinicalMedicationOrderContentDto
     implements
-        Built<
-          ClinicalMedicationOrderContentDto,
-          ClinicalMedicationOrderContentDtoBuilder
-        > {
+        Built<ClinicalMedicationOrderContentDto,
+            ClinicalMedicationOrderContentDtoBuilder> {
   @BuiltValueField(wireName: r'medication_ref')
   String get medicationRef;
 
@@ -32,9 +30,9 @@ abstract class ClinicalMedicationOrderContentDto
 
   ClinicalMedicationOrderContentDto._();
 
-  factory ClinicalMedicationOrderContentDto([
-    void updates(ClinicalMedicationOrderContentDtoBuilder b),
-  ]) = _$ClinicalMedicationOrderContentDto;
+  factory ClinicalMedicationOrderContentDto(
+          [void updates(ClinicalMedicationOrderContentDtoBuilder b)]) =
+      _$ClinicalMedicationOrderContentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ClinicalMedicationOrderContentDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$ClinicalMedicationOrderContentDtoSerializer
   @override
   final Iterable<Type> types = const [
     ClinicalMedicationOrderContentDto,
-    _$ClinicalMedicationOrderContentDto,
+    _$ClinicalMedicationOrderContentDto
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$ClinicalMedicationOrderContentDtoSerializer
     ClinicalMedicationOrderContentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

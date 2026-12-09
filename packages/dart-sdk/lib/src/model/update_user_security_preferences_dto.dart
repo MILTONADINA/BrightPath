@@ -26,10 +26,8 @@ part 'update_user_security_preferences_dto.g.dart';
 @BuiltValue()
 abstract class UpdateUserSecurityPreferencesDto
     implements
-        Built<
-          UpdateUserSecurityPreferencesDto,
-          UpdateUserSecurityPreferencesDtoBuilder
-        > {
+        Built<UpdateUserSecurityPreferencesDto,
+            UpdateUserSecurityPreferencesDtoBuilder> {
   /// Enable two-factor authentication
   @BuiltValueField(wireName: r'two_factor_enabled')
   bool? get twoFactorEnabled;
@@ -78,9 +76,9 @@ abstract class UpdateUserSecurityPreferencesDto
 
   UpdateUserSecurityPreferencesDto._();
 
-  factory UpdateUserSecurityPreferencesDto([
-    void updates(UpdateUserSecurityPreferencesDtoBuilder b),
-  ]) = _$UpdateUserSecurityPreferencesDto;
+  factory UpdateUserSecurityPreferencesDto(
+          [void updates(UpdateUserSecurityPreferencesDtoBuilder b)]) =
+      _$UpdateUserSecurityPreferencesDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateUserSecurityPreferencesDtoBuilder b) => b;
@@ -95,7 +93,7 @@ class _$UpdateUserSecurityPreferencesDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateUserSecurityPreferencesDto,
-    _$UpdateUserSecurityPreferencesDto,
+    _$UpdateUserSecurityPreferencesDto
   ];
 
   @override
@@ -117,9 +115,8 @@ class _$UpdateUserSecurityPreferencesDtoSerializer
       yield r'two_factor_method';
       yield serializers.serialize(
         object.twoFactorMethod,
-        specifiedType: const FullType(
-          UpdateUserSecurityPreferencesDtoTwoFactorMethodEnum,
-        ),
+        specifiedType:
+            const FullType(UpdateUserSecurityPreferencesDtoTwoFactorMethodEnum),
       );
     }
     if (object.sessionTimeoutMinutes != null) {
@@ -148,8 +145,7 @@ class _$UpdateUserSecurityPreferencesDtoSerializer
       yield serializers.serialize(
         object.profileVisibility,
         specifiedType: const FullType(
-          UpdateUserSecurityPreferencesDtoProfileVisibilityEnum,
-        ),
+            UpdateUserSecurityPreferencesDtoProfileVisibilityEnum),
       );
     }
     if (object.dataSharingEnabled != null) {
@@ -195,11 +191,9 @@ class _$UpdateUserSecurityPreferencesDtoSerializer
     UpdateUserSecurityPreferencesDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -225,8 +219,7 @@ class _$UpdateUserSecurityPreferencesDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              UpdateUserSecurityPreferencesDtoTwoFactorMethodEnum,
-            ),
+                UpdateUserSecurityPreferencesDtoTwoFactorMethodEnum),
           ) as UpdateUserSecurityPreferencesDtoTwoFactorMethodEnum;
           result.twoFactorMethod = valueDes;
           break;
@@ -255,8 +248,7 @@ class _$UpdateUserSecurityPreferencesDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              UpdateUserSecurityPreferencesDtoProfileVisibilityEnum,
-            ),
+                UpdateUserSecurityPreferencesDtoProfileVisibilityEnum),
           ) as UpdateUserSecurityPreferencesDtoProfileVisibilityEnum;
           result.profileVisibility = valueDes;
           break;
@@ -338,21 +330,21 @@ class UpdateUserSecurityPreferencesDtoTwoFactorMethodEnum extends EnumClass {
   /// Preferred 2FA method
   @BuiltValueEnumConst(wireName: r'authenticator')
   static const UpdateUserSecurityPreferencesDtoTwoFactorMethodEnum
-  authenticator =
+      authenticator =
       _$updateUserSecurityPreferencesDtoTwoFactorMethodEnum_authenticator;
 
   static Serializer<UpdateUserSecurityPreferencesDtoTwoFactorMethodEnum>
-  get serializer =>
-      _$updateUserSecurityPreferencesDtoTwoFactorMethodEnumSerializer;
+      get serializer =>
+          _$updateUserSecurityPreferencesDtoTwoFactorMethodEnumSerializer;
 
   const UpdateUserSecurityPreferencesDtoTwoFactorMethodEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UpdateUserSecurityPreferencesDtoTwoFactorMethodEnum>
-  get values => _$updateUserSecurityPreferencesDtoTwoFactorMethodEnumValues;
+      get values => _$updateUserSecurityPreferencesDtoTwoFactorMethodEnumValues;
   static UpdateUserSecurityPreferencesDtoTwoFactorMethodEnum valueOf(
-    String name,
-  ) => _$updateUserSecurityPreferencesDtoTwoFactorMethodEnumValueOf(name);
+          String name) =>
+      _$updateUserSecurityPreferencesDtoTwoFactorMethodEnumValueOf(name);
 }
 
 class UpdateUserSecurityPreferencesDtoProfileVisibilityEnum extends EnumClass {
@@ -372,15 +364,16 @@ class UpdateUserSecurityPreferencesDtoProfileVisibilityEnum extends EnumClass {
       _$updateUserSecurityPreferencesDtoProfileVisibilityEnum_public;
 
   static Serializer<UpdateUserSecurityPreferencesDtoProfileVisibilityEnum>
-  get serializer =>
-      _$updateUserSecurityPreferencesDtoProfileVisibilityEnumSerializer;
+      get serializer =>
+          _$updateUserSecurityPreferencesDtoProfileVisibilityEnumSerializer;
 
   const UpdateUserSecurityPreferencesDtoProfileVisibilityEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UpdateUserSecurityPreferencesDtoProfileVisibilityEnum>
-  get values => _$updateUserSecurityPreferencesDtoProfileVisibilityEnumValues;
+      get values =>
+          _$updateUserSecurityPreferencesDtoProfileVisibilityEnumValues;
   static UpdateUserSecurityPreferencesDtoProfileVisibilityEnum valueOf(
-    String name,
-  ) => _$updateUserSecurityPreferencesDtoProfileVisibilityEnumValueOf(name);
+          String name) =>
+      _$updateUserSecurityPreferencesDtoProfileVisibilityEnumValueOf(name);
 }

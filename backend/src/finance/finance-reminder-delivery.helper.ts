@@ -29,6 +29,7 @@ import {
   deliverEmailThroughEffectBoundary,
 } from '../communication/email/email-effect-delivery.helper';
 import { edgeInvocationAdmitted } from '../common/edge-function-registry.helper';
+import { refuseFirstReleaseEdgeOperation } from '../common/first-release-edge-refusal.helper';
 
 const PAYABLE_REMINDER_STATUSES = new Set<string>(OUTSTANDING_INVOICE_STATUSES);
 
@@ -153,6 +154,9 @@ async function loadAllReminderGuardianLinks(
 export async function deliverInvoiceReminder(
   payload: ReminderPayload,
 ): Promise<ReminderDeliveryOutcome> {
+  if (payload.channel === 'sms' || payload.channel === 'whatsapp') {
+    refuseFirstReleaseEdgeOperation();
+  }
   if (payload.channel === 'in_app') {
     return { status: 'queued' };
   }
@@ -392,6 +396,9 @@ export async function sendResolvedInvoiceReminder(
   effectActor?: InvoiceReminderEffectActor,
 ) {
   const channel = dto.channel ?? 'email';
+  if (channel === 'sms' || channel === 'whatsapp') {
+    refuseFirstReleaseEdgeOperation();
+  }
   const claimed = await claimReminderDispatch(prisma, {
     requestIdempotencyKey,
     tenantId,

@@ -20,10 +20,8 @@ part 'advanced_analytics_controller_get_advanced_analytics200_response.g.dart';
 @BuiltValue()
 abstract class AdvancedAnalyticsControllerGetAdvancedAnalytics200Response
     implements
-        Built<
-          AdvancedAnalyticsControllerGetAdvancedAnalytics200Response,
-          AdvancedAnalyticsControllerGetAdvancedAnalytics200ResponseBuilder
-        > {
+        Built<AdvancedAnalyticsControllerGetAdvancedAnalytics200Response,
+            AdvancedAnalyticsControllerGetAdvancedAnalytics200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class AdvancedAnalyticsControllerGetAdvancedAnalytics200Response
 
   AdvancedAnalyticsControllerGetAdvancedAnalytics200Response._();
 
-  factory AdvancedAnalyticsControllerGetAdvancedAnalytics200Response([
-    void updates(
-      AdvancedAnalyticsControllerGetAdvancedAnalytics200ResponseBuilder b,
-    ),
-  ]) = _$AdvancedAnalyticsControllerGetAdvancedAnalytics200Response;
+  factory AdvancedAnalyticsControllerGetAdvancedAnalytics200Response(
+          [void updates(
+              AdvancedAnalyticsControllerGetAdvancedAnalytics200ResponseBuilder
+                  b)]) =
+      _$AdvancedAnalyticsControllerGetAdvancedAnalytics200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AdvancedAnalyticsControllerGetAdvancedAnalytics200ResponseBuilder b,
-  ) => b;
+          AdvancedAnalyticsControllerGetAdvancedAnalytics200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AdvancedAnalyticsControllerGetAdvancedAnalytics200Response>
-  get serializer =>
-      _$AdvancedAnalyticsControllerGetAdvancedAnalytics200ResponseSerializer();
+      get serializer =>
+          _$AdvancedAnalyticsControllerGetAdvancedAnalytics200ResponseSerializer();
 }
 
 class _$AdvancedAnalyticsControllerGetAdvancedAnalytics200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AdvancedAnalyticsControllerGetAdvancedAnalytics200Response
-        > {
+            AdvancedAnalyticsControllerGetAdvancedAnalytics200Response> {
   @override
   final Iterable<Type> types = const [
     AdvancedAnalyticsControllerGetAdvancedAnalytics200Response,
-    _$AdvancedAnalyticsControllerGetAdvancedAnalytics200Response,
+    _$AdvancedAnalyticsControllerGetAdvancedAnalytics200Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$AdvancedAnalyticsControllerGetAdvancedAnalytics200ResponseSerializer
     AdvancedAnalyticsControllerGetAdvancedAnalytics200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$AdvancedAnalyticsControllerGetAdvancedAnalytics200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AdvancedAnalyticsControllerGetAdvancedAnalytics200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

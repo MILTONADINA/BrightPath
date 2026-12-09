@@ -8,7 +8,7 @@
 **Input:** Show teachers and learners transparent, contestable participation indicators, human-reviewed support cues and separately approved badges, without inferring content quality, labelling anyone "at risk" automatically or ranking learners.
 **Graph tasks:** PRODUCT-D1-BPB-LMS-ANALYTICS-RECOGNITION (spec) · PRODUCT-D2..D5-BPB-LMS-ANALYTICS-RECOGNITION (implementation)
 **Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): [feature-83](feature-83-security-privacy-telemetry.md) `PRODUCT-D3-BPB-SECURITY-PRIVACY-TELEMETRY` (before this feature's D4/D5); always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): [Feature 64 — LMS Assignment Journey](feature-64-lms-assignment-journey.md) and [Feature 65 — LMS Assignment Model](feature-65-lms-assignment-model.md) (the participation facts); the consent and analytics-collection rows (`BP-ANALYTICS-EVENT-001`, `BP-PRODUCT-ANALYTICS-001`, LB-26 telemetry) which stay off in the first-school release
-**Related:** PRODUCT_SPEC `BP-BLUEPRINT-0669-001`, `BP-BLUEPRINT-0670-001`, `BP-BLUEPRINT-0671-001`; BLUEPRINT.md "Tracking Student Engagement", "Teacher Dashboard", "Student Dashboard" (lines 6580-6615); ADR-005/006; owner decisions LB-26 (telemetry), LB-08 (legal/privacy), OWNER-OUTCOME-001; `LMS_LESSONS_CANVAS_BLACKBOARD_2026-10-09.md` (concepts only)
+**Related:** PRODUCT_SPEC `BP-BLUEPRINT-0669-001`, `BP-BLUEPRINT-0670-001`, `BP-BLUEPRINT-0671-001`; BLUEPRINT.md "Tracking Student Engagement", "Teacher Dashboard", "Student Dashboard" (lines 6580-6615); ADR-005/006; owner decisions LB-26 (telemetry), LB-08 (legal/privacy), OWNER-OUTCOME-001
 
 ---
 

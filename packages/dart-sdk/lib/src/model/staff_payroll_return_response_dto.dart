@@ -21,10 +21,8 @@ part 'staff_payroll_return_response_dto.g.dart';
 @BuiltValue()
 abstract class StaffPayrollReturnResponseDto
     implements
-        Built<
-          StaffPayrollReturnResponseDto,
-          StaffPayrollReturnResponseDtoBuilder
-        > {
+        Built<StaffPayrollReturnResponseDto,
+            StaffPayrollReturnResponseDtoBuilder> {
   @BuiltValueField(wireName: r'instructionId')
   String get instructionId;
 
@@ -44,9 +42,9 @@ abstract class StaffPayrollReturnResponseDto
 
   StaffPayrollReturnResponseDto._();
 
-  factory StaffPayrollReturnResponseDto([
-    void updates(StaffPayrollReturnResponseDtoBuilder b),
-  ]) = _$StaffPayrollReturnResponseDto;
+  factory StaffPayrollReturnResponseDto(
+          [void updates(StaffPayrollReturnResponseDtoBuilder b)]) =
+      _$StaffPayrollReturnResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffPayrollReturnResponseDtoBuilder b) => b;
@@ -61,7 +59,7 @@ class _$StaffPayrollReturnResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffPayrollReturnResponseDto,
-    _$StaffPayrollReturnResponseDto,
+    _$StaffPayrollReturnResponseDto
   ];
 
   @override
@@ -97,9 +95,8 @@ class _$StaffPayrollReturnResponseDtoSerializer
         ? null
         : serializers.serialize(
             object.recovery,
-            specifiedType: const FullType.nullable(
-              StaffPayrollRecoveryActionDto,
-            ),
+            specifiedType:
+                const FullType.nullable(StaffPayrollRecoveryActionDto),
           );
   }
 
@@ -109,11 +106,9 @@ class _$StaffPayrollReturnResponseDtoSerializer
     StaffPayrollReturnResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -145,9 +140,8 @@ class _$StaffPayrollReturnResponseDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              StaffPayrollReturnResponseDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(StaffPayrollReturnResponseDtoStateEnum),
           ) as StaffPayrollReturnResponseDtoStateEnum;
           result.state = valueDes;
           break;
@@ -161,9 +155,8 @@ class _$StaffPayrollReturnResponseDtoSerializer
         case r'recovery':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              StaffPayrollRecoveryActionDto,
-            ),
+            specifiedType:
+                const FullType.nullable(StaffPayrollRecoveryActionDto),
           ) as StaffPayrollRecoveryActionDto?;
           if (valueDes == null) continue;
           result.recovery.replace(valueDes);

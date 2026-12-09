@@ -23,10 +23,8 @@ part 'create_competency_assessment_dto.g.dart';
 @BuiltValue()
 abstract class CreateCompetencyAssessmentDto
     implements
-        Built<
-          CreateCompetencyAssessmentDto,
-          CreateCompetencyAssessmentDtoBuilder
-        > {
+        Built<CreateCompetencyAssessmentDto,
+            CreateCompetencyAssessmentDtoBuilder> {
   /// Student ID
   @BuiltValueField(wireName: r'student_id')
   String get studentId;
@@ -63,9 +61,9 @@ abstract class CreateCompetencyAssessmentDto
 
   CreateCompetencyAssessmentDto._();
 
-  factory CreateCompetencyAssessmentDto([
-    void updates(CreateCompetencyAssessmentDtoBuilder b),
-  ]) = _$CreateCompetencyAssessmentDto;
+  factory CreateCompetencyAssessmentDto(
+          [void updates(CreateCompetencyAssessmentDtoBuilder b)]) =
+      _$CreateCompetencyAssessmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateCompetencyAssessmentDtoBuilder b) => b;
@@ -80,7 +78,7 @@ class _$CreateCompetencyAssessmentDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateCompetencyAssessmentDto,
-    _$CreateCompetencyAssessmentDto,
+    _$CreateCompetencyAssessmentDto
   ];
 
   @override
@@ -110,18 +108,16 @@ class _$CreateCompetencyAssessmentDtoSerializer
       yield r'theory_result';
       yield serializers.serialize(
         object.theoryResult,
-        specifiedType: const FullType(
-          CreateCompetencyAssessmentDtoTheoryResultEnum,
-        ),
+        specifiedType:
+            const FullType(CreateCompetencyAssessmentDtoTheoryResultEnum),
       );
     }
     if (object.practicalResult != null) {
       yield r'practical_result';
       yield serializers.serialize(
         object.practicalResult,
-        specifiedType: const FullType(
-          CreateCompetencyAssessmentDtoPracticalResultEnum,
-        ),
+        specifiedType:
+            const FullType(CreateCompetencyAssessmentDtoPracticalResultEnum),
       );
     }
     if (object.assessmentDate != null) {
@@ -153,11 +149,9 @@ class _$CreateCompetencyAssessmentDtoSerializer
     CreateCompetencyAssessmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -196,9 +190,8 @@ class _$CreateCompetencyAssessmentDtoSerializer
         case r'theory_result':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CreateCompetencyAssessmentDtoTheoryResultEnum,
-            ),
+            specifiedType:
+                const FullType(CreateCompetencyAssessmentDtoTheoryResultEnum),
           ) as CreateCompetencyAssessmentDtoTheoryResultEnum;
           result.theoryResult = valueDes;
           break;
@@ -206,8 +199,7 @@ class _$CreateCompetencyAssessmentDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              CreateCompetencyAssessmentDtoPracticalResultEnum,
-            ),
+                CreateCompetencyAssessmentDtoPracticalResultEnum),
           ) as CreateCompetencyAssessmentDtoPracticalResultEnum;
           result.practicalResult = valueDes;
           break;
@@ -278,10 +270,11 @@ class CreateCompetencyAssessmentDtoTheoryResultEnum extends EnumClass {
       _$createCompetencyAssessmentDtoTheoryResultEnum_absent;
 
   static Serializer<CreateCompetencyAssessmentDtoTheoryResultEnum>
-  get serializer => _$createCompetencyAssessmentDtoTheoryResultEnumSerializer;
+      get serializer =>
+          _$createCompetencyAssessmentDtoTheoryResultEnumSerializer;
 
   const CreateCompetencyAssessmentDtoTheoryResultEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<CreateCompetencyAssessmentDtoTheoryResultEnum> get values =>
       _$createCompetencyAssessmentDtoTheoryResultEnumValues;
@@ -298,7 +291,7 @@ class CreateCompetencyAssessmentDtoPracticalResultEnum extends EnumClass {
   /// Practical result
   @BuiltValueEnumConst(wireName: r'not_yet_competent')
   static const CreateCompetencyAssessmentDtoPracticalResultEnum
-  notYetCompetent =
+      notYetCompetent =
       _$createCompetencyAssessmentDtoPracticalResultEnum_notYetCompetent;
 
   /// Practical result
@@ -307,15 +300,15 @@ class CreateCompetencyAssessmentDtoPracticalResultEnum extends EnumClass {
       _$createCompetencyAssessmentDtoPracticalResultEnum_absent;
 
   static Serializer<CreateCompetencyAssessmentDtoPracticalResultEnum>
-  get serializer =>
-      _$createCompetencyAssessmentDtoPracticalResultEnumSerializer;
+      get serializer =>
+          _$createCompetencyAssessmentDtoPracticalResultEnumSerializer;
 
   const CreateCompetencyAssessmentDtoPracticalResultEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<CreateCompetencyAssessmentDtoPracticalResultEnum>
-  get values => _$createCompetencyAssessmentDtoPracticalResultEnumValues;
+      get values => _$createCompetencyAssessmentDtoPracticalResultEnumValues;
   static CreateCompetencyAssessmentDtoPracticalResultEnum valueOf(
-    String name,
-  ) => _$createCompetencyAssessmentDtoPracticalResultEnumValueOf(name);
+          String name) =>
+      _$createCompetencyAssessmentDtoPracticalResultEnumValueOf(name);
 }

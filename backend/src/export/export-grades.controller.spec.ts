@@ -18,6 +18,10 @@ import { ExportLifecycleGuard } from './export-lifecycle-guard';
 
 const STUDENT_ID = '11111111-1111-4111-8111-111111111111';
 const TERM_ID = '22222222-2222-4222-9222-222222222222';
+const exportQuery = {
+  purpose: 'report.card',
+  recipient_id: '44444444-4444-4444-8444-444444444444',
+};
 // FR-004 / FR-006 (feature 74): the handler reads only behind the
 // ExportLifecycleGuard grant (one school, purpose allowlist columns).
 const GRANT_ORG = '33333333-3333-4333-8333-333333333333';
@@ -135,8 +139,7 @@ describe('ExportGradesController', () => {
 
     await controller.exportGrades(
       'csv',
-      STUDENT_ID,
-      TERM_ID,
+      { ...exportQuery, studentId: STUDENT_ID, termId: TERM_ID },
       buildReq(),
       res as any,
     );
@@ -178,8 +181,7 @@ describe('ExportGradesController', () => {
     await expect(
       controller.exportGrades(
         'csv',
-        STUDENT_ID,
-        TERM_ID,
+        { ...exportQuery, studentId: STUDENT_ID, termId: TERM_ID },
         buildReq(null),
         res as any,
       ),
@@ -194,8 +196,7 @@ describe('ExportGradesController', () => {
     await expect(
       controller.exportGrades(
         'csv',
-        'not-a-uuid',
-        TERM_ID,
+        { ...exportQuery, studentId: 'not-a-uuid', termId: TERM_ID },
         buildReq(),
         res as any,
       ),
@@ -210,8 +211,7 @@ describe('ExportGradesController', () => {
     await expect(
       controller.exportGrades(
         'csv',
-        STUDENT_ID,
-        'not-a-uuid',
+        { ...exportQuery, studentId: STUDENT_ID, termId: 'not-a-uuid' },
         buildReq(),
         res as any,
       ),
@@ -228,8 +228,7 @@ describe('ExportGradesController', () => {
     await expect(
       controller.exportGrades(
         'csv',
-        STUDENT_ID,
-        TERM_ID,
+        { ...exportQuery, studentId: STUDENT_ID, termId: TERM_ID },
         buildReq(),
         res as any,
       ),
@@ -253,13 +252,7 @@ describe('ExportGradesController', () => {
         error: null,
       });
 
-    await controller.exportGrades(
-      'csv',
-      undefined as any,
-      undefined as any,
-      buildReq(),
-      res as any,
-    );
+    await controller.exportGrades('csv', exportQuery, buildReq(), buildRes());
 
     // tenant_id and the grant school are mandatory query predicates (FR-001);
     // student_id/term_id are skipped when absent.
@@ -289,7 +282,7 @@ describe('ExportGradesController', () => {
         error: null,
       });
 
-    await controller.exportGrades('pdf', '', '', buildReq(), res as any);
+    await controller.exportGrades('pdf', exportQuery, buildReq(), buildRes());
 
     const flat = exportService.exportGrades.mock.calls[0][0][0];
     expect(flat.subject_name).toBe('N/A');
@@ -309,7 +302,7 @@ describe('ExportGradesController', () => {
         error: null,
       });
 
-    await controller.exportGrades('csv', '', '', buildReq(), res as any);
+    await controller.exportGrades('csv', exportQuery, buildReq(), buildRes());
     const flat = exportService.exportGrades.mock.calls[0][0][0];
     expect(flat.subject_name).toBe('42');
   });
@@ -321,7 +314,7 @@ describe('ExportGradesController', () => {
         error: null,
       });
 
-    await controller.exportGrades('csv', '', '', buildReq(), res as any);
+    await controller.exportGrades('csv', exportQuery, buildReq(), buildRes());
     const flat = exportService.exportGrades.mock.calls[0][0][0];
     expect(flat.subject_name).toBe('N/A');
   });
@@ -412,8 +405,7 @@ describe('FR-001 grade export leaf scope', () => {
     const res = { setHeader: jest.fn(), send: jest.fn() };
     await controller.exportGrades(
       'csv',
-      '',
-      '',
+      exportQuery,
       {
         user: { tenant_id: 'tenant-1' },
         organizationScope: scope,
@@ -475,8 +467,7 @@ describe('FR-001 grade export leaf scope', () => {
       await expect(
         controller.exportGrades(
           'csv',
-          '',
-          '',
+          exportQuery,
           {
             user: { tenant_id: 'tenant-1' },
             organizationScope: scope,

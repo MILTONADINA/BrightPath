@@ -14,13 +14,13 @@ test('G6.2 IaC disk fixture rejects uncovered HIGH findings and restores', (t) =
     (findings) => blockingFindings(findings, [], 'HIGH', new Date('2026-11-10T12:00:00Z')));
 });
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { EXPECTED_TARGETS, classify, composeFindings, workflowFindings } from './check-container-iac-scan.mjs';
+import { EXPECTED_TARGETS, TRIVY_VERSION, classify, composeFindings, workflowFindings } from './check-container-iac-scan.mjs';
 
 const SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'check-container-iac-scan.mjs');
 const FUTURE = new Date(Date.now() + 30 * 86400000).toISOString();
@@ -240,4 +240,51 @@ test('FR-012 a BuildKit <Dockerfile>.dockerignore is not a Dockerfile target; th
   assert.equal(classify('apps/portal/Dockerfile.e2e'), 'dockerfile');
   assert.equal(classify('scripts/ge-images/python.Dockerfile'), 'dockerfile');
   assert.equal(classify('Containerfile.prod'), 'dockerfile');
+});
+
+// Exercise the actual shell preflight, not a second implementation of the pin.
+// Stop before its scan branch: these fixtures must never invoke a real scanner.
+function versionGate(version) {
+  const root = path.dirname(path.dirname(SCRIPT));
+  const gates = readFileSync(path.join(root, 'scripts/ci-local-gates.sh'), 'utf8');
+  const start = gates.indexOf('SC_TRIVY_WANT=');
+  const end = gates.indexOf('\nelse\n  SC_TRIVY_DIR=', start);
+  assert.ok(start >= 0 && end > start, 'actual Trivy version preflight must exist');
+  return spawnSync('/bin/bash', ['-c', `
+fail=0
+trivy() {
+  [ "$1" = --version ] || return 97
+  printf 'Version: %s\n' "$BP_TRIVY_FIXTURE_VERSION"
+}
+${gates.slice(start, end)}
+fi
+exit "$fail"
+`], { cwd: root, env: { ...process.env, BP_TRIVY_FIXTURE_VERSION: version }, encoding: 'utf8' });
+}
+
+test('INV-SEC-071 the reviewed Trivy 0.77.0 pin is accepted by the actual gate preflight', () => {
+  assert.equal(TRIVY_VERSION, '0.77.0');
+  const r = versionGate(TRIVY_VERSION);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.doesNotMatch(r.stdout + r.stderr, /FAIL/);
+});
+
+test('INV-SEC-071 the actual gate rejects the old Trivy version before scanning', () => {
+  const r = versionGate('0.71.2');
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stdout, /FAIL: trivy 0\.71\.2 found; the gate is pinned to 0\.77\.0\./);
+});
+
+test('INV-SEC-071 an unreported or newer Trivy version also fails the actual gate', () => {
+  for (const version of ['', '0.77.1']) {
+    const r = versionGate(version);
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /FAIL: trivy .* found; the gate is pinned to 0\.77\.0\./);
+  }
+});
+
+test('INV-SEC-071 the scan uses a fresh gate-owned cache, never a downloaded check bundle', () => {
+  const gates = readFileSync(path.join(path.dirname(SCRIPT), 'ci-local-gates.sh'), 'utf8');
+  assert.match(gates, /SC_TRIVY_DIR=\$\(sc_scratch trivy-config\)/);
+  assert.match(gates, /trivy --cache-dir "\$SC_TRIVY_DIR\/cache" config --skip-check-update --quiet --format json/);
 });

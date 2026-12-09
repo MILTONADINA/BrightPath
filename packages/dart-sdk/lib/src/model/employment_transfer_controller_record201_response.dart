@@ -20,10 +20,8 @@ part 'employment_transfer_controller_record201_response.g.dart';
 @BuiltValue()
 abstract class EmploymentTransferControllerRecord201Response
     implements
-        Built<
-          EmploymentTransferControllerRecord201Response,
-          EmploymentTransferControllerRecord201ResponseBuilder
-        > {
+        Built<EmploymentTransferControllerRecord201Response,
+            EmploymentTransferControllerRecord201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class EmploymentTransferControllerRecord201Response
 
   EmploymentTransferControllerRecord201Response._();
 
-  factory EmploymentTransferControllerRecord201Response([
-    void updates(EmploymentTransferControllerRecord201ResponseBuilder b),
-  ]) = _$EmploymentTransferControllerRecord201Response;
+  factory EmploymentTransferControllerRecord201Response(
+          [void updates(
+              EmploymentTransferControllerRecord201ResponseBuilder b)]) =
+      _$EmploymentTransferControllerRecord201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    EmploymentTransferControllerRecord201ResponseBuilder b,
-  ) => b;
+          EmploymentTransferControllerRecord201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<EmploymentTransferControllerRecord201Response>
-  get serializer => _$EmploymentTransferControllerRecord201ResponseSerializer();
+      get serializer =>
+          _$EmploymentTransferControllerRecord201ResponseSerializer();
 }
 
 class _$EmploymentTransferControllerRecord201ResponseSerializer
@@ -58,7 +58,7 @@ class _$EmploymentTransferControllerRecord201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentTransferControllerRecord201Response,
-    _$EmploymentTransferControllerRecord201Response,
+    _$EmploymentTransferControllerRecord201Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$EmploymentTransferControllerRecord201ResponseSerializer
     EmploymentTransferControllerRecord201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -56,9 +56,9 @@ abstract class CreateStandingDecisionDto
 
   CreateStandingDecisionDto._();
 
-  factory CreateStandingDecisionDto([
-    void updates(CreateStandingDecisionDtoBuilder b),
-  ]) = _$CreateStandingDecisionDto;
+  factory CreateStandingDecisionDto(
+          [void updates(CreateStandingDecisionDtoBuilder b)]) =
+      _$CreateStandingDecisionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateStandingDecisionDtoBuilder b) => b;
@@ -73,7 +73,7 @@ class _$CreateStandingDecisionDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateStandingDecisionDto,
-    _$CreateStandingDecisionDto,
+    _$CreateStandingDecisionDto
   ];
 
   @override
@@ -132,11 +132,9 @@ class _$CreateStandingDecisionDtoSerializer
     CreateStandingDecisionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -168,9 +166,8 @@ class _$CreateStandingDecisionDtoSerializer
         case r'standing_code':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CreateStandingDecisionDtoStandingCodeEnum,
-            ),
+            specifiedType:
+                const FullType(CreateStandingDecisionDtoStandingCodeEnum),
           ) as CreateStandingDecisionDtoStandingCodeEnum;
           result.standingCode = valueDes;
           break;

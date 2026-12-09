@@ -31,9 +31,9 @@ abstract class ReleaseManifestPageView
 
   ReleaseManifestPageView._();
 
-  factory ReleaseManifestPageView([
-    void updates(ReleaseManifestPageViewBuilder b),
-  ]) = _$ReleaseManifestPageView;
+  factory ReleaseManifestPageView(
+          [void updates(ReleaseManifestPageViewBuilder b)]) =
+      _$ReleaseManifestPageView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ReleaseManifestPageViewBuilder b) => b;
@@ -48,7 +48,7 @@ class _$ReleaseManifestPageViewSerializer
   @override
   final Iterable<Type> types = const [
     ReleaseManifestPageView,
-    _$ReleaseManifestPageView,
+    _$ReleaseManifestPageView
   ];
 
   @override
@@ -62,9 +62,8 @@ class _$ReleaseManifestPageViewSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ReleaseManifestListItemView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(ReleaseManifestListItemView)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -76,9 +75,8 @@ class _$ReleaseManifestPageViewSerializer
     yield r'verification_failures';
     yield serializers.serialize(
       object.verificationFailures,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ReleaseVerificationFailureView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(ReleaseVerificationFailureView)]),
     );
   }
 
@@ -88,11 +86,9 @@ class _$ReleaseManifestPageViewSerializer
     ReleaseManifestPageView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -110,9 +106,8 @@ class _$ReleaseManifestPageViewSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ReleaseManifestListItemView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ReleaseManifestListItemView)]),
           ) as BuiltList<ReleaseManifestListItemView>;
           result.items.replace(valueDes);
           break;
@@ -127,9 +122,8 @@ class _$ReleaseManifestPageViewSerializer
         case r'verification_failures':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ReleaseVerificationFailureView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ReleaseVerificationFailureView)]),
           ) as BuiltList<ReleaseVerificationFailureView>;
           result.verificationFailures.replace(valueDes);
           break;

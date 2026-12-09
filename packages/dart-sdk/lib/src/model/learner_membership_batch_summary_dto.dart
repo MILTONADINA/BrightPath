@@ -19,10 +19,8 @@ part 'learner_membership_batch_summary_dto.g.dart';
 @BuiltValue()
 abstract class LearnerMembershipBatchSummaryDto
     implements
-        Built<
-          LearnerMembershipBatchSummaryDto,
-          LearnerMembershipBatchSummaryDtoBuilder
-        > {
+        Built<LearnerMembershipBatchSummaryDto,
+            LearnerMembershipBatchSummaryDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -38,9 +36,9 @@ abstract class LearnerMembershipBatchSummaryDto
 
   LearnerMembershipBatchSummaryDto._();
 
-  factory LearnerMembershipBatchSummaryDto([
-    void updates(LearnerMembershipBatchSummaryDtoBuilder b),
-  ]) = _$LearnerMembershipBatchSummaryDto;
+  factory LearnerMembershipBatchSummaryDto(
+          [void updates(LearnerMembershipBatchSummaryDtoBuilder b)]) =
+      _$LearnerMembershipBatchSummaryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LearnerMembershipBatchSummaryDtoBuilder b) => b;
@@ -55,7 +53,7 @@ class _$LearnerMembershipBatchSummaryDtoSerializer
   @override
   final Iterable<Type> types = const [
     LearnerMembershipBatchSummaryDto,
-    _$LearnerMembershipBatchSummaryDto,
+    _$LearnerMembershipBatchSummaryDto
   ];
 
   @override
@@ -94,11 +92,9 @@ class _$LearnerMembershipBatchSummaryDtoSerializer
     LearnerMembershipBatchSummaryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,9 +119,8 @@ class _$LearnerMembershipBatchSummaryDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LearnerMembershipBatchSummaryDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(LearnerMembershipBatchSummaryDtoStatusEnum),
           ) as LearnerMembershipBatchSummaryDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -181,11 +176,11 @@ class LearnerMembershipBatchSummaryDtoStatusEnum extends EnumClass {
       _$learnerMembershipBatchSummaryDtoStatusEnum_completed;
   @BuiltValueEnumConst(wireName: r'completed_with_failures')
   static const LearnerMembershipBatchSummaryDtoStatusEnum
-  completedWithFailures =
+      completedWithFailures =
       _$learnerMembershipBatchSummaryDtoStatusEnum_completedWithFailures;
 
   static Serializer<LearnerMembershipBatchSummaryDtoStatusEnum>
-  get serializer => _$learnerMembershipBatchSummaryDtoStatusEnumSerializer;
+      get serializer => _$learnerMembershipBatchSummaryDtoStatusEnumSerializer;
 
   const LearnerMembershipBatchSummaryDtoStatusEnum._(String name) : super(name);
 

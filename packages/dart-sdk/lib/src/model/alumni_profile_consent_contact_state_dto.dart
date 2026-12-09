@@ -19,10 +19,8 @@ part 'alumni_profile_consent_contact_state_dto.g.dart';
 @BuiltValue()
 abstract class AlumniProfileConsentContactStateDto
     implements
-        Built<
-          AlumniProfileConsentContactStateDto,
-          AlumniProfileConsentContactStateDtoBuilder
-        > {
+        Built<AlumniProfileConsentContactStateDto,
+            AlumniProfileConsentContactStateDtoBuilder> {
   @BuiltValueField(wireName: r'kind')
   AlumniProfileConsentContactStateDtoKindEnum get kind;
   // enum kindEnum {  EMAIL,  PHONE,  };
@@ -39,9 +37,9 @@ abstract class AlumniProfileConsentContactStateDto
 
   AlumniProfileConsentContactStateDto._();
 
-  factory AlumniProfileConsentContactStateDto([
-    void updates(AlumniProfileConsentContactStateDtoBuilder b),
-  ]) = _$AlumniProfileConsentContactStateDto;
+  factory AlumniProfileConsentContactStateDto(
+          [void updates(AlumniProfileConsentContactStateDtoBuilder b)]) =
+      _$AlumniProfileConsentContactStateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniProfileConsentContactStateDtoBuilder b) => b;
@@ -56,7 +54,7 @@ class _$AlumniProfileConsentContactStateDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniProfileConsentContactStateDto,
-    _$AlumniProfileConsentContactStateDto,
+    _$AlumniProfileConsentContactStateDto
   ];
 
   @override
@@ -70,9 +68,8 @@ class _$AlumniProfileConsentContactStateDtoSerializer
     yield r'kind';
     yield serializers.serialize(
       object.kind,
-      specifiedType: const FullType(
-        AlumniProfileConsentContactStateDtoKindEnum,
-      ),
+      specifiedType:
+          const FullType(AlumniProfileConsentContactStateDtoKindEnum),
     );
     yield r'version';
     yield serializers.serialize(
@@ -82,9 +79,8 @@ class _$AlumniProfileConsentContactStateDtoSerializer
     yield r'purpose';
     yield serializers.serialize(
       object.purpose,
-      specifiedType: const FullType(
-        AlumniProfileConsentContactStateDtoPurposeEnum,
-      ),
+      specifiedType:
+          const FullType(AlumniProfileConsentContactStateDtoPurposeEnum),
     );
     yield r'verified';
     yield serializers.serialize(
@@ -99,11 +95,9 @@ class _$AlumniProfileConsentContactStateDtoSerializer
     AlumniProfileConsentContactStateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -121,9 +115,8 @@ class _$AlumniProfileConsentContactStateDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniProfileConsentContactStateDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniProfileConsentContactStateDtoKindEnum),
           ) as AlumniProfileConsentContactStateDtoKindEnum;
           result.kind = valueDes;
           break;
@@ -137,9 +130,8 @@ class _$AlumniProfileConsentContactStateDtoSerializer
         case r'purpose':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniProfileConsentContactStateDtoPurposeEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniProfileConsentContactStateDtoPurposeEnum),
           ) as AlumniProfileConsentContactStateDtoPurposeEnum;
           result.purpose = valueDes;
           break;
@@ -188,10 +180,10 @@ class AlumniProfileConsentContactStateDtoKindEnum extends EnumClass {
       _$alumniProfileConsentContactStateDtoKindEnum_PHONE;
 
   static Serializer<AlumniProfileConsentContactStateDtoKindEnum>
-  get serializer => _$alumniProfileConsentContactStateDtoKindEnumSerializer;
+      get serializer => _$alumniProfileConsentContactStateDtoKindEnumSerializer;
 
   const AlumniProfileConsentContactStateDtoKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniProfileConsentContactStateDtoKindEnum> get values =>
       _$alumniProfileConsentContactStateDtoKindEnumValues;
@@ -217,10 +209,11 @@ class AlumniProfileConsentContactStateDtoPurposeEnum extends EnumClass {
       _$alumniProfileConsentContactStateDtoPurposeEnum_FUNDRAISING;
 
   static Serializer<AlumniProfileConsentContactStateDtoPurposeEnum>
-  get serializer => _$alumniProfileConsentContactStateDtoPurposeEnumSerializer;
+      get serializer =>
+          _$alumniProfileConsentContactStateDtoPurposeEnumSerializer;
 
   const AlumniProfileConsentContactStateDtoPurposeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniProfileConsentContactStateDtoPurposeEnum> get values =>
       _$alumniProfileConsentContactStateDtoPurposeEnumValues;

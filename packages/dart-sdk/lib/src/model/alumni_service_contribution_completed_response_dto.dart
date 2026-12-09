@@ -18,10 +18,8 @@ part 'alumni_service_contribution_completed_response_dto.g.dart';
 @BuiltValue()
 abstract class AlumniServiceContributionCompletedResponseDto
     implements
-        Built<
-          AlumniServiceContributionCompletedResponseDto,
-          AlumniServiceContributionCompletedResponseDtoBuilder
-        > {
+        Built<AlumniServiceContributionCompletedResponseDto,
+            AlumniServiceContributionCompletedResponseDtoBuilder> {
   /// Completion evidence id
   @BuiltValueField(wireName: r'id')
   String get id;
@@ -36,18 +34,20 @@ abstract class AlumniServiceContributionCompletedResponseDto
 
   AlumniServiceContributionCompletedResponseDto._();
 
-  factory AlumniServiceContributionCompletedResponseDto([
-    void updates(AlumniServiceContributionCompletedResponseDtoBuilder b),
-  ]) = _$AlumniServiceContributionCompletedResponseDto;
+  factory AlumniServiceContributionCompletedResponseDto(
+          [void updates(
+              AlumniServiceContributionCompletedResponseDtoBuilder b)]) =
+      _$AlumniServiceContributionCompletedResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniServiceContributionCompletedResponseDtoBuilder b,
-  ) => b;
+          AlumniServiceContributionCompletedResponseDtoBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniServiceContributionCompletedResponseDto>
-  get serializer => _$AlumniServiceContributionCompletedResponseDtoSerializer();
+      get serializer =>
+          _$AlumniServiceContributionCompletedResponseDtoSerializer();
 }
 
 class _$AlumniServiceContributionCompletedResponseDtoSerializer
@@ -56,7 +56,7 @@ class _$AlumniServiceContributionCompletedResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniServiceContributionCompletedResponseDto,
-    _$AlumniServiceContributionCompletedResponseDto,
+    _$AlumniServiceContributionCompletedResponseDto
   ];
 
   @override
@@ -76,8 +76,7 @@ class _$AlumniServiceContributionCompletedResponseDtoSerializer
     yield serializers.serialize(
       object.state,
       specifiedType: const FullType(
-        AlumniServiceContributionCompletedResponseDtoStateEnum,
-      ),
+          AlumniServiceContributionCompletedResponseDtoStateEnum),
     );
     yield r'indeterminate_age_seconds';
     yield object.indeterminateAgeSeconds == null
@@ -94,11 +93,9 @@ class _$AlumniServiceContributionCompletedResponseDtoSerializer
     AlumniServiceContributionCompletedResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -124,8 +121,7 @@ class _$AlumniServiceContributionCompletedResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AlumniServiceContributionCompletedResponseDtoStateEnum,
-            ),
+                AlumniServiceContributionCompletedResponseDtoStateEnum),
           ) as AlumniServiceContributionCompletedResponseDtoStateEnum;
           result.state = valueDes;
           break;
@@ -169,23 +165,24 @@ class _$AlumniServiceContributionCompletedResponseDtoSerializer
 class AlumniServiceContributionCompletedResponseDtoStateEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'COMPLETED_EVIDENCED')
   static const AlumniServiceContributionCompletedResponseDtoStateEnum
-  COMPLETED_EVIDENCED =
+      COMPLETED_EVIDENCED =
       _$alumniServiceContributionCompletedResponseDtoStateEnum_COMPLETED_EVIDENCED;
   @BuiltValueEnumConst(wireName: r'SCHEDULED')
   static const AlumniServiceContributionCompletedResponseDtoStateEnum
-  SCHEDULED =
+      SCHEDULED =
       _$alumniServiceContributionCompletedResponseDtoStateEnum_SCHEDULED;
 
   static Serializer<AlumniServiceContributionCompletedResponseDtoStateEnum>
-  get serializer =>
-      _$alumniServiceContributionCompletedResponseDtoStateEnumSerializer;
+      get serializer =>
+          _$alumniServiceContributionCompletedResponseDtoStateEnumSerializer;
 
   const AlumniServiceContributionCompletedResponseDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniServiceContributionCompletedResponseDtoStateEnum>
-  get values => _$alumniServiceContributionCompletedResponseDtoStateEnumValues;
+      get values =>
+          _$alumniServiceContributionCompletedResponseDtoStateEnumValues;
   static AlumniServiceContributionCompletedResponseDtoStateEnum valueOf(
-    String name,
-  ) => _$alumniServiceContributionCompletedResponseDtoStateEnumValueOf(name);
+          String name) =>
+      _$alumniServiceContributionCompletedResponseDtoStateEnumValueOf(name);
 }

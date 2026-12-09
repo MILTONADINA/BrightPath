@@ -61,9 +61,9 @@ abstract class AlumniMentorshipReviewDto
 
   AlumniMentorshipReviewDto._();
 
-  factory AlumniMentorshipReviewDto([
-    void updates(AlumniMentorshipReviewDtoBuilder b),
-  ]) = _$AlumniMentorshipReviewDto;
+  factory AlumniMentorshipReviewDto(
+          [void updates(AlumniMentorshipReviewDtoBuilder b)]) =
+      _$AlumniMentorshipReviewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniMentorshipReviewDtoBuilder b) => b;
@@ -78,7 +78,7 @@ class _$AlumniMentorshipReviewDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniMentorshipReviewDto,
-    _$AlumniMentorshipReviewDto,
+    _$AlumniMentorshipReviewDto
   ];
 
   @override
@@ -142,11 +142,9 @@ class _$AlumniMentorshipReviewDtoSerializer
     AlumniMentorshipReviewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -178,27 +176,24 @@ class _$AlumniMentorshipReviewDtoSerializer
         case r'conflict':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniMentorshipReviewDtoConflictEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniMentorshipReviewDtoConflictEnum),
           ) as AlumniMentorshipReviewDtoConflictEnum;
           result.conflict = valueDes;
           break;
         case r'suitability':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniMentorshipReviewDtoSuitabilityEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniMentorshipReviewDtoSuitabilityEnum),
           ) as AlumniMentorshipReviewDtoSuitabilityEnum;
           result.suitability = valueDes;
           break;
         case r'disclosure':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniMentorshipReviewDtoDisclosureEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniMentorshipReviewDtoDisclosureEnum),
           ) as AlumniMentorshipReviewDtoDisclosureEnum;
           result.disclosure = valueDes;
           break;
@@ -212,9 +207,8 @@ class _$AlumniMentorshipReviewDtoSerializer
         case r'decision':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniMentorshipReviewDtoDecisionEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniMentorshipReviewDtoDecisionEnum),
           ) as AlumniMentorshipReviewDtoDecisionEnum;
           result.decision = valueDes;
           break;

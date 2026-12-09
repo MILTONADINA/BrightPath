@@ -18,10 +18,8 @@ part 'university_research_participant_data_access_view.g.dart';
 @BuiltValue()
 abstract class UniversityResearchParticipantDataAccessView
     implements
-        Built<
-          UniversityResearchParticipantDataAccessView,
-          UniversityResearchParticipantDataAccessViewBuilder
-        > {
+        Built<UniversityResearchParticipantDataAccessView,
+            UniversityResearchParticipantDataAccessViewBuilder> {
   @BuiltValueField(wireName: r'project_id')
   String get projectId;
 
@@ -35,9 +33,10 @@ abstract class UniversityResearchParticipantDataAccessView
 
   UniversityResearchParticipantDataAccessView._();
 
-  factory UniversityResearchParticipantDataAccessView([
-    void updates(UniversityResearchParticipantDataAccessViewBuilder b),
-  ]) = _$UniversityResearchParticipantDataAccessView;
+  factory UniversityResearchParticipantDataAccessView(
+          [void updates(
+              UniversityResearchParticipantDataAccessViewBuilder b)]) =
+      _$UniversityResearchParticipantDataAccessView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityResearchParticipantDataAccessViewBuilder b) =>
@@ -45,7 +44,8 @@ abstract class UniversityResearchParticipantDataAccessView
 
   @BuiltValueSerializer(custom: true)
   static Serializer<UniversityResearchParticipantDataAccessView>
-  get serializer => _$UniversityResearchParticipantDataAccessViewSerializer();
+      get serializer =>
+          _$UniversityResearchParticipantDataAccessViewSerializer();
 }
 
 class _$UniversityResearchParticipantDataAccessViewSerializer
@@ -54,7 +54,7 @@ class _$UniversityResearchParticipantDataAccessViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityResearchParticipantDataAccessView,
-    _$UniversityResearchParticipantDataAccessView,
+    _$UniversityResearchParticipantDataAccessView
   ];
 
   @override
@@ -74,15 +74,13 @@ class _$UniversityResearchParticipantDataAccessViewSerializer
     yield serializers.serialize(
       object.purpose,
       specifiedType: const FullType(
-        UniversityResearchParticipantDataAccessViewPurposeEnum,
-      ),
+          UniversityResearchParticipantDataAccessViewPurposeEnum),
     );
     yield r'access';
     yield serializers.serialize(
       object.access,
-      specifiedType: const FullType(
-        UniversityResearchParticipantDataAccessViewAccessEnum,
-      ),
+      specifiedType:
+          const FullType(UniversityResearchParticipantDataAccessViewAccessEnum),
     );
   }
 
@@ -92,11 +90,9 @@ class _$UniversityResearchParticipantDataAccessViewSerializer
     UniversityResearchParticipantDataAccessView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,8 +118,7 @@ class _$UniversityResearchParticipantDataAccessViewSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              UniversityResearchParticipantDataAccessViewPurposeEnum,
-            ),
+                UniversityResearchParticipantDataAccessViewPurposeEnum),
           ) as UniversityResearchParticipantDataAccessViewPurposeEnum;
           result.purpose = valueDes;
           break;
@@ -131,8 +126,7 @@ class _$UniversityResearchParticipantDataAccessViewSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              UniversityResearchParticipantDataAccessViewAccessEnum,
-            ),
+                UniversityResearchParticipantDataAccessViewAccessEnum),
           ) as UniversityResearchParticipantDataAccessViewAccessEnum;
           result.access = valueDes;
           break;
@@ -168,21 +162,22 @@ class _$UniversityResearchParticipantDataAccessViewSerializer
 class UniversityResearchParticipantDataAccessViewPurposeEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'participant_data')
   static const UniversityResearchParticipantDataAccessViewPurposeEnum
-  participantData =
+      participantData =
       _$universityResearchParticipantDataAccessViewPurposeEnum_participantData;
 
   static Serializer<UniversityResearchParticipantDataAccessViewPurposeEnum>
-  get serializer =>
-      _$universityResearchParticipantDataAccessViewPurposeEnumSerializer;
+      get serializer =>
+          _$universityResearchParticipantDataAccessViewPurposeEnumSerializer;
 
   const UniversityResearchParticipantDataAccessViewPurposeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UniversityResearchParticipantDataAccessViewPurposeEnum>
-  get values => _$universityResearchParticipantDataAccessViewPurposeEnumValues;
+      get values =>
+          _$universityResearchParticipantDataAccessViewPurposeEnumValues;
   static UniversityResearchParticipantDataAccessViewPurposeEnum valueOf(
-    String name,
-  ) => _$universityResearchParticipantDataAccessViewPurposeEnumValueOf(name);
+          String name) =>
+      _$universityResearchParticipantDataAccessViewPurposeEnumValueOf(name);
 }
 
 class UniversityResearchParticipantDataAccessViewAccessEnum extends EnumClass {
@@ -191,15 +186,16 @@ class UniversityResearchParticipantDataAccessViewAccessEnum extends EnumClass {
       _$universityResearchParticipantDataAccessViewAccessEnum_granted;
 
   static Serializer<UniversityResearchParticipantDataAccessViewAccessEnum>
-  get serializer =>
-      _$universityResearchParticipantDataAccessViewAccessEnumSerializer;
+      get serializer =>
+          _$universityResearchParticipantDataAccessViewAccessEnumSerializer;
 
   const UniversityResearchParticipantDataAccessViewAccessEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UniversityResearchParticipantDataAccessViewAccessEnum>
-  get values => _$universityResearchParticipantDataAccessViewAccessEnumValues;
+      get values =>
+          _$universityResearchParticipantDataAccessViewAccessEnumValues;
   static UniversityResearchParticipantDataAccessViewAccessEnum valueOf(
-    String name,
-  ) => _$universityResearchParticipantDataAccessViewAccessEnumValueOf(name);
+          String name) =>
+      _$universityResearchParticipantDataAccessViewAccessEnumValueOf(name);
 }

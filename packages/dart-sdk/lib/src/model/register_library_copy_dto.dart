@@ -42,9 +42,9 @@ abstract class RegisterLibraryCopyDto
 
   RegisterLibraryCopyDto._();
 
-  factory RegisterLibraryCopyDto([
-    void updates(RegisterLibraryCopyDtoBuilder b),
-  ]) = _$RegisterLibraryCopyDto;
+  factory RegisterLibraryCopyDto(
+          [void updates(RegisterLibraryCopyDtoBuilder b)]) =
+      _$RegisterLibraryCopyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RegisterLibraryCopyDtoBuilder b) =>
@@ -60,7 +60,7 @@ class _$RegisterLibraryCopyDtoSerializer
   @override
   final Iterable<Type> types = const [
     RegisterLibraryCopyDto,
-    _$RegisterLibraryCopyDto,
+    _$RegisterLibraryCopyDto
   ];
 
   @override
@@ -108,11 +108,9 @@ class _$RegisterLibraryCopyDtoSerializer
     RegisterLibraryCopyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

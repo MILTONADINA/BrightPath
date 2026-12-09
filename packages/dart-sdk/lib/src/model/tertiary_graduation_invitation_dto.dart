@@ -23,10 +23,8 @@ part 'tertiary_graduation_invitation_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryGraduationInvitationDto
     implements
-        Built<
-          TertiaryGraduationInvitationDto,
-          TertiaryGraduationInvitationDtoBuilder
-        > {
+        Built<TertiaryGraduationInvitationDto,
+            TertiaryGraduationInvitationDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -54,9 +52,9 @@ abstract class TertiaryGraduationInvitationDto
 
   TertiaryGraduationInvitationDto._();
 
-  factory TertiaryGraduationInvitationDto([
-    void updates(TertiaryGraduationInvitationDtoBuilder b),
-  ]) = _$TertiaryGraduationInvitationDto;
+  factory TertiaryGraduationInvitationDto(
+          [void updates(TertiaryGraduationInvitationDtoBuilder b)]) =
+      _$TertiaryGraduationInvitationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryGraduationInvitationDtoBuilder b) => b;
@@ -71,7 +69,7 @@ class _$TertiaryGraduationInvitationDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryGraduationInvitationDto,
-    _$TertiaryGraduationInvitationDto,
+    _$TertiaryGraduationInvitationDto
   ];
 
   @override
@@ -130,11 +128,9 @@ class _$TertiaryGraduationInvitationDtoSerializer
     TertiaryGraduationInvitationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -187,9 +183,8 @@ class _$TertiaryGraduationInvitationDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryGraduationInvitationDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryGraduationInvitationDtoStateEnum),
           ) as TertiaryGraduationInvitationDtoStateEnum;
           result.state = valueDes;
           break;

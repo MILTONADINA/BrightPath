@@ -67,6 +67,45 @@ beforeEach(() => {
 });
 
 describe('US-52.3 download path', () => {
+  it('retains exact CSV bytes when a UTF-8 character crosses a chunk boundary', async () => {
+    const bytes = new TextEncoder().encode('\uFEFF"name","note"\r\n"Ama","é,one"\r\n');
+    const boundary = bytes.indexOf(0xc3) + 1;
+    const saved: Blob[] = [];
+    const deps: CohortExportDownloadDeps = {
+      retrieve: vi.fn(async () => grant),
+      readChunk: vi
+        .fn()
+        .mockResolvedValueOnce({ bytes: bytes.slice(0, boundary).buffer, last: false })
+        .mockResolvedValueOnce({ bytes: bytes.slice(boundary).buffer, last: true }),
+      save: (blob) => {
+        saved.push(blob);
+      },
+    };
+    await downloadCohortExport(job, 'intent-utf8', deps);
+    expect(saved).toHaveLength(1);
+    const result = await new Promise<ArrayBuffer>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as ArrayBuffer);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsArrayBuffer(saved[0]);
+    });
+    expect(Array.from(new Uint8Array(result))).toEqual(Array.from(bytes));
+  });
+
+  it.each([new Uint8Array([0xc3]), new TextEncoder().encode('name,note\nAma,=1+1\n')])(
+    'saves nothing when bytes are invalid UTF-8 or require unsafe artifact rewriting',
+    async (bytes) => {
+      const save = vi.fn();
+      const deps: CohortExportDownloadDeps = {
+        retrieve: vi.fn(async () => grant),
+        readChunk: vi.fn(async () => ({ bytes: bytes.buffer, last: true })),
+        save,
+      };
+      await expect(downloadCohortExport(job, 'intent-invalid', deps)).rejects.toThrow();
+      expect(save).not.toHaveBeenCalled();
+    }
+  );
+
   it('requests a retrieval grant, reads every chunk, then saves exactly once', async () => {
     const save = vi.fn();
     const deps: CohortExportDownloadDeps = {

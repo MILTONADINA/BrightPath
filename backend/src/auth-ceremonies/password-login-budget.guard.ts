@@ -1,4 +1,10 @@
-import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  Injectable,
+  Optional,
+} from '@nestjs/common';
+import { ProductionSignalService } from '../audit/production-signal.service';
 import type { Request } from 'express';
 import { PrismaService } from '../prisma/prisma.service';
 import { clientAddressKey } from '../common/guards/client-address-key.helper';
@@ -18,16 +24,25 @@ import { PasswordLoginBudget } from './password-login-budget.helper';
 export class PasswordLoginBudgetGuard implements CanActivate {
   private readonly budget: PasswordLoginBudget;
 
-  constructor(prisma: PrismaService) {
-    this.budget = PasswordLoginBudget.fromPrisma(prisma, process.env);
+  constructor(
+    prisma: PrismaService,
+    @Optional() signals?: ProductionSignalService,
+  ) {
+    this.budget = PasswordLoginBudget.fromPrisma(prisma, process.env, signals);
   }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const req = context.switchToHttp().getRequest<Request>();
+    const http = context.switchToHttp();
+    const req = http.getRequest<Request>();
     const body = (req.body ?? {}) as Record<string, unknown>;
     // Unknown sources share one conservative bucket rather than going unbudgeted.
     const source = clientAddressKey(req);
-    await this.budget.admit(body.email, source);
+    await this.budget.admit(
+      body.email,
+      source,
+      req,
+      http.getResponse?.<{ setHeader?: (n: string, v: string) => unknown }>(),
+    );
     return true;
   }
 }

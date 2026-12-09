@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { confirmedEmailQuery } from './identity-confirmed-email.spec-helper';
 import { ErrorCode } from '../common/errors/error-codes';
 import { issueIdentityInvitation } from './identity-invitation-issue.helper';
 import { acceptIdentityInvitation } from './identity-invitation-accept.helper';
@@ -60,6 +61,8 @@ const INVITEE_EMAIL = INVITEE;
 function mirrorTables(tenantId: string | null, email = INVITEE_EMAIL) {
   const publicUsers = table([], [['id'], ['email']]);
   return {
+    // AUTH-004: the provider-confirmed address read in the accept transaction.
+    $queryRaw: confirmedEmailQuery(INVITEE_EMAIL),
     profiles: table(
       [
         {

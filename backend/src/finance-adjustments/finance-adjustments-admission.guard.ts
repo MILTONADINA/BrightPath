@@ -12,6 +12,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { isImpersonatedRequest } from '../common/request-identity';
+import {
+  readGenerationRows,
+  snapshotFromRows,
+  type AuthoritySnapshot,
+} from '../tenancy-lifecycle/authority-generation.helper';
 import { FINANCE_ADJUSTMENTS_LIST_A } from '../auth/role-grants/role-grant-module-adapters';
 import {
   grantSchools,
@@ -51,6 +56,8 @@ export interface FinanceAdjustmentsPrincipal {
   organizationId: string;
   actorId: string;
   operationId: string;
+  /** Server-only admission stamp; required by the manual settlement effect fence. */
+  authoritySnapshot?: AuthoritySnapshot;
 }
 
 export type FinanceAdjustmentsRequest = {
@@ -61,6 +68,7 @@ export type FinanceAdjustmentsRequest = {
     impersonationSessionId?: string;
   };
   financeAdjustmentsPrincipal?: FinanceAdjustmentsPrincipal;
+  authoritySnapshot?: AuthoritySnapshot;
 } & Adr007FinanceRequest;
 
 /**
@@ -141,6 +149,16 @@ export class FinanceAdjustmentsAdmissionGuard implements CanActivate {
       this.deny(operation.id, 'no_principal');
       throw this.forbidden();
     }
+    // Capture before capability resolution, never after the effect has started.
+    const authoritySnapshot =
+      operation.id === 'finance.settlement.record_manual'
+        ? (req.authoritySnapshot ??
+          snapshotFromRows(
+            tenantId,
+            actorId,
+            await readGenerationRows(this.prisma, tenantId, actorId),
+          ))
+        : undefined;
     const organizationId = await this.resolveLeaf(
       tenantId,
       actorId,
@@ -155,6 +173,7 @@ export class FinanceAdjustmentsAdmissionGuard implements CanActivate {
       organizationId,
       actorId,
       operationId: operation.id,
+      ...(authoritySnapshot ? { authoritySnapshot } : {}),
     };
     return true;
   }

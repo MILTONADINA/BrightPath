@@ -16,10 +16,8 @@ part 'conduct_evidence_disclosure_view.g.dart';
 @BuiltValue()
 abstract class ConductEvidenceDisclosureView
     implements
-        Built<
-          ConductEvidenceDisclosureView,
-          ConductEvidenceDisclosureViewBuilder
-        > {
+        Built<ConductEvidenceDisclosureView,
+            ConductEvidenceDisclosureViewBuilder> {
   @BuiltValueField(wireName: r'evidence_id')
   String get evidenceId;
 
@@ -28,9 +26,9 @@ abstract class ConductEvidenceDisclosureView
 
   ConductEvidenceDisclosureView._();
 
-  factory ConductEvidenceDisclosureView([
-    void updates(ConductEvidenceDisclosureViewBuilder b),
-  ]) = _$ConductEvidenceDisclosureView;
+  factory ConductEvidenceDisclosureView(
+          [void updates(ConductEvidenceDisclosureViewBuilder b)]) =
+      _$ConductEvidenceDisclosureView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConductEvidenceDisclosureViewBuilder b) => b;
@@ -45,7 +43,7 @@ class _$ConductEvidenceDisclosureViewSerializer
   @override
   final Iterable<Type> types = const [
     ConductEvidenceDisclosureView,
-    _$ConductEvidenceDisclosureView,
+    _$ConductEvidenceDisclosureView
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$ConductEvidenceDisclosureViewSerializer
     ConductEvidenceDisclosureView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

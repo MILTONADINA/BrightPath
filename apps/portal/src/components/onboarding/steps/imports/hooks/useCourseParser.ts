@@ -90,7 +90,7 @@ export function parseCSV(text: string): ParsedCourse[] {
       if (header === "credits" && value) {
         row.credits = parseFloat(value);
       } else if (isCourseTextField(header)) {
-        row[header] = value;
+        Object.assign(row, { [header]: value });
       }
     });
 

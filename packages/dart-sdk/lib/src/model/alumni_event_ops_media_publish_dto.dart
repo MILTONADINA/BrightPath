@@ -18,10 +18,8 @@ part 'alumni_event_ops_media_publish_dto.g.dart';
 @BuiltValue()
 abstract class AlumniEventOpsMediaPublishDto
     implements
-        Built<
-          AlumniEventOpsMediaPublishDto,
-          AlumniEventOpsMediaPublishDtoBuilder
-        > {
+        Built<AlumniEventOpsMediaPublishDto,
+            AlumniEventOpsMediaPublishDtoBuilder> {
   /// Logical mutation id (replay returns the committed fact)
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -39,9 +37,9 @@ abstract class AlumniEventOpsMediaPublishDto
 
   AlumniEventOpsMediaPublishDto._();
 
-  factory AlumniEventOpsMediaPublishDto([
-    void updates(AlumniEventOpsMediaPublishDtoBuilder b),
-  ]) = _$AlumniEventOpsMediaPublishDto;
+  factory AlumniEventOpsMediaPublishDto(
+          [void updates(AlumniEventOpsMediaPublishDtoBuilder b)]) =
+      _$AlumniEventOpsMediaPublishDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniEventOpsMediaPublishDtoBuilder b) => b;
@@ -56,7 +54,7 @@ class _$AlumniEventOpsMediaPublishDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniEventOpsMediaPublishDto,
-    _$AlumniEventOpsMediaPublishDto,
+    _$AlumniEventOpsMediaPublishDto
   ];
 
   @override
@@ -95,11 +93,9 @@ class _$AlumniEventOpsMediaPublishDtoSerializer
     AlumniEventOpsMediaPublishDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

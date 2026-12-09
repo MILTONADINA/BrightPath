@@ -58,6 +58,13 @@ function setup(opts: {
     download: jest
       .fn()
       .mockResolvedValue({ data: blob(opts.stored), error: null }),
+    upload: jest
+      .fn()
+      .mockResolvedValue(
+        opts.copyError
+          ? { data: null, error: { message: 'boom' } }
+          : { data: {}, error: null },
+      ),
   };
   const supabase: any = {
     getClient: () => ({ storage: { from: () => bucket } }),

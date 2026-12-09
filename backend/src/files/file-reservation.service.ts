@@ -11,6 +11,7 @@ import {
 } from './file-object-store.port';
 import { assertFileLifecycleAuthority } from './file-lifecycle-authority.helper';
 import type { FileLifecycleScope } from './file-lifecycle.types';
+import { normalizeUploadFilename } from './upload-content-policy.helper';
 import {
   reservationDigest,
   replayReservation,
@@ -105,7 +106,7 @@ export class FileReservationService {
           path,
           requested_by: scope.actorId,
           category: request.category,
-          file_name: request.fileName,
+          file_name: normalizeUploadFilename(request.fileName),
           mime_type: request.mimeType,
           size_bytes: BigInt(request.sizeBytes),
           expires_at: expiresAt,

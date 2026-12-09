@@ -210,7 +210,9 @@ See `docs/deployment/DOMAIN_SETUP.md`:
 - [ ] Purchase production domain
 - [ ] Configure DNS (3 CNAME records)
 - [ ] Update `FRONTEND_URL` on the Vercel backend
-- [ ] Update `VITE_API_URL` on Vercel
+- [ ] Set deployment-day `BACKEND_ORIGIN`, regenerate portal routing, deploy
+      with `--local-config` and verify same-origin JSON using deployment guide
+      sections 5.2/5.4; stop on failure, never switch the browser to another origin
 - [ ] Verify Flutter platform TLS on supported real devices, run gate `[58]`,
       then rebuild; do not add pins without an accepted transport-trust ADR
 - [ ] Update M-Pesa callback URL

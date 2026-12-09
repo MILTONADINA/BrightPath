@@ -1,12 +1,8 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect, type Page } from '@playwright/test';
-import {
-  normalizeApiBaseUrl,
-  normalizePortalUrl,
-} from '../src/lib/constants';
+import { normalizeApiBaseUrl, normalizePortalUrl } from '../src/lib/constants';
 import { findUnsupportedClaims } from '../src/lib/public-claims';
-
 
 /** Every App Router page route under `dir`; route groups add no segment. */
 function appRoutes(dir: string, base = ''): string[] {
@@ -33,17 +29,21 @@ async function publicCopy(page: Page): Promise<Array<[string, string]>> {
       if (!skipped.has(node.parentElement?.tagName ?? '')) textNodes.push(node.nodeValue ?? '');
     }
     const meta = [...document.querySelectorAll('meta[content]')].map((element) => [
-      `meta[${['name', 'property', 'itemprop', 'http-equiv']
-        .map((name) => element.getAttribute(name))
-        .find(Boolean) ?? 'unnamed'}]`,
+      `meta[${
+        ['name', 'property', 'itemprop', 'http-equiv']
+          .map((name) => element.getAttribute(name))
+          .find(Boolean) ?? 'unnamed'
+      }]`,
       element.getAttribute('content') ?? '',
     ]);
-    const structured = [...document.querySelectorAll('script[type="application/ld+json"]')]
-      .map((element) => element.textContent ?? '');
-    const names = [...document.querySelectorAll('[alt], [aria-label], [title], [placeholder]')]
-      .flatMap((element) =>
-        ['alt', 'aria-label', 'title', 'placeholder'].map((name) => element.getAttribute(name) ?? ''),
-      );
+    const structured = [...document.querySelectorAll('script[type="application/ld+json"]')].map(
+      (element) => element.textContent ?? ''
+    );
+    const names = [
+      ...document.querySelectorAll('[alt], [aria-label], [title], [placeholder]'),
+    ].flatMap((element) =>
+      ['alt', 'aria-label', 'title', 'placeholder'].map((name) => element.getAttribute(name) ?? '')
+    );
     return {
       textNodes: textNodes.join('\n'),
       meta,
@@ -62,11 +62,12 @@ async function publicCopy(page: Page): Promise<Array<[string, string]>> {
 }
 
 test.describe('Marketing Site — E2E', () => {
-
   test('homepage loads with hero heading', async ({ page }) => {
     await page.goto('/');
     expect(new URL(page.url()).origin).toBe('http://127.0.0.1:3000');
-    await expect(page.locator('h1, h2, [class*="MuiTypography"]').first()).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('h1, h2, [class*="MuiTypography"]').first()).toBeVisible({
+      timeout: 15000,
+    });
     const body = await page.textContent('body');
     expect(body).toContain('BrightPath');
   });
@@ -76,9 +77,7 @@ test.describe('Marketing Site — E2E', () => {
     const cta = page.locator('a:has-text("Sign in"), button:has-text("Sign in")');
     await expect(cta.first()).toBeVisible({ timeout: 10000 });
     const href = await cta.first().getAttribute('href');
-    expect(href).toBe(
-      normalizePortalUrl(process.env.NEXT_PUBLIC_PORTAL_URL),
-    );
+    expect(href).toBe(normalizePortalUrl(process.env.NEXT_PUBLIC_PORTAL_URL));
   });
 
   test('features page loads', async ({ page }) => {
@@ -106,7 +105,9 @@ test.describe('Marketing Site — E2E', () => {
     await page.goto('/contact');
     await page.waitForLoadState('networkidle');
     await expect(page.getByRole('heading', { name: 'Contact Us' })).toBeVisible();
-    await expect(page.locator('form, input, textarea, select, button[type="submit"]')).toHaveCount(0);
+    await expect(page.locator('form, input, textarea, select, button[type="submit"]')).toHaveCount(
+      0
+    );
     const mailto = page.locator('main a[href^="mailto:"], a[href^="mailto:"]');
     await expect(mailto.first()).toBeVisible();
   });
@@ -115,7 +116,8 @@ test.describe('Marketing Site — E2E', () => {
     const apiOrigin = new URL(normalizeApiBaseUrl(process.env.NEXT_PUBLIC_API_URL)).origin;
     const apiRequests: string[] = [];
     page.on('request', (request) => {
-      if (request.url().startsWith(apiOrigin)) apiRequests.push(`${request.method()} ${request.url()}`);
+      if (request.url().startsWith(apiOrigin))
+        apiRequests.push(`${request.method()} ${request.url()}`);
     });
     await page.goto('/contact');
     await page.waitForLoadState('networkidle');
@@ -133,28 +135,29 @@ test.describe('Marketing Site — E2E', () => {
   test('footer links to the contact page without a form label', async ({ page }) => {
     await page.goto('/');
     const footer = page.locator('footer');
-    await expect(footer.getByRole('link', { name: 'Contact page' })).toHaveAttribute('href', '/contact');
+    await expect(footer.getByRole('link', { name: 'Contact page' })).toHaveAttribute(
+      'href',
+      '/contact'
+    );
     await expect(footer.getByText('Contact Form')).toHaveCount(0);
   });
 
   test('does not link visitors to unreleased mobile-store listings', async ({ page }) => {
     await page.goto('/');
 
-    await expect(
-      page.getByRole('button', { name: 'Google Play (Planned)' }),
-    ).toBeDisabled();
-    await expect(
-      page.getByRole('button', { name: 'Planned for App Store' }),
-    ).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Google Play (Planned)' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Planned for App Store' })).toBeDisabled();
     await expect(page.getByRole('link', { name: /Google Play/i })).toHaveCount(0);
     await expect(page.getByRole('link', { name: /App Store/i })).toHaveCount(0);
     await expect(page.getByText('App Store (Planned)')).toHaveCount(1);
   });
 
-  test('describes unreleased mobile capabilities and current web access truthfully', async ({ page }) => {
+  test('describes unreleased mobile capabilities and current web access truthfully', async ({
+    page,
+  }) => {
     await page.goto('/');
     await expect(
-      page.getByText('Native Android and iOS apps are planned and not yet available.'),
+      page.getByText('Native Android and iOS apps are planned and not yet available.')
     ).toBeVisible();
     await expect(page.getByText(/Join thousands/i)).toHaveCount(0);
     await expect(page.getByText(/What Educators Are Saying/i)).toHaveCount(0);
@@ -164,38 +167,34 @@ test.describe('Marketing Site — E2E', () => {
     await expect(
       page.getByRole('heading', {
         name: 'Native Mobile Apps — Planned',
-      }),
+      })
     ).toBeVisible();
-    await expect(
-      page.getByRole('heading', { name: 'Offline Mobile — Planned' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Offline Mobile — Planned' })).toBeVisible();
 
     await page.goto('/pricing');
-    await expect(
-      page.getByRole('heading', { name: 'Desktop Web Access' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Desktop Web Access' })).toBeVisible();
     await expect(page.getByText('Desktop web browsers')).toBeVisible();
-    await expect(
-      page.getByText(/needs an internet connection/),
-    ).toBeVisible();
+    await expect(page.getByText(/needs an internet connection/)).toBeVisible();
     await expect(page.getByText(/99\.9% uptime/i)).toHaveCount(0);
   });
 
-  test('contact page CSP is nonce-based and permits the configured API origin', async ({ page }) => {
+  test('contact page CSP is nonce-based and permits the configured API origin', async ({
+    page,
+  }) => {
     const apiOrigin = new URL(normalizeApiBaseUrl(process.env.NEXT_PUBLIC_API_URL)).origin;
     const response = await page.goto('/contact');
     const csp = response?.headers()['content-security-policy'] ?? '';
     expect(csp).toContain(`connect-src 'self' ${apiOrigin}`);
     expect(csp).toContain(
-      `form-action 'self' ${new URL(normalizePortalUrl(process.env.NEXT_PUBLIC_PORTAL_URL)).origin}`,
+      `form-action 'self' ${new URL(normalizePortalUrl(process.env.NEXT_PUBLIC_PORTAL_URL)).origin}`
     );
     const nonce = csp.match(/script-src[^;]*'nonce-([a-f0-9]{32})'/)?.[1];
     expect(nonce).toBeTruthy();
     expect(csp).toContain("'strict-dynamic'");
     expect(csp).not.toMatch(/script-src[^;]*'unsafe-inline'/);
-    const emittedScriptNonces = await page.locator('script').evaluateAll(
-      (scripts) => scripts.map((script) => script.nonce),
-    );
+    const emittedScriptNonces = await page
+      .locator('script')
+      .evaluateAll((scripts) => scripts.map((script) => script.nonce));
     expect(emittedScriptNonces.length).toBeGreaterThan(0);
     expect(new Set(emittedScriptNonces)).toEqual(new Set([nonce]));
   });
@@ -217,7 +216,11 @@ test.describe('Marketing Site — E2E', () => {
     const body = await page.textContent('body');
     expect(body).toContain('Privacy');
     expect(body).toContain('BrightPath');
-    await expect(page.getByText(/This page is being updated; contact us at the address listed on the contact page\./)).toBeVisible();
+    await expect(
+      page.getByText(
+        /This page is being updated; contact us at the address listed on the contact page\./
+      )
+    ).toBeVisible();
   });
 
   test('terms page loads', async ({ page }) => {
@@ -226,7 +229,11 @@ test.describe('Marketing Site — E2E', () => {
     const body = await page.textContent('body');
     expect(body).toContain('Terms');
     expect(body).toContain('BrightPath');
-    await expect(page.getByText(/This page is being updated; contact us at the address listed on the contact page\./)).toBeVisible();
+    await expect(
+      page.getByText(
+        /This page is being updated; contact us at the address listed on the contact page\./
+      )
+    ).toBeVisible();
   });
 
   test('no brightpath.school references on any page', async ({ page }) => {
@@ -234,7 +241,7 @@ test.describe('Marketing Site — E2E', () => {
     for (const p of pages) {
       await page.goto(p);
       await page.waitForLoadState('networkidle');
-      const body = await page.textContent('body') ?? '';
+      const body = (await page.textContent('body')) ?? '';
       expect(body).not.toContain('brightpath.school');
     }
   });
@@ -246,11 +253,16 @@ test.describe('Marketing Site — E2E', () => {
   // including /privacy and /terms, which are placeholders until counsel writes
   // them (docs/product/owner-decisions/LB-08-LEGAL-PRIVACY.md). Gate [21]
   // requires this exact title to pass; rename it there too.
-  test('public pages make no claim the draft release profile does not support', async ({ page }) => {
+  test('public pages make no claim the draft release profile does not support', async ({
+    page,
+  }) => {
     const routes = appRoutes(join(__dirname, '..', 'src', 'app'));
-    expect(routes.filter((route) => route.includes('[')), 'dynamic routes need sample paths').toEqual([]);
+    expect(
+      routes.filter((route) => route.includes('[')),
+      'dynamic routes need sample paths'
+    ).toEqual([]);
     expect(routes, 'route discovery').toEqual(
-      expect.arrayContaining(['/', '/features', '/pricing', '/contact', '/privacy', '/terms']),
+      expect.arrayContaining(['/', '/features', '/pricing', '/contact', '/privacy', '/terms'])
     );
     const checked = [
       ...routes.map((route) => ({ route, status: 200 })),
@@ -262,7 +274,7 @@ test.describe('Marketing Site — E2E', () => {
       expect(response?.status(), `${route} status`).toBe(status);
       for (const [surface, text] of await publicCopy(page)) {
         const claims = findUnsupportedClaims(text).map(
-          ({ claimClass, match }) => `${claimClass}: ${match}`,
+          ({ claimClass, match }) => `${claimClass}: ${match}`
         );
         expect.soft(claims, `${route} ${surface}`).toEqual([]);
       }
@@ -286,11 +298,110 @@ test.describe('Marketing Site — E2E', () => {
     page.on('pageerror', (err) => errors.push(err.message));
     await page.goto('/');
     await page.waitForLoadState('networkidle');
-    const realErrors = errors.filter(e =>
-      !e.includes('ResizeObserver') && !e.includes('hydrat')
-    );
+    const realErrors = errors.filter((e) => !e.includes('ResizeObserver') && !e.includes('hydrat'));
     expect(realErrors).toHaveLength(0);
   });
+
+  // INV-SEC-085; feature 79 FR-009/FR-010. Exercise Next's production
+  // responses and client navigation, not just the CSP string builder.
+  for (const route of ['/', '/features', '/pricing', '/contact', '/privacy', '/terms']) {
+    test(`production CSP admits only nonce-bound framework scripts: ${route}`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      page.on('console', (message) => {
+        if (message.type() === 'error' && /hydrat/i.test(message.text()))
+          errors.push(message.text());
+      });
+      await page.addInitScript(() => {
+        const violations: string[] = [];
+        Object.defineProperty(window, '__n08CspViolations', { value: violations });
+        document.addEventListener('securitypolicyviolation', (event) => {
+          violations.push(`${event.disposition}:${event.effectiveDirective}`);
+        });
+      });
+      const response = await page.goto(route);
+      await page.waitForLoadState('networkidle');
+      expect(response?.status(), route).toBe(200);
+      const csp = response?.headers()['content-security-policy'] ?? '';
+      const directives = new Map(
+        csp.split(';').map((part) => {
+          const [name, ...sources] = part.trim().split(/\s+/);
+          return [name, sources];
+        })
+      );
+      const nonce = csp.match(/script-src[^;]*'nonce-([a-f0-9]{32})'/)?.[1];
+      expect(nonce, `${route} request nonce`).toBeTruthy();
+      expect(directives.get('script-src'), `${route} script ceiling`).toEqual([
+        "'self'",
+        `'nonce-${nonce}'`,
+        "'strict-dynamic'",
+      ]);
+      expect(directives.get('frame-src'), `${route} unused embed origins`).toEqual(["'self'"]);
+      expect(directives.get('frame-ancestors'), `${route} frame denial`).toEqual(["'none'"]);
+      const scripts = await page
+        .locator('script')
+        .evaluateAll((elements) => elements.map((script) => script.nonce));
+      expect(scripts.length, `${route} emitted scripts`).toBeGreaterThan(0);
+      expect(new Set(scripts), `${route} nonce binding`).toEqual(new Set([nonce]));
+      expect(
+        await page.evaluate(
+          () => (window as Window & { __n08CspViolations: string[] }).__n08CspViolations
+        ),
+        `${route} browser policy violations`
+      ).toEqual([]);
+      expect(errors, 'runtime and hydration errors').toEqual([]);
+    });
+  }
+
+  test('production CSP preserves hydrated client navigation', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('console', (message) => {
+      if (message.type() === 'error' && /hydrat/i.test(message.text())) errors.push(message.text());
+    });
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+    await page.evaluate(() =>
+      document.documentElement.setAttribute('data-n08-document', 'hydrated')
+    );
+    await page.locator('header').getByRole('link', { name: 'Features' }).click();
+    await page.waitForURL('**/features');
+    await expect(page.locator('html')).toHaveAttribute('data-n08-document', 'hydrated');
+    expect(errors, 'runtime and hydration errors').toEqual([]);
+  });
+
+  // Feature 79 FR-009/FR-012: nonce-bearing HTML must not be shared-cached,
+  // and an absent referrer policy is not evidence of the required header.
+  for (const boundary of ['cache', 'referrer']) {
+    test(`production HTML carries ${boundary} policy on nonce responses`, async ({ request }) => {
+      for (const route of [
+        '/',
+        '/features',
+        '/pricing',
+        '/contact',
+        '/privacy',
+        '/terms',
+        '/n08-not-found',
+      ]) {
+        const response = await request.get(route);
+        expect(response.status(), `${route} status`).toBe(route === '/n08-not-found' ? 404 : 200);
+        const headers = response.headers();
+        if (boundary === 'cache') {
+          expect(headers['cache-control'], `${route} nonce HTML cache control`).toMatch(
+            /(?:^|,)\s*no-store(?:\s*,|$)/i
+          );
+        } else {
+          expect(headers['referrer-policy'], `${route} explicit referrer policy`).toBeDefined();
+          expect([
+            'no-referrer',
+            'same-origin',
+            'strict-origin',
+            'strict-origin-when-cross-origin',
+          ]).toContain(headers['referrer-policy']);
+        }
+      }
+    });
+  }
 
   test('security headers present', async ({ page }) => {
     const response = await page.goto('/');
@@ -299,7 +410,7 @@ test.describe('Marketing Site — E2E', () => {
     const contentSecurityPolicy = headers['content-security-policy'] ?? '';
     expect(
       xFrameOptions === 'DENY' ||
-        /(?:^|;)\s*frame-ancestors\s+'none'(?:;|$)/i.test(contentSecurityPolicy),
+        /(?:^|;)\s*frame-ancestors\s+'none'(?:;|$)/i.test(contentSecurityPolicy)
     ).toBe(true);
     expect(headers['x-content-type-options']).toBe('nosniff');
   });

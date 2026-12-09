@@ -33,9 +33,9 @@ abstract class ConductCaseFactRecordView
 
   ConductCaseFactRecordView._();
 
-  factory ConductCaseFactRecordView([
-    void updates(ConductCaseFactRecordViewBuilder b),
-  ]) = _$ConductCaseFactRecordView;
+  factory ConductCaseFactRecordView(
+          [void updates(ConductCaseFactRecordViewBuilder b)]) =
+      _$ConductCaseFactRecordView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConductCaseFactRecordViewBuilder b) => b;
@@ -50,7 +50,7 @@ class _$ConductCaseFactRecordViewSerializer
   @override
   final Iterable<Type> types = const [
     ConductCaseFactRecordView,
-    _$ConductCaseFactRecordView,
+    _$ConductCaseFactRecordView
   ];
 
   @override
@@ -89,11 +89,9 @@ class _$ConductCaseFactRecordViewSerializer
     ConductCaseFactRecordView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

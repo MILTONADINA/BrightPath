@@ -22,10 +22,8 @@ part 'finance_adjustments_currency_group_dto.g.dart';
 @BuiltValue()
 abstract class FinanceAdjustmentsCurrencyGroupDto
     implements
-        Built<
-          FinanceAdjustmentsCurrencyGroupDto,
-          FinanceAdjustmentsCurrencyGroupDtoBuilder
-        > {
+        Built<FinanceAdjustmentsCurrencyGroupDto,
+            FinanceAdjustmentsCurrencyGroupDtoBuilder> {
   @BuiltValueField(wireName: r'currency')
   String get currency;
 
@@ -51,9 +49,9 @@ abstract class FinanceAdjustmentsCurrencyGroupDto
 
   FinanceAdjustmentsCurrencyGroupDto._();
 
-  factory FinanceAdjustmentsCurrencyGroupDto([
-    void updates(FinanceAdjustmentsCurrencyGroupDtoBuilder b),
-  ]) = _$FinanceAdjustmentsCurrencyGroupDto;
+  factory FinanceAdjustmentsCurrencyGroupDto(
+          [void updates(FinanceAdjustmentsCurrencyGroupDtoBuilder b)]) =
+      _$FinanceAdjustmentsCurrencyGroupDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceAdjustmentsCurrencyGroupDtoBuilder b) => b;
@@ -68,7 +66,7 @@ class _$FinanceAdjustmentsCurrencyGroupDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceAdjustmentsCurrencyGroupDto,
-    _$FinanceAdjustmentsCurrencyGroupDto,
+    _$FinanceAdjustmentsCurrencyGroupDto
   ];
 
   @override
@@ -126,11 +124,9 @@ class _$FinanceAdjustmentsCurrencyGroupDtoSerializer
     FinanceAdjustmentsCurrencyGroupDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

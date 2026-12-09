@@ -1,0 +1,305 @@
+
+ RUN  v4.1.12 /Users/milto/Projects/BrightPath-runtime/work/w-salv-pf-g5-8-unsaved-input-1206/apps/portal
+
+G58_MUTATION_APPLIED session /src/contexts/AuthContext.tsx
+G58_MUTATION_APPLIED session /src/contexts/useSessionManager.ts
+ × src/tests/contexts/AuthContext.session-event-unsaved-input.test.tsx > G5.8 actual session events before authority teardown > SIGNED_OUT discloses dirty loss before unmount, dismisses a pending guard and never persists input 4185ms
+   → expected <div …(8)><h2 …(2)></h2>
+…(2)</div> to be null
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m""[39m
+      [33mname[39m=[32m"emotion-insertion-point"[39m
+    [36m/>[39m
+  [36m</head>[39m
+  [36m<body[39m
+    [33mstyle[39m=[32m"padding-right: 1024px; overflow: hidden;"[39m
+  [36m>[39m
+    [36m<div[39m
+      [33maria-hidden[39m=[32m"true"[39m
+    [36m>[39m
+      [36m<span[39m
+        [33mdata-testid[39m=[32m"path"[39m
+      [36m>[39m
+        [0m/auth[0m
+      [36m</span>[39m
+      [36m<span[39m
+        [33mdata-testid[39m=[32m"identity"[39m
+      [36m>[39m
+        [0msigned-out[0m
+      [36m</span>[39m
+      [36m<button>[39m
+        [0mSign out[0m
+      [36m</button>[39m
+    [36m</div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"MuiDialog-root MuiModal-root css-1424xw8-MuiModal-root-MuiDialog-root"[39m
+      [33mrole[39m=[32m"presentation"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33maria-hidden[39m=[32m"true"[39m
+        [33mclass[39m=[32m"MuiBackdrop-root MuiModal-backdrop MuiDialog-backdrop css-1cennmq-MuiBackdrop-root-MuiDialog-backdrop"[39m
+        [33mstyle[39m=[32m"opacity: 1; transition: opacity 225ms cubic-bezier(0.4, 0, 0.2, 1) 0ms;"[39m
+      [36m/>[39m
+      [36m<div[39m
+        [33mdata-testid[39m=[32m"sentinelStart"[39m
+        [33mtabindex[39m=[32m"0"[39m
+      [36m/>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"MuiDialog-container MuiDialog-scrollPaper css-19do60a-MuiDialog-container"[39m
+        [33mrole[39m=[32m"presentation"[39m
+        [33mstyle[39m=[32m"opacity: 1; transition: opacity 225ms cubic-bezier(0.4, 0, 0.2, 1) 0ms;"[39m
+        [33mtabindex[39m=[32m"-1"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33maria-describedby[39m=[32m"unsaved-input-description"[39m
+          [33maria-labelledby[39m=[32m"unsaved-input-title"[39m
+          [33maria-modal[39m=[32m"true"[39m
+          [33mclass[39m=[32m"MuiPaper-root MuiPaper-elevation MuiPaper-rounded MuiPaper-elevation24 MuiDialog-paper MuiDialog-paperScrollPaper MuiDialog-paperWidthSm css-10d30g3-MuiPaper-root-MuiDialog-paper"[39m
+          [33mdata-mui-focusable[39m=[32m""[39m
+          [33mrole[39m=[32m"dialog"[39m
+          [33mstyle[39m=[32m"--Paper-shadow: 0px 11px 15px -7px rgba(0,0,0,0.2),0px 24px 38px 3px rgba(0,0,0,0.14),0px 9px 46px 8px rgba(0,0,0,0.12);"[39m
+          [33mtabindex[39m=[32m"-1"[39m
+        [36m>[39m
+          [36m<h2[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-h6 MuiDialogTitle-root css-rvoa5x-MuiTypography-root-MuiDialogTitle-root"[39m
+            [33mid[39m=[32m"unsaved-input-title"[39m
+          [36m>[39m
+            [0mLeave this page?[0m
+          [36m</h2>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiDialogContent-root css-kw13he-MuiDialogContent-root"[39m
+          [36m>[39m
+            [36m<p[39m
+              [33mclass[39m=[32m"MuiTypography-root MuiDialogContentText-root MuiTypography-body1 MuiDialogContentText-root css-ujudvl-MuiTypography-root-MuiDialogContentText-root"[39m
+              [33mid[39m=[32m"unsaved-input-description"[39m
+            [36m>[39m
+              [0mYour entries on this page have not been saved. If you leave now, they will be lost.[0m
+            [36m</p>[39m
+          [36m</div>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiDialogActions-root MuiDialogActions-spacing css-15fu35s-MuiDialogActions-root"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root MuiButton-root MuiButton-text MuiButton-textInherit MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorInherit css-1t6v1vs-MuiButtonBase-root-MuiButton-root"[39m
+              [33mtabindex[39m=[32m"0"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mLeave and discard[0m
+            [36m</button>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-159oy5n-MuiButtonBase-root-MuiButton-root"[39m
+              [33mtabindex[39m=[32m"0"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mStay on this page[0m
+            [36m</button>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mdata-testid[39m=[32m"sentinelEnd"[39m
+        [33mtabindex[39m=[32m"0"[39m
+      [36m/>[39m
+    [36m</div>[39m
+  [36m</body>[39m
+[36m</html>[39m...
+ × src/tests/contexts/AuthContext.session-event-unsaved-input.test.tsx > G5.8 actual session events before authority teardown > authority invalidation discloses before remounting dirty fields and cancels pending discard 686ms
+   → expected "vi.fn()" to be called 1 times, but got 0 times
+ ✓ src/tests/contexts/AuthContext.session-event-unsaved-input.test.tsx > G5.8 actual session events before authority teardown > clean SIGNED_OUT tears down without a loss notice 47ms
+ ✓ src/tests/contexts/AuthContext.session-event-unsaved-input.test.tsx > G5.8 actual session events before authority teardown > confirmed voluntary logout followed by SIGNED_OUT does not claim unexpected loss 512ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/tests/contexts/AuthContext.session-event-unsaved-input.test.tsx > G5.8 actual session events before authority teardown > SIGNED_OUT discloses dirty loss before unmount, dismisses a pending guard and never persists input
+AssertionError: expected <div …(8)><h2 …(2)></h2>
+…(2)</div> to be null
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m""[39m
+      [33mname[39m=[32m"emotion-insertion-point"[39m
+    [36m/>[39m
+  [36m</head>[39m
+  [36m<body[39m
+    [33mstyle[39m=[32m"padding-right: 1024px; overflow: hidden;"[39m
+  [36m>[39m
+    [36m<div[39m
+      [33maria-hidden[39m=[32m"true"[39m
+    [36m>[39m
+      [36m<span[39m
+        [33mdata-testid[39m=[32m"path"[39m
+      [36m>[39m
+        [0m/auth[0m
+      [36m</span>[39m
+      [36m<span[39m
+        [33mdata-testid[39m=[32m"identity"[39m
+      [36m>[39m
+        [0msigned-out[0m
+      [36m</span>[39m
+      [36m<button>[39m
+        [0mSign out[0m
+      [36m</button>[39m
+    [36m</div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"MuiDialog-root MuiModal-root css-1424xw8-MuiModal-root-MuiDialog-root"[39m
+      [33mrole[39m=[32m"presentation"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33maria-hidden[39m=[32m"true"[39m
+        [33mclass[39m=[32m"MuiBackdrop-root MuiModal-backdrop MuiDialog-backdrop css-1cennmq-MuiBackdrop-root-MuiDialog-backdrop"[39m
+        [33mstyle[39m=[32m"opacity: 1; transition: opacity 225ms cubic-bezier(0.4, 0, 0.2, 1) 0ms;"[39m
+      [36m/>[39m
+      [36m<div[39m
+        [33mdata-testid[39m=[32m"sentinelStart"[39m
+        [33mtabindex[39m=[32m"0"[39m
+      [36m/>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"MuiDialog-container MuiDialog-scrollPaper css-19do60a-MuiDialog-container"[39m
+        [33mrole[39m=[32m"presentation"[39m
+        [33mstyle[39m=[32m"opacity: 1; transition: opacity 225ms cubic-bezier(0.4, 0, 0.2, 1) 0ms;"[39m
+        [33mtabindex[39m=[32m"-1"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33maria-describedby[39m=[32m"unsaved-input-description"[39m
+          [33maria-labelledby[39m=[32m"unsaved-input-title"[39m
+          [33maria-modal[39m=[32m"true"[39m
+          [33mclass[39m=[32m"MuiPaper-root MuiPaper-elevation MuiPaper-rounded MuiPaper-elevation24 MuiDialog-paper MuiDialog-paperScrollPaper MuiDialog-paperWidthSm css-10d30g3-MuiPaper-root-MuiDialog-paper"[39m
+          [33mdata-mui-focusable[39m=[32m""[39m
+          [33mrole[39m=[32m"dialog"[39m
+          [33mstyle[39m=[32m"--Paper-shadow: 0px 11px 15px -7px rgba(0,0,0,0.2),0px 24px 38px 3px rgba(0,0,0,0.14),0px 9px 46px 8px rgba(0,0,0,0.12);"[39m
+          [33mtabindex[39m=[32m"-1"[39m
+        [36m>[39m
+          [36m<h2[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-h6 MuiDialogTitle-root css-rvoa5x-MuiTypography-root-MuiDialogTitle-root"[39m
+            [33mid[39m=[32m"unsaved-input-title"[39m
+          [36m>[39m
+            [0mLeave this page?[0m
+          [36m</h2>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiDialogContent-root css-kw13he-MuiDialogContent-root"[39m
+          [36m>[39m
+            [36m<p[39m
+              [33mclass[39m=[32m"MuiTypography-root MuiDialogContentText-root MuiTypography-body1 MuiDialogContentText-root css-ujudvl-MuiTypography-root-MuiDialogContentText-root"[39m
+              [33mid[39m=[32m"unsaved-input-description"[39m
+            [36m>[39m
+              [0mYour entries on this page have not been saved. If you leave now, they will be lost.[0m
+            [36m</p>[39m
+          [36m</div>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiDialogActions-root MuiDialogActions-spacing css-15fu35s-MuiDialogActions-root"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root MuiButton-root MuiButton-text MuiButton-textInherit MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorInherit css-1t6v1vs-MuiButtonBase-root-MuiButton-root"[39m
+              [33mtabindex[39m=[32m"0"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mLeave and discard[0m
+            [36m</button>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-159oy5n-MuiButtonBase-root-MuiButton-root"[39m
+              [33mtabindex[39m=[32m"0"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mStay on this page[0m
+            [36m</button>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mdata-testid[39m=[32m"sentinelEnd"[39m
+        [33mtabindex[39m=[32m"0"[39m
+      [36m/>[39m
+    [36m</div>[39m
+  [36m</body>[39m
+[36m</html>[39m...
+
+- Expected:
+null
+
++ Received:
+<div
+  aria-describedby="unsaved-input-description"
+  aria-labelledby="unsaved-input-title"
+  aria-modal="true"
+  class="MuiPaper-root MuiPaper-elevation MuiPaper-rounded MuiPaper-elevation24 MuiDialog-paper MuiDialog-paperScrollPaper MuiDialog-paperWidthSm css-10d30g3-MuiPaper-root-MuiDialog-paper"
+  data-mui-focusable=""
+  role="dialog"
+  style="--Paper-shadow: 0px 11px 15px -7px rgba(0,0,0,0.2),0px 24px 38px 3px rgba(0,0,0,0.14),0px 9px 46px 8px rgba(0,0,0,0.12);"
+  tabindex="-1"
+>
+  <h2
+    class="MuiTypography-root MuiTypography-h6 MuiDialogTitle-root css-rvoa5x-MuiTypography-root-MuiDialogTitle-root"
+    id="unsaved-input-title"
+  >
+    Leave this page?
+  </h2>
+  <div
+    class="MuiDialogContent-root css-kw13he-MuiDialogContent-root"
+  >
+    <p
+      class="MuiTypography-root MuiDialogContentText-root MuiTypography-body1 MuiDialogContentText-root css-ujudvl-MuiTypography-root-MuiDialogContentText-root"
+      id="unsaved-input-description"
+    >
+      Your entries on this page have not been saved. If you leave now, they will be lost.
+    </p>
+  </div>
+  <div
+    class="MuiDialogActions-root MuiDialogActions-spacing css-15fu35s-MuiDialogActions-root"
+  >
+    <button
+      class="MuiButtonBase-root MuiButton-root MuiButton-text MuiButton-textInherit MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorInherit css-1t6v1vs-MuiButtonBase-root-MuiButton-root"
+      tabindex="0"
+      type="button"
+    >
+      Leave and discard
+    </button>
+    <button
+      class="MuiButtonBase-root MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-159oy5n-MuiButtonBase-root-MuiButton-root"
+      tabindex="0"
+      type="button"
+    >
+      Stay on this page
+    </button>
+  </div>
+</div>
+
+ ❯ src/tests/contexts/AuthContext.session-event-unsaved-input.test.tsx:105:62
+    103|     expect(screen.queryByLabelText('Business draft')).toBeNull();
+    104|     await waitFor(() => expect(screen.getByTestId('path')).toHaveTextC…
+    105|     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(…
+       |                                                              ^
+    106|     expect(toast.warning).toHaveBeenCalledTimes(1);
+    107|     expect(toast.warning).toHaveBeenCalledWith(expect.stringContaining…
+ ❯ runWithExpensiveErrorDiagnosticsDisabled ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/tests/contexts/AuthContext.session-event-unsaved-input.test.tsx > G5.8 actual session events before authority teardown > authority invalidation discloses before remounting dirty fields and cancels pending discard
+AssertionError: expected "vi.fn()" to be called 1 times, but got 0 times
+ ❯ src/tests/contexts/AuthContext.session-event-unsaved-input.test.tsx:125:27
+    123|     act(() => window.dispatchEvent(new Event(FINANCE_AUTHORITY_CHANGED…
+    124|     expect(screen.getByLabelText('Business draft')).toHaveValue('');
+    125|     expect(toast.warning).toHaveBeenCalledTimes(1);
+       |                           ^
+    126|     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(…
+    127|     expect(webSession.logout).not.toHaveBeenCalled();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 2 passed (4)
+   Start at  03:16:20
+   Duration  45.97s (transform 10.04s, setup 8.17s, import 22.56s, tests 5.43s, environment 8.73s)
+
+undefined
+/Users/milto/Projects/BrightPath-runtime/work/w-salv-pf-g5-8-unsaved-input-1206/apps/portal:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: vitest run src/tests/contexts/AuthContext.session-event-unsaved-input.test.tsx --config vitest.g58-mutation.config.ts --maxWorkers=1 --reporter=verbose

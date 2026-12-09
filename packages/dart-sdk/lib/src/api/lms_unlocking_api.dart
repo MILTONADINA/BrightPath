@@ -40,7 +40,7 @@ class LMSUnlockingApi {
   /// Returns a [Future] containing a [Response] with a [LmsUnlockingControllerOverride201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsUnlockingControllerOverride201Response>>
-  lmsUnlockingControllerOverride({
+      lmsUnlockingControllerOverride({
     required String id,
     required LmsUnlockingOverrideDto lmsUnlockingOverrideDto,
     CancelToken? cancelToken,
@@ -51,17 +51,21 @@ class LMSUnlockingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/courses/{id}/overrides'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -73,13 +77,14 @@ class LMSUnlockingApi {
 
     try {
       const _type = FullType(LmsUnlockingOverrideDto);
-      _bodyData = _serializers.serialize(
-        lmsUnlockingOverrideDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(lmsUnlockingOverrideDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -103,9 +108,8 @@ class LMSUnlockingApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LmsUnlockingControllerOverride201Response,
-              ),
+              specifiedType:
+                  const FullType(LmsUnlockingControllerOverride201Response),
             ) as LmsUnlockingControllerOverride201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -145,7 +149,7 @@ class LMSUnlockingApi {
   /// Returns a [Future] containing a [Response] with a [LmsUnlockingControllerSaveGraph200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsUnlockingControllerSaveGraph200Response>>
-  lmsUnlockingControllerSaveGraph({
+      lmsUnlockingControllerSaveGraph({
     required String id,
     required LmsUnlockingGraphDto lmsUnlockingGraphDto,
     CancelToken? cancelToken,
@@ -156,17 +160,21 @@ class LMSUnlockingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/courses/{id}/prerequisites'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PUT',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -178,13 +186,14 @@ class LMSUnlockingApi {
 
     try {
       const _type = FullType(LmsUnlockingGraphDto);
-      _bodyData = _serializers.serialize(
-        lmsUnlockingGraphDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(lmsUnlockingGraphDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -208,9 +217,8 @@ class LMSUnlockingApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LmsUnlockingControllerSaveGraph200Response,
-              ),
+              specifiedType:
+                  const FullType(LmsUnlockingControllerSaveGraph200Response),
             ) as LmsUnlockingControllerSaveGraph200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -250,7 +258,7 @@ class LMSUnlockingApi {
   /// Returns a [Future] containing a [Response] with a [LmsUnlockingControllerState200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsUnlockingControllerState200Response>>
-  lmsUnlockingControllerState({
+      lmsUnlockingControllerState({
     required String id,
     required String organizationId,
     CancelToken? cancelToken,
@@ -261,17 +269,21 @@ class LMSUnlockingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/courses/{id}/unlock-state'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -280,10 +292,7 @@ class LMSUnlockingApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -303,9 +312,8 @@ class LMSUnlockingApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LmsUnlockingControllerState200Response,
-              ),
+              specifiedType:
+                  const FullType(LmsUnlockingControllerState200Response),
             ) as LmsUnlockingControllerState200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -349,7 +357,7 @@ class LMSUnlockingApi {
   /// Returns a [Future] containing a [Response] with a [LmsUnlockingReadControllerOverrides200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsUnlockingReadControllerOverrides200Response>>
-  lmsUnlockingReadControllerOverrides({
+      lmsUnlockingReadControllerOverrides({
     required String id,
     required String organizationId,
     String? moduleId,
@@ -364,17 +372,21 @@ class LMSUnlockingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/courses/{id}/overrides'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -383,34 +395,19 @@ class LMSUnlockingApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (moduleId != null)
         r'module_id': encodeQueryParameter(
-          _serializers,
-          moduleId,
-          const FullType(String),
-        ),
+            _serializers, moduleId, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (afterCreatedAt != null)
         r'after_created_at': encodeQueryParameter(
-          _serializers,
-          afterCreatedAt,
-          const FullType(String),
-        ),
+            _serializers, afterCreatedAt, const FullType(String)),
       if (afterId != null)
-        r'after_id': encodeQueryParameter(
-          _serializers,
-          afterId,
-          const FullType(String),
-        ),
+        r'after_id':
+            encodeQueryParameter(_serializers, afterId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -431,8 +428,7 @@ class LMSUnlockingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LmsUnlockingReadControllerOverrides200Response,
-              ),
+                  LmsUnlockingReadControllerOverrides200Response),
             ) as LmsUnlockingReadControllerOverrides200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -472,7 +468,7 @@ class LMSUnlockingApi {
   /// Returns a [Future] containing a [Response] with a [LmsUnlockingReadControllerPrerequisites200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsUnlockingReadControllerPrerequisites200Response>>
-  lmsUnlockingReadControllerPrerequisites({
+      lmsUnlockingReadControllerPrerequisites({
     required String id,
     required String organizationId,
     CancelToken? cancelToken,
@@ -483,17 +479,21 @@ class LMSUnlockingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/lms/courses/{id}/prerequisites'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -502,10 +502,7 @@ class LMSUnlockingApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -526,8 +523,7 @@ class LMSUnlockingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LmsUnlockingReadControllerPrerequisites200Response,
-              ),
+                  LmsUnlockingReadControllerPrerequisites200Response),
             ) as LmsUnlockingReadControllerPrerequisites200Response;
     } catch (error, stackTrace) {
       throw DioException(

@@ -29,9 +29,9 @@ abstract class ConductHearingReceiptView
 
   ConductHearingReceiptView._();
 
-  factory ConductHearingReceiptView([
-    void updates(ConductHearingReceiptViewBuilder b),
-  ]) = _$ConductHearingReceiptView;
+  factory ConductHearingReceiptView(
+          [void updates(ConductHearingReceiptViewBuilder b)]) =
+      _$ConductHearingReceiptView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConductHearingReceiptViewBuilder b) => b;
@@ -46,7 +46,7 @@ class _$ConductHearingReceiptViewSerializer
   @override
   final Iterable<Type> types = const [
     ConductHearingReceiptView,
-    _$ConductHearingReceiptView,
+    _$ConductHearingReceiptView
   ];
 
   @override
@@ -80,11 +80,9 @@ class _$ConductHearingReceiptViewSerializer
     ConductHearingReceiptView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

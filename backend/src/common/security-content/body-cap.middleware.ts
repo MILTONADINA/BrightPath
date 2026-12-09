@@ -12,7 +12,10 @@
  */
 import * as express from 'express';
 import { Logger } from '@nestjs/common';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { ErrorCode } from '../errors/error-codes';
+import { DomainException } from '../errors/domain.exception';
+import { HttpExceptionFilter } from '../filters/http-exception.filter';
 import { SECURITY_CONTENT_SIGNALS } from './security-content.signals';
 
 export const DEFAULT_JSON_BODY_CAP_BYTES = 1024 * 1024;
@@ -54,33 +57,24 @@ export function resolveBodyCap(
   return Math.min(match.capBytes, TRANSPORT_BODY_CEILING_BYTES);
 }
 
-function tooLarge(res: express.Response, req: express.Request): void {
-  res.status(413).json({
-    success: false,
-    data: null,
-    error: {
-      code: ErrorCode.SECURITY_PAYLOAD_TOO_LARGE,
-      message: 'The request body is larger than this operation allows',
-    },
-    meta: {
-      timestamp: new Date().toISOString(),
-      path: req.path,
-      method: req.method,
-    },
-  });
-}
-
 /** Build the middleware; parsers are cached per cap. */
 export function createBodyCapMiddleware(
   overrides: readonly RouteBodyCap[] = ROUTE_BODY_CAP_OVERRIDES,
 ): express.RequestHandler {
   const logger = new Logger('BodyCap');
+  // This middleware also serves standalone Express consumers. Delegate early
+  // refusals to the canonical filter rather than hand-serializing an envelope
+  // or depending on which downstream error layer a host happens to install.
+  const filter = new HttpExceptionFilter();
   const parsers = new Map<number, express.RequestHandler[]>();
   const parsersFor = (cap: number) => {
     let p = parsers.get(cap);
     if (!p) {
       p = [
-        express.json({ limit: cap }),
+        express.json({
+          limit: cap,
+          type: ['application/json', 'application/*+json'],
+        }),
         express.urlencoded({ extended: true, limit: cap }),
       ];
       parsers.set(cap, p);
@@ -90,13 +84,27 @@ export function createBodyCapMiddleware(
   return (req, res, next) => {
     if (!req.is(PARSED_TYPES)) return next();
     const cap = resolveBodyCap(req.method, req.path, overrides);
+    const refuse = (code: ErrorCode, message: string) =>
+      filter.catch(
+        new DomainException(code, message),
+        new ExecutionContextHost([req, res, next]),
+      );
     const onError = (err?: unknown) => {
       const e = err as { type?: string; status?: number } | undefined;
       if (e && (e.type === 'entity.too.large' || e.status === 413)) {
         logger.warn(
           JSON.stringify({ event: SECURITY_CONTENT_SIGNALS.payloadTooLarge }),
         );
-        return tooLarge(res, req);
+        return refuse(
+          ErrorCode.SECURITY_PAYLOAD_TOO_LARGE,
+          'The request body is larger than this operation allows',
+        );
+      }
+      if (e?.status === 415) {
+        return refuse(
+          ErrorCode.SECURITY_CONTENT_TYPE_UNSUPPORTED,
+          'The request body uses an unsupported media type or encoding',
+        );
       }
       return next(err as Error | undefined);
     };

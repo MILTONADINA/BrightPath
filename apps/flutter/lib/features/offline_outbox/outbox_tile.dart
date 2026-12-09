@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/offline/typed_operation_record.dart';
 import 'outbox_copy.dart';

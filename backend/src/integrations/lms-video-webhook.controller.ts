@@ -39,6 +39,7 @@ import {
   parseTimestampSeconds,
 } from './lms-video-webhook.helper';
 import { LmsVideoWebhookService } from './lms-video-webhook.service';
+import { ProviderReceiver } from '../common/machine-route.helper';
 
 interface RawWebhookRequest {
   headers: Record<string, string | string[] | undefined>;
@@ -59,6 +60,7 @@ interface RawWebhookRequest {
  */
 @ApiTags('Integrations - Video')
 @Controller('integrations/video/webhooks')
+@ProviderReceiver()
 export class LmsVideoWebhookController {
   constructor(private readonly webhooks: LmsVideoWebhookService) {}
 

@@ -20,10 +20,8 @@ part 'tertiary_lecturer_workload_controller_assign200_response.g.dart';
 @BuiltValue()
 abstract class TertiaryLecturerWorkloadControllerAssign200Response
     implements
-        Built<
-          TertiaryLecturerWorkloadControllerAssign200Response,
-          TertiaryLecturerWorkloadControllerAssign200ResponseBuilder
-        > {
+        Built<TertiaryLecturerWorkloadControllerAssign200Response,
+            TertiaryLecturerWorkloadControllerAssign200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class TertiaryLecturerWorkloadControllerAssign200Response
 
   TertiaryLecturerWorkloadControllerAssign200Response._();
 
-  factory TertiaryLecturerWorkloadControllerAssign200Response([
-    void updates(TertiaryLecturerWorkloadControllerAssign200ResponseBuilder b),
-  ]) = _$TertiaryLecturerWorkloadControllerAssign200Response;
+  factory TertiaryLecturerWorkloadControllerAssign200Response(
+          [void updates(
+              TertiaryLecturerWorkloadControllerAssign200ResponseBuilder b)]) =
+      _$TertiaryLecturerWorkloadControllerAssign200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryLecturerWorkloadControllerAssign200ResponseBuilder b,
-  ) => b;
+          TertiaryLecturerWorkloadControllerAssign200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryLecturerWorkloadControllerAssign200Response>
-  get serializer =>
-      _$TertiaryLecturerWorkloadControllerAssign200ResponseSerializer();
+      get serializer =>
+          _$TertiaryLecturerWorkloadControllerAssign200ResponseSerializer();
 }
 
 class _$TertiaryLecturerWorkloadControllerAssign200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TertiaryLecturerWorkloadControllerAssign200Response
-        > {
+            TertiaryLecturerWorkloadControllerAssign200Response> {
   @override
   final Iterable<Type> types = const [
     TertiaryLecturerWorkloadControllerAssign200Response,
-    _$TertiaryLecturerWorkloadControllerAssign200Response,
+    _$TertiaryLecturerWorkloadControllerAssign200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$TertiaryLecturerWorkloadControllerAssign200ResponseSerializer
     TertiaryLecturerWorkloadControllerAssign200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,9 +130,8 @@ class _$TertiaryLecturerWorkloadControllerAssign200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityTertiaryLecturerAssignmentView,
-            ),
+            specifiedType:
+                const FullType(UniversityTertiaryLecturerAssignmentView),
           ) as UniversityTertiaryLecturerAssignmentView;
           result.data.replace(valueDes);
           break;

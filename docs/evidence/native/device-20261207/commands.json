@@ -1,0 +1,27 @@
+[
+  {
+    "file": "00-baseline.txt",
+    "command": "git status --short && git branch --show-current && git rev-parse HEAD && git ls-files apps/flutter/lib/core/database/app_database.g.dart && python3 -c \"import os; paths=['apps/flutter/.dart_tool','apps/flutter/build','apps/flutter/android/local.properties']; [(print(p, 'symlink='+str(os.path.islink(p)), 'realpath='+os.path.realpath(p))) for p in paths]\"",
+    "exit_code": 0
+  },
+  {
+    "file": "01-device-facts.txt",
+    "command": "adb -s DRGGAM2872506159 get-state && adb -s DRGGAM2872506159 shell 'for p in ro.product.model ro.build.version.release ro.build.version.sdk ro.product.cpu.abi ro.board.platform ro.hardware ro.hardware.keystore ro.hardware.gatekeeper ro.boot.verifiedbootstate ro.boot.flash.locked ro.boot.vbmeta.device_state ro.boot.strongbox; do printf \"%s=\" \"$p\"; getprop \"$p\"; done; toybox head -n 1 /proc/meminfo; nproc; toybox head -n 100 /proc/cpuinfo; df -k /data; pm list features | toybox grep -E \"strongbox|hardware_keystore|device_id_attestation\"; pm list packages school.brightpath.brightpath' && adb -s DRGGAM2872506159 reverse --list",
+    "exit_code": 0
+  },
+  {
+    "file": "02-sdk.txt",
+    "command": "FLUTTER_SUPPRESS_ANALYTICS=true /Users/milto/development/flutter-3.44.2/bin/flutter --version",
+    "exit_code": 0
+  },
+  {
+    "file": "03-generation-prerequisites.txt",
+    "command": "python3 -c \"from pathlib import Path; paths = ['packages/dart-sdk/lib/src/serializers.g.dart', 'apps/flutter/lib/core/database/app_database.g.dart']; [print('GENERATED_SOURCE ' + p + ' present=' + str(Path(p).is_file()).lower()) for p in paths]; print('REQUIRED_GENERATION: (cd packages/dart-sdk && dart run build_runner build) && (cd apps/flutter && dart run build_runner build)'); print('AUTHORIZATION_BLOCKER: required packages/dart-sdk generation is outside allowed docs/evidence/** and apps/flutter/** paths.'); print('BUILD_AND_DEVICE_TESTS: NOT RUN; generation prerequisite not satisfied.'); raise SystemExit(2)\"",
+    "exit_code": 2
+  },
+  {
+    "file": "04-device-final-state.txt",
+    "command": "adb -s DRGGAM2872506159 shell 'printf \"strongbox_keystore=\"; pm has-feature android.hardware.strongbox_keystore; printf \"hardware_keystore=\"; pm has-feature android.hardware.hardware_keystore; printf \"brightpath_package_begin\\n\"; pm list packages school.brightpath.brightpath; printf \"brightpath_package_end\\n\"' && adb -s DRGGAM2872506159 reverse --list && adb -s DRGGAM2872506159 get-state",
+    "exit_code": 0
+  }
+]

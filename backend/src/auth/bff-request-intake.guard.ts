@@ -38,7 +38,10 @@ export class BffRequestIntakeGuard implements CanActivate {
     const response = http.getResponse<Response>();
     response.set(BFF_PRIVATE_HEADERS);
     this.policy.assertRequest(request, handle);
-    const principal = await this.authenticator.authenticate(handle);
+    const principal = await this.authenticator.authenticate(
+      handle,
+      request as Request,
+    );
     request.user = principal;
     validated.set(request, principal);
     stampCredentialChannel(request); // Feature 42 FR-004: 'BFF_SESSION'.

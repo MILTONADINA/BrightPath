@@ -41,9 +41,8 @@ abstract class SyncRepairAdvisoryDto
 
   SyncRepairAdvisoryDto._();
 
-  factory SyncRepairAdvisoryDto([
-    void updates(SyncRepairAdvisoryDtoBuilder b),
-  ]) = _$SyncRepairAdvisoryDto;
+  factory SyncRepairAdvisoryDto(
+      [void updates(SyncRepairAdvisoryDtoBuilder b)]) = _$SyncRepairAdvisoryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SyncRepairAdvisoryDtoBuilder b) => b;
@@ -58,7 +57,7 @@ class _$SyncRepairAdvisoryDtoSerializer
   @override
   final Iterable<Type> types = const [
     SyncRepairAdvisoryDto,
-    _$SyncRepairAdvisoryDto,
+    _$SyncRepairAdvisoryDto
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$SyncRepairAdvisoryDtoSerializer
     SyncRepairAdvisoryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

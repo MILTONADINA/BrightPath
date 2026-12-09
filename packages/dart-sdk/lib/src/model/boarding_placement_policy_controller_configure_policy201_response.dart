@@ -20,10 +20,8 @@ part 'boarding_placement_policy_controller_configure_policy201_response.g.dart';
 @BuiltValue()
 abstract class BoardingPlacementPolicyControllerConfigurePolicy201Response
     implements
-        Built<
-          BoardingPlacementPolicyControllerConfigurePolicy201Response,
-          BoardingPlacementPolicyControllerConfigurePolicy201ResponseBuilder
-        > {
+        Built<BoardingPlacementPolicyControllerConfigurePolicy201Response,
+            BoardingPlacementPolicyControllerConfigurePolicy201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class BoardingPlacementPolicyControllerConfigurePolicy201Response
 
   BoardingPlacementPolicyControllerConfigurePolicy201Response._();
 
-  factory BoardingPlacementPolicyControllerConfigurePolicy201Response([
-    void updates(
-      BoardingPlacementPolicyControllerConfigurePolicy201ResponseBuilder b,
-    ),
-  ]) = _$BoardingPlacementPolicyControllerConfigurePolicy201Response;
+  factory BoardingPlacementPolicyControllerConfigurePolicy201Response(
+          [void updates(
+              BoardingPlacementPolicyControllerConfigurePolicy201ResponseBuilder
+                  b)]) =
+      _$BoardingPlacementPolicyControllerConfigurePolicy201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    BoardingPlacementPolicyControllerConfigurePolicy201ResponseBuilder b,
-  ) => b;
+          BoardingPlacementPolicyControllerConfigurePolicy201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<BoardingPlacementPolicyControllerConfigurePolicy201Response>
-  get serializer =>
-      _$BoardingPlacementPolicyControllerConfigurePolicy201ResponseSerializer();
+      get serializer =>
+          _$BoardingPlacementPolicyControllerConfigurePolicy201ResponseSerializer();
 }
 
 class _$BoardingPlacementPolicyControllerConfigurePolicy201ResponseSerializer
     implements
         PrimitiveSerializer<
-          BoardingPlacementPolicyControllerConfigurePolicy201Response
-        > {
+            BoardingPlacementPolicyControllerConfigurePolicy201Response> {
   @override
   final Iterable<Type> types = const [
     BoardingPlacementPolicyControllerConfigurePolicy201Response,
-    _$BoardingPlacementPolicyControllerConfigurePolicy201Response,
+    _$BoardingPlacementPolicyControllerConfigurePolicy201Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$BoardingPlacementPolicyControllerConfigurePolicy201ResponseSerializer
     BoardingPlacementPolicyControllerConfigurePolicy201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$BoardingPlacementPolicyControllerConfigurePolicy201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required BoardingPlacementPolicyControllerConfigurePolicy201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

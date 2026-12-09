@@ -127,8 +127,33 @@ function world() {
       },
     ),
   });
+  // auth.users: each provider account with the address the provider confirmed
+  // for it (AUTH-004 / INV-AUTHZ-053). The read honours the confirmed-at filter
+  // the query text must carry and is keyed by subject, so a swapped subject
+  // sees its own confirmed address, never the invitee's.
+  const authUsers = [
+    { id: NEW_ADMIN, email: ADMIN_EMAIL, email_confirmed_at: NOW },
+    { id: OPERATOR, email: OPERATOR_EMAIL, email_confirmed_at: NOW },
+  ];
+  const confirmedAddressRead = jest.fn(
+    (sql: { sql: string; values: unknown[] }) => {
+      const confirmedOnly = /email_confirmed_at\s+IS\s+NOT\s+NULL/i.test(
+        sql.sql,
+      );
+      return Promise.resolve(
+        authUsers
+          .filter(
+            (u) =>
+              sql.values.includes(u.id) &&
+              (!confirmedOnly || u.email_confirmed_at !== null),
+          )
+          .map((u) => ({ email: u.email })),
+      );
+    },
+  );
   const store = {
     ...db,
+    $queryRaw: confirmedAddressRead,
     tenants: table(
       [
         { id: TENANT_A, status: 'active', is_active: true },

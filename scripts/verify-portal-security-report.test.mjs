@@ -246,6 +246,8 @@ function fileSpecs(report, file) {
   return allSpecs(wrapped);
 }
 
+// b80a69716c moved the 12 selfhost cases to gate [71]. The measured default
+// inventory retains every other identity and the unchanged 14/7 security split.
 test('accepts the exact 31-file, 135-test, and 14/7 security contract', () => {
   assert.deepEqual(verifyPortalSecurityReport(validReport()), {
     files: 31,
@@ -439,6 +441,30 @@ test('rejects a stale principal requirement label', () => {
 });
 
 const STAGING_ONLY_FILE = 'full-school-ops-a.spec.ts';
+
+test('rejects selfhost trials in gate [32] after their deliberate move to gate [71]', () => {
+  const file = 'selfhost-headers.spec.ts';
+  assert.equal(Object.hasOwn(EXPECTED_E2E_FILE_OUTCOMES, file), false);
+  assert.equal(
+    EXPECTED_E2E_TESTS.some(([manifestFile]) => manifestFile === file),
+    false
+  );
+  assert.throws(
+    () =>
+      verifyPortalSecurityReport(
+        mutate((report) => {
+          report.suites.push({ title: file, file, specs: [], suites: [] });
+        })
+      ),
+    /file inventory identity mismatch/,
+    'a report from the separate browser lane cannot substitute for default discovery'
+  );
+  assert.throws(
+    () => verifyPortalSecurityReport(mutate((report) => (report.stats.expected = 86))),
+    /expected-pass total is 86/,
+    'the stale combined-lane pass total must be refused'
+  );
+});
 
 test('the staging-only full-school-ops-a journeys are not part of the gate [32] inventory', () => {
   // full-school-ops-a.spec.ts declares its journeys through declareListAJourney

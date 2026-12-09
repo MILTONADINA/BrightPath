@@ -46,9 +46,9 @@ abstract class CountryProfileSelectionDto
 
   CountryProfileSelectionDto._();
 
-  factory CountryProfileSelectionDto([
-    void updates(CountryProfileSelectionDtoBuilder b),
-  ]) = _$CountryProfileSelectionDto;
+  factory CountryProfileSelectionDto(
+          [void updates(CountryProfileSelectionDtoBuilder b)]) =
+      _$CountryProfileSelectionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CountryProfileSelectionDtoBuilder b) => b;
@@ -63,7 +63,7 @@ class _$CountryProfileSelectionDtoSerializer
   @override
   final Iterable<Type> types = const [
     CountryProfileSelectionDto,
-    _$CountryProfileSelectionDto,
+    _$CountryProfileSelectionDto
   ];
 
   @override
@@ -117,11 +117,9 @@ class _$CountryProfileSelectionDtoSerializer
     CountryProfileSelectionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -20,10 +20,8 @@ part 'record_boundaries_message_operation_page_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundariesMessageOperationPageDto
     implements
-        Built<
-          RecordBoundariesMessageOperationPageDto,
-          RecordBoundariesMessageOperationPageDtoBuilder
-        > {
+        Built<RecordBoundariesMessageOperationPageDto,
+            RecordBoundariesMessageOperationPageDtoBuilder> {
   @BuiltValueField(wireName: r'snapshot')
   RecordBoundariesMessageSnapshotDto get snapshot;
 
@@ -35,9 +33,9 @@ abstract class RecordBoundariesMessageOperationPageDto
 
   RecordBoundariesMessageOperationPageDto._();
 
-  factory RecordBoundariesMessageOperationPageDto([
-    void updates(RecordBoundariesMessageOperationPageDtoBuilder b),
-  ]) = _$RecordBoundariesMessageOperationPageDto;
+  factory RecordBoundariesMessageOperationPageDto(
+          [void updates(RecordBoundariesMessageOperationPageDtoBuilder b)]) =
+      _$RecordBoundariesMessageOperationPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundariesMessageOperationPageDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$RecordBoundariesMessageOperationPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundariesMessageOperationPageDto,
-    _$RecordBoundariesMessageOperationPageDto,
+    _$RecordBoundariesMessageOperationPageDto
   ];
 
   @override
@@ -71,9 +69,8 @@ class _$RecordBoundariesMessageOperationPageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(RecordBoundariesMessageRecipientOperationDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(RecordBoundariesMessageRecipientOperationDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -90,11 +87,9 @@ class _$RecordBoundariesMessageOperationPageDtoSerializer
     RecordBoundariesMessageOperationPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -119,9 +114,8 @@ class _$RecordBoundariesMessageOperationPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RecordBoundariesMessageRecipientOperationDto),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(RecordBoundariesMessageRecipientOperationDto)]),
           ) as BuiltList<RecordBoundariesMessageRecipientOperationDto>;
           result.items.replace(valueDes);
           break;

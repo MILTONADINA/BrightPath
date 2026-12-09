@@ -16,10 +16,8 @@ part 'ux_journeys_reconcile_support_handoff_dto.g.dart';
 @BuiltValue()
 abstract class UxJourneysReconcileSupportHandoffDto
     implements
-        Built<
-          UxJourneysReconcileSupportHandoffDto,
-          UxJourneysReconcileSupportHandoffDtoBuilder
-        > {
+        Built<UxJourneysReconcileSupportHandoffDto,
+            UxJourneysReconcileSupportHandoffDtoBuilder> {
   /// Version the caller last read (CAS)
   @BuiltValueField(wireName: r'expected_version')
   num get expectedVersion;
@@ -29,9 +27,9 @@ abstract class UxJourneysReconcileSupportHandoffDto
 
   UxJourneysReconcileSupportHandoffDto._();
 
-  factory UxJourneysReconcileSupportHandoffDto([
-    void updates(UxJourneysReconcileSupportHandoffDtoBuilder b),
-  ]) = _$UxJourneysReconcileSupportHandoffDto;
+  factory UxJourneysReconcileSupportHandoffDto(
+          [void updates(UxJourneysReconcileSupportHandoffDtoBuilder b)]) =
+      _$UxJourneysReconcileSupportHandoffDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UxJourneysReconcileSupportHandoffDtoBuilder b) => b;
@@ -46,7 +44,7 @@ class _$UxJourneysReconcileSupportHandoffDtoSerializer
   @override
   final Iterable<Type> types = const [
     UxJourneysReconcileSupportHandoffDto,
-    _$UxJourneysReconcileSupportHandoffDto,
+    _$UxJourneysReconcileSupportHandoffDto
   ];
 
   @override
@@ -75,11 +73,9 @@ class _$UxJourneysReconcileSupportHandoffDtoSerializer
     UxJourneysReconcileSupportHandoffDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

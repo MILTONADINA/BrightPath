@@ -41,9 +41,8 @@ abstract class LmsDiscussionBlockDto
 
   LmsDiscussionBlockDto._();
 
-  factory LmsDiscussionBlockDto([
-    void updates(LmsDiscussionBlockDtoBuilder b),
-  ]) = _$LmsDiscussionBlockDto;
+  factory LmsDiscussionBlockDto(
+      [void updates(LmsDiscussionBlockDtoBuilder b)]) = _$LmsDiscussionBlockDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsDiscussionBlockDtoBuilder b) => b;
@@ -58,7 +57,7 @@ class _$LmsDiscussionBlockDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsDiscussionBlockDto,
-    _$LmsDiscussionBlockDto,
+    _$LmsDiscussionBlockDto
   ];
 
   @override
@@ -104,11 +103,9 @@ class _$LmsDiscussionBlockDtoSerializer
     LmsDiscussionBlockDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

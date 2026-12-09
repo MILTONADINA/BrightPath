@@ -18,10 +18,8 @@ part 'subscription_mpesa_initiation_response_dto.g.dart';
 @BuiltValue()
 abstract class SubscriptionMpesaInitiationResponseDto
     implements
-        Built<
-          SubscriptionMpesaInitiationResponseDto,
-          SubscriptionMpesaInitiationResponseDtoBuilder
-        > {
+        Built<SubscriptionMpesaInitiationResponseDto,
+            SubscriptionMpesaInitiationResponseDtoBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -36,9 +34,9 @@ abstract class SubscriptionMpesaInitiationResponseDto
 
   SubscriptionMpesaInitiationResponseDto._();
 
-  factory SubscriptionMpesaInitiationResponseDto([
-    void updates(SubscriptionMpesaInitiationResponseDtoBuilder b),
-  ]) = _$SubscriptionMpesaInitiationResponseDto;
+  factory SubscriptionMpesaInitiationResponseDto(
+          [void updates(SubscriptionMpesaInitiationResponseDtoBuilder b)]) =
+      _$SubscriptionMpesaInitiationResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SubscriptionMpesaInitiationResponseDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$SubscriptionMpesaInitiationResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     SubscriptionMpesaInitiationResponseDto,
-    _$SubscriptionMpesaInitiationResponseDto,
+    _$SubscriptionMpesaInitiationResponseDto
   ];
 
   @override
@@ -92,11 +90,9 @@ class _$SubscriptionMpesaInitiationResponseDtoSerializer
     SubscriptionMpesaInitiationResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

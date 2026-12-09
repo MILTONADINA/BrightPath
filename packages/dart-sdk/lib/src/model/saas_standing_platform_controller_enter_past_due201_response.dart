@@ -20,10 +20,8 @@ part 'saas_standing_platform_controller_enter_past_due201_response.g.dart';
 @BuiltValue()
 abstract class SaasStandingPlatformControllerEnterPastDue201Response
     implements
-        Built<
-          SaasStandingPlatformControllerEnterPastDue201Response,
-          SaasStandingPlatformControllerEnterPastDue201ResponseBuilder
-        > {
+        Built<SaasStandingPlatformControllerEnterPastDue201Response,
+            SaasStandingPlatformControllerEnterPastDue201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class SaasStandingPlatformControllerEnterPastDue201Response
 
   SaasStandingPlatformControllerEnterPastDue201Response._();
 
-  factory SaasStandingPlatformControllerEnterPastDue201Response([
-    void updates(
-      SaasStandingPlatformControllerEnterPastDue201ResponseBuilder b,
-    ),
-  ]) = _$SaasStandingPlatformControllerEnterPastDue201Response;
+  factory SaasStandingPlatformControllerEnterPastDue201Response(
+      [void updates(
+          SaasStandingPlatformControllerEnterPastDue201ResponseBuilder
+              b)]) = _$SaasStandingPlatformControllerEnterPastDue201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    SaasStandingPlatformControllerEnterPastDue201ResponseBuilder b,
-  ) => b;
+          SaasStandingPlatformControllerEnterPastDue201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SaasStandingPlatformControllerEnterPastDue201Response>
-  get serializer =>
-      _$SaasStandingPlatformControllerEnterPastDue201ResponseSerializer();
+      get serializer =>
+          _$SaasStandingPlatformControllerEnterPastDue201ResponseSerializer();
 }
 
 class _$SaasStandingPlatformControllerEnterPastDue201ResponseSerializer
     implements
         PrimitiveSerializer<
-          SaasStandingPlatformControllerEnterPastDue201Response
-        > {
+            SaasStandingPlatformControllerEnterPastDue201Response> {
   @override
   final Iterable<Type> types = const [
     SaasStandingPlatformControllerEnterPastDue201Response,
-    _$SaasStandingPlatformControllerEnterPastDue201Response,
+    _$SaasStandingPlatformControllerEnterPastDue201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$SaasStandingPlatformControllerEnterPastDue201ResponseSerializer
     SaasStandingPlatformControllerEnterPastDue201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$SaasStandingPlatformControllerEnterPastDue201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required SaasStandingPlatformControllerEnterPastDue201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

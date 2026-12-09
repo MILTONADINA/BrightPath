@@ -11,6 +11,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   assuranceTxModels,
   authorityAwareQueryRaw,
+  rawSqlText,
 } from './users-assurance.spec-helper';
 
 describe('UsersService', () => {
@@ -154,7 +155,21 @@ describe('UsersService', () => {
   // create
   // =========================================================================
   describe('create', () => {
+    // INV-SEC-109: the provider-confirmed address read (auth.users) answers
+    // `confirmed`; every other raw query keeps the shared authority double.
+    const confirmed = { email: 'a@b.c' };
+    const authorityRaw = mockPrismaService.$queryRaw.getMockImplementation();
+    afterEach(() => {
+      if (authorityRaw)
+        mockPrismaService.$queryRaw.mockImplementation(authorityRaw);
+    });
     beforeEach(() => {
+      confirmed.email = 'a@b.c';
+      mockPrismaService.$queryRaw.mockImplementation((query: unknown) =>
+        rawSqlText(query).includes('auth.users')
+          ? Promise.resolve([{ email: confirmed.email }])
+          : authorityRaw?.(query),
+      );
       // Auth identity a@b.c with a pending invitation in tenant-1 (the default
       // admit path). Individual tests override the identity when they need to.
       mockPrismaService.auth_users.findUnique.mockResolvedValue({
@@ -175,6 +190,7 @@ describe('UsersService', () => {
       mockPrismaService.auth_users.findUnique.mockResolvedValue({
         email: 'new@example.com',
       });
+      confirmed.email = 'new@example.com';
       const created = { tenant_id: 'tenant-1', ...data };
       mockPrismaService.profiles.create.mockResolvedValue(created);
 
@@ -606,14 +622,14 @@ describe('UsersService', () => {
       const result = await service.remove('tenant-1', 'u1', 'admin-1');
 
       expect(result).toEqual({ id: 'u1', removed: true });
-      // The survivor is in tenant-2, the actor's tenant is tenant-1: the
-      // profile must NOT be re-pointed to tenant-2 (INV-TENANCY-002).
+      // CTO-TENANT-BIND-002: only the surviving membership may supply context;
+      // the departed tenant must no longer authorize auth-only requests.
       expect(mockPrismaService.profiles.update).toHaveBeenCalledWith({
         where: { id: 'u1' },
         data: {
-          tenant_id: null,
-          organization_id: null,
-          school_id: null,
+          tenant_id: 'tenant-2',
+          organization_id: 'org-2',
+          school_id: 'org-2',
           updated_at: expect.any(Date),
         },
       });

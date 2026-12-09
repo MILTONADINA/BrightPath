@@ -47,6 +47,11 @@ describe('BP-ATTENDANCE-CORRECT-001 reviewed base version', () => {
     attendance_policy_versions: { findFirst: jest.fn() },
     attendance_commit_marks: { findFirst: jest.fn() },
     attendance_corrections: { findFirst: jest.fn(), create: jest.fn() },
+    audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
+    schools: { findFirst: jest.fn().mockResolvedValue({ id: 'school-1' }) },
+    $transaction: jest.fn(async (work: (tx: object) => Promise<unknown>) =>
+      work(prisma),
+    ),
   };
 
   beforeEach(async () => {

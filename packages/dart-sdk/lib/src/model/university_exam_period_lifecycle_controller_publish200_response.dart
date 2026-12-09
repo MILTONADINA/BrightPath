@@ -20,10 +20,8 @@ part 'university_exam_period_lifecycle_controller_publish200_response.g.dart';
 @BuiltValue()
 abstract class UniversityExamPeriodLifecycleControllerPublish200Response
     implements
-        Built<
-          UniversityExamPeriodLifecycleControllerPublish200Response,
-          UniversityExamPeriodLifecycleControllerPublish200ResponseBuilder
-        > {
+        Built<UniversityExamPeriodLifecycleControllerPublish200Response,
+            UniversityExamPeriodLifecycleControllerPublish200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,31 @@ abstract class UniversityExamPeriodLifecycleControllerPublish200Response
 
   UniversityExamPeriodLifecycleControllerPublish200Response._();
 
-  factory UniversityExamPeriodLifecycleControllerPublish200Response([
-    void updates(
-      UniversityExamPeriodLifecycleControllerPublish200ResponseBuilder b,
-    ),
-  ]) = _$UniversityExamPeriodLifecycleControllerPublish200Response;
+  factory UniversityExamPeriodLifecycleControllerPublish200Response(
+          [void updates(
+              UniversityExamPeriodLifecycleControllerPublish200ResponseBuilder
+                  b)]) =
+      _$UniversityExamPeriodLifecycleControllerPublish200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityExamPeriodLifecycleControllerPublish200ResponseBuilder b,
-  ) => b;
+          UniversityExamPeriodLifecycleControllerPublish200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<UniversityExamPeriodLifecycleControllerPublish200Response>
-  get serializer =>
-      _$UniversityExamPeriodLifecycleControllerPublish200ResponseSerializer();
+      get serializer =>
+          _$UniversityExamPeriodLifecycleControllerPublish200ResponseSerializer();
 }
 
 class _$UniversityExamPeriodLifecycleControllerPublish200ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityExamPeriodLifecycleControllerPublish200Response
-        > {
+            UniversityExamPeriodLifecycleControllerPublish200Response> {
   @override
   final Iterable<Type> types = const [
     UniversityExamPeriodLifecycleControllerPublish200Response,
-    _$UniversityExamPeriodLifecycleControllerPublish200Response,
+    _$UniversityExamPeriodLifecycleControllerPublish200Response
   ];
 
   @override
@@ -107,11 +104,9 @@ class _$UniversityExamPeriodLifecycleControllerPublish200ResponseSerializer
     UniversityExamPeriodLifecycleControllerPublish200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +115,7 @@ class _$UniversityExamPeriodLifecycleControllerPublish200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityExamPeriodLifecycleControllerPublish200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

@@ -42,9 +42,9 @@ abstract class VehicleRecordsResponseDto
 
   VehicleRecordsResponseDto._();
 
-  factory VehicleRecordsResponseDto([
-    void updates(VehicleRecordsResponseDtoBuilder b),
-  ]) = _$VehicleRecordsResponseDto;
+  factory VehicleRecordsResponseDto(
+          [void updates(VehicleRecordsResponseDtoBuilder b)]) =
+      _$VehicleRecordsResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(VehicleRecordsResponseDtoBuilder b) => b;
@@ -59,7 +59,7 @@ class _$VehicleRecordsResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     VehicleRecordsResponseDto,
-    _$VehicleRecordsResponseDto,
+    _$VehicleRecordsResponseDto
   ];
 
   @override
@@ -103,11 +103,9 @@ class _$VehicleRecordsResponseDtoSerializer
     VehicleRecordsResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -153,9 +151,8 @@ class _$VehicleRecordsResponseDtoSerializer
         case r'blockers':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(VehicleBlockerDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(VehicleBlockerDto)]),
           ) as BuiltList<VehicleBlockerDto>;
           result.blockers.replace(valueDes);
           break;

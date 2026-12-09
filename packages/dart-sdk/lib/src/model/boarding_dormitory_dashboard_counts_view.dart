@@ -20,10 +20,8 @@ part 'boarding_dormitory_dashboard_counts_view.g.dart';
 @BuiltValue()
 abstract class BoardingDormitoryDashboardCountsView
     implements
-        Built<
-          BoardingDormitoryDashboardCountsView,
-          BoardingDormitoryDashboardCountsViewBuilder
-        > {
+        Built<BoardingDormitoryDashboardCountsView,
+            BoardingDormitoryDashboardCountsViewBuilder> {
   @BuiltValueField(wireName: r'capacity')
   int get capacity;
 
@@ -44,9 +42,9 @@ abstract class BoardingDormitoryDashboardCountsView
 
   BoardingDormitoryDashboardCountsView._();
 
-  factory BoardingDormitoryDashboardCountsView([
-    void updates(BoardingDormitoryDashboardCountsViewBuilder b),
-  ]) = _$BoardingDormitoryDashboardCountsView;
+  factory BoardingDormitoryDashboardCountsView(
+          [void updates(BoardingDormitoryDashboardCountsViewBuilder b)]) =
+      _$BoardingDormitoryDashboardCountsView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BoardingDormitoryDashboardCountsViewBuilder b) => b;
@@ -61,7 +59,7 @@ class _$BoardingDormitoryDashboardCountsViewSerializer
   @override
   final Iterable<Type> types = const [
     BoardingDormitoryDashboardCountsView,
-    _$BoardingDormitoryDashboardCountsView,
+    _$BoardingDormitoryDashboardCountsView
   ];
 
   @override
@@ -110,11 +108,9 @@ class _$BoardingDormitoryDashboardCountsViewSerializer
     BoardingDormitoryDashboardCountsView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

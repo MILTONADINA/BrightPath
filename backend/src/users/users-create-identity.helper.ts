@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { exactInsensitive } from '../common/exact-identifier.helper';
+import { readConfirmedProviderEmail } from '../auth/confirmed-provider-email.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import {
   normalizeEmailForIdentity,
@@ -14,6 +15,9 @@ import {
  * INV-TENANCY-027: the account must hold a pending, unexpired invitation to
  * this tenant for that email; otherwise the create is refused (400) and nothing
  * is written. Messages carry no identifiers.
+ * INV-SEC-109: the account's address names the invitee only once the provider
+ * confirmed it, read through readConfirmedProviderEmail (INV-AUTHZ-053's one
+ * path); an unconfirmed account is refused before any invitation is matched.
  */
 export async function resolveCreateIdentityEmail(
   prisma: PrismaService,
@@ -64,6 +68,16 @@ async function readAuthIdentityEmail(
   });
   if (!authUser) {
     throw new BadRequestException('id must reference an existing auth user');
+  }
+  const confirmed = await readConfirmedProviderEmail(prisma, userId);
+  if (
+    !confirmed ||
+    !authUser.email ||
+    normalizeEmailForIdentity(authUser.email) !== confirmed
+  ) {
+    throw new BadRequestException(
+      'the account sign-in email must be confirmed first',
+    );
   }
   return authUser.email;
 }

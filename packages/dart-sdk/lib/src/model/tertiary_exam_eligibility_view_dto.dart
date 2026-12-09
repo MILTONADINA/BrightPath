@@ -22,10 +22,8 @@ part 'tertiary_exam_eligibility_view_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryExamEligibilityViewDto
     implements
-        Built<
-          TertiaryExamEligibilityViewDto,
-          TertiaryExamEligibilityViewDtoBuilder
-        > {
+        Built<TertiaryExamEligibilityViewDto,
+            TertiaryExamEligibilityViewDtoBuilder> {
   @BuiltValueField(wireName: r'exam_ref')
   String get examRef;
 
@@ -51,9 +49,9 @@ abstract class TertiaryExamEligibilityViewDto
 
   TertiaryExamEligibilityViewDto._();
 
-  factory TertiaryExamEligibilityViewDto([
-    void updates(TertiaryExamEligibilityViewDtoBuilder b),
-  ]) = _$TertiaryExamEligibilityViewDto;
+  factory TertiaryExamEligibilityViewDto(
+          [void updates(TertiaryExamEligibilityViewDtoBuilder b)]) =
+      _$TertiaryExamEligibilityViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryExamEligibilityViewDtoBuilder b) => b;
@@ -68,7 +66,7 @@ class _$TertiaryExamEligibilityViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryExamEligibilityViewDto,
-    _$TertiaryExamEligibilityViewDto,
+    _$TertiaryExamEligibilityViewDto
   ];
 
   @override
@@ -126,11 +124,9 @@ class _$TertiaryExamEligibilityViewDtoSerializer
     TertiaryExamEligibilityViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -169,18 +165,16 @@ class _$TertiaryExamEligibilityViewDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryExamEligibilityViewDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryExamEligibilityViewDtoStateEnum),
           ) as TertiaryExamEligibilityViewDtoStateEnum;
           result.state = valueDes;
           break;
         case r'source':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryExamEligibilityViewDtoSource_Enum,
-            ),
+            specifiedType:
+                const FullType(TertiaryExamEligibilityViewDtoSource_Enum),
           ) as TertiaryExamEligibilityViewDtoSource_Enum;
           result.source_ = valueDes;
           break;

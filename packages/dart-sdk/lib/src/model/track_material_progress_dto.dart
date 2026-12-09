@@ -32,9 +32,9 @@ abstract class TrackMaterialProgressDto
 
   TrackMaterialProgressDto._();
 
-  factory TrackMaterialProgressDto([
-    void updates(TrackMaterialProgressDtoBuilder b),
-  ]) = _$TrackMaterialProgressDto;
+  factory TrackMaterialProgressDto(
+          [void updates(TrackMaterialProgressDtoBuilder b)]) =
+      _$TrackMaterialProgressDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TrackMaterialProgressDtoBuilder b) => b;
@@ -49,7 +49,7 @@ class _$TrackMaterialProgressDtoSerializer
   @override
   final Iterable<Type> types = const [
     TrackMaterialProgressDto,
-    _$TrackMaterialProgressDto,
+    _$TrackMaterialProgressDto
   ];
 
   @override
@@ -87,11 +87,9 @@ class _$TrackMaterialProgressDtoSerializer
     TrackMaterialProgressDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

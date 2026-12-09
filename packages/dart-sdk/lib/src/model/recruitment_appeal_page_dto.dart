@@ -31,9 +31,9 @@ abstract class RecruitmentAppealPageDto
 
   RecruitmentAppealPageDto._();
 
-  factory RecruitmentAppealPageDto([
-    void updates(RecruitmentAppealPageDtoBuilder b),
-  ]) = _$RecruitmentAppealPageDto;
+  factory RecruitmentAppealPageDto(
+          [void updates(RecruitmentAppealPageDtoBuilder b)]) =
+      _$RecruitmentAppealPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecruitmentAppealPageDtoBuilder b) => b;
@@ -48,7 +48,7 @@ class _$RecruitmentAppealPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecruitmentAppealPageDto,
-    _$RecruitmentAppealPageDto,
+    _$RecruitmentAppealPageDto
   ];
 
   @override
@@ -62,9 +62,8 @@ class _$RecruitmentAppealPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(RecruitmentAppealViewDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(RecruitmentAppealViewDto)]),
     );
     yield r'has_more';
     yield serializers.serialize(
@@ -86,11 +85,9 @@ class _$RecruitmentAppealPageDtoSerializer
     RecruitmentAppealPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -108,9 +105,8 @@ class _$RecruitmentAppealPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RecruitmentAppealViewDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(RecruitmentAppealViewDto)]),
           ) as BuiltList<RecruitmentAppealViewDto>;
           result.data.replace(valueDes);
           break;

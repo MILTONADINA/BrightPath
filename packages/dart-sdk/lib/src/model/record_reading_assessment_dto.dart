@@ -57,9 +57,9 @@ abstract class RecordReadingAssessmentDto
 
   RecordReadingAssessmentDto._();
 
-  factory RecordReadingAssessmentDto([
-    void updates(RecordReadingAssessmentDtoBuilder b),
-  ]) = _$RecordReadingAssessmentDto;
+  factory RecordReadingAssessmentDto(
+          [void updates(RecordReadingAssessmentDtoBuilder b)]) =
+      _$RecordReadingAssessmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordReadingAssessmentDtoBuilder b) => b;
@@ -74,7 +74,7 @@ class _$RecordReadingAssessmentDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordReadingAssessmentDto,
-    _$RecordReadingAssessmentDto,
+    _$RecordReadingAssessmentDto
   ];
 
   @override
@@ -143,11 +143,9 @@ class _$RecordReadingAssessmentDtoSerializer
     RecordReadingAssessmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

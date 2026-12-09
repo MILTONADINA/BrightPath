@@ -20,10 +20,8 @@ part 'principal_capabilities_controller_delegable200_response.g.dart';
 @BuiltValue()
 abstract class PrincipalCapabilitiesControllerDelegable200Response
     implements
-        Built<
-          PrincipalCapabilitiesControllerDelegable200Response,
-          PrincipalCapabilitiesControllerDelegable200ResponseBuilder
-        > {
+        Built<PrincipalCapabilitiesControllerDelegable200Response,
+            PrincipalCapabilitiesControllerDelegable200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class PrincipalCapabilitiesControllerDelegable200Response
 
   PrincipalCapabilitiesControllerDelegable200Response._();
 
-  factory PrincipalCapabilitiesControllerDelegable200Response([
-    void updates(PrincipalCapabilitiesControllerDelegable200ResponseBuilder b),
-  ]) = _$PrincipalCapabilitiesControllerDelegable200Response;
+  factory PrincipalCapabilitiesControllerDelegable200Response(
+          [void updates(
+              PrincipalCapabilitiesControllerDelegable200ResponseBuilder b)]) =
+      _$PrincipalCapabilitiesControllerDelegable200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    PrincipalCapabilitiesControllerDelegable200ResponseBuilder b,
-  ) => b;
+          PrincipalCapabilitiesControllerDelegable200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PrincipalCapabilitiesControllerDelegable200Response>
-  get serializer =>
-      _$PrincipalCapabilitiesControllerDelegable200ResponseSerializer();
+      get serializer =>
+          _$PrincipalCapabilitiesControllerDelegable200ResponseSerializer();
 }
 
 class _$PrincipalCapabilitiesControllerDelegable200ResponseSerializer
     implements
         PrimitiveSerializer<
-          PrincipalCapabilitiesControllerDelegable200Response
-        > {
+            PrincipalCapabilitiesControllerDelegable200Response> {
   @override
   final Iterable<Type> types = const [
     PrincipalCapabilitiesControllerDelegable200Response,
-    _$PrincipalCapabilitiesControllerDelegable200Response,
+    _$PrincipalCapabilitiesControllerDelegable200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$PrincipalCapabilitiesControllerDelegable200ResponseSerializer
     PrincipalCapabilitiesControllerDelegable200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

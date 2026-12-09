@@ -20,10 +20,8 @@ part 'university_exam_integrity_incident_view.g.dart';
 @BuiltValue()
 abstract class UniversityExamIntegrityIncidentView
     implements
-        Built<
-          UniversityExamIntegrityIncidentView,
-          UniversityExamIntegrityIncidentViewBuilder
-        > {
+        Built<UniversityExamIntegrityIncidentView,
+            UniversityExamIntegrityIncidentViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -44,9 +42,9 @@ abstract class UniversityExamIntegrityIncidentView
 
   UniversityExamIntegrityIncidentView._();
 
-  factory UniversityExamIntegrityIncidentView([
-    void updates(UniversityExamIntegrityIncidentViewBuilder b),
-  ]) = _$UniversityExamIntegrityIncidentView;
+  factory UniversityExamIntegrityIncidentView(
+          [void updates(UniversityExamIntegrityIncidentViewBuilder b)]) =
+      _$UniversityExamIntegrityIncidentView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityExamIntegrityIncidentViewBuilder b) => b;
@@ -61,7 +59,7 @@ class _$UniversityExamIntegrityIncidentViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamIntegrityIncidentView,
-    _$UniversityExamIntegrityIncidentView,
+    _$UniversityExamIntegrityIncidentView
   ];
 
   @override
@@ -110,11 +108,9 @@ class _$UniversityExamIntegrityIncidentViewSerializer
     UniversityExamIntegrityIncidentView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

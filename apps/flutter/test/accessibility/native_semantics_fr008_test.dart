@@ -15,7 +15,7 @@
 import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/features/auth/screens/identity_unavailable_screen.dart';
 import 'package:brightpath/features/auth/screens/login_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

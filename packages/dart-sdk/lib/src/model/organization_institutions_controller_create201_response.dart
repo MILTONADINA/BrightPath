@@ -20,10 +20,8 @@ part 'organization_institutions_controller_create201_response.g.dart';
 @BuiltValue()
 abstract class OrganizationInstitutionsControllerCreate201Response
     implements
-        Built<
-          OrganizationInstitutionsControllerCreate201Response,
-          OrganizationInstitutionsControllerCreate201ResponseBuilder
-        > {
+        Built<OrganizationInstitutionsControllerCreate201Response,
+            OrganizationInstitutionsControllerCreate201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class OrganizationInstitutionsControllerCreate201Response
 
   OrganizationInstitutionsControllerCreate201Response._();
 
-  factory OrganizationInstitutionsControllerCreate201Response([
-    void updates(OrganizationInstitutionsControllerCreate201ResponseBuilder b),
-  ]) = _$OrganizationInstitutionsControllerCreate201Response;
+  factory OrganizationInstitutionsControllerCreate201Response(
+          [void updates(
+              OrganizationInstitutionsControllerCreate201ResponseBuilder b)]) =
+      _$OrganizationInstitutionsControllerCreate201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    OrganizationInstitutionsControllerCreate201ResponseBuilder b,
-  ) => b;
+          OrganizationInstitutionsControllerCreate201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<OrganizationInstitutionsControllerCreate201Response>
-  get serializer =>
-      _$OrganizationInstitutionsControllerCreate201ResponseSerializer();
+      get serializer =>
+          _$OrganizationInstitutionsControllerCreate201ResponseSerializer();
 }
 
 class _$OrganizationInstitutionsControllerCreate201ResponseSerializer
     implements
         PrimitiveSerializer<
-          OrganizationInstitutionsControllerCreate201Response
-        > {
+            OrganizationInstitutionsControllerCreate201Response> {
   @override
   final Iterable<Type> types = const [
     OrganizationInstitutionsControllerCreate201Response,
-    _$OrganizationInstitutionsControllerCreate201Response,
+    _$OrganizationInstitutionsControllerCreate201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$OrganizationInstitutionsControllerCreate201ResponseSerializer
     OrganizationInstitutionsControllerCreate201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,9 +130,8 @@ class _$OrganizationInstitutionsControllerCreate201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              InstitutionModelInstitutionResponseDto,
-            ),
+            specifiedType:
+                const FullType(InstitutionModelInstitutionResponseDto),
           ) as InstitutionModelInstitutionResponseDto;
           result.data.replace(valueDes);
           break;

@@ -139,6 +139,9 @@ describe('US-42.1 ceremonies stay inside NestJS', () => {
     ).resolves.toEqual({
       message: IDENTITY_OPAQUE_MESSAGE,
     });
-    expect(recovery.startRecovery).toHaveBeenCalledWith('someone@school.test');
+    expect(recovery.startRecovery).toHaveBeenCalledWith(
+      'someone@school.test',
+      undefined,
+    );
   });
 });

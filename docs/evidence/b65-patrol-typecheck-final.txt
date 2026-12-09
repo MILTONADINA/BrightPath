@@ -1,0 +1,4 @@
+cwd: /Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207
+command: pnpm exec tsc -p docs/evidence/b65-patrol.tsconfig.json && printf "B65_TYPECHECK_PASS: three review specs and imported production paths\n"
+exit_code: 0
+B65_TYPECHECK_PASS: three review specs and imported production paths

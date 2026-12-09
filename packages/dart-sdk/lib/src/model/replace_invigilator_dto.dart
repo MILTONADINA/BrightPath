@@ -36,9 +36,8 @@ abstract class ReplaceInvigilatorDto
 
   ReplaceInvigilatorDto._();
 
-  factory ReplaceInvigilatorDto([
-    void updates(ReplaceInvigilatorDtoBuilder b),
-  ]) = _$ReplaceInvigilatorDto;
+  factory ReplaceInvigilatorDto(
+      [void updates(ReplaceInvigilatorDtoBuilder b)]) = _$ReplaceInvigilatorDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ReplaceInvigilatorDtoBuilder b) => b;
@@ -53,7 +52,7 @@ class _$ReplaceInvigilatorDtoSerializer
   @override
   final Iterable<Type> types = const [
     ReplaceInvigilatorDto,
-    _$ReplaceInvigilatorDto,
+    _$ReplaceInvigilatorDto
   ];
 
   @override
@@ -92,11 +91,9 @@ class _$ReplaceInvigilatorDtoSerializer
     ReplaceInvigilatorDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

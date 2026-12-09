@@ -24,9 +24,9 @@ abstract class WebhookVerificationView
 
   WebhookVerificationView._();
 
-  factory WebhookVerificationView([
-    void updates(WebhookVerificationViewBuilder b),
-  ]) = _$WebhookVerificationView;
+  factory WebhookVerificationView(
+          [void updates(WebhookVerificationViewBuilder b)]) =
+      _$WebhookVerificationView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WebhookVerificationViewBuilder b) => b;
@@ -41,7 +41,7 @@ class _$WebhookVerificationViewSerializer
   @override
   final Iterable<Type> types = const [
     WebhookVerificationView,
-    _$WebhookVerificationView,
+    _$WebhookVerificationView
   ];
 
   @override
@@ -70,11 +70,9 @@ class _$WebhookVerificationViewSerializer
     WebhookVerificationView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

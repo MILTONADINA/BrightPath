@@ -6,6 +6,8 @@
  * go straight to a file save and are never kept in state or cached.
  */
 import { useState } from 'react';
+import { buildCsv, parseCsvArtifact } from '@/lib/csv/serializeCsv';
+import { downloadCsv } from '@/lib/exports/portal-export';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -69,7 +71,8 @@ export function PayrollDocumentsPanel({ runId, approved }: { runId: string; appr
   const download = (exportId: string) =>
     run('download', async () => {
       const file = await retrievePayrollBankExport(runId, exportId);
-      saveTextFile(`payroll-bank-file-${file.exportId}.csv`, file.bytes);
+      const content = buildCsv(parseCsvArtifact(file.bytes));
+      saveTextFile(`payroll-bank-file-${file.exportId}.csv`, content);
     });
 
   const showPreview = (employeeId: string) =>
@@ -136,15 +139,5 @@ export function PayrollDocumentsPanel({ runId, approved }: { runId: string; appr
 
 /** Hands the bytes to the browser's save dialog; nothing is stored. */
 function saveTextFile(name: string, text: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
-  try {
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = name;
-    link.rel = 'noopener';
-    link.click();
-  } finally {
-    // Revoke after the click has been handled so the save is not cancelled.
-    setTimeout(() => URL.revokeObjectURL(url), 0);
-  }
+  downloadCsv(text, name);
 }

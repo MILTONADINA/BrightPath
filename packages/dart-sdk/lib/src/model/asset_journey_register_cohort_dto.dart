@@ -17,10 +17,8 @@ part 'asset_journey_register_cohort_dto.g.dart';
 @BuiltValue()
 abstract class AssetJourneyRegisterCohortDto
     implements
-        Built<
-          AssetJourneyRegisterCohortDto,
-          AssetJourneyRegisterCohortDtoBuilder
-        > {
+        Built<AssetJourneyRegisterCohortDto,
+            AssetJourneyRegisterCohortDtoBuilder> {
   @BuiltValueField(wireName: r'organizationId')
   String get organizationId;
 
@@ -32,9 +30,9 @@ abstract class AssetJourneyRegisterCohortDto
 
   AssetJourneyRegisterCohortDto._();
 
-  factory AssetJourneyRegisterCohortDto([
-    void updates(AssetJourneyRegisterCohortDtoBuilder b),
-  ]) = _$AssetJourneyRegisterCohortDto;
+  factory AssetJourneyRegisterCohortDto(
+          [void updates(AssetJourneyRegisterCohortDtoBuilder b)]) =
+      _$AssetJourneyRegisterCohortDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyRegisterCohortDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$AssetJourneyRegisterCohortDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyRegisterCohortDto,
-    _$AssetJourneyRegisterCohortDto,
+    _$AssetJourneyRegisterCohortDto
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$AssetJourneyRegisterCohortDtoSerializer
     AssetJourneyRegisterCohortDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -20,10 +20,8 @@ part 'alumni_event_setup_controller_validate_location201_response.g.dart';
 @BuiltValue()
 abstract class AlumniEventSetupControllerValidateLocation201Response
     implements
-        Built<
-          AlumniEventSetupControllerValidateLocation201Response,
-          AlumniEventSetupControllerValidateLocation201ResponseBuilder
-        > {
+        Built<AlumniEventSetupControllerValidateLocation201Response,
+            AlumniEventSetupControllerValidateLocation201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class AlumniEventSetupControllerValidateLocation201Response
 
   AlumniEventSetupControllerValidateLocation201Response._();
 
-  factory AlumniEventSetupControllerValidateLocation201Response([
-    void updates(
-      AlumniEventSetupControllerValidateLocation201ResponseBuilder b,
-    ),
-  ]) = _$AlumniEventSetupControllerValidateLocation201Response;
+  factory AlumniEventSetupControllerValidateLocation201Response(
+      [void updates(
+          AlumniEventSetupControllerValidateLocation201ResponseBuilder
+              b)]) = _$AlumniEventSetupControllerValidateLocation201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniEventSetupControllerValidateLocation201ResponseBuilder b,
-  ) => b;
+          AlumniEventSetupControllerValidateLocation201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniEventSetupControllerValidateLocation201Response>
-  get serializer =>
-      _$AlumniEventSetupControllerValidateLocation201ResponseSerializer();
+      get serializer =>
+          _$AlumniEventSetupControllerValidateLocation201ResponseSerializer();
 }
 
 class _$AlumniEventSetupControllerValidateLocation201ResponseSerializer
     implements
         PrimitiveSerializer<
-          AlumniEventSetupControllerValidateLocation201Response
-        > {
+            AlumniEventSetupControllerValidateLocation201Response> {
   @override
   final Iterable<Type> types = const [
     AlumniEventSetupControllerValidateLocation201Response,
-    _$AlumniEventSetupControllerValidateLocation201Response,
+    _$AlumniEventSetupControllerValidateLocation201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$AlumniEventSetupControllerValidateLocation201ResponseSerializer
     AlumniEventSetupControllerValidateLocation201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$AlumniEventSetupControllerValidateLocation201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AlumniEventSetupControllerValidateLocation201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +131,8 @@ class _$AlumniEventSetupControllerValidateLocation201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniEventModelLocationRefResponseDto,
-            ),
+            specifiedType:
+                const FullType(AlumniEventModelLocationRefResponseDto),
           ) as AlumniEventModelLocationRefResponseDto;
           result.data.replace(valueDes);
           break;

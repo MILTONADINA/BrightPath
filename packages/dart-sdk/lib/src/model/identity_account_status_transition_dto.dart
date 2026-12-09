@@ -18,10 +18,8 @@ part 'identity_account_status_transition_dto.g.dart';
 @BuiltValue()
 abstract class IdentityAccountStatusTransitionDto
     implements
-        Built<
-          IdentityAccountStatusTransitionDto,
-          IdentityAccountStatusTransitionDtoBuilder
-        > {
+        Built<IdentityAccountStatusTransitionDto,
+            IdentityAccountStatusTransitionDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -35,9 +33,9 @@ abstract class IdentityAccountStatusTransitionDto
 
   IdentityAccountStatusTransitionDto._();
 
-  factory IdentityAccountStatusTransitionDto([
-    void updates(IdentityAccountStatusTransitionDtoBuilder b),
-  ]) = _$IdentityAccountStatusTransitionDto;
+  factory IdentityAccountStatusTransitionDto(
+          [void updates(IdentityAccountStatusTransitionDtoBuilder b)]) =
+      _$IdentityAccountStatusTransitionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IdentityAccountStatusTransitionDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$IdentityAccountStatusTransitionDtoSerializer
   @override
   final Iterable<Type> types = const [
     IdentityAccountStatusTransitionDto,
-    _$IdentityAccountStatusTransitionDto,
+    _$IdentityAccountStatusTransitionDto
   ];
 
   @override
@@ -71,9 +69,8 @@ class _$IdentityAccountStatusTransitionDtoSerializer
     yield r'to_status';
     yield serializers.serialize(
       object.toStatus,
-      specifiedType: const FullType(
-        IdentityAccountStatusTransitionDtoToStatusEnum,
-      ),
+      specifiedType:
+          const FullType(IdentityAccountStatusTransitionDtoToStatusEnum),
     );
     yield r'reason_code';
     yield serializers.serialize(
@@ -88,11 +85,9 @@ class _$IdentityAccountStatusTransitionDtoSerializer
     IdentityAccountStatusTransitionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -117,9 +112,8 @@ class _$IdentityAccountStatusTransitionDtoSerializer
         case r'to_status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              IdentityAccountStatusTransitionDtoToStatusEnum,
-            ),
+            specifiedType:
+                const FullType(IdentityAccountStatusTransitionDtoToStatusEnum),
           ) as IdentityAccountStatusTransitionDtoToStatusEnum;
           result.toStatus = valueDes;
           break;
@@ -180,10 +174,11 @@ class IdentityAccountStatusTransitionDtoToStatusEnum extends EnumClass {
       _$identityAccountStatusTransitionDtoToStatusEnum_closed;
 
   static Serializer<IdentityAccountStatusTransitionDtoToStatusEnum>
-  get serializer => _$identityAccountStatusTransitionDtoToStatusEnumSerializer;
+      get serializer =>
+          _$identityAccountStatusTransitionDtoToStatusEnumSerializer;
 
   const IdentityAccountStatusTransitionDtoToStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<IdentityAccountStatusTransitionDtoToStatusEnum> get values =>
       _$identityAccountStatusTransitionDtoToStatusEnumValues;

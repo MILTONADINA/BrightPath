@@ -1,0 +1,931 @@
+SEARCH budget PATTERN normalizeBudgetIdentifier|normaliseIdentifier|trim\(\)\.toLowerCase\(\)|budgetRouteClassOf|classifyBudgetRoute
+SCOPE backend/src/auth; production matches=6
+backend/src/auth/mfa-required-principal.helper.ts:47:   return typeof label === 'string' ? label.trim().toLowerCase() : '';
+backend/src/auth/passkey-authentication.helper.ts:33: import { normalizeBudgetIdentifier } from '../common/session-custody/budget-identifier.helper';
+backend/src/auth/passkey-authentication.helper.ts:57:   if (input.email) return `email:${normalizeBudgetIdentifier(input.email)}`;
+backend/src/auth/passkey-authentication.helper.ts:113:           email: exactInsensitive(input.email.trim().toLowerCase()),
+backend/src/auth/auth-factor-admission.helper.ts:71:     accountRef: (sender ?? '').trim().toLowerCase(),
+backend/src/auth/tenant-owner-continuity.guard.ts:18:   return OWNER_ROLES.has(role.trim().toLowerCase());
+SCOPE backend/src/auth-ceremonies; production matches=3
+backend/src/auth-ceremonies/application-intake-policy.helper.ts:56:     .update(email.normalize('NFKC').trim().toLowerCase())
+backend/src/auth-ceremonies/ceremony-hash.helper.ts:2: import { normalizeBudgetIdentifier } from '../common/session-custody/budget-identifier.helper';
+backend/src/auth-ceremonies/ceremony-hash.helper.ts:28:   return normalizeBudgetIdentifier(email);
+SCOPE backend/src/common/session-custody; production matches=10
+backend/src/common/session-custody/login-budget.helper.ts:20: import { normalizeBudgetIdentifier } from './budget-identifier.helper';
+backend/src/common/session-custody/login-budget.helper.ts:34: export function classifyBudgetRoute(segment: string): BudgetRouteClass | null {
+backend/src/common/session-custody/login-budget.helper.ts:112:     .update(normalizeBudgetIdentifier(submittedIdentifier))
+backend/src/common/session-custody/login-budget-guard.helper.ts:23:   classifyBudgetRoute,
+backend/src/common/session-custody/login-budget-guard.helper.ts:77: export function budgetRouteClassOf(
+backend/src/common/session-custody/login-budget-guard.helper.ts:87:   return classifyBudgetRoute(last);
+backend/src/common/session-custody/login-budget.guard.ts:36:   budgetRouteClassOf,
+backend/src/common/session-custody/login-budget.guard.ts:59:     const routeClass = budgetRouteClassOf(req);
+backend/src/common/session-custody/budget-identifier.helper.ts:9: export function normalizeBudgetIdentifier(value: string): string {
+backend/src/common/session-custody/budget-identifier.helper.ts:10:   return (value ?? '').normalize('NFKC').trim().toLowerCase();
+SCOPE backend/src/common/abuse-budget; production matches=6
+backend/src/common/abuse-budget/abuse-budget-policy.helper.ts:22: import { normalizeBudgetIdentifier } from '../session-custody/budget-identifier.helper';
+backend/src/common/abuse-budget/abuse-budget-policy.helper.ts:58: export function normaliseIdentifier(value: string): string {
+backend/src/common/abuse-budget/abuse-budget-policy.helper.ts:59:   return normalizeBudgetIdentifier(value);
+backend/src/common/abuse-budget/abuse-budget-policy.helper.ts:89:     ? normaliseIdentifier(request.targetIdentifier)
+backend/src/common/abuse-budget/abuse-budget-key.helper.ts:14:   normaliseIdentifier,
+backend/src/common/abuse-budget/abuse-budget-key.helper.ts:62:   const text = normaliseIdentifier(String(value)).slice(0, MAX_TARGET_CHARS);
+
+SEARCH school-import-worker PATTERN organizationScope|SchoolScope|loadScoped|assert.*Scope|requiredOrganization|tenant_id:
+SCOPE backend/src/misc; production matches=152
+backend/src/misc/misc-enrollment-history-scope.helper.ts:5:   assertScopeCoversOrganization,
+backend/src/misc/misc-enrollment-history-scope.helper.ts:45:     select: { tenant_id: true },
+backend/src/misc/misc-enrollment-history-scope.helper.ts:63:         tenant_id: tenantId,
+backend/src/misc/misc-enrollment-history-scope.helper.ts:69:     assertScopeCoversOrganization(
+backend/src/misc/misc-enrollment-history-scope.helper.ts:79:       where: { id: classId, tenant_id: tenantId },
+backend/src/misc/misc-enrollment-history-scope.helper.ts:83:     assertScopeCoversOrganization(scope, klass.organization_id, 'that school');
+backend/src/misc/misc-guardian-otp-issuance.helper.ts:21:       tenant_id: tenantId,
+backend/src/misc/misc-guardian-otp-issuance.helper.ts:39:       tenant_id: tenantId,
+backend/src/misc/misc-batch-operations.controller.ts:29:   organizationScope?: ActorOrganizationScope;
+backend/src/misc/misc-guardian-verification-create.helper.ts:30:           tenant_id: tenantId,
+backend/src/misc/misc-guardian-verification-create.helper.ts:51:           tenant_id: tenantId,
+backend/src/misc/misc-error-logs.service.ts:11:   assertTenantWideOrganizationScope,
+backend/src/misc/misc-error-logs.service.ts:23:       select: { tenant_id: true },
+backend/src/misc/misc-error-logs.service.ts:35:       where: { tenant_id: tenantId },
+backend/src/misc/misc-error-logs.service.ts:45:         tenant_id: tenantId,
+backend/src/misc/misc-error-logs.service.ts:64:     assertTenantWideOrganizationScope(
+backend/src/misc/misc-error-logs.service.ts:69:       where: { id: errorId, tenant_id: tenantId, resolved: false },
+backend/src/misc/misc-error-logs.service.ts:80:       where: { id: errorId, tenant_id: tenantId },
+backend/src/misc/misc-batch-operations.service.ts:9:   requiredOrganizationRecordScopeWhere,
+backend/src/misc/misc-batch-operations.service.ts:30:       tenant_id: tenantId,
+backend/src/misc/misc-batch-operations.service.ts:31:       ...requiredOrganizationRecordScopeWhere(scope),
+backend/src/misc/misc-events.service.ts:27:       select: { tenant_id: true },
+backend/src/misc/misc-guardian-verification-scope.helper.ts:4:   assertScopeCoversOrganization,
+backend/src/misc/misc-guardian-verification-scope.helper.ts:24:     select: { tenant_id: true },
+backend/src/misc/misc-guardian-verification-scope.helper.ts:37:     where: { id: studentId, tenant_id: tenantId, deleted_at: null },
+backend/src/misc/misc-guardian-verification-scope.helper.ts:41:   assertScopeCoversOrganization(scope, student.organization_id, 'that school');
+backend/src/misc/misc-staff-import.controller.ts:31: type ScopedRequest = { organizationScope?: ActorOrganizationScope };
+backend/src/misc/misc-event-subresource-authz.helper.ts:115:     where: { id: eventId, tenant_id: tenantId },
+backend/src/misc/misc-event-subresource-authz.helper.ts:251:             tenant_id: tenantId,
+backend/src/misc/misc-event-subresource-authz.helper.ts:267:             tenant_id: tenantId,
+backend/src/misc/misc-event-subresource-authz.helper.ts:294:         tenant_id: tenantId,
+backend/src/misc/misc-event-subresource-authz.helper.ts:313:         tenant_id: tenantId,
+backend/src/misc/misc-event-subresource-authz.helper.ts:335:         tenant_id: tenantId,
+backend/src/misc/misc-event-subresource-authz.helper.ts:356:         tenant_id: tenantId,
+backend/src/misc/misc-event-subresource-authz.helper.ts:426:         tenant_id: tenantId,
+backend/src/misc/misc-guardian-otp-delivery.service.ts:56:         tenant_id: tenantId,
+backend/src/misc/misc-guardian-otp-delivery.service.ts:58:         guardians: { is: { id: dto.parent_id, tenant_id: tenantId } },
+backend/src/misc/misc-event-attendees.guard.ts:14:     where: { id: { in: distinctIds }, tenant_id: tenantId },
+backend/src/misc/misc-guardian-otp-credential.helper.ts:24:         tenant_id: tenantId,
+backend/src/misc/misc-guardian-otp-cooldown.helper.ts:29:       tenant_id: tenantId,
+backend/src/misc/enrollment-history-idempotency.helper.ts:19:       tenant_id: tenantId,
+backend/src/misc/misc-email-whitelist-write.helper.ts:25:           tenant_id: tenantId,
+backend/src/misc/misc-email-whitelist-write.helper.ts:34:             tenant_id: tenantId,
+backend/src/misc/misc-email-whitelist-write.helper.ts:42:         where: { id: existing.id, tenant_id: tenantId },
+backend/src/misc/misc-email-whitelist-write.helper.ts:46:         where: { id: existing.id, tenant_id: tenantId },
+backend/src/misc/misc-email-whitelist-write.helper.ts:61:     where: { id, tenant_id: tenantId },
+backend/src/misc/misc-email-whitelist-write.helper.ts:73:           tenant_id: tenantId,
+backend/src/misc/misc-staff-import-tenant.helper.ts:15:     select: { tenant_id: true, school_id: true },
+backend/src/misc/misc-email-whitelist.service.ts:7:   assertTenantWideOrganizationScope,
+backend/src/misc/misc-email-whitelist.service.ts:28:       select: { tenant_id: true },
+backend/src/misc/misc-email-whitelist.service.ts:46:     assertTenantWideOrganizationScope(
+backend/src/misc/misc-email-whitelist.service.ts:64:     tenant_id: string;
+backend/src/misc/misc-email-whitelist.service.ts:80:       tenant_id: row.tenant_id,
+backend/src/misc/misc-email-whitelist.service.ts:96:     const where = { tenant_id: tenantId, is_active: true };
+backend/src/misc/misc-course-units-import.service.ts:10:   assertTenantWideOrganizationScope,
+backend/src/misc/misc-course-units-import.service.ts:34:       select: { tenant_id: true },
+backend/src/misc/misc-course-units-import.service.ts:58:     assertTenantWideOrganizationScope(
+backend/src/misc/misc-course-units-import.service.ts:70:       where: { tenant_id: tenantId, course_code: { in: codes } },
+backend/src/misc/misc-course-units-import.service.ts:90:             tenant_id: tenantId,
+backend/src/misc/misc-staff-import-scope.helper.ts:3: import { requiredOrganizationRecordScopeWhere } from '../common/organization-scope.helper';
+backend/src/misc/misc-staff-import-scope.helper.ts:61:       tenant_id: tenantId,
+backend/src/misc/misc-staff-import-scope.helper.ts:72:       tenant_id: tenantId,
+backend/src/misc/misc-staff-import-scope.helper.ts:77:       AND: [requiredOrganizationRecordScopeWhere(scope)],
+backend/src/misc/misc-staff-import-scope.helper.ts:85:       tenant_id: tenantId,
+backend/src/misc/misc-tvet-equipment.service.ts:22:       select: { tenant_id: true },
+backend/src/misc/misc-tvet-equipment.service.ts:34:         tenant_id: tenantId,
+backend/src/misc/misc-tvet-equipment.service.ts:53:           where: { tenant_id: tenantId, asset_code: dto.asset_code },
+backend/src/misc/misc-tvet-equipment.service.ts:58:             tenant_id: tenantId,
+backend/src/misc/misc-tvet-equipment.service.ts:72:       where: { id: equipmentId, tenant_id: tenantId },
+backend/src/misc/misc-tvet-equipment.service.ts:80:         tenant_id: tenantId,
+backend/src/misc/misc-household-students.service.ts:23:       select: { tenant_id: true },
+backend/src/misc/misc-household-students.service.ts:35:     organizationScope: ActorOrganizationScope | undefined,
+backend/src/misc/misc-household-students.service.ts:37:     if (!organizationScope) {
+backend/src/misc/misc-household-students.service.ts:40:     const scope = organizationScope;
+backend/src/misc/misc-household-students.service.ts:62:             tenant_id: tenantId,
+backend/src/misc/misc-household-students.service.ts:85:         const requiredOrganizations = new Set<string>([
+backend/src/misc/misc-household-students.service.ts:94:           requiredOrganizations.add(row.organization_id);
+backend/src/misc/misc-household-students.service.ts:97:           [...requiredOrganizations].some(
+backend/src/misc/misc-household-students.service.ts:108:             tenant_id: tenantId,
+backend/src/misc/misc-household-students.service.ts:123:             tenant_id: tenantId,
+backend/src/misc/misc-household-students.service.ts:139:             tenant_id: tenantId,
+backend/src/misc/misc-sms-templates.service.ts:25:       select: { tenant_id: true },
+backend/src/misc/misc-sms-templates.service.ts:35:     tenant_id: string;
+backend/src/misc/misc-sms-templates.service.ts:45:       tenant_id: row.tenant_id,
+backend/src/misc/misc-sms-templates.service.ts:60:         tenant_id: tenantId,
+backend/src/misc/misc-sms-templates.service.ts:74:         tenant_id: tenantId,
+backend/src/misc/misc-sms-templates.service.ts:87:       where: { id, tenant_id: tenantId },
+backend/src/misc/misc-sms-templates.service.ts:111:       where: { id, tenant_id: tenantId },
+backend/src/misc/misc-staff-import-read.service.ts:4:   requiredOrganizationRecordScopeWhere,
+backend/src/misc/misc-staff-import-read.service.ts:13:   profile: { tenant_id: string; school_id: string | null };
+backend/src/misc/misc-staff-import-read.service.ts:31:       profile: { tenant_id: tenantId, school_id: schoolId },
+backend/src/misc/misc-staff-import-read.service.ts:42:         tenant_id: tenantId,
+backend/src/misc/misc-staff-import-read.service.ts:59:         tenant_id: tenantId,
+backend/src/misc/misc-staff-import-read.service.ts:81:         tenant_id: tenantId,
+backend/src/misc/misc-staff-import-read.service.ts:98:         tenant_id: tenantId,
+backend/src/misc/misc-staff-import-read.service.ts:101:         AND: [requiredOrganizationRecordScopeWhere(scope)],
+backend/src/misc/misc-staff-import-read.service.ts:131:         tenant_id: tenantId,
+backend/src/misc/misc-staff-import-read.service.ts:136:             tenant_id: tenantId,
+backend/src/misc/misc-staff-import-read.service.ts:138:             AND: [requiredOrganizationRecordScopeWhere(scope)],
+backend/src/misc/misc-staff-import-write.service.ts:83:         tenant_id: tenantId,
+backend/src/misc/misc-staff-import-write.service.ts:96:           tenant_id: tenantId,
+backend/src/misc/misc-staff-import-write.service.ts:120:         tenant_id: tenantId,
+backend/src/misc/misc-staff-profile-provisioning.helper.ts:38:       tenant_id: tenantId,
+backend/src/misc/misc-staff-profile-provisioning.helper.ts:56:     data: { full_name: dto.full_name, tenant_id: tenantId, role },
+backend/src/misc/misc-staff-profile-provisioning.helper.ts:83:           tenant_id: tenantId,
+backend/src/misc/misc-staff-profile-provisioning.helper.ts:93:           tenant_id: tenantId,
+backend/src/misc/misc-staff-profile-provisioning.helper.ts:101:         select: { id: true, tenant_id: true, full_name: true, email: true },
+backend/src/misc/misc-staff-profile-provisioning.helper.ts:108:           tenant_id: tenantId,
+backend/src/misc/misc-staff-profile-provisioning.helper.ts:116:           tenant_id: tenantId,
+backend/src/misc/misc-staff-profile-provisioning.helper.ts:129:           tenant_id: tenantId,
+backend/src/misc/misc-staff-profile-provisioning.helper.ts:150:       tenant_id: profile.tenant_id ?? tenantId,
+backend/src/misc/misc-contract-overrides.service.ts:11:   tenant_id: string;
+backend/src/misc/misc-contract-overrides.service.ts:49:       tenant_id: row.tenant_id,
+backend/src/misc/misc-contract-overrides.service.ts:63:       ? { tenant_id: tenantId }
+backend/src/misc/misc-contract-overrides.service.ts:77:         tenant_id: dto.tenant_id,
+backend/src/misc/misc-contract-overrides.service.ts:103:       where: { id, tenant_id: tenantId },
+backend/src/misc/misc-contract-overrides.service.ts:125:       where: { id, tenant_id: tenantId },
+backend/src/misc/misc-contract-overrides.service.ts:140:       where: { id, tenant_id: tenantId },
+backend/src/misc/misc-contract-overrides.service.ts:147:       where: { id, tenant_id: tenantId },
+backend/src/misc/misc-ip-whitelist.service.ts:33:       select: { tenant_id: true },
+backend/src/misc/misc-ip-whitelist.service.ts:44:       where: { tenant_id: tenantId, is_active: true },
+backend/src/misc/misc-ip-whitelist.service.ts:68:       where: { tenant_id: tenantId, ip_address: ipAddress },
+backend/src/misc/misc-ip-whitelist.service.ts:84:         tenant_id: tenantId,
+backend/src/misc/misc-ip-whitelist.service.ts:96:       where: { id, tenant_id: tenantId },
+backend/src/misc/misc-ip-whitelist.service.ts:116:       tenant_id: tenantId,
+backend/src/misc/misc-household-students.controller.ts:50:       req.organizationScope,
+backend/src/misc/misc-events-rsvp.service.ts:33:       select: { tenant_id: true },
+backend/src/misc/misc-guardian-verify.service.ts:130:         tenant_id: tenantId,
+backend/src/misc/misc-guardian-verify.service.ts:160:           tenant_id: tenantId,
+backend/src/misc/misc-guardian-verify.service.ts:173:         tenant_id: tenantId,
+backend/src/misc/misc-event-attendee-list.helper.ts:12:   const where = { event_id: eventId, tenant_id: tenantId, deleted_at: null };
+backend/src/misc/misc-event-attendee-list.helper.ts:36:         where: { id: { in: profileIds }, tenant_id: tenantId },
+backend/src/misc/misc-guardian-parent-key.helper.ts:11:     where: { id: guardianId, tenant_id: tenantId },
+backend/src/misc/misc-guardian-parent-key.helper.ts:19:     where: { id: guardian.user_id, tenant_id: tenantId },
+backend/src/misc/misc-staff-assignment-write.helper.ts:7: import { requiredOrganizationRecordScopeWhere } from '../common/organization-scope.helper';
+backend/src/misc/misc-staff-assignment-write.helper.ts:35:       tenant_id: tenantId,
+backend/src/misc/misc-staff-assignment-write.helper.ts:48:       tenant_id: tenantId,
+backend/src/misc/misc-staff-assignment-write.helper.ts:84:       tenant_id: tenantId,
+backend/src/misc/misc-staff-assignment-write.helper.ts:87:       ...requiredOrganizationRecordScopeWhere(scope),
+backend/src/misc/misc-staff-assignment-write.helper.ts:94:       tenant_id: tenantId,
+backend/src/misc/misc-staff-assignment-write.helper.ts:108:         tenant_id: tenantId,
+backend/src/misc/misc-staff-assignment-write.helper.ts:116:       where: { id: department.id, tenant_id: tenantId },
+backend/src/misc/misc-staff-assignment-write.helper.ts:129:         tenant_id: tenantId,
+backend/src/misc/misc-auth-otp-challenge-write.helper.ts:71:       data: { tenant_id: tenantId, user_id: userId, phone, verified_at: now },
+backend/src/misc/misc-enrollment-history-operations.helper.ts:59:           tenant_id: tenantId,
+backend/src/misc/misc-enrollment-history-operations.helper.ts:81:           tenant_id: tenantId,
+backend/src/misc/misc-enrollment-history-operations.helper.ts:116:           tenant_id: tenantId,
+backend/src/misc/misc-enrollment-history-operations.helper.ts:126:           tenant_id: tenantId,
+backend/src/misc/misc-enrollment-history-operations.helper.ts:151:           tenant_id: tenantId,
+backend/src/misc/misc-enrollment-history-operations.helper.ts:185:         where: { tenant_id: tenantId, student_id: studentId, deleted_at: null },
+backend/src/misc/misc-enrollment-history-operations.helper.ts:204:         where: { tenant_id: tenantId, class_id: classId, deleted_at: null },
+backend/src/misc/misc-enrollment-history-operations.helper.ts:224:           tenant_id: tenantId,
+SCOPE backend/src/import; production matches=44
+backend/src/import/import-organization-scope.helper.ts:44:             tenant_id: tenantId,
+backend/src/import/import-organization-scope.helper.ts:46:               tenant_id: tenantId,
+backend/src/import/import-organization-scope.helper.ts:57:               { tenant_id: { not: tenantId } },
+backend/src/import/import-organization-scope.helper.ts:58:               { students: { tenant_id: { not: tenantId } } },
+backend/src/import/import-dedup-complete-read.helper.ts:23:   organizationScope: ActorOrganizationScope,
+backend/src/import/import-dedup-complete-read.helper.ts:33:         tenant_id: tenantId,
+backend/src/import/import-dedup-complete-read.helper.ts:34:         ...importOrganizationRecordWhere(organizationScope),
+backend/src/import/bulk-import-preflight.helper.ts:7: import { assertScopeCoversOrganization } from '../common/organization-scope.helper';
+backend/src/import/bulk-import-preflight.helper.ts:38:   assertScopeCoversOrganization(scope, dto.organizationId, 'that organization');
+backend/src/import/bulk-import.types.ts:34:   tenant_id: string;
+backend/src/import/import-dedup.controller.ts:32:     return this.service.dedupStaff(req.user.sub, dto, req.organizationScope);
+backend/src/import/import-dedup.controller.ts:40:     return this.service.dedupStudent(req.user.sub, dto, req.organizationScope);
+backend/src/import/import-dedup.controller.ts:46:     return this.service.dedupGuardian(req.user.sub, dto, req.organizationScope);
+backend/src/import/bulk-import-processor.service.ts:170:           where: { id, tenant_id: tenantId },
+backend/src/import/bulk-import-job.store.ts:92:               tenant_id: input.tenantId,
+backend/src/import/bulk-import-job.store.ts:127:               tenant_id: input.tenantId,
+backend/src/import/bulk-import-job.store.ts:148:               tenant_id: input.tenantId,
+backend/src/import/bulk-import-job.store.ts:181:           where: { id: jobId, tenant_id: tenantId, created_by: actorId },
+backend/src/import/bulk-import-job.store.ts:241:             tenant_id: job.tenant_id,
+backend/src/import/bulk-import-job.store.ts:418:               tenant_id: current.tenant_id,
+backend/src/import/bulk-import-job.store.ts:462:             tenant_id: job.tenant_id,
+backend/src/import/import-idempotency.service.ts:26:       select: { tenant_id: true },
+backend/src/import/import-idempotency.service.ts:48:           tenant_id: tenantId,
+backend/src/import/import-idempotency.service.ts:61:           tenant_id: tenantId,
+backend/src/import/import-idempotency.service.ts:85:         tenant_id: tenantId,
+backend/src/import/import-rate-limit.service.ts:66:       select: { tenant_id: true },
+backend/src/import/import-rate-limit.service.ts:163:       where: { tenant_id: tenantId, created_at: { gte: since } },
+backend/src/import/bulk-import-request-context.helper.ts:11:   if (!req.organizationScope) {
+backend/src/import/bulk-import-request-context.helper.ts:14:   return req.organizationScope;
+backend/src/import/import-idempotency.controller.ts:41:       req.organizationScope,
+backend/src/import/import-idempotency.controller.ts:56:       req.organizationScope,
+backend/src/import/bulk-import-job.service.ts:3: import { assertScopeCoversOrganization } from '../common/organization-scope.helper';
+backend/src/import/bulk-import-job.service.ts:65:     assertScopeCoversOrganization(
+backend/src/import/bulk-import-job.service.ts:124:     assertScopeCoversOrganization(scope, job.organization_id, 'this import');
+backend/src/import/bulk-import-job.service.ts:137:     assertScopeCoversOrganization(scope, job.organization_id, 'this import');
+backend/src/import/bulk-import-job.service.ts:148:     assertScopeCoversOrganization(scope, job.organization_id, 'this import');
+backend/src/import/bulk-import-job.service.ts:159:     assertScopeCoversOrganization(scope, job.organization_id, 'this import');
+backend/src/import/import-dedup.service.ts:37:       select: { tenant_id: true },
+backend/src/import/import-dedup.service.ts:53:         tenant_id: tenantId,
+backend/src/import/import-dedup.service.ts:82:           tenant_id: tenantId,
+backend/src/import/import-dedup.service.ts:121:     organizationScope: ActorOrganizationScope,
+backend/src/import/import-dedup.service.ts:130:       organizationScope,
+backend/src/import/import-dedup.service.ts:158:           tenant_id: tenantId,
+backend/src/import/import-dedup.service.ts:177:           tenant_id: tenantId,
+SCOPE backend/src/queues/processors; production matches=9
+backend/src/queues/processors/email.processor.ts:109:             tenant_id: data.tenantId,
+backend/src/queues/processors/webhook.processor.ts:32:   tenant_id: string;
+backend/src/queues/processors/webhook.processor.ts:80:       select: { id: true, tenant_id: true, status: true },
+backend/src/queues/processors/webhook.processor.ts:98:     c: { id: string; tenant_id: string; status: string },
+backend/src/queues/processors/webhook.processor.ts:107:       where: { id: c.id, tenant_id: c.tenant_id, ...due },
+backend/src/queues/processors/webhook.processor.ts:117:       where: { id: c.id, tenant_id: c.tenant_id, lease_owner: workerId },
+backend/src/queues/processors/webhook.processor.ts:120:         tenant_id: true,
+backend/src/queues/processors/webhook.processor.ts:131:       tenant_id: d.tenant_id,
+backend/src/queues/processors/webhook.processor.ts:271:         tenant_id: d.tenant_id,
+
+SEARCH school-learners PATTERN findFirst|scope|organization_id
+SCOPE backend/src/medical-records; production matches=60
+backend/src/medical-records/student-medical-record-applied.select.ts:15:  * An UNPROJECTED `findMany`/`findFirst` makes Prisma name every declared field
+backend/src/medical-records/medical-records-encryption.service.ts:15: import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+backend/src/medical-records/medical-records-encryption.service.ts:21: } from './medical-records-organization-scope.helper';
+backend/src/medical-records/medical-records-encryption.service.ts:48:     scopeValue?: ActorOrganizationScope,
+backend/src/medical-records/medical-records-encryption.service.ts:57:     const scope = requireMedicalScope(tenantId, scopeValue);
+backend/src/medical-records/medical-records-encryption.service.ts:58:     const student = await this.prisma.students.findFirst({
+backend/src/medical-records/medical-records-encryption.service.ts:63:         ...medicalStudentOrganizationWhere(scope),
+backend/src/medical-records/medical-records-encryption.service.ts:74:       const organizationSql = medicalStudentOrganizationSql(scope);
+backend/src/medical-records/medical-records-encryption.service.ts:90:       const existing = await tx.student_medical_records.findFirst({
+backend/src/medical-records/medical-records-encryption.service.ts:93:           ...medicalRecordScopeWhere(tenantId, scope),
+backend/src/medical-records/medical-records-encryption.service.ts:127:     scope?: ActorOrganizationScope,
+backend/src/medical-records/medical-records-encryption.service.ts:129:     const record = await this.prisma.student_medical_records.findFirst({
+backend/src/medical-records/medical-records-encryption.service.ts:132:         ...medicalRecordScopeWhere(tenantId, scope),
+backend/src/medical-records/medical-records.service.ts:18: import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+backend/src/medical-records/medical-records.service.ts:19: import { medicalRecordScopeWhere } from './medical-records-organization-scope.helper';
+backend/src/medical-records/medical-records.service.ts:41:   create(createDto: CreateMedicalRecordDto, scope?: ActorOrganizationScope) {
+backend/src/medical-records/medical-records.service.ts:42:     return this.encryptionService.create(createDto, scope);
+backend/src/medical-records/medical-records.service.ts:48:     scope?: ActorOrganizationScope,
+backend/src/medical-records/medical-records.service.ts:50:     return this.encryptionService.getEmergencyInfo(studentId, tenantId, scope);
+backend/src/medical-records/medical-records.service.ts:58:     scope?: ActorOrganizationScope,
+backend/src/medical-records/medical-records.service.ts:65:       scope,
+backend/src/medical-records/medical-records.service.ts:69:   getStatistics(tenantId: string, scope?: ActorOrganizationScope) {
+backend/src/medical-records/medical-records.service.ts:70:     return medicalRecordSafetyStats(this.prisma, tenantId, scope);
+backend/src/medical-records/medical-records.service.ts:76:     scope?: ActorOrganizationScope,
+backend/src/medical-records/medical-records.service.ts:78:     const record = await this.prisma.student_medical_records.findFirst({
+backend/src/medical-records/medical-records.service.ts:81:         ...medicalRecordScopeWhere(tenantId, scope),
+backend/src/medical-records/medical-records.service.ts:102:     scope?: ActorOrganizationScope,
+backend/src/medical-records/medical-records.service.ts:114:       ...medicalRecordScopeWhere(tenantId, scope),
+backend/src/medical-records/medical-records.service.ts:126:       return tx.student_medical_records.findFirst({
+backend/src/medical-records/medical-records.service.ts:142:     scope?: ActorOrganizationScope,
+backend/src/medical-records/medical-records.service.ts:147:         ...medicalRecordScopeWhere(tenantId, scope),
+backend/src/medical-records/medical-records.service.ts:149:       const record = await tx.student_medical_records.findFirst({
+backend/src/medical-records/medical-records-read.helper.ts:5: import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+backend/src/medical-records/medical-records-read.helper.ts:10: } from './medical-records-organization-scope.helper';
+backend/src/medical-records/medical-records-read.helper.ts:18:   scopeValue?: ActorOrganizationScope,
+backend/src/medical-records/medical-records-read.helper.ts:23:   const scope = requireMedicalScope(tenantId, scopeValue);
+backend/src/medical-records/medical-records-read.helper.ts:26:     ...medicalRecordScopeWhere(tenantId, scope),
+backend/src/medical-records/medical-records-read.helper.ts:27:     ...(!scope.tenantWide || search
+backend/src/medical-records/medical-records-read.helper.ts:30:             ...medicalStudentOrganizationWhere(scope),
+backend/src/medical-records/medical-records-read.helper.ts:78:   scope?: ActorOrganizationScope,
+backend/src/medical-records/medical-records-read.helper.ts:81:   const where = medicalRecordScopeWhere(tenantId, scope);
+backend/src/medical-records/medical-records-organization-scope.helper.ts:3: import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+backend/src/medical-records/medical-records-organization-scope.helper.ts:5: /** Fail closed unless RolesGuard supplied an effective medical-role scope. */
+backend/src/medical-records/medical-records-organization-scope.helper.ts:8:   scope: ActorOrganizationScope | undefined,
+backend/src/medical-records/medical-records-organization-scope.helper.ts:12:     !scope ||
+backend/src/medical-records/medical-records-organization-scope.helper.ts:13:     (!scope.tenantWide && scope.organizationIds.length === 0)
+backend/src/medical-records/medical-records-organization-scope.helper.ts:15:     throw new ForbiddenException('Medical-record school scope is required');
+backend/src/medical-records/medical-records-organization-scope.helper.ts:17:   return scope;
+backend/src/medical-records/medical-records-organization-scope.helper.ts:21:   scope: ActorOrganizationScope,
+backend/src/medical-records/medical-records-organization-scope.helper.ts:23:   return scope.tenantWide
+backend/src/medical-records/medical-records-organization-scope.helper.ts:25:     : { organization_id: { in: scope.organizationIds } };
+backend/src/medical-records/medical-records-organization-scope.helper.ts:31:   scopeValue: ActorOrganizationScope | undefined,
+backend/src/medical-records/medical-records-organization-scope.helper.ts:33:   const scope = requireMedicalScope(tenantId, scopeValue);
+backend/src/medical-records/medical-records-organization-scope.helper.ts:38:     // parent read boundary (and add the school scope when required).
+backend/src/medical-records/medical-records-organization-scope.helper.ts:41:       ...medicalStudentOrganizationWhere(scope),
+backend/src/medical-records/medical-records-organization-scope.helper.ts:48:   scope: ActorOrganizationScope,
+backend/src/medical-records/medical-records-organization-scope.helper.ts:50:   if (scope.tenantWide) return Prisma.empty;
+backend/src/medical-records/medical-records-organization-scope.helper.ts:51:   if (scope.organizationIds.length === 0) return Prisma.sql`AND FALSE`;
+backend/src/medical-records/medical-records-organization-scope.helper.ts:52:   return Prisma.sql`AND s.organization_id IN (${Prisma.join(
+backend/src/medical-records/medical-records-organization-scope.helper.ts:53:     scope.organizationIds,
+SCOPE backend/src/disciplinary; production matches=339
+backend/src/disciplinary/disciplinary-incidents.service.ts:5: import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+backend/src/disciplinary/disciplinary-incidents.service.ts:54:     const scope = await this.scope(actor, DISCIPLINE_READ_ROLES);
+backend/src/disciplinary/disciplinary-incidents.service.ts:55:     const where = incidentLeafWhere(actor.tenantId, scope);
+backend/src/disciplinary/disciplinary-incidents.service.ts:69:     const scope = await this.scope(actor, DISCIPLINE_READ_ROLES);
+backend/src/disciplinary/disciplinary-incidents.service.ts:71:     const incident = await this.prisma.behavior_incidents.findFirst({
+backend/src/disciplinary/disciplinary-incidents.service.ts:72:       where: { id, ...incidentLeafWhere(actor.tenantId, scope) },
+backend/src/disciplinary/disciplinary-incidents.service.ts:89:     const scope = await this.scope(actor, DISCIPLINE_MANAGE_ROLES);
+backend/src/disciplinary/disciplinary-incidents.service.ts:90:     const where = { id, ...incidentLeafWhere(actor.tenantId, scope) };
+backend/src/disciplinary/disciplinary-incidents.service.ts:113:       return tx.behavior_incidents.findFirst({
+backend/src/disciplinary/disciplinary-incidents.service.ts:120:     const scope = await this.scope(actor, DISCIPLINE_READ_ROLES);
+backend/src/disciplinary/disciplinary-incidents.service.ts:121:     const incident = await this.prisma.behavior_incidents.findFirst({
+backend/src/disciplinary/disciplinary-incidents.service.ts:124:         ...incidentLeafWhere(actor.tenantId, scope),
+backend/src/disciplinary/disciplinary-incidents.service.ts:154:     const scope = await this.scope(actor, DISCIPLINE_MANAGE_ROLES);
+backend/src/disciplinary/disciplinary-incidents.service.ts:155:     return this.writeAction(id, actor, scope, 'discipline.action.updated', {
+backend/src/disciplinary/disciplinary-incidents.service.ts:164:     const scope = await this.scope(actor, DISCIPLINE_READ_ROLES);
+backend/src/disciplinary/disciplinary-incidents.service.ts:167:     return this.writeAction(id, actor, scope, 'discipline.action.completed', {
+backend/src/disciplinary/disciplinary-incidents.service.ts:174:   private scope(actor: DisciplineActor, roles: readonly string[]) {
+backend/src/disciplinary/disciplinary-incidents.service.ts:181:     scope: ActorOrganizationScope,
+backend/src/disciplinary/disciplinary-incidents.service.ts:188:       behavior_incidents: incidentLeafWhere(actor.tenantId, scope),
+backend/src/disciplinary/disciplinary-incidents.service.ts:194:       return tx.discipline_actions.findFirst({
+backend/src/disciplinary/disciplinary-sanction-create.helper.ts:44:   const scope = await resolveDisciplineScope(
+backend/src/disciplinary/disciplinary-sanction-create.helper.ts:49:   const incident = await prisma.behavior_incidents.findFirst({
+backend/src/disciplinary/disciplinary-sanction-create.helper.ts:50:     where: { id: dto.incident_id, ...incidentLeafWhere(actor.tenantId, scope) },
+backend/src/disciplinary/disciplinary-sanction-create.helper.ts:58:     scope,
+backend/src/disciplinary/disciplinary-sanction-create.helper.ts:64:     // The hearing is reached only through the scoped incident (school leaf).
+backend/src/disciplinary/disciplinary-sanction-create.helper.ts:65:     const hearing = await prisma.disciplinary_hearings.findFirst({
+backend/src/disciplinary/disciplinary-sanction-create.helper.ts:107:  * scope (tenant AND school leaf) of incident and student was proven by
+backend/src/disciplinary/disciplinary-counseling-request.helper.ts:3: import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+backend/src/disciplinary/disciplinary-counseling-request.helper.ts:37:  * actor from the verified JWT and the school scope CounselingCapabilityGuard
+backend/src/disciplinary/disciplinary-counseling-request.helper.ts:39:  * role-derived scope is read.
+backend/src/disciplinary/disciplinary-counseling-request.helper.ts:43:   scope: ActorOrganizationScope | undefined;
+backend/src/disciplinary/disciplinary-counseling-request.helper.ts:50:   return { actor: disciplineActorOf(req), scope: req.organizationScope };
+backend/src/disciplinary/disciplinary-sanctions.controller.ts:47: /** Sanctions (FR-020 school-leaf scoped; FR-003 no client status). */
+backend/src/disciplinary/disciplinary-stats.service.ts:4: import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+backend/src/disciplinary/disciplinary-stats.service.ts:6: import { requireCounselingScope } from '../counseling/counseling-organization-scope.helper';
+backend/src/disciplinary/disciplinary-stats.service.ts:36:     const scope = requireCounselingScope(actorScope);
+backend/src/disciplinary/disciplinary-stats.service.ts:39:       ...incidentLeafWhere(tenantId, scope),
+backend/src/disciplinary/disciplinary-stats.service.ts:42:     const students = studentLeafWhere(tenantId, scope);
+backend/src/disciplinary/disciplinary-stats.service.ts:65:             behavior_incidents: incidentLeafWhere(tenantId, scope),
+backend/src/disciplinary/disciplinary-stats.service.ts:105:     const scope = await resolveDisciplineScope(
+backend/src/disciplinary/disciplinary-stats.service.ts:110:     const leaf = incidentLeafWhere(tenantId, scope);
+backend/src/disciplinary/disciplinary-stats.service.ts:111:     const students = studentLeafWhere(tenantId, scope);
+backend/src/disciplinary/disciplinary-counseling.service.ts:4: import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+backend/src/disciplinary/disciplinary-counseling.service.ts:9: } from '../counseling/counseling-organization-scope.helper';
+backend/src/disciplinary/disciplinary-counseling.service.ts:24:  * scope is the set of schools where CounselingCapabilityGuard found the
+backend/src/disciplinary/disciplinary-counseling.service.ts:133:     // Not the caller's own session in a school of the scope: audited 404.
+backend/src/disciplinary/disciplinary-counseling.service.ts:171:       return tx.counseling_sessions.findFirst({
+backend/src/disciplinary/disciplinary-hearings.service.ts:8: import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+backend/src/disciplinary/disciplinary-hearings.service.ts:43:     const scope = await resolveDisciplineScope(this.prisma, actor, MANAGE);
+backend/src/disciplinary/disciplinary-hearings.service.ts:44:     const incident = await this.prisma.behavior_incidents.findFirst({
+backend/src/disciplinary/disciplinary-hearings.service.ts:47:         ...incidentLeafWhere(actor.tenantId, scope),
+backend/src/disciplinary/disciplinary-hearings.service.ts:88:     const scope = await resolveDisciplineScope(this.prisma, actor, MANAGE);
+backend/src/disciplinary/disciplinary-hearings.service.ts:89:     const parent = incidentLeafWhere(actor.tenantId, scope);
+backend/src/disciplinary/disciplinary-hearings.service.ts:112:     const scope = await resolveDisciplineScope(this.prisma, actor, MANAGE);
+backend/src/disciplinary/disciplinary-hearings.service.ts:113:     const hearing = await this.findScopedHearing(id, actor, scope);
+backend/src/disciplinary/disciplinary-hearings.service.ts:139:       return tx.disciplinary_hearings.findFirst({
+backend/src/disciplinary/disciplinary-hearings.service.ts:150:     const scope = await resolveDisciplineScope(this.prisma, actor, MANAGE);
+backend/src/disciplinary/disciplinary-hearings.service.ts:151:     await this.findScopedHearing(id, actor, scope);
+backend/src/disciplinary/disciplinary-hearings.service.ts:181:     scope: ActorOrganizationScope,
+backend/src/disciplinary/disciplinary-hearings.service.ts:183:     const hearing = await this.prisma.disciplinary_hearings.findFirst({
+backend/src/disciplinary/disciplinary-hearings.service.ts:187:         behavior_incidents: incidentLeafWhere(actor.tenantId, scope),
+backend/src/disciplinary/disciplinary-actions.controller.ts:57:     // FR-020: tenant and assigner are server-derived; the incident is scoped.
+backend/src/disciplinary/disciplinary-presider.guard.ts:11:   const presider = await prisma.public_users.findFirst({
+backend/src/disciplinary/disciplinary-sanction-complete.helper.ts:28:  * status-scoped compare-and-set: `updateMany` filtered to a non-terminal status
+backend/src/disciplinary/disciplinary-sanction-complete.helper.ts:50:   const scope = await resolveDisciplineScope(
+backend/src/disciplinary/disciplinary-sanction-complete.helper.ts:55:   const sanction = await prisma.disciplinary_sanctions.findFirst({
+backend/src/disciplinary/disciplinary-sanction-complete.helper.ts:59:       students: studentLeafWhere(tenantId, scope),
+backend/src/disciplinary/disciplinary-sanction-complete.helper.ts:60:       behavior_incidents: incidentLeafWhere(tenantId, scope),
+backend/src/disciplinary/disciplinary-sanction-complete.helper.ts:105:     return tx.disciplinary_sanctions.findFirst({
+backend/src/disciplinary/disciplinary-sanction-update.helper.ts:10: } from '../common/organization-scope.helper';
+backend/src/disciplinary/disciplinary-sanction-update.helper.ts:20:  * FR-020 / ADR-006 shared legacy-discipline scope primitives, plus the sanction
+backend/src/disciplinary/disciplinary-sanction-update.helper.ts:23:  * organization_id, so the school leaf of every row is its student's school.
+backend/src/disciplinary/disciplinary-sanction-update.helper.ts:46:  * (ADR-006 transitional null-row reading, organization-scope.helper) gets `{}`
+backend/src/disciplinary/disciplinary-sanction-update.helper.ts:52:   scope: ActorOrganizationScope,
+backend/src/disciplinary/disciplinary-sanction-update.helper.ts:56:     ...requiredOrganizationRecordScopeWhere(scope),
+backend/src/disciplinary/disciplinary-sanction-update.helper.ts:63:   scope: ActorOrganizationScope,
+backend/src/disciplinary/disciplinary-sanction-update.helper.ts:68:     students: studentLeafWhere(tenantId, scope),
+backend/src/disciplinary/disciplinary-sanction-update.helper.ts:72: /** The caller's school scope for one capability role set (fails closed 403). */
+backend/src/disciplinary/disciplinary-sanction-update.helper.ts:120:   const scope = await resolveDisciplineScope(
+backend/src/disciplinary/disciplinary-sanction-update.helper.ts:128:     students: studentLeafWhere(actor.tenantId, scope),
+backend/src/disciplinary/disciplinary-sanction-update.helper.ts:129:     behavior_incidents: incidentLeafWhere(actor.tenantId, scope),
+backend/src/disciplinary/disciplinary-sanction-update.helper.ts:151:     return tx.disciplinary_sanctions.findFirst({
+backend/src/disciplinary/disciplinary-sanction-update.helper.ts:174:   const scope = await resolveDisciplineScope(
+backend/src/disciplinary/disciplinary-sanction-update.helper.ts:181:     students: studentLeafWhere(actor.tenantId, scope),
+backend/src/disciplinary/disciplinary-sanction-update.helper.ts:183:     behavior_incidents: incidentLeafWhere(actor.tenantId, scope),
+backend/src/disciplinary/disciplinary.helpers.ts:23:   const found = await prisma.behavior_incidents.findFirst({
+backend/src/disciplinary/disciplinary.helpers.ts:36:   const found = await prisma.disciplinary_hearings.findFirst({
+backend/src/disciplinary/disciplinary-hearing-outcome.helper.ts:17:   const hearing = await prisma.disciplinary_hearings.findFirst({
+backend/src/disciplinary/disciplinary-hearing-outcome.helper.ts:67:   return prisma.disciplinary_hearings.findFirst({
+backend/src/disciplinary/disciplinary.service.ts:105:   // Feature 10 FR-007: the caller's scope is the counseling-capability school
+backend/src/disciplinary/disciplinary.service.ts:106:   // scope CounselingCapabilityGuard set, never a role-derived one.
+backend/src/disciplinary/disciplinary.service.ts:108:     { actor, scope }: CounselingCaller,
+backend/src/disciplinary/disciplinary.service.ts:111:     return this.counseling.createCounselingSession(actor, scope, dto);
+backend/src/disciplinary/disciplinary.service.ts:114:     { actor, scope }: CounselingCaller,
+backend/src/disciplinary/disciplinary.service.ts:119:     return this.counseling.findCounselingSessions(actor, scope, filters);
+backend/src/disciplinary/disciplinary.service.ts:123:     { actor, scope }: CounselingCaller,
+backend/src/disciplinary/disciplinary.service.ts:126:     return this.counseling.updateCounselingSession(id, actor, scope, dto);
+backend/src/disciplinary/disciplinary.service.ts:132:     { actor, scope }: CounselingCaller,
+backend/src/disciplinary/disciplinary.service.ts:134:     return this.stats.getStudentBehaviorSummary(studentId, actor, scope);
+backend/src/disciplinary/dto/conduct-response.dto.ts:48:   @ApiProperty({ type: String, format: 'uuid' }) organization_id!: string;
+backend/src/disciplinary/dto/conduct-response.dto.ts:258:   @ApiProperty({ type: String, format: 'uuid' }) organization_id!: string;
+backend/src/disciplinary/dto/conduct-appeal.dto.ts:29:   organization_id!: string;
+backend/src/disciplinary/conduct/conduct-policy-version.service.ts:11:   organization_id: string;
+backend/src/disciplinary/conduct/conduct-policy-version.service.ts:35:     const school = await this.prisma.organizations.findFirst({
+backend/src/disciplinary/conduct/conduct-policy-version.service.ts:36:       where: { id: dto.organization_id, tenant_id: tenantId },
+backend/src/disciplinary/conduct/conduct-policy-version.service.ts:45:       dto.organization_id,
+backend/src/disciplinary/conduct/conduct-policy-version.service.ts:51:         organization_id: dto.organization_id,
+backend/src/disciplinary/conduct/conduct-policy-version.service.ts:73:     const row = await this.prisma.conduct_policy_versions.findFirst({
+backend/src/disciplinary/conduct/conduct-policy-version.service.ts:76:         organization_id: organizationId,
+backend/src/disciplinary/conduct/conduct-policy-version.service.ts:88:   organization_id: string;
+backend/src/disciplinary/conduct/conduct-policy-version.service.ts:99:     organization_id: row.organization_id,
+backend/src/disciplinary/conduct/conduct-protective-measure.service.ts:11: import { assertConductCaseInActorSchool } from './conduct-case-scope.helper';
+backend/src/disciplinary/conduct/conduct-protective-measure.service.ts:60:       student.organization_id,
+backend/src/disciplinary/conduct/conduct-protective-measure.service.ts:87:             organization_id: student.organization_id,
+backend/src/disciplinary/conduct/conduct-protective-measure.service.ts:108:             school_id: student.organization_id,
+backend/src/disciplinary/conduct/conduct-protective-measure.service.ts:140:       school.organization_id,
+backend/src/disciplinary/conduct/conduct-protective-measure.service.ts:147:         organization_id: org,
+backend/src/disciplinary/conduct/conduct-protective-measure.service.ts:166:   /** Tenant- and deletion-scoped incident and student; denies otherwise. */
+backend/src/disciplinary/conduct/conduct-protective-measure.service.ts:170:   ): Promise<{ id: string; organization_id: string }> {
+backend/src/disciplinary/conduct/conduct-protective-measure.service.ts:171:     const incident = await this.prisma.behavior_incidents.findFirst({
+backend/src/disciplinary/conduct/conduct-protective-measure.service.ts:176:     const student = await this.prisma.students.findFirst({
+backend/src/disciplinary/conduct/conduct-protective-measure.service.ts:178:       select: { id: true, organization_id: true },
+backend/src/disciplinary/conduct/conduct-protective-measure.service.ts:189:     const row = await this.prisma.conduct_protective_measures.findFirst({
+backend/src/disciplinary/conduct/conduct-case-list.service.ts:49:     const scope = await resolveEvidenceScope(
+backend/src/disciplinary/conduct/conduct-case-list.service.ts:62:       scope,
+backend/src/disciplinary/conduct/conduct-case-list.service.ts:76:           organization_id: { in: leaves },
+backend/src/disciplinary/conduct/conduct-case-list.service.ts:85:         students: { select: { organization_id: true } },
+backend/src/disciplinary/conduct/conduct-case-list.service.ts:87:           where: { tenant_id: tenantId, organization_id: { in: leaves } },
+backend/src/disciplinary/conduct/conduct-case-list.service.ts:104:         row.students.organization_id,
+backend/src/disciplinary/conduct/conduct-intake-scope.helper.ts:5: } from '../../common/organization-scope.helper';
+backend/src/disciplinary/conduct/conduct-intake-scope.helper.ts:23:   const scope = await resolveActorCapabilityOrganizationScope(
+backend/src/disciplinary/conduct/conduct-intake-scope.helper.ts:29:   return prisma.students.findFirst({
+backend/src/disciplinary/conduct/conduct-intake-scope.helper.ts:34:       ...requiredOrganizationRecordScopeWhere(scope),
+backend/src/disciplinary/conduct/conduct-intake-scope.helper.ts:36:     select: { id: true, organization_id: true },
+backend/src/disciplinary/conduct/conduct-rights.gate.ts:161:   const incident = await prisma.behavior_incidents.findFirst({
+backend/src/disciplinary/conduct/conduct-rights.gate.ts:166:     ? await prisma.students.findFirst({
+backend/src/disciplinary/conduct/conduct-rights.gate.ts:168:         select: { organization_id: true },
+backend/src/disciplinary/conduct/conduct-rights.gate.ts:171:   const schoolId = student?.organization_id;
+backend/src/disciplinary/conduct/conduct-rights.gate.ts:174:   const policy = await prisma.conduct_policy_versions.findFirst({
+backend/src/disciplinary/conduct/conduct-rights.gate.ts:177:       organization_id: schoolId,
+backend/src/disciplinary/conduct/conduct-rights.gate.ts:192:             behavior_incidents: { students: { organization_id: schoolId } },
+backend/src/disciplinary/conduct/conduct-rights.gate.ts:201:   const escalated = await prisma.conduct_allegations.findFirst({
+backend/src/disciplinary/conduct/conduct-rights.gate.ts:204:       organization_id: schoolId,
+backend/src/disciplinary/conduct/conduct-rights.gate.ts:211:     ? await prisma.conduct_protective_measures.findFirst({
+backend/src/disciplinary/conduct/conduct-rights.gate.ts:214:           organization_id: schoolId,
+backend/src/disciplinary/conduct/conduct-throttle.ts:5: import { findIntakeLearnerInActorSchool } from './conduct-intake-scope.helper';
+backend/src/disciplinary/conduct/conduct-throttle.ts:66:     `conduct-intake:${tenantId}:${student.organization_id}`,
+backend/src/disciplinary/conduct/conduct-outcome-obligation.service.ts:7: import { requiredOrganizationRecordScopeWhere } from '../../common/organization-scope.helper';
+backend/src/disciplinary/conduct/conduct-outcome-obligation.service.ts:61:     const scope = await resolveEvidenceScope(
+backend/src/disciplinary/conduct/conduct-outcome-obligation.service.ts:67:     const outcome = await this.prisma.disciplinary_sanctions.findFirst({
+backend/src/disciplinary/conduct/conduct-outcome-obligation.service.ts:75:           ...requiredOrganizationRecordScopeWhere(scope),
+backend/src/disciplinary/conduct/conduct-outcome-obligation.service.ts:83:         students: { select: { organization_id: true } },
+backend/src/disciplinary/conduct/conduct-outcome-obligation.service.ts:87:     const schoolId = outcome.students.organization_id;
+backend/src/disciplinary/conduct/conduct-outcome-obligation.service.ts:117:     const support = await this.prisma.counseling_sessions.findFirst({
+backend/src/disciplinary/conduct/conduct-outcome-obligation.service.ts:121:         students: { tenant_id: tenantId, organization_id: schoolId },
+backend/src/disciplinary/conduct/conduct-outcome-obligation.service.ts:139:             organization_id: schoolId,
+backend/src/disciplinary/conduct/conduct-outcome-obligation.service.ts:178:     return this.prisma.conduct_outcome_obligations.findFirst({
+backend/src/disciplinary/conduct/conduct-hearing-receipt.service.ts:11: import { assertConductCaseInActorSchool } from './conduct-case-scope.helper';
+backend/src/disciplinary/conduct/conduct-hearing-receipt.service.ts:58:     const hearing = await this.prisma.disciplinary_hearings.findFirst({
+backend/src/disciplinary/conduct/conduct-hearing-receipt.service.ts:66:     const incident = await this.prisma.behavior_incidents.findFirst({
+backend/src/disciplinary/conduct/conduct-hearing-receipt.service.ts:71:     const student = await this.prisma.students.findFirst({
+backend/src/disciplinary/conduct/conduct-hearing-receipt.service.ts:73:       select: { organization_id: true },
+backend/src/disciplinary/conduct/conduct-hearing-receipt.service.ts:81:       student.organization_id,
+backend/src/disciplinary/conduct/conduct-hearing-receipt.service.ts:129:             school_id: student.organization_id,
+backend/src/disciplinary/conduct/conduct-hearing-receipt.service.ts:151:     const row = await this.prisma.conduct_hearing_receipts.findFirst({
+backend/src/disciplinary/conduct/conduct-appeal.service.ts:10: import { assertConductCaseInActorSchool } from './conduct-case-scope.helper';
+backend/src/disciplinary/conduct/conduct-appeal.service.ts:48:     const hearing = await this.prisma.disciplinary_hearings.findFirst({
+backend/src/disciplinary/conduct/conduct-appeal.service.ts:59:     const incident = await this.prisma.behavior_incidents.findFirst({
+backend/src/disciplinary/conduct/conduct-appeal.service.ts:64:     const student = await this.prisma.students.findFirst({
+backend/src/disciplinary/conduct/conduct-appeal.service.ts:66:       select: { id: true, organization_id: true },
+backend/src/disciplinary/conduct/conduct-appeal.service.ts:74:       student.organization_id,
+backend/src/disciplinary/conduct/conduct-appeal.service.ts:84:     const replay = await this.prisma.conduct_appeals.findFirst({
+backend/src/disciplinary/conduct/conduct-appeal.service.ts:116:       student.organization_id,
+backend/src/disciplinary/conduct/conduct-appeal.service.ts:146:             organization_id: student.organization_id,
+backend/src/disciplinary/conduct/conduct-appeal.service.ts:169:             school_id: student.organization_id,
+backend/src/disciplinary/conduct/conduct-outcome-execution.gate.ts:100:   const student = await prisma.students.findFirst({
+backend/src/disciplinary/conduct/conduct-outcome-execution.gate.ts:102:     select: { organization_id: true },
+backend/src/disciplinary/conduct/conduct-outcome-execution.gate.ts:104:   const schoolId = student?.organization_id ?? null;
+backend/src/disciplinary/conduct/conduct-outcome-execution.gate.ts:106:     ? await prisma.disciplinary_hearings.findFirst({
+backend/src/disciplinary/conduct/conduct-outcome-execution.gate.ts:112:             students: { organization_id: schoolId },
+backend/src/disciplinary/conduct/conduct-outcome-execution.gate.ts:119:     ? await prisma.conduct_policy_versions.findFirst({
+backend/src/disciplinary/conduct/conduct-outcome-execution.gate.ts:122:           organization_id: schoolId,
+backend/src/disciplinary/dto/conduct-retention.dto.ts:72:   organization_id!: string;
+backend/src/disciplinary/dto/conduct-retention.dto.ts:105:   organization_id!: string;
+backend/src/disciplinary/conduct/conduct-conflict-check.controller.ts:25:  * decision-maker, appeal-reviewer and executor assignments. Tenant-scoped; the
+backend/src/disciplinary/conduct/conduct-sanction-gate.ts:57:   const student = await prisma.students.findFirst({
+backend/src/disciplinary/conduct/conduct-sanction-gate.ts:59:     select: { organization_id: true },
+backend/src/disciplinary/conduct/conduct-sanction-gate.ts:62:     typeof approverId === 'string' && student?.organization_id
+backend/src/disciplinary/conduct/conduct-sanction-gate.ts:63:       ? await prisma.profiles.findFirst({
+backend/src/disciplinary/conduct/conduct-sanction-gate.ts:67:             organization_id: student.organization_id,
+backend/src/disciplinary/conduct/conduct-sanction-gate.ts:98:   const hearing = await prisma.disciplinary_hearings.findFirst({
+backend/src/disciplinary/conduct/conduct-sanction-gate.ts:153:   const decided = await prisma.conduct_hearing_allegation_decisions.findFirst({
+backend/src/disciplinary/conduct/conduct-restoration.controller.ts:44:  * and reads the learner-facing restoration state. Tenant-scoped; the actor is
+backend/src/disciplinary/conduct/conduct-allegation-decision.service.ts:12: import { assertConductCaseInActorSchool } from './conduct-case-scope.helper';
+backend/src/disciplinary/conduct/conduct-allegation-decision.service.ts:48:     const hearing = await this.prisma.disciplinary_hearings.findFirst({
+backend/src/disciplinary/conduct/conduct-allegation-decision.service.ts:54:     const allegation = await this.prisma.conduct_allegations.findFirst({
+backend/src/disciplinary/conduct/conduct-allegation-decision.service.ts:60:       select: { id: true, organization_id: true },
+backend/src/disciplinary/conduct/conduct-allegation-decision.service.ts:68:       allegation.organization_id,
+backend/src/disciplinary/conduct/conduct-allegation-decision.service.ts:79:       await this.prisma.conduct_hearing_allegation_decisions.findFirst({
+backend/src/disciplinary/conduct/conduct-allegation-decision.service.ts:101:       allegation.organization_id,
+backend/src/disciplinary/conduct/conduct-allegation-decision.service.ts:151:             school_id: allegation.organization_id,
+backend/src/disciplinary/conduct/conduct-aggregate.service.ts:3: import { scopeCoversOrganization } from '../../common/organization-scope.helper';
+backend/src/disciplinary/conduct/conduct-aggregate.service.ts:30:     const scope = await resolveEvidenceScope(
+backend/src/disciplinary/conduct/conduct-aggregate.service.ts:36:     const school = await this.prisma.organizations.findFirst({
+backend/src/disciplinary/conduct/conduct-aggregate.service.ts:40:     if (!school || !scopeCoversOrganization(scope, school.id)) {
+backend/src/disciplinary/conduct/conduct-aggregate.service.ts:51:       where: { tenant_id: tenantId, organization_id: school.id },
+backend/src/disciplinary/conduct/conduct-aggregate.service.ts:60:     return { organization_id: school.id, cells };
+backend/src/disciplinary/conduct/conduct-evidence-custody.service.ts:7: import { requiredOrganizationRecordScopeWhere } from '../../common/organization-scope.helper';
+backend/src/disciplinary/conduct/conduct-evidence-custody.service.ts:48:     const scope = await resolveEvidenceScope(
+backend/src/disciplinary/conduct/conduct-evidence-custody.service.ts:54:     const incident = await this.prisma.behavior_incidents.findFirst({
+backend/src/disciplinary/conduct/conduct-evidence-custody.service.ts:59:     const student = await this.prisma.students.findFirst({
+backend/src/disciplinary/conduct/conduct-evidence-custody.service.ts:64:         ...requiredOrganizationRecordScopeWhere(scope),
+backend/src/disciplinary/conduct/conduct-evidence-custody.service.ts:66:       select: { id: true, organization_id: true },
+backend/src/disciplinary/conduct/conduct-evidence-custody.service.ts:83:             organization_id: student.organization_id,
+backend/src/disciplinary/conduct/conduct-evidence-custody.service.ts:120:             school_id: student.organization_id,
+backend/src/disciplinary/conduct/conduct-evidence-custody.service.ts:152:     const row = await this.prisma.conduct_evidence_items.findFirst({
+backend/src/disciplinary/conduct/conduct-outcome-policy.gate.ts:20:   const student = await prisma.students.findFirst({
+backend/src/disciplinary/conduct/conduct-outcome-policy.gate.ts:22:     select: { organization_id: true },
+backend/src/disciplinary/conduct/conduct-outcome-policy.gate.ts:24:   const policy = student?.organization_id
+backend/src/disciplinary/conduct/conduct-outcome-policy.gate.ts:25:     ? await prisma.conduct_policy_versions.findFirst({
+backend/src/disciplinary/conduct/conduct-outcome-policy.gate.ts:28:           organization_id: student.organization_id,
+backend/src/disciplinary/conduct/conduct-case-scope.helper.ts:4:   scopeCoversOrganization,
+backend/src/disciplinary/conduct/conduct-case-scope.helper.ts:6: } from '../../common/organization-scope.helper';
+backend/src/disciplinary/conduct/conduct-case-scope.helper.ts:33:   const scope = await resolveActorCapabilityOrganizationScope(
+backend/src/disciplinary/conduct/conduct-case-scope.helper.ts:39:   if (!scopeCoversOrganization(scope, organizationId))
+backend/src/disciplinary/conduct/conduct-case-scope.helper.ts:54: ): Promise<{ organization_id: string }> {
+backend/src/disciplinary/conduct/conduct-case-scope.helper.ts:55:   const incident = await prisma.behavior_incidents.findFirst({
+backend/src/disciplinary/conduct/conduct-case-scope.helper.ts:60:   const student = await prisma.students.findFirst({
+backend/src/disciplinary/conduct/conduct-case-scope.helper.ts:62:     select: { organization_id: true },
+backend/src/disciplinary/conduct/conduct-case-scope.helper.ts:64:   const organization_id = await assertConductCaseInActorSchool(
+backend/src/disciplinary/conduct/conduct-case-scope.helper.ts:68:     student?.organization_id,
+backend/src/disciplinary/conduct/conduct-case-scope.helper.ts:72:   return { organization_id };
+backend/src/disciplinary/conduct/conduct-evidence-custody.helper.ts:9: } from '../../common/organization-scope.helper';
+backend/src/disciplinary/conduct/conduct-evidence-custody.helper.ts:111:  * ADR-006 scope for one evidence operation. The caller's current authority is
+backend/src/disciplinary/conduct/conduct-evidence-custody.helper.ts:112:  * read from the school-scoped role rows that authorize `roles`; a caller with
+backend/src/disciplinary/conduct/conduct-evidence-custody.helper.ts:137:   scope: ActorOrganizationScope,
+backend/src/disciplinary/conduct/conduct-evidence-custody.helper.ts:140:   const item = await prisma.conduct_evidence_items.findFirst({
+backend/src/disciplinary/conduct/conduct-evidence-custody.helper.ts:144:       ...requiredOrganizationRecordScopeWhere(scope),
+backend/src/disciplinary/conduct/conduct-evidence-custody.helper.ts:146:     select: { id: true, organization_id: true },
+backend/src/disciplinary/conduct/conduct-retention-run.service.ts:8: import { scopeCoversOrganization } from '../../common/organization-scope.helper';
+backend/src/disciplinary/conduct/conduct-retention-run.service.ts:45:     const scope = await resolveEvidenceScope(
+backend/src/disciplinary/conduct/conduct-retention-run.service.ts:51:     const school = await this.prisma.organizations.findFirst({
+backend/src/disciplinary/conduct/conduct-retention-run.service.ts:52:       where: { id: dto.organization_id, tenant_id: tenantId },
+backend/src/disciplinary/conduct/conduct-retention-run.service.ts:55:     if (!school || !scopeCoversOrganization(scope, school.id)) {
+backend/src/disciplinary/conduct/conduct-retention-run.service.ts:76:     const replay = await this.prisma.conduct_retention_runs.findFirst({
+backend/src/disciplinary/conduct/conduct-fair-process-read.service.ts:3: import { requiredOrganizationRecordScopeWhere } from '../../common/organization-scope.helper';
+backend/src/disciplinary/conduct/conduct-fair-process-read.service.ts:40:     const scope = await resolveEvidenceScope(
+backend/src/disciplinary/conduct/conduct-fair-process-read.service.ts:46:     const hearing = await this.prisma.disciplinary_hearings.findFirst({
+backend/src/disciplinary/conduct/conduct-fair-process-read.service.ts:56:             ...requiredOrganizationRecordScopeWhere(scope),
+backend/src/disciplinary/conduct/conduct-fair-process-read.service.ts:66:           select: { students: { select: { organization_id: true } } },
+backend/src/disciplinary/conduct/conduct-fair-process-read.service.ts:71:     const schoolId = hearing.behavior_incidents.students.organization_id;
+backend/src/disciplinary/conduct/conduct-fair-process-read.service.ts:99:     const advocate = await this.prisma.conduct_hearing_receipts.findFirst({
+backend/src/disciplinary/conduct/conduct-fair-process-read.service.ts:111:         organization_id: schoolId,
+backend/src/disciplinary/conduct/conduct-appeal.controller.ts:54:  * projection, and records versioned conduct policy. Every route is tenant-scoped
+backend/src/disciplinary/conduct/conduct-retention-run.helper.ts:44:   const reviewer = await prisma.profiles.findFirst({
+backend/src/disciplinary/conduct/conduct-retention-run.helper.ts:48:       organization_id: organizationId,
+backend/src/disciplinary/conduct/conduct-retention-run.helper.ts:75:       organization_id: organizationId,
+backend/src/disciplinary/conduct/conduct-retention-run.helper.ts:87:       organization_id: organizationId,
+backend/src/disciplinary/conduct/conduct-retention-run.helper.ts:112:           organization_id: organizationId,
+backend/src/disciplinary/conduct/conduct-decision-support.service.ts:6: import { loadIncidentInActorSchool } from './conduct-case-scope.helper';
+backend/src/disciplinary/conduct/conduct-conflict-check.service.ts:9:   scopeCoversOrganization,
+backend/src/disciplinary/conduct/conduct-conflict-check.service.ts:10: } from '../../common/organization-scope.helper';
+backend/src/disciplinary/conduct/conduct-conflict-check.service.ts:40:     const incident = await this.prisma.behavior_incidents.findFirst({
+backend/src/disciplinary/conduct/conduct-conflict-check.service.ts:45:     const student = await this.prisma.students.findFirst({
+backend/src/disciplinary/conduct/conduct-conflict-check.service.ts:47:       select: { organization_id: true },
+backend/src/disciplinary/conduct/conduct-conflict-check.service.ts:49:     if (!student?.organization_id)
+backend/src/disciplinary/conduct/conduct-conflict-check.service.ts:54:     const scope = await resolveActorCapabilityOrganizationScope(
+backend/src/disciplinary/conduct/conduct-conflict-check.service.ts:60:     if (!scopeCoversOrganization(scope, student.organization_id))
+backend/src/disciplinary/conduct/conduct-conflict-check.service.ts:62:     const person = await this.prisma.profiles.findFirst({
+backend/src/disciplinary/conduct/conduct-conflict-check.service.ts:66:         organization_id: student.organization_id,
+backend/src/disciplinary/conduct/conduct-conflict-check.service.ts:73:     const replay = await this.prisma.conduct_conflict_checks.findFirst({
+backend/src/disciplinary/conduct/conduct-conflict-check.service.ts:90:             organization_id: student.organization_id,
+backend/src/disciplinary/conduct/conduct-conflict-check.service.ts:106:             school_id: student.organization_id,
+backend/src/disciplinary/conduct/conduct-conflict-check.service.ts:115:         const raced = await this.prisma.conduct_conflict_checks.findFirst({
+backend/src/disciplinary/conduct/conduct-case-fact.service.ts:9: import { loadIncidentInActorSchool } from './conduct-case-scope.helper';
+backend/src/disciplinary/conduct/conduct-case-fact.service.ts:84:         const last = await tx.conduct_case_facts.findFirst({
+backend/src/disciplinary/conduct/conduct-case-fact.service.ts:113:             school_id: student.organization_id,
+backend/src/disciplinary/conduct/conduct-case-fact.service.ts:170:     const row = await this.prisma.conduct_case_facts.findFirst({
+backend/src/disciplinary/conduct/conduct-conflict-gate.ts:32:   return client.conduct_conflict_checks.findFirst({
+backend/src/disciplinary/conduct/conduct-safety-authority.helper.ts:13:  * through an active school-scoped assignment row (a capability row, never a role
+backend/src/disciplinary/conduct/conduct-safety-authority.helper.ts:16:  * scope and is reported as not found (404). With no assignment at all the actor
+backend/src/disciplinary/conduct/conduct-safety-authority.helper.ts:34:   const sameSchool = await prisma.conduct_safety_assignments.findFirst({
+backend/src/disciplinary/conduct/conduct-safety-authority.helper.ts:35:     where: { ...base, organization_id: organizationId },
+backend/src/disciplinary/conduct/conduct-safety-authority.helper.ts:40:   const elsewhere = await prisma.conduct_safety_assignments.findFirst({
+backend/src/disciplinary/conduct/conduct-legal-hold.service.ts:36:     const scope = await resolveEvidenceScope(
+backend/src/disciplinary/conduct/conduct-legal-hold.service.ts:45:       scope,
+backend/src/disciplinary/conduct/conduct-legal-hold.service.ts:53:     const replay = await this.prisma.conduct_legal_holds.findFirst({
+backend/src/disciplinary/conduct/conduct-legal-hold.service.ts:67:             organization_id: item.organization_id,
+backend/src/disciplinary/conduct/conduct-legal-hold.service.ts:82:             school_id: item.organization_id,
+backend/src/disciplinary/conduct/conduct-measure-review.service.ts:83:     const measure = await this.prisma.conduct_protective_measures.findFirst({
+backend/src/disciplinary/conduct/conduct-measure-review.service.ts:87:         organization_id: { in: schools },
+backend/src/disciplinary/conduct/conduct-measure-review.service.ts:91:     const org = measure.organization_id;
+backend/src/disciplinary/conduct/conduct-measure-review.service.ts:123:             organization_id: org,
+backend/src/disciplinary/conduct/conduct-measure-review.service.ts:178:     const row = await this.prisma.conduct_measure_reviews.findFirst({
+backend/src/disciplinary/conduct/conduct-investigation-gate.ts:38:   const triaged = await prisma.conduct_allegations.findFirst({
+backend/src/disciplinary/conduct/conduct-investigation-gate.ts:41:       organization_id: organizationId,
+backend/src/disciplinary/conduct/conduct-restoration.service.ts:10: import { assertConductCaseInActorSchool } from './conduct-case-scope.helper';
+backend/src/disciplinary/conduct/conduct-restoration.service.ts:45:     const appeal = await this.prisma.conduct_appeals.findFirst({
+backend/src/disciplinary/conduct/conduct-restoration.service.ts:47:       select: { id: true, organization_id: true, behavior_incident_id: true },
+backend/src/disciplinary/conduct/conduct-restoration.service.ts:55:       appeal.organization_id,
+backend/src/disciplinary/conduct/conduct-restoration.service.ts:65:     const replay = await this.prisma.conduct_restorations.findFirst({
+backend/src/disciplinary/conduct/conduct-restoration.service.ts:75:     const decision = await this.prisma.conduct_appeal_decisions.findFirst({
+backend/src/disciplinary/conduct/conduct-restoration.service.ts:96:             organization_id: appeal.organization_id,
+backend/src/disciplinary/conduct/conduct-restoration.service.ts:113:             school_id: appeal.organization_id,
+backend/src/disciplinary/conduct/conduct-restoration.service.ts:134:     const appeal = await this.prisma.conduct_appeals.findFirst({
+backend/src/disciplinary/conduct/conduct-restoration.service.ts:136:       select: { id: true, organization_id: true },
+backend/src/disciplinary/conduct/conduct-restoration.service.ts:143:       appeal.organization_id,
+backend/src/disciplinary/conduct/conduct-restoration.service.ts:147:     const decision = await this.prisma.conduct_appeal_decisions.findFirst({
+backend/src/disciplinary/conduct/conduct-restoration.service.ts:151:     const restoration = await this.prisma.conduct_restorations.findFirst({
+backend/src/disciplinary/conduct/conduct-allegation-read.service.ts:3: import { requiredOrganizationRecordScopeWhere } from '../../common/organization-scope.helper';
+backend/src/disciplinary/conduct/conduct-allegation-read.service.ts:40:     const scope = await resolveEvidenceScope(
+backend/src/disciplinary/conduct/conduct-allegation-read.service.ts:46:     const allegation = await this.prisma.conduct_allegations.findFirst({
+backend/src/disciplinary/conduct/conduct-allegation-read.service.ts:50:         ...requiredOrganizationRecordScopeWhere(scope),
+backend/src/disciplinary/conduct/conduct-allegation-read.service.ts:55:         organization_id: true,
+backend/src/disciplinary/conduct/conduct-allegation-read.service.ts:62:     const student = await this.prisma.students.findFirst({
+backend/src/disciplinary/conduct/conduct-allegation-read.service.ts:66:         organization_id: allegation.organization_id,
+backend/src/disciplinary/conduct/conduct-allegation-read.service.ts:77:         organization_id: allegation.organization_id,
+backend/src/disciplinary/conduct/conduct-allegation-read.service.ts:83:         organization_id: true,
+backend/src/disciplinary/conduct/conduct-allegation-read.service.ts:92:       organizationId: allegation.organization_id,
+backend/src/disciplinary/conduct/conduct-allegation-read.service.ts:98:         organizationId: g.organization_id,
+backend/src/disciplinary/conduct/conduct-evidence-chain.service.ts:48:     const scope = await resolveEvidenceScope(
+backend/src/disciplinary/conduct/conduct-evidence-chain.service.ts:57:       scope,
+backend/src/disciplinary/conduct/conduct-evidence-chain.service.ts:65:     const replay = await this.prisma.conduct_custody_events.findFirst({
+backend/src/disciplinary/conduct/conduct-evidence-chain.service.ts:108:             school_id: item.organization_id,
+backend/src/disciplinary/conduct/conduct-evidence-chain.service.ts:130:     const scope = await resolveEvidenceScope(
+backend/src/disciplinary/conduct/conduct-evidence-chain.service.ts:139:       scope,
+backend/src/disciplinary/conduct/conduct-evidence-disclosure.service.ts:43:     const scope = await resolveEvidenceScope(
+backend/src/disciplinary/conduct/conduct-evidence-disclosure.service.ts:52:       scope,
+backend/src/disciplinary/conduct/conduct-evidence-disclosure.service.ts:59:         organization_id: item.organization_id,
+backend/src/disciplinary/conduct/conduct-evidence-disclosure.service.ts:65:         organization_id: true,
+backend/src/disciplinary/conduct/conduct-evidence-disclosure.service.ts:73:       organizationId: item.organization_id,
+backend/src/disciplinary/conduct/conduct-evidence-disclosure.service.ts:79:         organizationId: g.organization_id,
+backend/src/disciplinary/conduct/conduct-evidence-disclosure.service.ts:108:         school_id: item.organization_id,
+backend/src/disciplinary/conduct/conduct-measure-review.helper.ts:58:     select: { organization_id: true },
+backend/src/disciplinary/conduct/conduct-measure-review.helper.ts:62:   return [...new Set(rows.map((r) => r.organization_id))];
+backend/src/disciplinary/conduct/conduct-measure-review.helper.ts:76:     organization_id: { in: [...organizationIds] },
+backend/src/disciplinary/conduct/conduct-measure-review.helper.ts:155:   const scope = { tenant_id: tenantId, organization_id: { in: schools } };
+backend/src/disciplinary/conduct/conduct-measure-review.helper.ts:159:         ...scope,
+backend/src/disciplinary/conduct/conduct-measure-review.helper.ts:168:         ...scope,
+
+SEARCH payments-list-patch PATTERN uuidListArg|split\([\'\"],[\'\"]\)|@Patch|updatePayment|updateData|allowedFields
+SCOPE backend/src/finance; production matches=28
+backend/src/finance/finance-procurement.controller.ts:87:   @Patch('requisitions/:id')
+backend/src/finance/finance-message-templates.controller.ts:70:   @Patch(':id')
+backend/src/finance/finance-households.controller.ts:58:   @Patch(':id')
+backend/src/finance/invoice-status-filter.util.ts:15:   return status.includes(',') ? { in: status.split(',') } : status;
+backend/src/finance/finance-payments.controller.ts:31: import { settlementCallerArg, uuidListArg } from './finance-route-args.helper';
+backend/src/finance/finance-payments.controller.ts:120:       uuidListArg(invoiceIds),
+backend/src/finance/invoice-list-generation.helper.ts:20:   Prisma.join(value.split(',').map((token) => Prisma.sql`${token}`));
+backend/src/finance/refund-relation-identity.helper.ts:22:   Prisma.join(value.split(',').map((token) => Prisma.sql`${token}`));
+backend/src/finance/finance-platform-invoices.controller.ts:66:   @Patch('subscription-invoices/:id')
+backend/src/finance/payments-export-generation.helper.ts:30:   Prisma.join(value.split(',').map((token) => Prisma.sql`${token}`));
+backend/src/finance/payments-scope.util.ts:19:   return value.includes(',') ? { in: value.split(',') } : value;
+backend/src/finance/finance-invoice-actions.controller.ts:103:   @Patch('receipts/:id/verify')
+backend/src/finance/finance-dashboard.controller.ts:107:   @Patch('payment-plans/:planId/installments/:installmentId')
+backend/src/finance/refund-list-generation.helper.ts:8:   Prisma.join(value.split(',').map((token) => Prisma.sql`${token}`));
+backend/src/finance/finance-bank-accounts.controller.ts:67:   @Patch(':id')
+backend/src/finance/finance-payments-extra.controller.ts:135:   @Patch('payments/:id')
+backend/src/finance/finance-payments-extra.controller.ts:140:   updatePayment(
+backend/src/finance/finance-fee-structures.controller.ts:93:   @Patch('fee-structures/:id')
+backend/src/finance/finance-route-args.helper.ts:46: export const uuidListArg = (value: string | undefined): string[] => {
+backend/src/finance/finance-route-args.helper.ts:48:     .split(',')
+backend/src/finance/fee-structure-update.helper.ts:20: function updateData(
+backend/src/finance/fee-structure-update.helper.ts:198:         data: updateData(
+backend/src/finance/finance-fee-reminders.controller.ts:76:   @Patch('rules/:id')
+backend/src/finance/refunds-query.service.ts:50:         where.status = { in: filters.status.split(',') };
+backend/src/finance/finance-invoices.controller.ts:100:   @Patch('invoices/:id')
+backend/src/finance/finance-fee-policy.controller.ts:98:   @Patch('fee-policy-drafts/:id')
+backend/src/finance/dto/canonical-csv-query.decorator.ts:9:           .split(',')
+backend/src/finance/dto/canonical-csv-query.decorator.ts:29:           const tokens = value.split(',');
+SCOPE backend/src/financial; production matches=16
+backend/src/financial/financial-invoices.controller.ts:107:   @Patch('invoices/:id')
+backend/src/financial/financial-fee-structures.controller.ts:79:   @Patch('fee-structures/:id')
+backend/src/financial/fee-structure-update.helper.ts:20:   const updateData: Prisma.fee_structuresUncheckedUpdateInput = {
+backend/src/financial/fee-structure-update.helper.ts:23:   if (data.name !== undefined) updateData.name = data.name as string;
+backend/src/financial/fee-structure-update.helper.ts:25:     updateData.category = data.category as string;
+backend/src/financial/fee-structure-update.helper.ts:26:   if (data.amount !== undefined) updateData.amount = data.amount as number;
+backend/src/financial/fee-structure-update.helper.ts:28:     updateData.billing_frequency = data.billing_frequency as string;
+backend/src/financial/fee-structure-update.helper.ts:29:   if (data.fee_type !== undefined) updateData.fee_type = data.fee_type;
+backend/src/financial/fee-structure-update.helper.ts:31:     updateData.is_mandatory = data.is_mandatory as boolean;
+backend/src/financial/fee-structure-update.helper.ts:33:     updateData.is_active = data.is_active as boolean;
+backend/src/financial/fee-structure-update.helper.ts:35:     updateData.academic_year_id = data.academic_year_id as string;
+backend/src/financial/fee-structure-update.helper.ts:37:     updateData.grade_level_id = data.grade_level_id;
+backend/src/financial/fee-structure-update.helper.ts:38:   return updateData;
+backend/src/financial/invoice-update.helper.ts:110:   const updateData: Record<string, unknown> = {
+backend/src/financial/invoice-update.helper.ts:120:     updateData.status = invoiceStatusForPaid(newPaid, total);
+backend/src/financial/invoice-update.helper.ts:122:   return { data: updateData, expectedAmountPaid: invoice.amount_paid };
+
+SEARCH idempotency PATTERN fingerprint|principal|scope|replay|intent_id
+SCOPE backend/src/common/interceptors/idempotency.interceptor.ts; production matches=36
+backend/src/common/interceptors/idempotency.interceptor.ts:16: import { idempotencyFingerprint } from '../idempotency-fingerprint.helper';
+backend/src/common/interceptors/idempotency.interceptor.ts:36:   principalFingerprint: string;
+backend/src/common/interceptors/idempotency.interceptor.ts:88:  *    to an INDETERMINATE marker held for the admitted replay horizon and every
+backend/src/common/interceptors/idempotency.interceptor.ts:92:  * BPB-API-REPLAY FR-008 (O-56-1): the horizon is the NAMED admitted replay
+backend/src/common/interceptors/idempotency.interceptor.ts:94:  * the replay lease (last use + window); retain_until is the identity retention
+backend/src/common/interceptors/idempotency.interceptor.ts:130:     // their callers are not identified here, so a shared key would replay one
+backend/src/common/interceptors/idempotency.interceptor.ts:156:     const principalFingerprint =
+backend/src/common/interceptors/idempotency.interceptor.ts:157:       IdempotencyInterceptor.principalFingerprint(request);
+backend/src/common/interceptors/idempotency.interceptor.ts:165:     // INV-CONC-008: one client key denotes one actor/scope/request effect.
+backend/src/common/interceptors/idempotency.interceptor.ts:168:     // request mismatch (409), never a replay. Bodies without it keep the
+backend/src/common/interceptors/idempotency.interceptor.ts:174:       // authenticated principal/scope is bound separately in the envelope.
+backend/src/common/interceptors/idempotency.interceptor.ts:184:         // Feature 94: a bound transition binds replay to the contract digest,
+backend/src/common/interceptors/idempotency.interceptor.ts:185:         // so a replay after a contract revision is a conflict, not a replay.
+backend/src/common/interceptors/idempotency.interceptor.ts:208:           principalFingerprint,
+backend/src/common/interceptors/idempotency.interceptor.ts:262:                 principalFingerprint,
+backend/src/common/interceptors/idempotency.interceptor.ts:277:                 principalFingerprint,
+backend/src/common/interceptors/idempotency.interceptor.ts:315:     principalFingerprint: string,
+backend/src/common/interceptors/idempotency.interceptor.ts:321:       principalFingerprint,
+backend/src/common/interceptors/idempotency.interceptor.ts:334:         principalFingerprint,
+backend/src/common/interceptors/idempotency.interceptor.ts:376:     // mutable authorization scope belong in the response envelope: putting
+backend/src/common/interceptors/idempotency.interceptor.ts:382:   /** INV-CONC-008: bind replay to the actor and authorization scope in force. */
+backend/src/common/interceptors/idempotency.interceptor.ts:383:   private static principalFingerprint(request: IdempotencyRequest): string {
+backend/src/common/interceptors/idempotency.interceptor.ts:400:     return idempotencyFingerprint('brightpath-idempotency-principal-v1', {
+backend/src/common/interceptors/idempotency.interceptor.ts:417:     principalFingerprint: string,
+backend/src/common/interceptors/idempotency.interceptor.ts:423:       principalFingerprint,
+backend/src/common/interceptors/idempotency.interceptor.ts:429:     principalFingerprint: string,
+backend/src/common/interceptors/idempotency.interceptor.ts:435:       principalFingerprint,
+backend/src/common/interceptors/idempotency.interceptor.ts:443:    *  - 'stale'         a COMPLETED row is past its replay window; refused
+backend/src/common/interceptors/idempotency.interceptor.ts:454:     principalFingerprint: string,
+backend/src/common/interceptors/idempotency.interceptor.ts:471:       principalFingerprint,
+backend/src/common/interceptors/idempotency.interceptor.ts:519:           resp.principalFingerprint === principalFingerprint;
+backend/src/common/interceptors/idempotency.interceptor.ts:540:                     principalFingerprint,
+backend/src/common/interceptors/idempotency.interceptor.ts:551:           // FR-008: past its replay window but still retained (retain_until is
+backend/src/common/interceptors/idempotency.interceptor.ts:653:     principalFingerprint: string,
+backend/src/common/interceptors/idempotency.interceptor.ts:663:       principalFingerprint,
+backend/src/common/interceptors/idempotency.interceptor.ts:680:       // durable replay record was not written.
+SCOPE backend/src/onboarding/invitation-reissue.service.ts; production matches=8
+backend/src/onboarding/invitation-reissue.service.ts:47:  * INVITATION.INVALID response. Idempotent by intent_id.
+backend/src/onboarding/invitation-reissue.service.ts:66:     const replay = await this.prisma.invitation_revocations.findFirst({
+backend/src/onboarding/invitation-reissue.service.ts:67:       where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
+backend/src/onboarding/invitation-reissue.service.ts:69:     if (replay) {
+backend/src/onboarding/invitation-reissue.service.ts:70:       const newId = assertReplayMatches(replay, actor, invitationId, dto);
+backend/src/onboarding/invitation-reissue.service.ts:71:       return this.replayed(actor, replay.organization_id, invitationId, newId);
+backend/src/onboarding/invitation-reissue.service.ts:117:           intent_id: dto.intent_id,
+backend/src/onboarding/invitation-reissue.service.ts:164:   private async replayed(
+SCOPE backend/src/onboarding/invitation-revoke.service.ts; production matches=9
+backend/src/onboarding/invitation-revoke.service.ts:25:  * Revocation targets only the invitation row: no principal, grant, role row
+backend/src/onboarding/invitation-revoke.service.ts:41:     const replay = await this.prisma.invitation_revocations.findFirst({
+backend/src/onboarding/invitation-revoke.service.ts:42:       where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
+backend/src/onboarding/invitation-revoke.service.ts:44:     if (replay) {
+backend/src/onboarding/invitation-revoke.service.ts:46:         replay.invitation_id !== invitationId ||
+backend/src/onboarding/invitation-revoke.service.ts:47:         replay.actor_id !== actor.actorId ||
+backend/src/onboarding/invitation-revoke.service.ts:48:         replay.reason_class !== dto.reason_class
+backend/src/onboarding/invitation-revoke.service.ts:55:       return this.revoked(replay.invitation_id, replay.revoked_version);
+backend/src/onboarding/invitation-revoke.service.ts:96:           intent_id: dto.intent_id,
+
+SEARCH email-raw-url PATTERN \$\{|escapeHtml
+SCOPE backend/src/communication/email/system-email/resolvers; production matches=14
+backend/src/communication/email/system-email/resolvers/signup-resume-link.template.ts:1: import { escapeHtml } from '../../../../common/escape-html';
+backend/src/communication/email/system-email/resolvers/signup-resume-link.template.ts:23:   return `${admittedBase}?token=${encodeURIComponent(token)}&email=${encodeURIComponent(email)}`;
+backend/src/communication/email/system-email/resolvers/signup-resume-link.template.ts:31:   const name = escapeHtml(fullName);
+backend/src/communication/email/system-email/resolvers/signup-resume-link.template.ts:33:       <p>Hello ${name},</p>
+backend/src/communication/email/system-email/resolvers/signup-resume-link.template.ts:35:       <p><a href="${resumeUrl}">Resume your signup</a></p>
+backend/src/communication/email/system-email/resolvers/signup-resume-link.template.ts:40:   const text = `Hello ${fullName},
+backend/src/communication/email/system-email/resolvers/signup-resume-link.template.ts:43: Resume your signup: ${resumeUrl}
+backend/src/communication/email/system-email/resolvers/ceremony-link-resolution.helper.ts:108:      WHERE id = ${userId}::uuid
+backend/src/communication/email/system-email/resolvers/onboarding-verification-code.template.ts:35:   return `${ONBOARDING_VERIFICATION_CODE_IDENTIFIER_PREFIX}${userId}:${onboardingVerificationMailbox(email)}`;
+backend/src/communication/email/system-email/resolvers/onboarding-verification-code.template.ts:68:         html: `<p>Your verification code is: <strong>${code}</strong></p><p>This code expires in 15 minutes.</p>`,
+backend/src/communication/email/system-email/resolvers/onboarding-verification-code.template.ts:69:         text: `Your verification code is: ${code}
+backend/src/communication/email/system-email/resolvers/signup-verification-code.template.ts:33:   return `${SIGNUP_VERIFICATION_CODE_IDENTIFIER_PREFIX}${signupVerificationMailbox(email)}`;
+backend/src/communication/email/system-email/resolvers/signup-verification-code.template.ts:58:       <p style="font-size:24px;font-weight:700;letter-spacing:3px">${code}</p>
+backend/src/communication/email/system-email/resolvers/signup-verification-code.template.ts:60:         text: `Your BrightPath email verification code is: ${code}
+SCOPE backend/src/onboarding/invitation-email.template.ts; production matches=13
+backend/src/onboarding/invitation-email.template.ts:1: import { escapeHtml } from '../common/escape-html';
+backend/src/onboarding/invitation-email.template.ts:29:   const safeSchoolName = escapeHtml(schoolName);
+backend/src/onboarding/invitation-email.template.ts:30:   const safeInvitationUrl = escapeHtml(invitationUrl);
+backend/src/onboarding/invitation-email.template.ts:31:   const safeDisplayName = escapeHtml(displayName);
+backend/src/onboarding/invitation-email.template.ts:32:   const safeRole = escapeHtml(role);
+backend/src/onboarding/invitation-email.template.ts:33:   const safeEmail = escapeHtml(email);
+backend/src/onboarding/invitation-email.template.ts:44:             <h1 style="color: white; margin: 0;">Welcome to ${safeSchoolName}!</h1>
+backend/src/onboarding/invitation-email.template.ts:47:             <p style="font-size: 16px;">Hello ${safeDisplayName},</p>
+backend/src/onboarding/invitation-email.template.ts:48:             <p style="font-size: 16px;">You've been invited to join <strong>${safeSchoolName}</strong> as a <strong>${safeRole}</strong>.</p>
+backend/src/onboarding/invitation-email.template.ts:51:               <p style="margin: 10px 0;"><strong>Account email:</strong> ${safeEmail}</p>
+backend/src/onboarding/invitation-email.template.ts:55:               <a href="${safeInvitationUrl}" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 14px 28px; text-decoration: none; border-radius: 6px; font-size: 16px; font-weight: bold; display: inline-block;">Create Password</a>
+backend/src/onboarding/invitation-email.template.ts:57:             <p style="font-size: 14px; color: #666;">This invitation expires in ${expiresInHours} hours.</p>
+backend/src/onboarding/invitation-email.template.ts:64:             <p>&copy; ${new Date().getFullYear()} ${safeSchoolName}. All rights reserved.</p>
+SCOPE backend/src/notifications/report-card-email-html.helper.ts; production matches=0
+
+SEARCH file-target PATTERN attach|resolve.*Target|target.*Closure
+SCOPE backend/src/files; production matches=125
+backend/src/files/files-download.helper.ts:4: import { resolvePromotedReadTarget } from './file-promoted-read.service';
+backend/src/files/files-download.helper.ts:132:   record: Parameters<typeof resolvePromotedReadTarget>[0] & {
+backend/src/files/files-download.helper.ts:136:   const promoted = resolvePromotedReadTarget(record);
+backend/src/files/path-safety.helper.ts:185:  * Categories whose signed download URLs are minted with a forced attachment
+backend/src/files/path-safety.helper.ts:186:  * (Content-Disposition: attachment) so the browser DOWNLOADS rather than renders
+backend/src/files/path-safety.helper.ts:188:  * script-bearing type slipped past the allow-list, an attachment response will
+backend/src/files/path-safety.helper.ts:200:  * attachment categories returns `{ download }` (forcing a download disposition,
+backend/src/files/files-storage.service.ts:139:    * check passes. For attachment categories the URL forces a download
+backend/src/files/file-lifecycle-policy.helper.ts:6:  * promoted version) -> attach (separately authorized, USABLE only).
+backend/src/files/file-lifecycle-policy.helper.ts:20: export type FileTransition = 'confirm' | 'promote' | 'reject' | 'attach';
+backend/src/files/file-lifecycle-policy.helper.ts:30:   // attach does not change state; it requires USABLE.
+backend/src/files/file-lifecycle-policy.helper.ts:31:   attach: { from: ['USABLE'], to: null },
+backend/src/files/file-lifecycle-policy.helper.ts:94: /** FR-008: only a USABLE object may be attached. */
+backend/src/files/file-lifecycle-policy.helper.ts:95: export function attachRefusal(
+backend/src/files/file-lifecycle-policy.helper.ts:98:   return nextState(file.state, 'attach') === 'USABLE'
+backend/src/files/file-lifecycle.controller.ts:41:  * promote and attach duplicated the feature 54 routes and were removed
+backend/src/files/files.module.ts:24: import { FileScanAttachService } from './file-scan-attach.service';
+backend/src/files/files.module.ts:52:  * promote, scan, attach, promoted read); no lifecycle operation is admitted
+backend/src/files/files.module.ts:58:   // Feature 15 files-use: attach / read / cleanup services and routes.
+backend/src/files/api-file-issuance.helper.ts:10: import { attachmentDisposition } from '../common/security-content/context-encoders.helper';
+backend/src/files/api-file-issuance.helper.ts:39:     'Content-Disposition': attachmentDisposition('download'),
+backend/src/files/files.controller.ts:124:       'Client path differs from the reservation, or a sensitive document binding needs an attachment authorization',
+backend/src/files/usage/files-use-scope.helper.ts:95:  * attach can never interleave with a purge decision on the same object.
+backend/src/files/files-proxy-stream.helper.ts:44: import { attachmentDisposition } from '../common/security-content/context-encoders.helper';
+backend/src/files/files-proxy-stream.helper.ts:287:     'Content-Disposition': attachmentDisposition(
+backend/src/files/api-file-issuance-route-merge.helper.ts:16:  * /files/reservations/:id/confirm, /files/:id/promote, /files/:id/attach and
+backend/src/files/api-file-issuance-route-merge.helper.ts:59: /** Removed feature 73 promote/attach: custody admission (disabled in every profile), roles, key. */
+backend/src/files/api-file-issuance-routes.helper.ts:13: import { FileScanAttachService } from './file-scan-attach.service';
+backend/src/files/api-file-issuance-routes.helper.ts:18:  * quarantine -> promote -> scan -> attach. Each step is a separate capability
+backend/src/files/api-file-issuance-routes.helper.ts:90: export async function attachFile(
+backend/src/files/api-file-issuance-routes.helper.ts:104:   return scanAttach.attach(scope, id, {
+backend/src/files/api-file-issuance.controller.ts:39: import { FileScanAttachService } from './file-scan-attach.service';
+backend/src/files/api-file-issuance.controller.ts:123:   @Post(':id/attach')
+backend/src/files/api-file-issuance.controller.ts:124:   @FileIssuanceOperation('file.attach')
+backend/src/files/api-file-issuance.controller.ts:129:   async attach(
+backend/src/files/api-file-issuance.controller.ts:135:     return routes.attachFile(this.prisma, this.scanAttach, id, dto, req, key);
+backend/src/files/usage/files-use-states.ts:19: /** Only a conclusively scanned object may be attached or read (FR-006, FR-010). */
+backend/src/files/usage/files-usage-routes.helper.ts:9: import { attachmentDisposition } from '../../common/security-content/context-encoders.helper';
+backend/src/files/usage/files-usage-routes.helper.ts:42:     disposition: attachmentDisposition(`${id}.part${part.chunk}`),
+backend/src/files/file-lifecycle-view.helper.ts:10:   attached: boolean;
+backend/src/files/file-lifecycle-view.helper.ts:26:     attached: row.attached_entity_id !== null,
+backend/src/files/files-intent-confirm.helper.ts:14:  * confirm is refused; the confirm carries no attachment authorization, and
+backend/src/files/files-intent-confirm.helper.ts:15:  * attachment is a later, separately authorized USABLE -> ATTACHED transition.
+backend/src/files/files-intent-confirm.helper.ts:23: import { sensitiveBindingRefusedOnConfirm } from '../common/custody/sensitive-document-attachment.policy';
+backend/src/files/files-intent-confirm.helper.ts:62:       'An application, health or identity document cannot attach on confirm; ' +
+backend/src/files/files-intent-confirm.helper.ts:63:         'confirm without an entity and request a separate attachment authorization',
+backend/src/files/file-quarantine-confirm.service.ts:37:  * QUARANTINED. It never scans, marks usable, publishes or attaches.
+backend/src/files/usage/files-usage.module.ts:18: import { FilesAttachService } from './files-attach.service';
+backend/src/files/usage/files-usage.module.ts:25:  * Feature 15 files-use: attach (FR-006), read (FR-010), cleanup (FR-008).
+backend/src/files/file-promoted-read.service.ts:34: export function resolvePromotedReadTarget(
+backend/src/files/file-promoted-read.service.ts:73:     if (!resolvePromotedReadTarget(row)) {
+backend/src/files/usage/files-usage.controller.ts:40: import { FilesAttachService } from './files-attach.service';
+backend/src/files/usage/files-usage.controller.ts:45: } from './dto/files-use-attach.dto';
+backend/src/files/usage/files-usage.controller.ts:55:  * Feature 15 files-use routes (FR-006 attach, FR-010 read). Authority is the
+backend/src/files/usage/files-usage.controller.ts:56:  * `file.attach` / `file.read` capability on the business record, never a role
+backend/src/files/usage/files-usage.controller.ts:72:     private readonly attachService: FilesAttachService,
+backend/src/files/usage/files-usage.controller.ts:76:   @Post(':id/attachments')
+backend/src/files/usage/files-usage.controller.ts:79:   @FilesUseOperationGate('attach')
+backend/src/files/usage/files-usage.controller.ts:80:   @DurableMutation('file.attach')
+backend/src/files/usage/files-usage.controller.ts:93:   attach(
+backend/src/files/usage/files-usage.controller.ts:98:     return this.attachService.attach(id, dto, filesUseCaller(req));
+backend/src/files/files.service.ts:113:     // medical/counselor attachments + the stored Supabase URL. Mirrors messages
+backend/src/files/files.service.ts:168:    * Resolve whether a non-staff caller owns the entity a file is attached to.
+backend/src/files/file-scan-attach.service.ts:29:  * FR-006 / FR-003: scan and attachment are separately authorized steps that
+backend/src/files/file-scan-attach.service.ts:31:  * cannot attach and an attach cannot scan (distinct capabilities).
+backend/src/files/file-scan-attach.service.ts:90:   async attach(
+backend/src/files/file-scan-attach.service.ts:95:     await assertFileLifecycleAuthority(this.prisma, scope, 'file.attach');
+backend/src/files/file-scan-attach.service.ts:97:     if (row.attached_entity_id !== null) {
+backend/src/files/file-scan-attach.service.ts:99:         row.attached_entity_id === target.entityId &&
+backend/src/files/file-scan-attach.service.ts:100:         row.attached_entity_type === target.entityType
+backend/src/files/file-scan-attach.service.ts:106:         'The file is already attached.',
+backend/src/files/file-scan-attach.service.ts:112:         'Only a usable file can be attached.',
+backend/src/files/file-scan-attach.service.ts:115:     // Re-prove the exact promoted bytes at the attachment boundary.
+backend/src/files/file-scan-attach.service.ts:121:         attached_entity_id: null,
+backend/src/files/file-scan-attach.service.ts:125:         attached_entity_type: target.entityType,
+backend/src/files/file-scan-attach.service.ts:126:         attached_entity_id: target.entityId,
+backend/src/files/file-scan-attach.service.ts:127:         attached_by: scope.actorId,
+backend/src/files/file-scan-attach.service.ts:128:         attached_at: new Date(),
+backend/src/files/file-scan-attach.service.ts:134:         'The file changed during attachment.',
+backend/src/files/usage/files-attach.helper.ts:10: } from './dto/files-use-attach.dto';
+backend/src/files/usage/files-attach.helper.ts:12: /** The `file_attachments` columns the attach path reads back. */
+backend/src/files/usage/files-attach.helper.ts:28:  * - QUARANTINED / REJECTED / EXPIRED / RESERVED / PURGED: never attachable;
+backend/src/files/usage/files-attach.helper.ts:30:  * - The attach purpose must equal the purpose the object was reserved for:
+backend/src/files/usage/files-attach.helper.ts:40:       'The file is not available for attachment',
+backend/src/files/usage/files-attach.helper.ts:46:       'The attachment purpose does not match the purpose the file was uploaded for',
+backend/src/files/usage/files-attach.helper.ts:52:  * An earlier attach by the same caller with the same intent id, scoped to the
+backend/src/files/usage/files-attach.helper.ts:63:   const prior: AttachmentRow | null = await prisma.file_attachments.findFirst({
+backend/src/files/usage/files-attach.helper.ts:89:       'This intent id was already used for a different or revoked attachment',
+backend/src/files/file-lifecycle.service.ts:8:   attachRefusal,
+backend/src/files/file-lifecycle.service.ts:32:  * (promote/reject) and attach are separate, separately authorized
+backend/src/files/file-lifecycle.service.ts:161:   /** Separately authorized attachment of a USABLE object (FR-008). */
+backend/src/files/file-lifecycle.service.ts:162:   async attach(
+backend/src/files/file-lifecycle.service.ts:169:     const refusal = attachRefusal({
+backend/src/files/usage/files-cleanup.helper.ts:15: import { isUniqueViolation } from './files-attach.helper';
+backend/src/files/usage/files-cleanup.helper.ts:163:   const link = await tx.file_attachments.findFirst({
+backend/src/files/file-lifecycle-authority.helper.ts:13:  * scan, attach, read are separate authorities) and the exact operational
+backend/src/files/usage/files-read-storage.adapter.ts:47:       // `download: true` forces an attachment disposition: hostile names or
+backend/src/files/usage/files-attach.service.ts:28: } from './files-attach.helper';
+backend/src/files/usage/files-attach.service.ts:32: } from './dto/files-use-attach.dto';
+backend/src/files/usage/files-attach.service.ts:38:  * Separate authority from confirmation: `file.attach` is checked on the
+backend/src/files/usage/files-attach.service.ts:55:   async attach(
+backend/src/files/usage/files-attach.service.ts:60:     assertFilesUseOperationEnabled(this.profile, 'attach');
+backend/src/files/usage/files-attach.service.ts:63:     // only the uploader may attach the object it reserved.
+backend/src/files/usage/files-attach.service.ts:81:             'The file is not available for attachment',
+backend/src/files/usage/files-attach.service.ts:88:           capability: 'file.attach',
+backend/src/files/usage/files-attach.service.ts:96:         const created = (await tx.file_attachments.create({
+backend/src/files/usage/files-attach.service.ts:112:           action: 'file.attach',
+backend/src/files/usage/files-attach.service.ts:113:           resourceType: 'file_attachment',
+backend/src/files/usage/files-attach.service.ts:150:     const existing = await tx.file_attachments.findFirst({
+backend/src/files/usage/files-read.helper.ts:20: /** Bound on attachment rows considered for read authority (one-link rule => 1). */
+backend/src/files/usage/files-read.helper.ts:65:  * on which the caller holds `file.read` now. An unattached object is not
+backend/src/files/usage/files-read.helper.ts:77:   const links = await prisma.file_attachments.findMany({
+backend/src/files/usage/dto/files-use-attach.dto.ts:20: /** Typed reference to the business record the object is attached to. */
+backend/src/files/usage/dto/files-use-attach.dto.ts:38: /** POST /files/:id/attachments body (FR-006). */
+backend/src/files/usage/files-use-policy.ts:7:  * may carry an attachment, for which purposes, or which read mode a purpose
+backend/src/files/usage/files-use-policy.ts:13: /** The business record an attachment links to, as resolved server-side. */
+backend/src/files/usage/files-use-policy.ts:27:  * Resolves one business record type inside the attach/read transaction.
+backend/src/files/dto/file-lifecycle.dto.ts:4: /** FR-008: separately authorized attachment of a USABLE file. */
+backend/src/files/lifecycle/file-object-state.ts:5:  * edges. Intake (reserve/confirm/scan, group g3) and use (attach/read/cleanup,
+backend/src/files/lifecycle/file-object-state.ts:65: /** States in which bytes may be attached or read by a business record. */
+backend/src/files/dto/api-file-issuance.dto.ts:88:   @ApiProperty() attached!: boolean;
+backend/src/files/dto/upload-url.dto.ts:21:   CHAT_ATTACHMENT = 'chat_attachment',
+backend/src/files/dto/upload-url.dto.ts:52:  * intentionally avoided for user-uploaded-attachment categories (assignment,
+backend/src/files/lifecycle/file-lifecycle-policy.ts:11:  * downloads or attachments in release 1. FR-018: a compiled-but-not-enabled
+backend/src/files/lifecycle/file-confirmation.service.ts:28:  * QUARANTINED object or a refusal: never USABLE, never attached, never a
+
+SEARCH session-opacity PATTERN SameTenantUserGuard|tenantForTargetUser|assertScopeCoversOrganization|@Post|@Delete
+SCOPE backend/src/security/security-write.controller.ts; production matches=9
+backend/src/security/security-write.controller.ts:56:   @Post('gate-passes/:passId/process')
+backend/src/security/security-write.controller.ts:73:   @Post('settings')
+backend/src/security/security-write.controller.ts:82:   @Post('sessions/:userId/delete')
+backend/src/security/security-write.controller.ts:99:   @Post('sessions/:userId/sign-out-all')
+backend/src/security/security-write.controller.ts:107:   @Post('sessions/:sessionId/activity')
+backend/src/security/security-write.controller.ts:115:   @Delete('devices/trusted/:deviceId')
+backend/src/security/security-write.controller.ts:122:   @Delete('login-attempts/:userId')
+backend/src/security/security-write.controller.ts:129:   @Post('audit-events/:eventId/resolve')
+backend/src/security/security-write.controller.ts:137:   @Post('sensitive-action-log')
+SCOPE backend/src/security/security-user-tenant.helper.ts; production matches=3
+backend/src/security/security-user-tenant.helper.ts:4:   assertScopeCoversOrganization,
+backend/src/security/security-user-tenant.helper.ts:40: export async function tenantForTargetUser(
+backend/src/security/security-user-tenant.helper.ts:53:   assertScopeCoversOrganization(
+SCOPE backend/src/security/principal-session-revoke.controller.ts; production matches=4
+backend/src/security/principal-session-revoke.controller.ts:26: import { SameTenantUserGuard } from './same-tenant-user.guard';
+backend/src/security/principal-session-revoke.controller.ts:38:  * SameTenantUserGuard then answers ONE 404 "User not found" for a target
+backend/src/security/principal-session-revoke.controller.ts:49: @UseGuards(SupabaseGuard, SchoolCapabilityGuard, SameTenantUserGuard)
+backend/src/security/principal-session-revoke.controller.ts:54:   @Post('sessions/:userId/revoke-all')
+SCOPE backend/src/auth/impersonation-authority.helper.ts; production matches=0

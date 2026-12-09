@@ -26,9 +26,9 @@ abstract class IdentityPrincipalBindingDto
 
   IdentityPrincipalBindingDto._();
 
-  factory IdentityPrincipalBindingDto([
-    void updates(IdentityPrincipalBindingDtoBuilder b),
-  ]) = _$IdentityPrincipalBindingDto;
+  factory IdentityPrincipalBindingDto(
+          [void updates(IdentityPrincipalBindingDtoBuilder b)]) =
+      _$IdentityPrincipalBindingDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IdentityPrincipalBindingDtoBuilder b) => b;
@@ -43,7 +43,7 @@ class _$IdentityPrincipalBindingDtoSerializer
   @override
   final Iterable<Type> types = const [
     IdentityPrincipalBindingDto,
-    _$IdentityPrincipalBindingDto,
+    _$IdentityPrincipalBindingDto
   ];
 
   @override
@@ -72,11 +72,9 @@ class _$IdentityPrincipalBindingDtoSerializer
     IdentityPrincipalBindingDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

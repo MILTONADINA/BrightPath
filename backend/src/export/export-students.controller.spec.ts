@@ -49,6 +49,11 @@ jest.mock('../grades/transcript-activation-gate.helper', () => ({
   assertTranscriptActivationEvidenced: jest.fn().mockResolvedValue(undefined),
 }));
 
+const exportQuery = {
+  purpose: 'register.audit',
+  recipient_id: '0b8f3f4e-8a65-4d6f-9b1e-3c2d1a0f9e11',
+};
+
 describe('ExportStudentsController', () => {
   let controller: ExportStudentsController;
   let exportService: { exportStudents: jest.Mock };
@@ -167,7 +172,7 @@ describe('ExportStudentsController', () => {
       error: null,
     });
 
-    await controller.exportStudents('csv', req(), res);
+    await controller.exportStudents('csv', req(), res, exportQuery);
 
     expect(exportService.exportStudents).toHaveBeenCalledWith(
       [
@@ -224,7 +229,7 @@ describe('ExportStudentsController', () => {
       error: null,
     });
 
-    await controller.exportStudents('csv', req(), res);
+    await controller.exportStudents('csv', req(), res, exportQuery);
 
     expect(exportService.exportStudents).toHaveBeenCalledWith(
       [
@@ -243,9 +248,9 @@ describe('ExportStudentsController', () => {
       data: null,
       error: { message: 'rls violation' },
     });
-    await expect(controller.exportStudents('csv', req(), res)).rejects.toThrow(
-      InternalServerErrorException,
-    );
+    await expect(
+      controller.exportStudents('csv', req(), res, exportQuery),
+    ).rejects.toThrow(InternalServerErrorException);
     // The raw supabase message must never reach the client response.
     expect(res.status).not.toHaveBeenCalled();
     expect(res.json).not.toHaveBeenCalled();
@@ -260,7 +265,7 @@ describe('ExportStudentsController', () => {
       .spyOn((controller as any).logger, 'error')
       .mockImplementation(() => undefined);
     await expect(
-      controller.exportStudents('csv', req(), res),
+      controller.exportStudents('csv', req(), res, exportQuery),
     ).rejects.toBeInstanceOf(InternalServerErrorException);
     expect(logSpy).toHaveBeenCalledWith(
       expect.stringContaining('rls violation'),
@@ -269,7 +274,7 @@ describe('ExportStudentsController', () => {
 
   it('selects an explicit student column allowlist (no SELECT *)', async () => {
     chain.range.mockResolvedValue({ data: [], error: null });
-    await controller.exportStudents('csv', req(), res);
+    await controller.exportStudents('csv', req(), res, exportQuery);
     const selectArg = chain.select.mock.calls[0][0] as string;
     expect(selectArg).not.toContain('*');
     expect(selectArg).toContain('admission_number');
@@ -285,6 +290,7 @@ describe('ExportStudentsController', () => {
         'csv',
         authenticatedRequestFixture({ user: { sub: 'u1' } }),
         res,
+        exportQuery,
       ),
     ).rejects.toThrow(ForbiddenException);
     expect(chain.eq).not.toHaveBeenCalled();
@@ -312,7 +318,7 @@ describe('ExportStudentsController', () => {
       ],
       error: null,
     });
-    await controller.exportStudents('csv', req(), res);
+    await controller.exportStudents('csv', req(), res, exportQuery);
     const flat = exportService.exportStudents.mock.calls[0][0];
     expect(flat[0].first_name).toBe('7');
     expect(flat[0].last_name).toBe('false');
@@ -340,7 +346,7 @@ describe('ExportStudentsController', () => {
       ],
       error: null,
     });
-    await controller.exportStudents('csv', req(), res);
+    await controller.exportStudents('csv', req(), res, exportQuery);
     const flat = exportService.exportStudents.mock.calls[0][0][0];
     expect(flat.first_name).toBe('Grace');
     expect(flat.last_name).toBe('Hopper');
@@ -360,7 +366,7 @@ describe('ExportStudentsController', () => {
       ],
       error: null,
     });
-    await controller.exportStudents('csv', req(), res);
+    await controller.exportStudents('csv', req(), res, exportQuery);
     const flat = exportService.exportStudents.mock.calls[0][0][0];
     expect(flat.grade_level).toBe('N/A');
     expect(flat.enrollment_date).toBeNull();
@@ -377,13 +383,13 @@ describe('ExportStudentsController', () => {
       ],
       error: null,
     });
-    await controller.exportStudents('csv', req(), res);
+    await controller.exportStudents('csv', req(), res, exportQuery);
     expect(exportService.exportStudents).toHaveBeenCalled();
   });
 
   it('handles null data gracefully', async () => {
     chain.range.mockResolvedValue({ data: null, error: null });
-    await controller.exportStudents('csv', req(), res);
+    await controller.exportStudents('csv', req(), res, exportQuery);
     expect(exportService.exportStudents).toHaveBeenCalledWith(
       [],
       'csv',
@@ -411,7 +417,7 @@ describe('ExportStudentsController', () => {
       .mockResolvedValueOnce({ data: firstPage, error: null })
       .mockResolvedValueOnce({ data: secondPage, error: null });
 
-    await controller.exportStudents('csv', req(), res);
+    await controller.exportStudents('csv', req(), res, exportQuery);
 
     expect(chain.order).toHaveBeenCalledWith('id', { ascending: true });
     expect(chain.range).toHaveBeenNthCalledWith(1, 0, EXPORT_PAGE_SIZE - 1);
@@ -436,9 +442,9 @@ describe('ExportStudentsController', () => {
       })
       .mockResolvedValueOnce({ data: null, error: { message: 'timeout' } });
 
-    await expect(controller.exportStudents('csv', req(), res)).rejects.toThrow(
-      InternalServerErrorException,
-    );
+    await expect(
+      controller.exportStudents('csv', req(), res, exportQuery),
+    ).rejects.toThrow(InternalServerErrorException);
     expect(exportService.exportStudents).not.toHaveBeenCalled();
   });
 
@@ -459,7 +465,7 @@ describe('ExportStudentsController', () => {
       organizationScope: { tenantWide: false, organizationIds: ['org-a'] },
       exportLifecycle: grant('org-a'),
     } as any;
-    await controller.exportStudents('csv', scoped, res);
+    await controller.exportStudents('csv', scoped, res, exportQuery);
     expect(chain.eq).toHaveBeenCalledWith('tenant_id', 'tenant-1');
     expect(chain.eq).toHaveBeenCalledWith('organization_id', 'org-a');
     const leafCall = chain.eq.mock.calls.findIndex(
@@ -476,7 +482,7 @@ describe('ExportStudentsController', () => {
       organizationScope: { tenantWide: false, organizationIds: [] },
     } as any;
     await expect(
-      controller.exportStudents('csv', none, res),
+      controller.exportStudents('csv', none, res, exportQuery),
     ).rejects.toMatchObject({
       code: 'EXPORT.CAPABILITY.REQUIRED',
     });
@@ -488,6 +494,7 @@ describe('ExportStudentsController', () => {
           exportLifecycle: { ...grant(), dataset: 'staff' },
         } as any,
         res,
+        exportQuery,
       ),
     ).rejects.toMatchObject({ code: 'EXPORT.CAPABILITY.REQUIRED' });
     expect(chain.range).not.toHaveBeenCalled();
@@ -496,7 +503,7 @@ describe('ExportStudentsController', () => {
 
   it('FR-006: even a tenant-wide caller is confined to the one school of its grant', async () => {
     chain.range.mockResolvedValue({ data: [], error: null });
-    await controller.exportStudents('csv', req(), res);
+    await controller.exportStudents('csv', req(), res, exportQuery);
     expect(chain.in).not.toHaveBeenCalled();
     expect(chain.eq).toHaveBeenCalledWith('organization_id', 'org-a');
   });

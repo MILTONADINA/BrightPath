@@ -17,7 +17,7 @@
 // picker (that would reach into image_picker / file-upload platform code), so
 // no network, Supabase, or platform channels are touched.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -69,21 +69,21 @@ class IdentityApi {
   }) async {
     final _path = r'/api/v1/identity/learners/{id}/authority-transition'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -95,13 +95,14 @@ class IdentityApi {
 
     try {
       const _type = FullType(IdentityAuthorityTransitionDto);
-      _bodyData = _serializers.serialize(
-        identityAuthorityTransitionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(identityAuthorityTransitionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -146,10 +147,16 @@ class IdentityApi {
     final _path = r'/api/v1/identity/principal-bindings';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -161,13 +168,14 @@ class IdentityApi {
 
     try {
       const _type = FullType(IdentityPrincipalBindingDto);
-      _bodyData = _serializers.serialize(
-        identityPrincipalBindingDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(identityPrincipalBindingDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -202,7 +210,7 @@ class IdentityApi {
   /// Returns a [Future] containing a [Response] with a [IdentityAccountControllerListContexts200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IdentityAccountControllerListContexts200Response>>
-  identityAccountControllerListContexts({
+      identityAccountControllerListContexts({
     num? limit = 100,
     String? cursor,
     CancelToken? cancelToken,
@@ -215,10 +223,16 @@ class IdentityApi {
     final _path = r'/api/v1/identity/contexts';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -227,17 +241,11 @@ class IdentityApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -258,8 +266,7 @@ class IdentityApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                IdentityAccountControllerListContexts200Response,
-              ),
+                  IdentityAccountControllerListContexts200Response),
             ) as IdentityAccountControllerListContexts200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -298,7 +305,7 @@ class IdentityApi {
   /// Returns a [Future] containing a [Response] with a [IdentityAccountControllerSelectContext200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IdentityAccountControllerSelectContext200Response>>
-  identityAccountControllerSelectContext({
+      identityAccountControllerSelectContext({
     required IdentityContextSelectDto identityContextSelectDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -310,10 +317,16 @@ class IdentityApi {
     final _path = r'/api/v1/identity/contexts/select';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -325,13 +338,14 @@ class IdentityApi {
 
     try {
       const _type = FullType(IdentityContextSelectDto);
-      _bodyData = _serializers.serialize(
-        identityContextSelectDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(identityContextSelectDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -356,8 +370,7 @@ class IdentityApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                IdentityAccountControllerSelectContext200Response,
-              ),
+                  IdentityAccountControllerSelectContext200Response),
             ) as IdentityAccountControllerSelectContext200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -399,7 +412,7 @@ class IdentityApi {
   Future<Response<void>> identityAccountControllerTransitionStatus({
     required String id,
     required IdentityAccountStatusTransitionDto
-    identityAccountStatusTransitionDto,
+        identityAccountStatusTransitionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -408,17 +421,21 @@ class IdentityApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/identity/accounts/{id}/status'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -430,13 +447,14 @@ class IdentityApi {
 
     try {
       const _type = FullType(IdentityAccountStatusTransitionDto);
-      _bodyData = _serializers.serialize(
-        identityAccountStatusTransitionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(identityAccountStatusTransitionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -470,7 +488,7 @@ class IdentityApi {
   /// Returns a [Future] containing a [Response] with a [IdentityContactChangeControllerStart202Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IdentityContactChangeControllerStart202Response>>
-  identityContactChangeControllerCancel({
+      identityContactChangeControllerCancel({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -480,17 +498,21 @@ class IdentityApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/identity/contact-changes/{id}/cancel'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -514,8 +536,7 @@ class IdentityApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                IdentityContactChangeControllerStart202Response,
-              ),
+                  IdentityContactChangeControllerStart202Response),
             ) as IdentityContactChangeControllerStart202Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -553,7 +574,7 @@ class IdentityApi {
   /// Returns a [Future] containing a [Response] with a [IdentityContactChangeControllerCurrent200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IdentityContactChangeControllerCurrent200Response>>
-  identityContactChangeControllerCurrent({
+      identityContactChangeControllerCurrent({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -564,10 +585,16 @@ class IdentityApi {
     final _path = r'/api/v1/identity/contact-changes/current';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -591,8 +618,7 @@ class IdentityApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                IdentityContactChangeControllerCurrent200Response,
-              ),
+                  IdentityContactChangeControllerCurrent200Response),
             ) as IdentityContactChangeControllerCurrent200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -632,7 +658,7 @@ class IdentityApi {
   /// Returns a [Future] containing a [Response] with a [IdentityContactChangeControllerStart202Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IdentityContactChangeControllerStart202Response>>
-  identityContactChangeControllerProveNew({
+      identityContactChangeControllerProveNew({
     required String id,
     required IdentityContactChangeProveNewDto identityContactChangeProveNewDto,
     CancelToken? cancelToken,
@@ -643,17 +669,21 @@ class IdentityApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/identity/contact-changes/{id}/prove-new'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -665,13 +695,14 @@ class IdentityApi {
 
     try {
       const _type = FullType(IdentityContactChangeProveNewDto);
-      _bodyData = _serializers.serialize(
-        identityContactChangeProveNewDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(identityContactChangeProveNewDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -696,8 +727,7 @@ class IdentityApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                IdentityContactChangeControllerStart202Response,
-              ),
+                  IdentityContactChangeControllerStart202Response),
             ) as IdentityContactChangeControllerStart202Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -737,7 +767,7 @@ class IdentityApi {
   /// Returns a [Future] containing a [Response] with a [IdentityContactChangeControllerStart202Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IdentityContactChangeControllerStart202Response>>
-  identityContactChangeControllerProveOld({
+      identityContactChangeControllerProveOld({
     required String id,
     required IdentityContactChangeProveOldDto identityContactChangeProveOldDto,
     CancelToken? cancelToken,
@@ -748,17 +778,21 @@ class IdentityApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/identity/contact-changes/{id}/prove-old'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -770,13 +804,14 @@ class IdentityApi {
 
     try {
       const _type = FullType(IdentityContactChangeProveOldDto);
-      _bodyData = _serializers.serialize(
-        identityContactChangeProveOldDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(identityContactChangeProveOldDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -801,8 +836,7 @@ class IdentityApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                IdentityContactChangeControllerStart202Response,
-              ),
+                  IdentityContactChangeControllerStart202Response),
             ) as IdentityContactChangeControllerStart202Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -841,7 +875,7 @@ class IdentityApi {
   /// Returns a [Future] containing a [Response] with a [IdentityContactChangeControllerStart202Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IdentityContactChangeControllerStart202Response>>
-  identityContactChangeControllerStart({
+      identityContactChangeControllerStart({
     required IdentityContactChangeStartDto identityContactChangeStartDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -853,10 +887,16 @@ class IdentityApi {
     final _path = r'/api/v1/identity/contact-changes';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -868,13 +908,14 @@ class IdentityApi {
 
     try {
       const _type = FullType(IdentityContactChangeStartDto);
-      _bodyData = _serializers.serialize(
-        identityContactChangeStartDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(identityContactChangeStartDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -899,8 +940,7 @@ class IdentityApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                IdentityContactChangeControllerStart202Response,
-              ),
+                  IdentityContactChangeControllerStart202Response),
             ) as IdentityContactChangeControllerStart202Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -939,7 +979,7 @@ class IdentityApi {
   /// Returns a [Future] containing a [Response] with a [IdentityContactChangeControllerStart202Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IdentityContactChangeControllerStart202Response>>
-  identityContactChangeOperatorControllerConfirmEvidence({
+      identityContactChangeOperatorControllerConfirmEvidence({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -950,21 +990,21 @@ class IdentityApi {
   }) async {
     final _path = r'/api/v1/identity/contact-changes/{id}/operator-confirm'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -988,8 +1028,7 @@ class IdentityApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                IdentityContactChangeControllerStart202Response,
-              ),
+                  IdentityContactChangeControllerStart202Response),
             ) as IdentityContactChangeControllerStart202Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1029,10 +1068,10 @@ class IdentityApi {
   /// Returns a [Future] containing a [Response] with a [IdentityContactChangeControllerStart202Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IdentityContactChangeControllerStart202Response>>
-  identityContactChangeOperatorControllerRecordEvidence({
+      identityContactChangeOperatorControllerRecordEvidence({
     required String id,
     required IdentityContactChangeOperatorEvidenceDto
-    identityContactChangeOperatorEvidenceDto,
+        identityContactChangeOperatorEvidenceDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1042,21 +1081,21 @@ class IdentityApi {
   }) async {
     final _path = r'/api/v1/identity/contact-changes/{id}/operator-evidence'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1069,12 +1108,14 @@ class IdentityApi {
     try {
       const _type = FullType(IdentityContactChangeOperatorEvidenceDto);
       _bodyData = _serializers.serialize(
-        identityContactChangeOperatorEvidenceDto,
-        specifiedType: _type,
-      );
+          identityContactChangeOperatorEvidenceDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1099,8 +1140,7 @@ class IdentityApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                IdentityContactChangeControllerStart202Response,
-              ),
+                  IdentityContactChangeControllerStart202Response),
             ) as IdentityContactChangeControllerStart202Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1139,7 +1179,7 @@ class IdentityApi {
   /// Returns a [Future] containing a [Response] with a [IdentityInvitationsControllerAccept200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IdentityInvitationsControllerAccept200Response>>
-  identityInvitationsControllerAccept({
+      identityInvitationsControllerAccept({
     required IdentityInvitationAcceptDto identityInvitationAcceptDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1151,10 +1191,16 @@ class IdentityApi {
     final _path = r'/api/v1/identity/invitations/accept';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1166,13 +1212,14 @@ class IdentityApi {
 
     try {
       const _type = FullType(IdentityInvitationAcceptDto);
-      _bodyData = _serializers.serialize(
-        identityInvitationAcceptDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(identityInvitationAcceptDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1197,8 +1244,7 @@ class IdentityApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                IdentityInvitationsControllerAccept200Response,
-              ),
+                  IdentityInvitationsControllerAccept200Response),
             ) as IdentityInvitationsControllerAccept200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1237,7 +1283,7 @@ class IdentityApi {
   /// Returns a [Future] containing a [Response] with a [IdentityInvitationsControllerIssue201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IdentityInvitationsControllerIssue201Response>>
-  identityInvitationsControllerIssue({
+      identityInvitationsControllerIssue({
     required IdentityInvitationIssueDto identityInvitationIssueDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1249,10 +1295,16 @@ class IdentityApi {
     final _path = r'/api/v1/identity/invitations';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1264,13 +1316,14 @@ class IdentityApi {
 
     try {
       const _type = FullType(IdentityInvitationIssueDto);
-      _bodyData = _serializers.serialize(
-        identityInvitationIssueDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(identityInvitationIssueDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1294,9 +1347,8 @@ class IdentityApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                IdentityInvitationsControllerIssue201Response,
-              ),
+              specifiedType:
+                  const FullType(IdentityInvitationsControllerIssue201Response),
             ) as IdentityInvitationsControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1336,7 +1388,7 @@ class IdentityApi {
   /// Returns a [Future] containing a [Response] with a [IdentityInvitationsControllerIssue201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IdentityInvitationsControllerIssue201Response>>
-  identityInvitationsControllerRevoke({
+      identityInvitationsControllerRevoke({
     required String id,
     required IdentityInvitationRevokeDto identityInvitationRevokeDto,
     CancelToken? cancelToken,
@@ -1347,17 +1399,21 @@ class IdentityApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/identity/invitations/{id}/revoke'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1369,13 +1425,14 @@ class IdentityApi {
 
     try {
       const _type = FullType(IdentityInvitationRevokeDto);
-      _bodyData = _serializers.serialize(
-        identityInvitationRevokeDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(identityInvitationRevokeDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1399,9 +1456,8 @@ class IdentityApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                IdentityInvitationsControllerIssue201Response,
-              ),
+              specifiedType:
+                  const FullType(IdentityInvitationsControllerIssue201Response),
             ) as IdentityInvitationsControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1440,9 +1496,9 @@ class IdentityApi {
   /// Returns a [Future] containing a [Response] with a [LearnerRelationshipsControllerEstablish200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LearnerRelationshipsControllerEstablish200Response>>
-  learnerRelationshipsControllerEstablish({
+      learnerRelationshipsControllerEstablish({
     required IdentityLearnerRelationshipEstablishDto
-    identityLearnerRelationshipEstablishDto,
+        identityLearnerRelationshipEstablishDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1453,10 +1509,16 @@ class IdentityApi {
     final _path = r'/api/v1/relationships';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1469,12 +1531,14 @@ class IdentityApi {
     try {
       const _type = FullType(IdentityLearnerRelationshipEstablishDto);
       _bodyData = _serializers.serialize(
-        identityLearnerRelationshipEstablishDto,
-        specifiedType: _type,
-      );
+          identityLearnerRelationshipEstablishDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1499,8 +1563,7 @@ class IdentityApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LearnerRelationshipsControllerEstablish200Response,
-              ),
+                  LearnerRelationshipsControllerEstablish200Response),
             ) as LearnerRelationshipsControllerEstablish200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1542,7 +1605,7 @@ class IdentityApi {
   /// Returns a [Future] containing a [Response] with a [LearnerRelationshipsControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LearnerRelationshipsControllerList200Response>>
-  learnerRelationshipsControllerList({
+      learnerRelationshipsControllerList({
     required String learnerId,
     String? cursor,
     num? limit = 25,
@@ -1555,21 +1618,21 @@ class IdentityApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/learners/{learnerId}/relationships'.replaceAll(
-      '{'
-      r'learnerId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        learnerId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'learnerId' '}',
+        encodeQueryParameter(_serializers, learnerId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1578,23 +1641,14 @@ class IdentityApi {
 
     final _queryParameters = <String, dynamic>{
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (purpose != null)
-        r'purpose': encodeQueryParameter(
-          _serializers,
-          purpose,
-          const FullType(String),
-        ),
+        r'purpose':
+            encodeQueryParameter(_serializers, purpose, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1614,9 +1668,8 @@ class IdentityApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LearnerRelationshipsControllerList200Response,
-              ),
+              specifiedType:
+                  const FullType(LearnerRelationshipsControllerList200Response),
             ) as LearnerRelationshipsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1656,10 +1709,10 @@ class IdentityApi {
   /// Returns a [Future] containing a [Response] with a [LearnerRelationshipsControllerEstablish200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LearnerRelationshipsControllerEstablish200Response>>
-  learnerRelationshipsControllerRevoke({
+      learnerRelationshipsControllerRevoke({
     required String id,
     required IdentityLearnerRelationshipRevokeDto
-    identityLearnerRelationshipRevokeDto,
+        identityLearnerRelationshipRevokeDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1668,17 +1721,21 @@ class IdentityApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/relationships/{id}/revoke'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1690,13 +1747,14 @@ class IdentityApi {
 
     try {
       const _type = FullType(IdentityLearnerRelationshipRevokeDto);
-      _bodyData = _serializers.serialize(
-        identityLearnerRelationshipRevokeDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(identityLearnerRelationshipRevokeDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1721,8 +1779,7 @@ class IdentityApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LearnerRelationshipsControllerEstablish200Response,
-              ),
+                  LearnerRelationshipsControllerEstablish200Response),
             ) as LearnerRelationshipsControllerEstablish200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1762,10 +1819,10 @@ class IdentityApi {
   /// Returns a [Future] containing a [Response] with a [LearnerRelationshipsControllerEstablish200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LearnerRelationshipsControllerEstablish200Response>>
-  learnerRelationshipsControllerTransition({
+      learnerRelationshipsControllerTransition({
     required String id,
     required IdentityLearnerRelationshipTransitionDto
-    identityLearnerRelationshipTransitionDto,
+        identityLearnerRelationshipTransitionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1774,17 +1831,21 @@ class IdentityApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/relationships/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1797,12 +1858,14 @@ class IdentityApi {
     try {
       const _type = FullType(IdentityLearnerRelationshipTransitionDto);
       _bodyData = _serializers.serialize(
-        identityLearnerRelationshipTransitionDto,
-        specifiedType: _type,
-      );
+          identityLearnerRelationshipTransitionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1827,8 +1890,7 @@ class IdentityApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LearnerRelationshipsControllerEstablish200Response,
-              ),
+                  LearnerRelationshipsControllerEstablish200Response),
             ) as LearnerRelationshipsControllerEstablish200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1868,7 +1930,7 @@ class IdentityApi {
   /// Returns a [Future] containing a [Response] with a [LearnerRelationshipsSelfControllerMyLearners200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LearnerRelationshipsSelfControllerMyLearners200Response>>
-  learnerRelationshipsSelfControllerMyLearners({
+      learnerRelationshipsSelfControllerMyLearners({
     String? cursor,
     num? limit = 25,
     CancelToken? cancelToken,
@@ -1881,10 +1943,16 @@ class IdentityApi {
     final _path = r'/api/v1/relationships/me/learners';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1893,17 +1961,11 @@ class IdentityApi {
 
     final _queryParameters = <String, dynamic>{
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1924,8 +1986,7 @@ class IdentityApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LearnerRelationshipsSelfControllerMyLearners200Response,
-              ),
+                  LearnerRelationshipsSelfControllerMyLearners200Response),
             ) as LearnerRelationshipsSelfControllerMyLearners200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1964,7 +2025,7 @@ class IdentityApi {
   /// Returns a [Future] containing a [Response] with a [LearnerRelationshipsSelfControllerMyObligations200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LearnerRelationshipsSelfControllerMyObligations200Response>>
-  learnerRelationshipsSelfControllerMyObligations({
+      learnerRelationshipsSelfControllerMyObligations({
     String? cursor,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1976,10 +2037,16 @@ class IdentityApi {
     final _path = r'/api/v1/relationships/me/obligations';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1988,11 +2055,8 @@ class IdentityApi {
 
     final _queryParameters = <String, dynamic>{
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2013,8 +2077,7 @@ class IdentityApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LearnerRelationshipsSelfControllerMyObligations200Response,
-              ),
+                  LearnerRelationshipsSelfControllerMyObligations200Response),
             ) as LearnerRelationshipsSelfControllerMyObligations200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2054,10 +2117,10 @@ class IdentityApi {
   /// Returns a [Future] containing a [Response] with a [IdentityInvitationsControllerIssue201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IdentityInvitationsControllerIssue201Response>>
-  platformAdministratorInvitationsControllerIssue({
+      platformAdministratorInvitationsControllerIssue({
     required String tenantId,
     required PlatformAdministratorInvitationIssueDto
-    platformAdministratorInvitationIssueDto,
+        platformAdministratorInvitationIssueDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2068,21 +2131,22 @@ class IdentityApi {
     final _path =
         r'/api/v1/platform/tenants/{tenantId}/administrator-invitations'
             .replaceAll(
-              '{'
-              r'tenantId'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                tenantId,
-                const FullType(String),
-              ).toString(),
-            );
+                '{' r'tenantId' '}',
+                encodeQueryParameter(
+                        _serializers, tenantId, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2095,12 +2159,14 @@ class IdentityApi {
     try {
       const _type = FullType(PlatformAdministratorInvitationIssueDto);
       _bodyData = _serializers.serialize(
-        platformAdministratorInvitationIssueDto,
-        specifiedType: _type,
-      );
+          platformAdministratorInvitationIssueDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2124,9 +2190,8 @@ class IdentityApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                IdentityInvitationsControllerIssue201Response,
-              ),
+              specifiedType:
+                  const FullType(IdentityInvitationsControllerIssue201Response),
             ) as IdentityInvitationsControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(

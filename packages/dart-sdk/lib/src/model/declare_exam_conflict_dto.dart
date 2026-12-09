@@ -42,9 +42,9 @@ abstract class DeclareExamConflictDto
 
   DeclareExamConflictDto._();
 
-  factory DeclareExamConflictDto([
-    void updates(DeclareExamConflictDtoBuilder b),
-  ]) = _$DeclareExamConflictDto;
+  factory DeclareExamConflictDto(
+          [void updates(DeclareExamConflictDtoBuilder b)]) =
+      _$DeclareExamConflictDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DeclareExamConflictDtoBuilder b) => b;
@@ -59,7 +59,7 @@ class _$DeclareExamConflictDtoSerializer
   @override
   final Iterable<Type> types = const [
     DeclareExamConflictDto,
-    _$DeclareExamConflictDto,
+    _$DeclareExamConflictDto
   ];
 
   @override
@@ -103,11 +103,9 @@ class _$DeclareExamConflictDtoSerializer
     DeclareExamConflictDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -146,9 +144,8 @@ class _$DeclareExamConflictDtoSerializer
         case r'conflict_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              DeclareExamConflictDtoConflictKindEnum,
-            ),
+            specifiedType:
+                const FullType(DeclareExamConflictDtoConflictKindEnum),
           ) as DeclareExamConflictDtoConflictKindEnum;
           result.conflictKind = valueDes;
           break;

@@ -42,9 +42,9 @@ abstract class UpsertWhatsappSettingsDto
 
   UpsertWhatsappSettingsDto._();
 
-  factory UpsertWhatsappSettingsDto([
-    void updates(UpsertWhatsappSettingsDtoBuilder b),
-  ]) = _$UpsertWhatsappSettingsDto;
+  factory UpsertWhatsappSettingsDto(
+          [void updates(UpsertWhatsappSettingsDtoBuilder b)]) =
+      _$UpsertWhatsappSettingsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpsertWhatsappSettingsDtoBuilder b) => b;
@@ -59,7 +59,7 @@ class _$UpsertWhatsappSettingsDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpsertWhatsappSettingsDto,
-    _$UpsertWhatsappSettingsDto,
+    _$UpsertWhatsappSettingsDto
   ];
 
   @override
@@ -113,11 +113,9 @@ class _$UpsertWhatsappSettingsDtoSerializer
     UpsertWhatsappSettingsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

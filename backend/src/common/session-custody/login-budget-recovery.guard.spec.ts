@@ -97,15 +97,33 @@ describe('F7/F8 recovery budget and one identifier normaliser', () => {
     jest.restoreAllMocks();
   });
 
-  it('refuses recovery/start after the allowance for one identifier, whatever the address', async () => {
+  // CTO-LOGIN-BUDGET-001 (changed expectation): the strict allowance is per
+  // (identifier, address); a third party naming a victim from one address no
+  // longer refuses the victim's recovery from every other address.
+  it('refuses recovery/start after the allowance for one identifier from one address', async () => {
     const path = templateOf('startRecovery');
     expect(path).toBe('/api/v1/auth/web-session/recovery/start');
     const body = { email: 'victim@school.test' };
     for (let i = 1; i <= 3; i++) {
-      expect(await attempt(guard, path, body, `198.51.100.${i}`)).toBeNull();
+      expect(await attempt(guard, path, body, '198.51.100.1')).toBeNull();
     }
-    const refused = await attempt(guard, path, body, '198.51.100.99');
+    const refused = await attempt(guard, path, body, '198.51.100.1');
     expect(refused?.getResponse()).toMatchObject({
+      code: ErrorCode.AUTH_RATE_LIMITED,
+    });
+    // The owner, from another address, is not locked out by the attacker.
+    expect(await attempt(guard, path, body, '198.51.100.99')).toBeNull();
+  });
+
+  it('CTO-LOGIN-BUDGET-001 bounds recovery for one identifier across addresses at the ceiling (4x the allowance)', async () => {
+    const path = templateOf('startRecovery');
+    const body = { email: 'victim@school.test' };
+    const outcomes: Array<DomainException | null> = [];
+    for (let i = 0; i < 14; i++) {
+      outcomes.push(await attempt(guard, path, body, `192.0.2.${i + 1}`));
+    }
+    expect(outcomes.slice(0, 12).every((o) => o === null)).toBe(true);
+    expect(outcomes[12]?.getResponse()).toMatchObject({
       code: ErrorCode.AUTH_RATE_LIMITED,
     });
   });
@@ -137,9 +155,9 @@ describe('F7/F8 recovery budget and one identifier normaliser', () => {
     const refusals: unknown[] = [];
     for (const email of ['exists@school.test', 'nobody@school.test']) {
       for (let i = 0; i < 3; i++) {
-        await attempt(guard, path, { email }, `203.0.113.${i}`);
+        await attempt(guard, path, { email }, '203.0.113.7');
       }
-      const refused = await attempt(guard, path, { email }, '203.0.113.200');
+      const refused = await attempt(guard, path, { email }, '203.0.113.7');
       refusals.push(refused?.getResponse());
     }
     expect(refusals[0]).toBeDefined();
@@ -155,8 +173,8 @@ describe('F7/F8 recovery budget and one identifier normaliser', () => {
       'ＣＡＦ\u00c9@school.test',
     ];
     const outcomes: Array<DomainException | null> = [];
-    for (const [i, email] of variants.entries()) {
-      outcomes.push(await attempt(guard, path, { email }, `198.51.100.${i}`));
+    for (const email of variants) {
+      outcomes.push(await attempt(guard, path, { email }, '198.51.100.7'));
     }
     expect(outcomes.slice(0, 3).every((o) => o === null)).toBe(true);
     expect(outcomes[3]?.getResponse()).toMatchObject({

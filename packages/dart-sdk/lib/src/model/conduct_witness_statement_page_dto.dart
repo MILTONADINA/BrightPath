@@ -20,10 +20,8 @@ part 'conduct_witness_statement_page_dto.g.dart';
 @BuiltValue()
 abstract class ConductWitnessStatementPageDto
     implements
-        Built<
-          ConductWitnessStatementPageDto,
-          ConductWitnessStatementPageDtoBuilder
-        > {
+        Built<ConductWitnessStatementPageDto,
+            ConductWitnessStatementPageDtoBuilder> {
   @BuiltValueField(wireName: r'case_id')
   String get caseId;
 
@@ -39,9 +37,9 @@ abstract class ConductWitnessStatementPageDto
 
   ConductWitnessStatementPageDto._();
 
-  factory ConductWitnessStatementPageDto([
-    void updates(ConductWitnessStatementPageDtoBuilder b),
-  ]) = _$ConductWitnessStatementPageDto;
+  factory ConductWitnessStatementPageDto(
+          [void updates(ConductWitnessStatementPageDtoBuilder b)]) =
+      _$ConductWitnessStatementPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConductWitnessStatementPageDtoBuilder b) => b;
@@ -56,7 +54,7 @@ class _$ConductWitnessStatementPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     ConductWitnessStatementPageDto,
-    _$ConductWitnessStatementPageDto,
+    _$ConductWitnessStatementPageDto
   ];
 
   @override
@@ -82,9 +80,8 @@ class _$ConductWitnessStatementPageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ConductWitnessStatementItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(ConductWitnessStatementItemDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -101,11 +98,9 @@ class _$ConductWitnessStatementPageDtoSerializer
     ConductWitnessStatementPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -138,9 +133,8 @@ class _$ConductWitnessStatementPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ConductWitnessStatementItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ConductWitnessStatementItemDto)]),
           ) as BuiltList<ConductWitnessStatementItemDto>;
           result.items.replace(valueDes);
           break;

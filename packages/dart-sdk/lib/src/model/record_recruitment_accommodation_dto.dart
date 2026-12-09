@@ -16,10 +16,8 @@ part 'record_recruitment_accommodation_dto.g.dart';
 @BuiltValue()
 abstract class RecordRecruitmentAccommodationDto
     implements
-        Built<
-          RecordRecruitmentAccommodationDto,
-          RecordRecruitmentAccommodationDtoBuilder
-        > {
+        Built<RecordRecruitmentAccommodationDto,
+            RecordRecruitmentAccommodationDtoBuilder> {
   /// Client intent id; a replay returns the same accommodation record.
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -30,9 +28,9 @@ abstract class RecordRecruitmentAccommodationDto
 
   RecordRecruitmentAccommodationDto._();
 
-  factory RecordRecruitmentAccommodationDto([
-    void updates(RecordRecruitmentAccommodationDtoBuilder b),
-  ]) = _$RecordRecruitmentAccommodationDto;
+  factory RecordRecruitmentAccommodationDto(
+          [void updates(RecordRecruitmentAccommodationDtoBuilder b)]) =
+      _$RecordRecruitmentAccommodationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordRecruitmentAccommodationDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$RecordRecruitmentAccommodationDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordRecruitmentAccommodationDto,
-    _$RecordRecruitmentAccommodationDto,
+    _$RecordRecruitmentAccommodationDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$RecordRecruitmentAccommodationDtoSerializer
     RecordRecruitmentAccommodationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

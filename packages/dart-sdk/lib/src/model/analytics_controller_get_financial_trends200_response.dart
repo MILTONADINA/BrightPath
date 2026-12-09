@@ -21,10 +21,8 @@ part 'analytics_controller_get_financial_trends200_response.g.dart';
 @BuiltValue()
 abstract class AnalyticsControllerGetFinancialTrends200Response
     implements
-        Built<
-          AnalyticsControllerGetFinancialTrends200Response,
-          AnalyticsControllerGetFinancialTrends200ResponseBuilder
-        > {
+        Built<AnalyticsControllerGetFinancialTrends200Response,
+            AnalyticsControllerGetFinancialTrends200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,19 +37,20 @@ abstract class AnalyticsControllerGetFinancialTrends200Response
 
   AnalyticsControllerGetFinancialTrends200Response._();
 
-  factory AnalyticsControllerGetFinancialTrends200Response([
-    void updates(AnalyticsControllerGetFinancialTrends200ResponseBuilder b),
-  ]) = _$AnalyticsControllerGetFinancialTrends200Response;
+  factory AnalyticsControllerGetFinancialTrends200Response(
+          [void updates(
+              AnalyticsControllerGetFinancialTrends200ResponseBuilder b)]) =
+      _$AnalyticsControllerGetFinancialTrends200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AnalyticsControllerGetFinancialTrends200ResponseBuilder b,
-  ) => b;
+          AnalyticsControllerGetFinancialTrends200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AnalyticsControllerGetFinancialTrends200Response>
-  get serializer =>
-      _$AnalyticsControllerGetFinancialTrends200ResponseSerializer();
+      get serializer =>
+          _$AnalyticsControllerGetFinancialTrends200ResponseSerializer();
 }
 
 class _$AnalyticsControllerGetFinancialTrends200ResponseSerializer
@@ -60,7 +59,7 @@ class _$AnalyticsControllerGetFinancialTrends200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AnalyticsControllerGetFinancialTrends200Response,
-    _$AnalyticsControllerGetFinancialTrends200Response,
+    _$AnalyticsControllerGetFinancialTrends200Response
   ];
 
   @override
@@ -79,9 +78,8 @@ class _$AnalyticsControllerGetFinancialTrends200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AnalyticsFinancialTrendResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(AnalyticsFinancialTrendResponseDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -105,11 +103,9 @@ class _$AnalyticsControllerGetFinancialTrends200ResponseSerializer
     AnalyticsControllerGetFinancialTrends200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,9 +130,8 @@ class _$AnalyticsControllerGetFinancialTrends200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AnalyticsFinancialTrendResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AnalyticsFinancialTrendResponseDto)]),
           ) as BuiltList<AnalyticsFinancialTrendResponseDto>;
           result.data.replace(valueDes);
           break;

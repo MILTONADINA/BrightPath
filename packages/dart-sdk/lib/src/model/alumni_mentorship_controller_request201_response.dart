@@ -20,10 +20,8 @@ part 'alumni_mentorship_controller_request201_response.g.dart';
 @BuiltValue()
 abstract class AlumniMentorshipControllerRequest201Response
     implements
-        Built<
-          AlumniMentorshipControllerRequest201Response,
-          AlumniMentorshipControllerRequest201ResponseBuilder
-        > {
+        Built<AlumniMentorshipControllerRequest201Response,
+            AlumniMentorshipControllerRequest201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class AlumniMentorshipControllerRequest201Response
 
   AlumniMentorshipControllerRequest201Response._();
 
-  factory AlumniMentorshipControllerRequest201Response([
-    void updates(AlumniMentorshipControllerRequest201ResponseBuilder b),
-  ]) = _$AlumniMentorshipControllerRequest201Response;
+  factory AlumniMentorshipControllerRequest201Response(
+          [void updates(
+              AlumniMentorshipControllerRequest201ResponseBuilder b)]) =
+      _$AlumniMentorshipControllerRequest201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniMentorshipControllerRequest201ResponseBuilder b,
-  ) => b;
+          AlumniMentorshipControllerRequest201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniMentorshipControllerRequest201Response>
-  get serializer => _$AlumniMentorshipControllerRequest201ResponseSerializer();
+      get serializer =>
+          _$AlumniMentorshipControllerRequest201ResponseSerializer();
 }
 
 class _$AlumniMentorshipControllerRequest201ResponseSerializer
@@ -58,7 +58,7 @@ class _$AlumniMentorshipControllerRequest201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AlumniMentorshipControllerRequest201Response,
-    _$AlumniMentorshipControllerRequest201Response,
+    _$AlumniMentorshipControllerRequest201Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$AlumniMentorshipControllerRequest201ResponseSerializer
     AlumniMentorshipControllerRequest201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

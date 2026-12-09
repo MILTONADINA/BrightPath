@@ -36,9 +36,9 @@ abstract class StaffPayrollPayslipLineDto
 
   StaffPayrollPayslipLineDto._();
 
-  factory StaffPayrollPayslipLineDto([
-    void updates(StaffPayrollPayslipLineDtoBuilder b),
-  ]) = _$StaffPayrollPayslipLineDto;
+  factory StaffPayrollPayslipLineDto(
+          [void updates(StaffPayrollPayslipLineDtoBuilder b)]) =
+      _$StaffPayrollPayslipLineDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffPayrollPayslipLineDtoBuilder b) => b;
@@ -53,7 +53,7 @@ class _$StaffPayrollPayslipLineDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffPayrollPayslipLineDto,
-    _$StaffPayrollPayslipLineDto,
+    _$StaffPayrollPayslipLineDto
   ];
 
   @override
@@ -94,11 +94,9 @@ class _$StaffPayrollPayslipLineDtoSerializer
     StaffPayrollPayslipLineDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

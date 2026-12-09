@@ -20,10 +20,8 @@ part 'library_titles_controller_create_title201_response.g.dart';
 @BuiltValue()
 abstract class LibraryTitlesControllerCreateTitle201Response
     implements
-        Built<
-          LibraryTitlesControllerCreateTitle201Response,
-          LibraryTitlesControllerCreateTitle201ResponseBuilder
-        > {
+        Built<LibraryTitlesControllerCreateTitle201Response,
+            LibraryTitlesControllerCreateTitle201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class LibraryTitlesControllerCreateTitle201Response
 
   LibraryTitlesControllerCreateTitle201Response._();
 
-  factory LibraryTitlesControllerCreateTitle201Response([
-    void updates(LibraryTitlesControllerCreateTitle201ResponseBuilder b),
-  ]) = _$LibraryTitlesControllerCreateTitle201Response;
+  factory LibraryTitlesControllerCreateTitle201Response(
+          [void updates(
+              LibraryTitlesControllerCreateTitle201ResponseBuilder b)]) =
+      _$LibraryTitlesControllerCreateTitle201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LibraryTitlesControllerCreateTitle201ResponseBuilder b,
-  ) => b;
+          LibraryTitlesControllerCreateTitle201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LibraryTitlesControllerCreateTitle201Response>
-  get serializer => _$LibraryTitlesControllerCreateTitle201ResponseSerializer();
+      get serializer =>
+          _$LibraryTitlesControllerCreateTitle201ResponseSerializer();
 }
 
 class _$LibraryTitlesControllerCreateTitle201ResponseSerializer
@@ -58,7 +58,7 @@ class _$LibraryTitlesControllerCreateTitle201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LibraryTitlesControllerCreateTitle201Response,
-    _$LibraryTitlesControllerCreateTitle201Response,
+    _$LibraryTitlesControllerCreateTitle201Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$LibraryTitlesControllerCreateTitle201ResponseSerializer
     LibraryTitlesControllerCreateTitle201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

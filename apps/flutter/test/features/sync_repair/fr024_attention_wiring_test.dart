@@ -5,13 +5,13 @@
 // attention with a safe typed next action and the RPO statement. Written,
 // not run.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/offline/sync_next_action.dart';
 import 'package:brightpath/core/offline/sync_operation.dart';
 import 'package:brightpath/features/sync_repair/data/sync_repair_scope.dart';
 import 'package:brightpath/features/sync_repair/widgets/sync_next_action_label.dart';
-import 'package:brightpath/l10n/app_localizations.dart';
+import 'package:brightpath/l10n/app_localizations_generated/l10n/app_localizations.dart';
 
 SyncOperation _op(
   String id, {

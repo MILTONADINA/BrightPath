@@ -21,10 +21,8 @@ part 'tertiary_graduation_attendance_version_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryGraduationAttendanceVersionDto
     implements
-        Built<
-          TertiaryGraduationAttendanceVersionDto,
-          TertiaryGraduationAttendanceVersionDtoBuilder
-        > {
+        Built<TertiaryGraduationAttendanceVersionDto,
+            TertiaryGraduationAttendanceVersionDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -46,9 +44,9 @@ abstract class TertiaryGraduationAttendanceVersionDto
 
   TertiaryGraduationAttendanceVersionDto._();
 
-  factory TertiaryGraduationAttendanceVersionDto([
-    void updates(TertiaryGraduationAttendanceVersionDtoBuilder b),
-  ]) = _$TertiaryGraduationAttendanceVersionDto;
+  factory TertiaryGraduationAttendanceVersionDto(
+          [void updates(TertiaryGraduationAttendanceVersionDtoBuilder b)]) =
+      _$TertiaryGraduationAttendanceVersionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryGraduationAttendanceVersionDtoBuilder b) => b;
@@ -63,7 +61,7 @@ class _$TertiaryGraduationAttendanceVersionDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryGraduationAttendanceVersionDto,
-    _$TertiaryGraduationAttendanceVersionDto,
+    _$TertiaryGraduationAttendanceVersionDto
   ];
 
   @override
@@ -87,9 +85,8 @@ class _$TertiaryGraduationAttendanceVersionDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        TertiaryGraduationAttendanceVersionDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(TertiaryGraduationAttendanceVersionDtoStatusEnum),
     );
     yield r'correction_reason';
     yield object.correctionReason == null
@@ -118,11 +115,9 @@ class _$TertiaryGraduationAttendanceVersionDtoSerializer
     TertiaryGraduationAttendanceVersionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -155,8 +150,7 @@ class _$TertiaryGraduationAttendanceVersionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              TertiaryGraduationAttendanceVersionDtoStatusEnum,
-            ),
+                TertiaryGraduationAttendanceVersionDtoStatusEnum),
           ) as TertiaryGraduationAttendanceVersionDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -221,15 +215,15 @@ class TertiaryGraduationAttendanceVersionDtoStatusEnum extends EnumClass {
       _$tertiaryGraduationAttendanceVersionDtoStatusEnum_NOT_PRESENT;
 
   static Serializer<TertiaryGraduationAttendanceVersionDtoStatusEnum>
-  get serializer =>
-      _$tertiaryGraduationAttendanceVersionDtoStatusEnumSerializer;
+      get serializer =>
+          _$tertiaryGraduationAttendanceVersionDtoStatusEnumSerializer;
 
   const TertiaryGraduationAttendanceVersionDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TertiaryGraduationAttendanceVersionDtoStatusEnum>
-  get values => _$tertiaryGraduationAttendanceVersionDtoStatusEnumValues;
+      get values => _$tertiaryGraduationAttendanceVersionDtoStatusEnumValues;
   static TertiaryGraduationAttendanceVersionDtoStatusEnum valueOf(
-    String name,
-  ) => _$tertiaryGraduationAttendanceVersionDtoStatusEnumValueOf(name);
+          String name) =>
+      _$tertiaryGraduationAttendanceVersionDtoStatusEnumValueOf(name);
 }

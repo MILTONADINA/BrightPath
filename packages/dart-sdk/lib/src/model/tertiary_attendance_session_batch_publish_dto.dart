@@ -17,10 +17,8 @@ part 'tertiary_attendance_session_batch_publish_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryAttendanceSessionBatchPublishDto
     implements
-        Built<
-          TertiaryAttendanceSessionBatchPublishDto,
-          TertiaryAttendanceSessionBatchPublishDtoBuilder
-        > {
+        Built<TertiaryAttendanceSessionBatchPublishDto,
+            TertiaryAttendanceSessionBatchPublishDtoBuilder> {
   /// Client intent bound to the Idempotency-Key
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -35,9 +33,9 @@ abstract class TertiaryAttendanceSessionBatchPublishDto
 
   TertiaryAttendanceSessionBatchPublishDto._();
 
-  factory TertiaryAttendanceSessionBatchPublishDto([
-    void updates(TertiaryAttendanceSessionBatchPublishDtoBuilder b),
-  ]) = _$TertiaryAttendanceSessionBatchPublishDto;
+  factory TertiaryAttendanceSessionBatchPublishDto(
+          [void updates(TertiaryAttendanceSessionBatchPublishDtoBuilder b)]) =
+      _$TertiaryAttendanceSessionBatchPublishDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryAttendanceSessionBatchPublishDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$TertiaryAttendanceSessionBatchPublishDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceSessionBatchPublishDto,
-    _$TertiaryAttendanceSessionBatchPublishDto,
+    _$TertiaryAttendanceSessionBatchPublishDto
   ];
 
   @override
@@ -86,11 +84,9 @@ class _$TertiaryAttendanceSessionBatchPublishDtoSerializer
     TertiaryAttendanceSessionBatchPublishDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

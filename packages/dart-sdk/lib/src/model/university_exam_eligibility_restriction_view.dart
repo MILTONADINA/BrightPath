@@ -18,10 +18,8 @@ part 'university_exam_eligibility_restriction_view.g.dart';
 @BuiltValue()
 abstract class UniversityExamEligibilityRestrictionView
     implements
-        Built<
-          UniversityExamEligibilityRestrictionView,
-          UniversityExamEligibilityRestrictionViewBuilder
-        > {
+        Built<UniversityExamEligibilityRestrictionView,
+            UniversityExamEligibilityRestrictionViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -36,9 +34,9 @@ abstract class UniversityExamEligibilityRestrictionView
 
   UniversityExamEligibilityRestrictionView._();
 
-  factory UniversityExamEligibilityRestrictionView([
-    void updates(UniversityExamEligibilityRestrictionViewBuilder b),
-  ]) = _$UniversityExamEligibilityRestrictionView;
+  factory UniversityExamEligibilityRestrictionView(
+          [void updates(UniversityExamEligibilityRestrictionViewBuilder b)]) =
+      _$UniversityExamEligibilityRestrictionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityExamEligibilityRestrictionViewBuilder b) => b;
@@ -53,7 +51,7 @@ class _$UniversityExamEligibilityRestrictionViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamEligibilityRestrictionView,
-    _$UniversityExamEligibilityRestrictionView,
+    _$UniversityExamEligibilityRestrictionView
   ];
 
   @override
@@ -92,11 +90,9 @@ class _$UniversityExamEligibilityRestrictionViewSerializer
     UniversityExamEligibilityRestrictionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

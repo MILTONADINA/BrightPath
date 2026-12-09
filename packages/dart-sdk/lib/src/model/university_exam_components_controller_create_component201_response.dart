@@ -20,10 +20,8 @@ part 'university_exam_components_controller_create_component201_response.g.dart'
 @BuiltValue()
 abstract class UniversityExamComponentsControllerCreateComponent201Response
     implements
-        Built<
-          UniversityExamComponentsControllerCreateComponent201Response,
-          UniversityExamComponentsControllerCreateComponent201ResponseBuilder
-        > {
+        Built<UniversityExamComponentsControllerCreateComponent201Response,
+            UniversityExamComponentsControllerCreateComponent201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class UniversityExamComponentsControllerCreateComponent201Response
 
   UniversityExamComponentsControllerCreateComponent201Response._();
 
-  factory UniversityExamComponentsControllerCreateComponent201Response([
-    void updates(
-      UniversityExamComponentsControllerCreateComponent201ResponseBuilder b,
-    ),
-  ]) = _$UniversityExamComponentsControllerCreateComponent201Response;
+  factory UniversityExamComponentsControllerCreateComponent201Response(
+          [void updates(
+              UniversityExamComponentsControllerCreateComponent201ResponseBuilder
+                  b)]) =
+      _$UniversityExamComponentsControllerCreateComponent201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityExamComponentsControllerCreateComponent201ResponseBuilder b,
-  ) => b;
+          UniversityExamComponentsControllerCreateComponent201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    UniversityExamComponentsControllerCreateComponent201Response
-  >
-  get serializer =>
-      _$UniversityExamComponentsControllerCreateComponent201ResponseSerializer();
+          UniversityExamComponentsControllerCreateComponent201Response>
+      get serializer =>
+          _$UniversityExamComponentsControllerCreateComponent201ResponseSerializer();
 }
 
 class _$UniversityExamComponentsControllerCreateComponent201ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityExamComponentsControllerCreateComponent201Response
-        > {
+            UniversityExamComponentsControllerCreateComponent201Response> {
   @override
   final Iterable<Type> types = const [
     UniversityExamComponentsControllerCreateComponent201Response,
-    _$UniversityExamComponentsControllerCreateComponent201Response,
+    _$UniversityExamComponentsControllerCreateComponent201Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$UniversityExamComponentsControllerCreateComponent201ResponseSerializer
     UniversityExamComponentsControllerCreateComponent201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$UniversityExamComponentsControllerCreateComponent201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityExamComponentsControllerCreateComponent201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

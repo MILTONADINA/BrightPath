@@ -93,6 +93,8 @@ describe('FR-006 one complete aggregate, one server-issued effect', () => {
     $transaction: jest.fn(),
   };
   const tx = {
+    schools: { findFirst: jest.fn().mockResolvedValue({ id: 'school-1' }) },
+    audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
     attendance_session_marks: { updateMany: jest.fn() },
     attendance_commits: { create: jest.fn() },
     attendance_commit_marks: { createMany: jest.fn() },

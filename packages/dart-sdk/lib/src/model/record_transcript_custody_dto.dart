@@ -32,9 +32,9 @@ abstract class RecordTranscriptCustodyDto
 
   RecordTranscriptCustodyDto._();
 
-  factory RecordTranscriptCustodyDto([
-    void updates(RecordTranscriptCustodyDtoBuilder b),
-  ]) = _$RecordTranscriptCustodyDto;
+  factory RecordTranscriptCustodyDto(
+          [void updates(RecordTranscriptCustodyDtoBuilder b)]) =
+      _$RecordTranscriptCustodyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordTranscriptCustodyDtoBuilder b) => b;
@@ -49,7 +49,7 @@ class _$RecordTranscriptCustodyDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordTranscriptCustodyDto,
-    _$RecordTranscriptCustodyDto,
+    _$RecordTranscriptCustodyDto
   ];
 
   @override
@@ -83,11 +83,9 @@ class _$RecordTranscriptCustodyDtoSerializer
     RecordTranscriptCustodyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

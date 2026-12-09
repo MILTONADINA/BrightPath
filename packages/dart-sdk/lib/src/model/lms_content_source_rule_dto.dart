@@ -26,9 +26,9 @@ abstract class LmsContentSourceRuleDto
 
   LmsContentSourceRuleDto._();
 
-  factory LmsContentSourceRuleDto([
-    void updates(LmsContentSourceRuleDtoBuilder b),
-  ]) = _$LmsContentSourceRuleDto;
+  factory LmsContentSourceRuleDto(
+          [void updates(LmsContentSourceRuleDtoBuilder b)]) =
+      _$LmsContentSourceRuleDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsContentSourceRuleDtoBuilder b) => b;
@@ -43,7 +43,7 @@ class _$LmsContentSourceRuleDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsContentSourceRuleDto,
-    _$LmsContentSourceRuleDto,
+    _$LmsContentSourceRuleDto
   ];
 
   @override
@@ -62,9 +62,8 @@ class _$LmsContentSourceRuleDtoSerializer
     yield r'allowed_sources';
     yield serializers.serialize(
       object.allowedSources,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LmsContentSourceRuleDtoAllowedSourcesEnum),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(LmsContentSourceRuleDtoAllowedSourcesEnum)]),
     );
   }
 
@@ -74,11 +73,9 @@ class _$LmsContentSourceRuleDtoSerializer
     LmsContentSourceRuleDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -103,9 +100,8 @@ class _$LmsContentSourceRuleDtoSerializer
         case r'allowed_sources':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsContentSourceRuleDtoAllowedSourcesEnum),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(LmsContentSourceRuleDtoAllowedSourcesEnum)]),
           ) as BuiltList<LmsContentSourceRuleDtoAllowedSourcesEnum>;
           result.allowedSources.replace(valueDes);
           break;

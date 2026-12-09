@@ -30,9 +30,9 @@ abstract class LocalePolicyLevelInputDto
 
   LocalePolicyLevelInputDto._();
 
-  factory LocalePolicyLevelInputDto([
-    void updates(LocalePolicyLevelInputDtoBuilder b),
-  ]) = _$LocalePolicyLevelInputDto;
+  factory LocalePolicyLevelInputDto(
+          [void updates(LocalePolicyLevelInputDtoBuilder b)]) =
+      _$LocalePolicyLevelInputDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LocalePolicyLevelInputDtoBuilder b) => b;
@@ -47,7 +47,7 @@ class _$LocalePolicyLevelInputDtoSerializer
   @override
   final Iterable<Type> types = const [
     LocalePolicyLevelInputDto,
-    _$LocalePolicyLevelInputDto,
+    _$LocalePolicyLevelInputDto
   ];
 
   @override
@@ -81,11 +81,9 @@ class _$LocalePolicyLevelInputDtoSerializer
     LocalePolicyLevelInputDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

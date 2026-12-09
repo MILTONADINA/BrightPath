@@ -21,10 +21,8 @@ part 'record_recruitment_decision_dto.g.dart';
 @BuiltValue()
 abstract class RecordRecruitmentDecisionDto
     implements
-        Built<
-          RecordRecruitmentDecisionDto,
-          RecordRecruitmentDecisionDtoBuilder
-        > {
+        Built<RecordRecruitmentDecisionDto,
+            RecordRecruitmentDecisionDtoBuilder> {
   /// Client intent id; a replay returns the same decision.
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -51,9 +49,9 @@ abstract class RecordRecruitmentDecisionDto
 
   RecordRecruitmentDecisionDto._();
 
-  factory RecordRecruitmentDecisionDto([
-    void updates(RecordRecruitmentDecisionDtoBuilder b),
-  ]) = _$RecordRecruitmentDecisionDto;
+  factory RecordRecruitmentDecisionDto(
+          [void updates(RecordRecruitmentDecisionDtoBuilder b)]) =
+      _$RecordRecruitmentDecisionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordRecruitmentDecisionDtoBuilder b) => b;
@@ -68,7 +66,7 @@ class _$RecordRecruitmentDecisionDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordRecruitmentDecisionDto,
-    _$RecordRecruitmentDecisionDto,
+    _$RecordRecruitmentDecisionDto
   ];
 
   @override
@@ -117,11 +115,9 @@ class _$RecordRecruitmentDecisionDtoSerializer
     RecordRecruitmentDecisionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -167,9 +163,8 @@ class _$RecordRecruitmentDecisionDtoSerializer
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecordRecruitmentDecisionDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(RecordRecruitmentDecisionDtoOutcomeEnum),
           ) as RecordRecruitmentDecisionDtoOutcomeEnum;
           result.outcome = valueDes;
           break;

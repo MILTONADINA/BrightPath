@@ -20,10 +20,8 @@ part 'tertiary_ceremony_controller_publish201_response.g.dart';
 @BuiltValue()
 abstract class TertiaryCeremonyControllerPublish201Response
     implements
-        Built<
-          TertiaryCeremonyControllerPublish201Response,
-          TertiaryCeremonyControllerPublish201ResponseBuilder
-        > {
+        Built<TertiaryCeremonyControllerPublish201Response,
+            TertiaryCeremonyControllerPublish201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class TertiaryCeremonyControllerPublish201Response
 
   TertiaryCeremonyControllerPublish201Response._();
 
-  factory TertiaryCeremonyControllerPublish201Response([
-    void updates(TertiaryCeremonyControllerPublish201ResponseBuilder b),
-  ]) = _$TertiaryCeremonyControllerPublish201Response;
+  factory TertiaryCeremonyControllerPublish201Response(
+          [void updates(
+              TertiaryCeremonyControllerPublish201ResponseBuilder b)]) =
+      _$TertiaryCeremonyControllerPublish201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryCeremonyControllerPublish201ResponseBuilder b,
-  ) => b;
+          TertiaryCeremonyControllerPublish201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryCeremonyControllerPublish201Response>
-  get serializer => _$TertiaryCeremonyControllerPublish201ResponseSerializer();
+      get serializer =>
+          _$TertiaryCeremonyControllerPublish201ResponseSerializer();
 }
 
 class _$TertiaryCeremonyControllerPublish201ResponseSerializer
@@ -58,7 +58,7 @@ class _$TertiaryCeremonyControllerPublish201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryCeremonyControllerPublish201Response,
-    _$TertiaryCeremonyControllerPublish201Response,
+    _$TertiaryCeremonyControllerPublish201Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$TertiaryCeremonyControllerPublish201ResponseSerializer
     TertiaryCeremonyControllerPublish201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

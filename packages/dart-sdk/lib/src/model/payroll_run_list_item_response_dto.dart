@@ -26,10 +26,8 @@ part 'payroll_run_list_item_response_dto.g.dart';
 @BuiltValue()
 abstract class PayrollRunListItemResponseDto
     implements
-        Built<
-          PayrollRunListItemResponseDto,
-          PayrollRunListItemResponseDtoBuilder
-        > {
+        Built<PayrollRunListItemResponseDto,
+            PayrollRunListItemResponseDtoBuilder> {
   @BuiltValueField(wireName: r'runId')
   String get runId;
 
@@ -66,9 +64,9 @@ abstract class PayrollRunListItemResponseDto
 
   PayrollRunListItemResponseDto._();
 
-  factory PayrollRunListItemResponseDto([
-    void updates(PayrollRunListItemResponseDtoBuilder b),
-  ]) = _$PayrollRunListItemResponseDto;
+  factory PayrollRunListItemResponseDto(
+          [void updates(PayrollRunListItemResponseDtoBuilder b)]) =
+      _$PayrollRunListItemResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PayrollRunListItemResponseDtoBuilder b) => b;
@@ -83,7 +81,7 @@ class _$PayrollRunListItemResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PayrollRunListItemResponseDto,
-    _$PayrollRunListItemResponseDto,
+    _$PayrollRunListItemResponseDto
   ];
 
   @override
@@ -161,11 +159,9 @@ class _$PayrollRunListItemResponseDtoSerializer
     PayrollRunListItemResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -226,9 +222,8 @@ class _$PayrollRunListItemResponseDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PayrollRunListItemResponseDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(PayrollRunListItemResponseDtoStatusEnum),
           ) as PayrollRunListItemResponseDtoStatusEnum;
           result.status = valueDes;
           break;

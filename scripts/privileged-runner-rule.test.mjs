@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
@@ -377,10 +378,47 @@ test('privileged: id-token: write and write-all permissions make a job privilege
     assert.match(at(permissions, 'job')[0], new RegExp(`job a requests ${label} permissions but`), label);
     assert.equal(at(permissions, 'workflow').length, 2, label);
   }
-  for (const permissions of [{ 'id-token': 'read' }, { 'id-token': 'none' }, { contents: 'write' }, 'read-all', {}, null]) {
+  for (const permissions of [{ 'id-token': 'read' }, { 'id-token': 'none' }, 'read-all', {}, null]) {
     assert.equal(at(permissions, 'job').length, 0, JSON.stringify(permissions));
     assert.equal(at(permissions, 'workflow').length, 0, JSON.stringify(permissions));
   }
+});
+
+test('privileged: every write-scoped token stays off the shared runner', () => {
+  for (const scope of [
+    'contents',
+    'actions',
+    'packages',
+    'pull-requests',
+    'statuses',
+    'security-events',
+  ]) {
+    const permissions = { [scope]: 'write' };
+    assert.equal(refused({ a: { ...SELF_HOSTED, permissions } }).length, 1, scope);
+    assert.equal(refused({ a: SELF_HOSTED }, { header: { permissions } }).length, 1, scope);
+    assert.deepEqual(problems({ a: { 'runs-on': 'ubuntu-latest', permissions } }), [], scope);
+  }
+});
+
+test('privileged: a job permission mapping replaces the workflow token scope', () => {
+  const header = { permissions: { contents: 'write', 'id-token': 'write' } };
+  for (const permissions of [{ contents: 'read' }, {}]) {
+    assert.deepEqual(problems({ a: { ...SELF_HOSTED, permissions } }, { header }), []);
+  }
+  assert.equal(refused({ a: SELF_HOSTED }, { header }).length, 1);
+});
+
+test('privileged: a write-token reusable caller cannot launder authority into a local callee', () => {
+  const callee = { on: { workflow_call: null }, jobs: { work: SELF_HOSTED } };
+  assert.match(
+    problems(
+      { call: { permissions: { contents: 'write' }, uses: `./${CALLEE}` } },
+      {
+        extra: [[CALLEE, callee]],
+      }
+    )[0],
+    /requests contents: write permissions/
+  );
 });
 
 test('privileged: a job consuming needs.<id>.outputs of a secret-exposing job is privileged', () => {
@@ -492,4 +530,14 @@ test('callee paths: only a leading ./ names a local workflow', () => {
 
 test('routing: a null callee workflow has no jobs to route', () => {
   assert.deepEqual(localRunnerRoutingProblems(new Map([['.github/workflows/caller.yml', callerOf(`./${CALLEE}`)], [CALLEE, null]])), []);
+});
+
+test('repository workflow corpus and shipped fork-policy verifier deny hostile posture', () => {
+  const result = spawnSync('python3', ['-B', 'scripts/security-build-posture.py', '--workflows'], {
+    encoding: 'utf8',
+    timeout: 90_000,
+  });
+  assert.equal(result.status, 0, result.stderr || result.error?.message);
+  assert.match(result.stdout, /PASS: runner corpus/);
+  assert.match(result.stdout, /8 governance denials; cloud settings NOT verified/);
 });

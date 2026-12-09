@@ -38,7 +38,7 @@ class _$ImportCourseUnitsDtoSerializer
   @override
   final Iterable<Type> types = const [
     ImportCourseUnitsDto,
-    _$ImportCourseUnitsDto,
+    _$ImportCourseUnitsDto
   ];
 
   @override
@@ -52,9 +52,8 @@ class _$ImportCourseUnitsDtoSerializer
     yield r'units';
     yield serializers.serialize(
       object.units,
-      specifiedType: const FullType(BuiltList, [
-        FullType(CourseUnitImportRowDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(CourseUnitImportRowDto)]),
     );
   }
 
@@ -64,11 +63,9 @@ class _$ImportCourseUnitsDtoSerializer
     ImportCourseUnitsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -86,9 +83,8 @@ class _$ImportCourseUnitsDtoSerializer
         case r'units':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CourseUnitImportRowDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(CourseUnitImportRowDto)]),
           ) as BuiltList<CourseUnitImportRowDto>;
           result.units.replace(valueDes);
           break;

@@ -18,10 +18,8 @@ part 'employment_case_workspace_investigation_dto.g.dart';
 @BuiltValue()
 abstract class EmploymentCaseWorkspaceInvestigationDto
     implements
-        Built<
-          EmploymentCaseWorkspaceInvestigationDto,
-          EmploymentCaseWorkspaceInvestigationDtoBuilder
-        > {
+        Built<EmploymentCaseWorkspaceInvestigationDto,
+            EmploymentCaseWorkspaceInvestigationDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -36,9 +34,9 @@ abstract class EmploymentCaseWorkspaceInvestigationDto
 
   EmploymentCaseWorkspaceInvestigationDto._();
 
-  factory EmploymentCaseWorkspaceInvestigationDto([
-    void updates(EmploymentCaseWorkspaceInvestigationDtoBuilder b),
-  ]) = _$EmploymentCaseWorkspaceInvestigationDto;
+  factory EmploymentCaseWorkspaceInvestigationDto(
+          [void updates(EmploymentCaseWorkspaceInvestigationDtoBuilder b)]) =
+      _$EmploymentCaseWorkspaceInvestigationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentCaseWorkspaceInvestigationDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$EmploymentCaseWorkspaceInvestigationDtoSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentCaseWorkspaceInvestigationDto,
-    _$EmploymentCaseWorkspaceInvestigationDto,
+    _$EmploymentCaseWorkspaceInvestigationDto
   ];
 
   @override
@@ -92,11 +90,9 @@ class _$EmploymentCaseWorkspaceInvestigationDtoSerializer
     EmploymentCaseWorkspaceInvestigationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveActorCapabilityOrganizationId } from '../common/organization-tenant-guard';
@@ -48,6 +48,13 @@ export async function createExamSessionForTenant(
     userId,
     EXAM_SESSION_WRITE_ROLES,
   );
+  // SEC-031 sweep / ADR-006: the shared actor resolver checks authority, not
+  // school type. A group grant (including tenant-wide) cannot file a session.
+  const school = await prisma.organizations.findFirst({
+    where: { id: organizationId, tenant_id: tenantId, type: { not: 'group' } },
+    select: { id: true },
+  });
+  if (!school) throw new NotFoundException('Organization not found');
   const data: Prisma.exam_sessionsUncheckedCreateInput = {
     tenant_id: tenantId,
     organization_id: organizationId,

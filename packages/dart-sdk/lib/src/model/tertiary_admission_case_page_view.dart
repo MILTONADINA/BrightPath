@@ -20,10 +20,8 @@ part 'tertiary_admission_case_page_view.g.dart';
 @BuiltValue()
 abstract class TertiaryAdmissionCasePageView
     implements
-        Built<
-          TertiaryAdmissionCasePageView,
-          TertiaryAdmissionCasePageViewBuilder
-        > {
+        Built<TertiaryAdmissionCasePageView,
+            TertiaryAdmissionCasePageViewBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<TertiaryAdmissionCaseItemView> get data;
 
@@ -37,9 +35,9 @@ abstract class TertiaryAdmissionCasePageView
 
   TertiaryAdmissionCasePageView._();
 
-  factory TertiaryAdmissionCasePageView([
-    void updates(TertiaryAdmissionCasePageViewBuilder b),
-  ]) = _$TertiaryAdmissionCasePageView;
+  factory TertiaryAdmissionCasePageView(
+          [void updates(TertiaryAdmissionCasePageViewBuilder b)]) =
+      _$TertiaryAdmissionCasePageView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryAdmissionCasePageViewBuilder b) => b;
@@ -54,7 +52,7 @@ class _$TertiaryAdmissionCasePageViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAdmissionCasePageView,
-    _$TertiaryAdmissionCasePageView,
+    _$TertiaryAdmissionCasePageView
   ];
 
   @override
@@ -68,9 +66,8 @@ class _$TertiaryAdmissionCasePageViewSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryAdmissionCaseItemView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(TertiaryAdmissionCaseItemView)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -82,9 +79,8 @@ class _$TertiaryAdmissionCasePageViewSerializer
     yield r'offerings';
     yield serializers.serialize(
       object.offerings,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryAdmissionOfferingFacetView),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(TertiaryAdmissionOfferingFacetView)]),
     );
   }
 
@@ -94,11 +90,9 @@ class _$TertiaryAdmissionCasePageViewSerializer
     TertiaryAdmissionCasePageView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -116,9 +110,8 @@ class _$TertiaryAdmissionCasePageViewSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryAdmissionCaseItemView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TertiaryAdmissionCaseItemView)]),
           ) as BuiltList<TertiaryAdmissionCaseItemView>;
           result.data.replace(valueDes);
           break;
@@ -133,9 +126,8 @@ class _$TertiaryAdmissionCasePageViewSerializer
         case r'offerings':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryAdmissionOfferingFacetView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TertiaryAdmissionOfferingFacetView)]),
           ) as BuiltList<TertiaryAdmissionOfferingFacetView>;
           result.offerings.replace(valueDes);
           break;

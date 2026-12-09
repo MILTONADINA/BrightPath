@@ -28,9 +28,9 @@ abstract class InvoiceListPageResponseDto
 
   InvoiceListPageResponseDto._();
 
-  factory InvoiceListPageResponseDto([
-    void updates(InvoiceListPageResponseDtoBuilder b),
-  ]) = _$InvoiceListPageResponseDto;
+  factory InvoiceListPageResponseDto(
+          [void updates(InvoiceListPageResponseDtoBuilder b)]) =
+      _$InvoiceListPageResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InvoiceListPageResponseDtoBuilder b) => b;
@@ -45,7 +45,7 @@ class _$InvoiceListPageResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     InvoiceListPageResponseDto,
-    _$InvoiceListPageResponseDto,
+    _$InvoiceListPageResponseDto
   ];
 
   @override
@@ -59,9 +59,8 @@ class _$InvoiceListPageResponseDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(InvoiceListPageItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(InvoiceListPageItemDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -76,11 +75,9 @@ class _$InvoiceListPageResponseDtoSerializer
     InvoiceListPageResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -98,9 +95,8 @@ class _$InvoiceListPageResponseDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(InvoiceListPageItemDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(InvoiceListPageItemDto)]),
           ) as BuiltList<InvoiceListPageItemDto>;
           result.data.replace(valueDes);
           break;

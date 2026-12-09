@@ -333,7 +333,12 @@ class MemoryLinks {
       return { outcome: 'INVALID', linkId: row.id, reason: 'EXPIRED' };
     row.attempts += 1;
     row.intent = intentId;
-    return { outcome: 'CLAIMED', linkId: row.id, userId: USER };
+    return {
+      outcome: 'CLAIMED',
+      linkId: row.id,
+      userId: USER,
+      generation: row.attempts,
+    };
   }
 
   async complete(

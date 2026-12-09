@@ -23,10 +23,8 @@ part 'staff_work_leave_notice_acknowledgement_response_dto.g.dart';
 @BuiltValue()
 abstract class StaffWorkLeaveNoticeAcknowledgementResponseDto
     implements
-        Built<
-          StaffWorkLeaveNoticeAcknowledgementResponseDto,
-          StaffWorkLeaveNoticeAcknowledgementResponseDtoBuilder
-        > {
+        Built<StaffWorkLeaveNoticeAcknowledgementResponseDto,
+            StaffWorkLeaveNoticeAcknowledgementResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -56,19 +54,20 @@ abstract class StaffWorkLeaveNoticeAcknowledgementResponseDto
 
   StaffWorkLeaveNoticeAcknowledgementResponseDto._();
 
-  factory StaffWorkLeaveNoticeAcknowledgementResponseDto([
-    void updates(StaffWorkLeaveNoticeAcknowledgementResponseDtoBuilder b),
-  ]) = _$StaffWorkLeaveNoticeAcknowledgementResponseDto;
+  factory StaffWorkLeaveNoticeAcknowledgementResponseDto(
+          [void updates(
+              StaffWorkLeaveNoticeAcknowledgementResponseDtoBuilder b)]) =
+      _$StaffWorkLeaveNoticeAcknowledgementResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    StaffWorkLeaveNoticeAcknowledgementResponseDtoBuilder b,
-  ) => b;
+          StaffWorkLeaveNoticeAcknowledgementResponseDtoBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<StaffWorkLeaveNoticeAcknowledgementResponseDto>
-  get serializer =>
-      _$StaffWorkLeaveNoticeAcknowledgementResponseDtoSerializer();
+      get serializer =>
+          _$StaffWorkLeaveNoticeAcknowledgementResponseDtoSerializer();
 }
 
 class _$StaffWorkLeaveNoticeAcknowledgementResponseDtoSerializer
@@ -77,7 +76,7 @@ class _$StaffWorkLeaveNoticeAcknowledgementResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffWorkLeaveNoticeAcknowledgementResponseDto,
-    _$StaffWorkLeaveNoticeAcknowledgementResponseDto,
+    _$StaffWorkLeaveNoticeAcknowledgementResponseDto
   ];
 
   @override
@@ -141,11 +140,9 @@ class _$StaffWorkLeaveNoticeAcknowledgementResponseDtoSerializer
     StaffWorkLeaveNoticeAcknowledgementResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

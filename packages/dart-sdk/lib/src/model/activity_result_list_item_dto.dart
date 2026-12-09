@@ -47,9 +47,9 @@ abstract class ActivityResultListItemDto
 
   ActivityResultListItemDto._();
 
-  factory ActivityResultListItemDto([
-    void updates(ActivityResultListItemDtoBuilder b),
-  ]) = _$ActivityResultListItemDto;
+  factory ActivityResultListItemDto(
+          [void updates(ActivityResultListItemDtoBuilder b)]) =
+      _$ActivityResultListItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ActivityResultListItemDtoBuilder b) => b;
@@ -64,7 +64,7 @@ class _$ActivityResultListItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     ActivityResultListItemDto,
-    _$ActivityResultListItemDto,
+    _$ActivityResultListItemDto
   ];
 
   @override
@@ -118,11 +118,9 @@ class _$ActivityResultListItemDtoSerializer
     ActivityResultListItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

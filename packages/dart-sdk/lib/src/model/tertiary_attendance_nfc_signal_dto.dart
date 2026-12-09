@@ -19,10 +19,8 @@ part 'tertiary_attendance_nfc_signal_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryAttendanceNfcSignalDto
     implements
-        Built<
-          TertiaryAttendanceNfcSignalDto,
-          TertiaryAttendanceNfcSignalDtoBuilder
-        > {
+        Built<TertiaryAttendanceNfcSignalDto,
+            TertiaryAttendanceNfcSignalDtoBuilder> {
   /// Reader device sequence number
   @BuiltValueField(wireName: r'sequence')
   num get sequence;
@@ -44,9 +42,9 @@ abstract class TertiaryAttendanceNfcSignalDto
 
   TertiaryAttendanceNfcSignalDto._();
 
-  factory TertiaryAttendanceNfcSignalDto([
-    void updates(TertiaryAttendanceNfcSignalDtoBuilder b),
-  ]) = _$TertiaryAttendanceNfcSignalDto;
+  factory TertiaryAttendanceNfcSignalDto(
+          [void updates(TertiaryAttendanceNfcSignalDtoBuilder b)]) =
+      _$TertiaryAttendanceNfcSignalDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryAttendanceNfcSignalDtoBuilder b) => b;
@@ -61,7 +59,7 @@ class _$TertiaryAttendanceNfcSignalDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceNfcSignalDto,
-    _$TertiaryAttendanceNfcSignalDto,
+    _$TertiaryAttendanceNfcSignalDto
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$TertiaryAttendanceNfcSignalDtoSerializer
     TertiaryAttendanceNfcSignalDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

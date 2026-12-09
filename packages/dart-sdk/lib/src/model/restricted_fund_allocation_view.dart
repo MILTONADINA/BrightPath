@@ -20,10 +20,8 @@ part 'restricted_fund_allocation_view.g.dart';
 @BuiltValue()
 abstract class RestrictedFundAllocationView
     implements
-        Built<
-          RestrictedFundAllocationView,
-          RestrictedFundAllocationViewBuilder
-        > {
+        Built<RestrictedFundAllocationView,
+            RestrictedFundAllocationViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -46,9 +44,9 @@ abstract class RestrictedFundAllocationView
 
   RestrictedFundAllocationView._();
 
-  factory RestrictedFundAllocationView([
-    void updates(RestrictedFundAllocationViewBuilder b),
-  ]) = _$RestrictedFundAllocationView;
+  factory RestrictedFundAllocationView(
+          [void updates(RestrictedFundAllocationViewBuilder b)]) =
+      _$RestrictedFundAllocationView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RestrictedFundAllocationViewBuilder b) => b;
@@ -63,7 +61,7 @@ class _$RestrictedFundAllocationViewSerializer
   @override
   final Iterable<Type> types = const [
     RestrictedFundAllocationView,
-    _$RestrictedFundAllocationView,
+    _$RestrictedFundAllocationView
   ];
 
   @override
@@ -114,11 +112,9 @@ class _$RestrictedFundAllocationViewSerializer
     RestrictedFundAllocationView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

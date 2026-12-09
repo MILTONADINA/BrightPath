@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Outlined text field of the clinic-visit form. [errorText] carries a
 /// server-side field error (Feature 25 FR-008); a local [validator] message

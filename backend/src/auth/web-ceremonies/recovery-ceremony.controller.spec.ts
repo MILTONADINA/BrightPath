@@ -19,7 +19,7 @@ describe('RecoveryCeremonyController', () => {
     await expect(
       ctl.startRecovery({ email: 'x@y.z' } as never),
     ).resolves.toEqual({ message: IDENTITY_OPAQUE_MESSAGE });
-    expect(recovery.startRecovery).toHaveBeenCalledWith('x@y.z');
+    expect(recovery.startRecovery).toHaveBeenCalledWith('x@y.z', undefined);
   });
 
   it('completes recovery and setup with the ceremony kind and admitted origin', async () => {

@@ -43,9 +43,9 @@ abstract class EmploymentResponseSubmitDto
 
   EmploymentResponseSubmitDto._();
 
-  factory EmploymentResponseSubmitDto([
-    void updates(EmploymentResponseSubmitDtoBuilder b),
-  ]) = _$EmploymentResponseSubmitDto;
+  factory EmploymentResponseSubmitDto(
+          [void updates(EmploymentResponseSubmitDtoBuilder b)]) =
+      _$EmploymentResponseSubmitDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentResponseSubmitDtoBuilder b) => b;
@@ -60,7 +60,7 @@ class _$EmploymentResponseSubmitDtoSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentResponseSubmitDto,
-    _$EmploymentResponseSubmitDto,
+    _$EmploymentResponseSubmitDto
   ];
 
   @override
@@ -79,9 +79,8 @@ class _$EmploymentResponseSubmitDtoSerializer
     yield r'response_kind';
     yield serializers.serialize(
       object.responseKind,
-      specifiedType: const FullType(
-        EmploymentResponseSubmitDtoResponseKindEnum,
-      ),
+      specifiedType:
+          const FullType(EmploymentResponseSubmitDtoResponseKindEnum),
     );
     if (object.findingId != null) {
       yield r'finding_id';
@@ -110,11 +109,9 @@ class _$EmploymentResponseSubmitDtoSerializer
     EmploymentResponseSubmitDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -139,9 +136,8 @@ class _$EmploymentResponseSubmitDtoSerializer
         case r'response_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              EmploymentResponseSubmitDtoResponseKindEnum,
-            ),
+            specifiedType:
+                const FullType(EmploymentResponseSubmitDtoResponseKindEnum),
           ) as EmploymentResponseSubmitDtoResponseKindEnum;
           result.responseKind = valueDes;
           break;
@@ -201,14 +197,14 @@ class EmploymentResponseSubmitDtoResponseKindEnum extends EnumClass {
       _$employmentResponseSubmitDtoResponseKindEnum_response;
   @BuiltValueEnumConst(wireName: r'accommodation_request')
   static const EmploymentResponseSubmitDtoResponseKindEnum
-  accommodationRequest =
+      accommodationRequest =
       _$employmentResponseSubmitDtoResponseKindEnum_accommodationRequest;
 
   static Serializer<EmploymentResponseSubmitDtoResponseKindEnum>
-  get serializer => _$employmentResponseSubmitDtoResponseKindEnumSerializer;
+      get serializer => _$employmentResponseSubmitDtoResponseKindEnumSerializer;
 
   const EmploymentResponseSubmitDtoResponseKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<EmploymentResponseSubmitDtoResponseKindEnum> get values =>
       _$employmentResponseSubmitDtoResponseKindEnumValues;

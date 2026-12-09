@@ -20,10 +20,8 @@ part 'work_leave_leave_requests_controller_evidence200_response.g.dart';
 @BuiltValue()
 abstract class WorkLeaveLeaveRequestsControllerEvidence200Response
     implements
-        Built<
-          WorkLeaveLeaveRequestsControllerEvidence200Response,
-          WorkLeaveLeaveRequestsControllerEvidence200ResponseBuilder
-        > {
+        Built<WorkLeaveLeaveRequestsControllerEvidence200Response,
+            WorkLeaveLeaveRequestsControllerEvidence200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class WorkLeaveLeaveRequestsControllerEvidence200Response
 
   WorkLeaveLeaveRequestsControllerEvidence200Response._();
 
-  factory WorkLeaveLeaveRequestsControllerEvidence200Response([
-    void updates(WorkLeaveLeaveRequestsControllerEvidence200ResponseBuilder b),
-  ]) = _$WorkLeaveLeaveRequestsControllerEvidence200Response;
+  factory WorkLeaveLeaveRequestsControllerEvidence200Response(
+          [void updates(
+              WorkLeaveLeaveRequestsControllerEvidence200ResponseBuilder b)]) =
+      _$WorkLeaveLeaveRequestsControllerEvidence200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    WorkLeaveLeaveRequestsControllerEvidence200ResponseBuilder b,
-  ) => b;
+          WorkLeaveLeaveRequestsControllerEvidence200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<WorkLeaveLeaveRequestsControllerEvidence200Response>
-  get serializer =>
-      _$WorkLeaveLeaveRequestsControllerEvidence200ResponseSerializer();
+      get serializer =>
+          _$WorkLeaveLeaveRequestsControllerEvidence200ResponseSerializer();
 }
 
 class _$WorkLeaveLeaveRequestsControllerEvidence200ResponseSerializer
     implements
         PrimitiveSerializer<
-          WorkLeaveLeaveRequestsControllerEvidence200Response
-        > {
+            WorkLeaveLeaveRequestsControllerEvidence200Response> {
   @override
   final Iterable<Type> types = const [
     WorkLeaveLeaveRequestsControllerEvidence200Response,
-    _$WorkLeaveLeaveRequestsControllerEvidence200Response,
+    _$WorkLeaveLeaveRequestsControllerEvidence200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$WorkLeaveLeaveRequestsControllerEvidence200ResponseSerializer
     WorkLeaveLeaveRequestsControllerEvidence200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../offline/local_pending_notice.dart';
 import '../../features/offline_outbox/offline_outbox_entry.dart';

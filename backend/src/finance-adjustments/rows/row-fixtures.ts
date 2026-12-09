@@ -1,4 +1,8 @@
 import type { FinanceAdjustmentsPrincipal } from '../finance-adjustments-admission.guard';
+import {
+  financeAdmissionSnapshot,
+  financeFenceFixture,
+} from '../finance-effect-fence.spec-helper';
 
 export const TENANT = '11111111-1111-4111-8111-111111111111';
 export const SCHOOL = '22222222-2222-4222-8222-222222222222';
@@ -21,6 +25,10 @@ export function principal(
     organizationId: SCHOOL,
     actorId: PREPARER,
     operationId: 'finance.settlement.record_manual',
+    authoritySnapshot: financeAdmissionSnapshot({
+      tenantId: overrides.tenantId ?? TENANT,
+      actorId: overrides.actorId ?? PREPARER,
+    }),
     ...overrides,
   };
 }
@@ -63,6 +71,7 @@ const MODELS = [
   'invoices',
   'audit_logs',
   'user_roles',
+  'authority_generations',
 ] as const;
 
 export type PrismaMock = Record<(typeof MODELS)[number], ModelMock> & {
@@ -84,7 +93,7 @@ export function prismaMock(): PrismaMock {
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     };
   }
-  m.$queryRaw = jest.fn().mockResolvedValue([]);
+  Object.assign(m, financeFenceFixture(principal()));
   m.$transaction = jest.fn((fn: (tx: PrismaMock) => unknown) => fn(m));
   return m;
 }

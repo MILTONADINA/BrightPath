@@ -16,10 +16,8 @@ part 'university_exam_suppressible_cell_view.g.dart';
 @BuiltValue()
 abstract class UniversityExamSuppressibleCellView
     implements
-        Built<
-          UniversityExamSuppressibleCellView,
-          UniversityExamSuppressibleCellViewBuilder
-        > {
+        Built<UniversityExamSuppressibleCellView,
+            UniversityExamSuppressibleCellViewBuilder> {
   @BuiltValueField(wireName: r'value')
   int? get value;
 
@@ -28,9 +26,9 @@ abstract class UniversityExamSuppressibleCellView
 
   UniversityExamSuppressibleCellView._();
 
-  factory UniversityExamSuppressibleCellView([
-    void updates(UniversityExamSuppressibleCellViewBuilder b),
-  ]) = _$UniversityExamSuppressibleCellView;
+  factory UniversityExamSuppressibleCellView(
+          [void updates(UniversityExamSuppressibleCellViewBuilder b)]) =
+      _$UniversityExamSuppressibleCellView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityExamSuppressibleCellViewBuilder b) => b;
@@ -45,7 +43,7 @@ class _$UniversityExamSuppressibleCellViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamSuppressibleCellView,
-    _$UniversityExamSuppressibleCellView,
+    _$UniversityExamSuppressibleCellView
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$UniversityExamSuppressibleCellViewSerializer
     UniversityExamSuppressibleCellView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

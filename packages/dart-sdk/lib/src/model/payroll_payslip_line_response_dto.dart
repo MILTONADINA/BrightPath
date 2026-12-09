@@ -19,10 +19,8 @@ part 'payroll_payslip_line_response_dto.g.dart';
 @BuiltValue()
 abstract class PayrollPayslipLineResponseDto
     implements
-        Built<
-          PayrollPayslipLineResponseDto,
-          PayrollPayslipLineResponseDtoBuilder
-        > {
+        Built<PayrollPayslipLineResponseDto,
+            PayrollPayslipLineResponseDtoBuilder> {
   @BuiltValueField(wireName: r'kind')
   PayrollPayslipLineResponseDtoKindEnum get kind;
   // enum kindEnum {  EARNING,  DEDUCTION,  TAX,  EMPLOYER_CONTRIBUTION,  NET,  };
@@ -39,9 +37,9 @@ abstract class PayrollPayslipLineResponseDto
 
   PayrollPayslipLineResponseDto._();
 
-  factory PayrollPayslipLineResponseDto([
-    void updates(PayrollPayslipLineResponseDtoBuilder b),
-  ]) = _$PayrollPayslipLineResponseDto;
+  factory PayrollPayslipLineResponseDto(
+          [void updates(PayrollPayslipLineResponseDtoBuilder b)]) =
+      _$PayrollPayslipLineResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PayrollPayslipLineResponseDtoBuilder b) => b;
@@ -56,7 +54,7 @@ class _$PayrollPayslipLineResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PayrollPayslipLineResponseDto,
-    _$PayrollPayslipLineResponseDto,
+    _$PayrollPayslipLineResponseDto
   ];
 
   @override
@@ -97,11 +95,9 @@ class _$PayrollPayslipLineResponseDtoSerializer
     PayrollPayslipLineResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -119,9 +115,8 @@ class _$PayrollPayslipLineResponseDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PayrollPayslipLineResponseDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(PayrollPayslipLineResponseDtoKindEnum),
           ) as PayrollPayslipLineResponseDtoKindEnum;
           result.kind = valueDes;
           break;

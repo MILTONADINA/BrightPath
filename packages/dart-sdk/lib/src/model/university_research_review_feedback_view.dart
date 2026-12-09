@@ -20,10 +20,8 @@ part 'university_research_review_feedback_view.g.dart';
 @BuiltValue()
 abstract class UniversityResearchReviewFeedbackView
     implements
-        Built<
-          UniversityResearchReviewFeedbackView,
-          UniversityResearchReviewFeedbackViewBuilder
-        > {
+        Built<UniversityResearchReviewFeedbackView,
+            UniversityResearchReviewFeedbackViewBuilder> {
   @BuiltValueField(wireName: r'review')
   UniversityResearchReviewView get review;
 
@@ -39,9 +37,9 @@ abstract class UniversityResearchReviewFeedbackView
 
   UniversityResearchReviewFeedbackView._();
 
-  factory UniversityResearchReviewFeedbackView([
-    void updates(UniversityResearchReviewFeedbackViewBuilder b),
-  ]) = _$UniversityResearchReviewFeedbackView;
+  factory UniversityResearchReviewFeedbackView(
+          [void updates(UniversityResearchReviewFeedbackViewBuilder b)]) =
+      _$UniversityResearchReviewFeedbackView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityResearchReviewFeedbackViewBuilder b) => b;
@@ -56,7 +54,7 @@ class _$UniversityResearchReviewFeedbackViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityResearchReviewFeedbackView,
-    _$UniversityResearchReviewFeedbackView,
+    _$UniversityResearchReviewFeedbackView
   ];
 
   @override
@@ -75,9 +73,8 @@ class _$UniversityResearchReviewFeedbackViewSerializer
     yield r'audience';
     yield serializers.serialize(
       object.audience,
-      specifiedType: const FullType(
-        UniversityResearchReviewFeedbackViewAudienceEnum,
-      ),
+      specifiedType:
+          const FullType(UniversityResearchReviewFeedbackViewAudienceEnum),
     );
     yield r'reasons';
     yield serializers.serialize(
@@ -97,11 +94,9 @@ class _$UniversityResearchReviewFeedbackViewSerializer
     UniversityResearchReviewFeedbackView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -127,8 +122,7 @@ class _$UniversityResearchReviewFeedbackViewSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              UniversityResearchReviewFeedbackViewAudienceEnum,
-            ),
+                UniversityResearchReviewFeedbackViewAudienceEnum),
           ) as UniversityResearchReviewFeedbackViewAudienceEnum;
           result.audience = valueDes;
           break;
@@ -181,22 +175,22 @@ class UniversityResearchReviewFeedbackViewAudienceEnum extends EnumClass {
       _$universityResearchReviewFeedbackViewAudienceEnum_studentSelf;
   @BuiltValueEnumConst(wireName: r'supervisor_assigned')
   static const UniversityResearchReviewFeedbackViewAudienceEnum
-  supervisorAssigned =
+      supervisorAssigned =
       _$universityResearchReviewFeedbackViewAudienceEnum_supervisorAssigned;
   @BuiltValueEnumConst(wireName: r'registrar_scope')
   static const UniversityResearchReviewFeedbackViewAudienceEnum registrarScope =
       _$universityResearchReviewFeedbackViewAudienceEnum_registrarScope;
 
   static Serializer<UniversityResearchReviewFeedbackViewAudienceEnum>
-  get serializer =>
-      _$universityResearchReviewFeedbackViewAudienceEnumSerializer;
+      get serializer =>
+          _$universityResearchReviewFeedbackViewAudienceEnumSerializer;
 
   const UniversityResearchReviewFeedbackViewAudienceEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UniversityResearchReviewFeedbackViewAudienceEnum>
-  get values => _$universityResearchReviewFeedbackViewAudienceEnumValues;
+      get values => _$universityResearchReviewFeedbackViewAudienceEnumValues;
   static UniversityResearchReviewFeedbackViewAudienceEnum valueOf(
-    String name,
-  ) => _$universityResearchReviewFeedbackViewAudienceEnumValueOf(name);
+          String name) =>
+      _$universityResearchReviewFeedbackViewAudienceEnumValueOf(name);
 }

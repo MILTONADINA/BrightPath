@@ -194,7 +194,7 @@ describe('the login budgets are charged identically for a known and an unknown a
       expect([name, log.length]).toEqual([name, 1]);
       charged[name] = log[0];
     }
-    expect(charged.known).toHaveLength(3);
+    expect(charged.known).toHaveLength(4);
     expect(charged.unknown).toEqual(charged.known);
     expect(charged['ambiguous (2 rows)']).toEqual(charged.known);
   });

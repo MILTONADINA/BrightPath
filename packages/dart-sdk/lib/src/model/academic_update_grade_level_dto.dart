@@ -47,9 +47,9 @@ abstract class AcademicUpdateGradeLevelDto
 
   AcademicUpdateGradeLevelDto._();
 
-  factory AcademicUpdateGradeLevelDto([
-    void updates(AcademicUpdateGradeLevelDtoBuilder b),
-  ]) = _$AcademicUpdateGradeLevelDto;
+  factory AcademicUpdateGradeLevelDto(
+          [void updates(AcademicUpdateGradeLevelDtoBuilder b)]) =
+      _$AcademicUpdateGradeLevelDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AcademicUpdateGradeLevelDtoBuilder b) => b;
@@ -64,7 +64,7 @@ class _$AcademicUpdateGradeLevelDtoSerializer
   @override
   final Iterable<Type> types = const [
     AcademicUpdateGradeLevelDto,
-    _$AcademicUpdateGradeLevelDto,
+    _$AcademicUpdateGradeLevelDto
   ];
 
   @override
@@ -125,11 +125,9 @@ class _$AcademicUpdateGradeLevelDtoSerializer
     AcademicUpdateGradeLevelDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

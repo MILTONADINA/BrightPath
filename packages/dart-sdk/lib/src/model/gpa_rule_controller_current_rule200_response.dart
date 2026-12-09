@@ -20,10 +20,8 @@ part 'gpa_rule_controller_current_rule200_response.g.dart';
 @BuiltValue()
 abstract class GpaRuleControllerCurrentRule200Response
     implements
-        Built<
-          GpaRuleControllerCurrentRule200Response,
-          GpaRuleControllerCurrentRule200ResponseBuilder
-        > {
+        Built<GpaRuleControllerCurrentRule200Response,
+            GpaRuleControllerCurrentRule200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class GpaRuleControllerCurrentRule200Response
 
   GpaRuleControllerCurrentRule200Response._();
 
-  factory GpaRuleControllerCurrentRule200Response([
-    void updates(GpaRuleControllerCurrentRule200ResponseBuilder b),
-  ]) = _$GpaRuleControllerCurrentRule200Response;
+  factory GpaRuleControllerCurrentRule200Response(
+          [void updates(GpaRuleControllerCurrentRule200ResponseBuilder b)]) =
+      _$GpaRuleControllerCurrentRule200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(GpaRuleControllerCurrentRule200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$GpaRuleControllerCurrentRule200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     GpaRuleControllerCurrentRule200Response,
-    _$GpaRuleControllerCurrentRule200Response,
+    _$GpaRuleControllerCurrentRule200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$GpaRuleControllerCurrentRule200ResponseSerializer
     GpaRuleControllerCurrentRule200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

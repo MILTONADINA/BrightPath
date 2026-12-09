@@ -1,0 +1,14 @@
+COMMAND: git log -8 --oneline
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+OWNED_PID: 93520
+warning: unable to find all commit-graph files
+914aaf7342 Merge remote-tracking branch 'origin/chore/batch64-flutter-deps-20261207' into docs/device-android-nokia-20261207
+c83e277ce9 docs(native): replace stale Nokia blockers with exit-0 generation and tracked-lock drift proof
+553febf839 chore(deps): flutter non-major updates from #849 (pinned SDK 3.44.2)
+3dcd6ed277 fix(flutter): lockfile consistent with the pinned SDK 3.44.2
+d95aae0fe8 Merge pull request #861 from MILTONADINA/chore/batch62-dependabot-20261206
+c18557b0d6 docs(native): correct Nokia blocker using fresh adb exit-1 proof
+00d4c1c4eb docs(native): replace stale Nokia scope blocker with reproduced SDK exit 250 and cleanup proof
+ef62a9afbd docs(native): record Nokia gate scope blocker with read-only device proof
+
+RESULT: r6-00-source exit_code=0 timed_out=false

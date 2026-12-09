@@ -18,10 +18,8 @@ part 'employment_safeguarding_report_dto.g.dart';
 @BuiltValue()
 abstract class EmploymentSafeguardingReportDto
     implements
-        Built<
-          EmploymentSafeguardingReportDto,
-          EmploymentSafeguardingReportDtoBuilder
-        > {
+        Built<EmploymentSafeguardingReportDto,
+            EmploymentSafeguardingReportDtoBuilder> {
   /// Client-generated intent id; a replay returns the same report
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -36,9 +34,9 @@ abstract class EmploymentSafeguardingReportDto
 
   EmploymentSafeguardingReportDto._();
 
-  factory EmploymentSafeguardingReportDto([
-    void updates(EmploymentSafeguardingReportDtoBuilder b),
-  ]) = _$EmploymentSafeguardingReportDto;
+  factory EmploymentSafeguardingReportDto(
+          [void updates(EmploymentSafeguardingReportDtoBuilder b)]) =
+      _$EmploymentSafeguardingReportDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentSafeguardingReportDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$EmploymentSafeguardingReportDtoSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentSafeguardingReportDto,
-    _$EmploymentSafeguardingReportDto,
+    _$EmploymentSafeguardingReportDto
   ];
 
   @override
@@ -87,11 +85,9 @@ class _$EmploymentSafeguardingReportDtoSerializer
     EmploymentSafeguardingReportDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,9 +119,8 @@ class _$EmploymentSafeguardingReportDtoSerializer
         case r'urgency':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              EmploymentSafeguardingReportDtoUrgencyEnum,
-            ),
+            specifiedType:
+                const FullType(EmploymentSafeguardingReportDtoUrgencyEnum),
           ) as EmploymentSafeguardingReportDtoUrgencyEnum;
           result.urgency = valueDes;
           break;
@@ -167,7 +162,7 @@ class EmploymentSafeguardingReportDtoUrgencyEnum extends EnumClass {
       _$employmentSafeguardingReportDtoUrgencyEnum_urgent;
 
   static Serializer<EmploymentSafeguardingReportDtoUrgencyEnum>
-  get serializer => _$employmentSafeguardingReportDtoUrgencyEnumSerializer;
+      get serializer => _$employmentSafeguardingReportDtoUrgencyEnumSerializer;
 
   const EmploymentSafeguardingReportDtoUrgencyEnum._(String name) : super(name);
 

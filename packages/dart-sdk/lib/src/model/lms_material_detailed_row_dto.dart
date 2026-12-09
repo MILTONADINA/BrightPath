@@ -114,9 +114,9 @@ abstract class LmsMaterialDetailedRowDto
 
   LmsMaterialDetailedRowDto._();
 
-  factory LmsMaterialDetailedRowDto([
-    void updates(LmsMaterialDetailedRowDtoBuilder b),
-  ]) = _$LmsMaterialDetailedRowDto;
+  factory LmsMaterialDetailedRowDto(
+          [void updates(LmsMaterialDetailedRowDtoBuilder b)]) =
+      _$LmsMaterialDetailedRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsMaterialDetailedRowDtoBuilder b) => b;
@@ -131,7 +131,7 @@ class _$LmsMaterialDetailedRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsMaterialDetailedRowDto,
-    _$LmsMaterialDetailedRowDto,
+    _$LmsMaterialDetailedRowDto
   ];
 
   @override
@@ -269,16 +269,14 @@ class _$LmsMaterialDetailedRowDtoSerializer
     yield r'publication_state';
     yield serializers.serialize(
       object.publicationState,
-      specifiedType: const FullType(
-        LmsMaterialDetailedRowDtoPublicationStateEnum,
-      ),
+      specifiedType:
+          const FullType(LmsMaterialDetailedRowDtoPublicationStateEnum),
     );
     yield r'external_resource_state';
     yield serializers.serialize(
       object.externalResourceState,
-      specifiedType: const FullType(
-        LmsMaterialDetailedRowDtoExternalResourceStateEnum,
-      ),
+      specifiedType:
+          const FullType(LmsMaterialDetailedRowDtoExternalResourceStateEnum),
     );
     yield r'alternative_url';
     yield object.alternativeUrl == null
@@ -295,11 +293,9 @@ class _$LmsMaterialDetailedRowDtoSerializer
     LmsMaterialDetailedRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -469,9 +465,8 @@ class _$LmsMaterialDetailedRowDtoSerializer
         case r'publication_state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsMaterialDetailedRowDtoPublicationStateEnum,
-            ),
+            specifiedType:
+                const FullType(LmsMaterialDetailedRowDtoPublicationStateEnum),
           ) as LmsMaterialDetailedRowDtoPublicationStateEnum;
           result.publicationState = valueDes;
           break;
@@ -479,8 +474,7 @@ class _$LmsMaterialDetailedRowDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              LmsMaterialDetailedRowDtoExternalResourceStateEnum,
-            ),
+                LmsMaterialDetailedRowDtoExternalResourceStateEnum),
           ) as LmsMaterialDetailedRowDtoExternalResourceStateEnum;
           result.externalResourceState = valueDes;
           break;
@@ -536,10 +530,11 @@ class LmsMaterialDetailedRowDtoPublicationStateEnum extends EnumClass {
       _$lmsMaterialDetailedRowDtoPublicationStateEnum_withdrawn;
 
   static Serializer<LmsMaterialDetailedRowDtoPublicationStateEnum>
-  get serializer => _$lmsMaterialDetailedRowDtoPublicationStateEnumSerializer;
+      get serializer =>
+          _$lmsMaterialDetailedRowDtoPublicationStateEnumSerializer;
 
   const LmsMaterialDetailedRowDtoPublicationStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LmsMaterialDetailedRowDtoPublicationStateEnum> get values =>
       _$lmsMaterialDetailedRowDtoPublicationStateEnumValues;
@@ -564,15 +559,15 @@ class LmsMaterialDetailedRowDtoExternalResourceStateEnum extends EnumClass {
       _$lmsMaterialDetailedRowDtoExternalResourceStateEnum_none;
 
   static Serializer<LmsMaterialDetailedRowDtoExternalResourceStateEnum>
-  get serializer =>
-      _$lmsMaterialDetailedRowDtoExternalResourceStateEnumSerializer;
+      get serializer =>
+          _$lmsMaterialDetailedRowDtoExternalResourceStateEnumSerializer;
 
   const LmsMaterialDetailedRowDtoExternalResourceStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LmsMaterialDetailedRowDtoExternalResourceStateEnum>
-  get values => _$lmsMaterialDetailedRowDtoExternalResourceStateEnumValues;
+      get values => _$lmsMaterialDetailedRowDtoExternalResourceStateEnumValues;
   static LmsMaterialDetailedRowDtoExternalResourceStateEnum valueOf(
-    String name,
-  ) => _$lmsMaterialDetailedRowDtoExternalResourceStateEnumValueOf(name);
+          String name) =>
+      _$lmsMaterialDetailedRowDtoExternalResourceStateEnumValueOf(name);
 }

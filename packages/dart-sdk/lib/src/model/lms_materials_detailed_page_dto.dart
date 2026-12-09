@@ -28,9 +28,9 @@ abstract class LmsMaterialsDetailedPageDto
 
   LmsMaterialsDetailedPageDto._();
 
-  factory LmsMaterialsDetailedPageDto([
-    void updates(LmsMaterialsDetailedPageDtoBuilder b),
-  ]) = _$LmsMaterialsDetailedPageDto;
+  factory LmsMaterialsDetailedPageDto(
+          [void updates(LmsMaterialsDetailedPageDtoBuilder b)]) =
+      _$LmsMaterialsDetailedPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsMaterialsDetailedPageDtoBuilder b) => b;
@@ -45,7 +45,7 @@ class _$LmsMaterialsDetailedPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsMaterialsDetailedPageDto,
-    _$LmsMaterialsDetailedPageDto,
+    _$LmsMaterialsDetailedPageDto
   ];
 
   @override
@@ -59,9 +59,8 @@ class _$LmsMaterialsDetailedPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LmsMaterialDetailedRowDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(LmsMaterialDetailedRowDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -76,11 +75,9 @@ class _$LmsMaterialsDetailedPageDtoSerializer
     LmsMaterialsDetailedPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -98,9 +95,8 @@ class _$LmsMaterialsDetailedPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsMaterialDetailedRowDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(LmsMaterialDetailedRowDto)]),
           ) as BuiltList<LmsMaterialDetailedRowDto>;
           result.data.replace(valueDes);
           break;

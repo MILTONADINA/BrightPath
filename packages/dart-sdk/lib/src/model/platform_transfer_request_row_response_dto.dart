@@ -28,10 +28,8 @@ part 'platform_transfer_request_row_response_dto.g.dart';
 @BuiltValue()
 abstract class PlatformTransferRequestRowResponseDto
     implements
-        Built<
-          PlatformTransferRequestRowResponseDto,
-          PlatformTransferRequestRowResponseDtoBuilder
-        > {
+        Built<PlatformTransferRequestRowResponseDto,
+            PlatformTransferRequestRowResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -74,9 +72,9 @@ abstract class PlatformTransferRequestRowResponseDto
 
   PlatformTransferRequestRowResponseDto._();
 
-  factory PlatformTransferRequestRowResponseDto([
-    void updates(PlatformTransferRequestRowResponseDtoBuilder b),
-  ]) = _$PlatformTransferRequestRowResponseDto;
+  factory PlatformTransferRequestRowResponseDto(
+          [void updates(PlatformTransferRequestRowResponseDtoBuilder b)]) =
+      _$PlatformTransferRequestRowResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PlatformTransferRequestRowResponseDtoBuilder b) => b;
@@ -91,7 +89,7 @@ class _$PlatformTransferRequestRowResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PlatformTransferRequestRowResponseDto,
-    _$PlatformTransferRequestRowResponseDto,
+    _$PlatformTransferRequestRowResponseDto
   ];
 
   @override
@@ -130,16 +128,14 @@ class _$PlatformTransferRequestRowResponseDtoSerializer
     yield r'from_principal';
     yield serializers.serialize(
       object.fromPrincipal,
-      specifiedType: const FullType(
-        PlatformTransferRequestPrincipalResponseDto,
-      ),
+      specifiedType:
+          const FullType(PlatformTransferRequestPrincipalResponseDto),
     );
     yield r'to_principal';
     yield serializers.serialize(
       object.toPrincipal,
-      specifiedType: const FullType(
-        PlatformTransferRequestPrincipalResponseDto,
-      ),
+      specifiedType:
+          const FullType(PlatformTransferRequestPrincipalResponseDto),
     );
     yield r'reason';
     yield serializers.serialize(
@@ -187,11 +183,9 @@ class _$PlatformTransferRequestRowResponseDtoSerializer
     PlatformTransferRequestRowResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -244,18 +238,16 @@ class _$PlatformTransferRequestRowResponseDtoSerializer
         case r'from_principal':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PlatformTransferRequestPrincipalResponseDto,
-            ),
+            specifiedType:
+                const FullType(PlatformTransferRequestPrincipalResponseDto),
           ) as PlatformTransferRequestPrincipalResponseDto;
           result.fromPrincipal.replace(valueDes);
           break;
         case r'to_principal':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PlatformTransferRequestPrincipalResponseDto,
-            ),
+            specifiedType:
+                const FullType(PlatformTransferRequestPrincipalResponseDto),
           ) as PlatformTransferRequestPrincipalResponseDto;
           result.toPrincipal.replace(valueDes);
           break;

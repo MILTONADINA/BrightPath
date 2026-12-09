@@ -20,10 +20,8 @@ part 'lms_quiz_journey_controller_list_attempts200_response.g.dart';
 @BuiltValue()
 abstract class LmsQuizJourneyControllerListAttempts200Response
     implements
-        Built<
-          LmsQuizJourneyControllerListAttempts200Response,
-          LmsQuizJourneyControllerListAttempts200ResponseBuilder
-        > {
+        Built<LmsQuizJourneyControllerListAttempts200Response,
+            LmsQuizJourneyControllerListAttempts200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class LmsQuizJourneyControllerListAttempts200Response
 
   LmsQuizJourneyControllerListAttempts200Response._();
 
-  factory LmsQuizJourneyControllerListAttempts200Response([
-    void updates(LmsQuizJourneyControllerListAttempts200ResponseBuilder b),
-  ]) = _$LmsQuizJourneyControllerListAttempts200Response;
+  factory LmsQuizJourneyControllerListAttempts200Response(
+          [void updates(
+              LmsQuizJourneyControllerListAttempts200ResponseBuilder b)]) =
+      _$LmsQuizJourneyControllerListAttempts200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LmsQuizJourneyControllerListAttempts200ResponseBuilder b,
-  ) => b;
+          LmsQuizJourneyControllerListAttempts200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LmsQuizJourneyControllerListAttempts200Response>
-  get serializer =>
-      _$LmsQuizJourneyControllerListAttempts200ResponseSerializer();
+      get serializer =>
+          _$LmsQuizJourneyControllerListAttempts200ResponseSerializer();
 }
 
 class _$LmsQuizJourneyControllerListAttempts200ResponseSerializer
@@ -59,7 +58,7 @@ class _$LmsQuizJourneyControllerListAttempts200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LmsQuizJourneyControllerListAttempts200Response,
-    _$LmsQuizJourneyControllerListAttempts200Response,
+    _$LmsQuizJourneyControllerListAttempts200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$LmsQuizJourneyControllerListAttempts200ResponseSerializer
     LmsQuizJourneyControllerListAttempts200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

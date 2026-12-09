@@ -27,9 +27,9 @@ abstract class BffPreprincipalAnswerDto
 
   BffPreprincipalAnswerDto._();
 
-  factory BffPreprincipalAnswerDto([
-    void updates(BffPreprincipalAnswerDtoBuilder b),
-  ]) = _$BffPreprincipalAnswerDto;
+  factory BffPreprincipalAnswerDto(
+          [void updates(BffPreprincipalAnswerDtoBuilder b)]) =
+      _$BffPreprincipalAnswerDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BffPreprincipalAnswerDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$BffPreprincipalAnswerDtoSerializer
   @override
   final Iterable<Type> types = const [
     BffPreprincipalAnswerDto,
-    _$BffPreprincipalAnswerDto,
+    _$BffPreprincipalAnswerDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$BffPreprincipalAnswerDtoSerializer
     BffPreprincipalAnswerDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

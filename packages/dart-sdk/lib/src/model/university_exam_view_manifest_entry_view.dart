@@ -21,10 +21,8 @@ part 'university_exam_view_manifest_entry_view.g.dart';
 @BuiltValue()
 abstract class UniversityExamViewManifestEntryView
     implements
-        Built<
-          UniversityExamViewManifestEntryView,
-          UniversityExamViewManifestEntryViewBuilder
-        > {
+        Built<UniversityExamViewManifestEntryView,
+            UniversityExamViewManifestEntryViewBuilder> {
   @BuiltValueField(wireName: r'view_key')
   UniversityExamViewManifestEntryViewViewKeyEnum get viewKey;
   // enum viewKeyEnum {  exam_periods,  exam_timetable,  };
@@ -48,9 +46,9 @@ abstract class UniversityExamViewManifestEntryView
 
   UniversityExamViewManifestEntryView._();
 
-  factory UniversityExamViewManifestEntryView([
-    void updates(UniversityExamViewManifestEntryViewBuilder b),
-  ]) = _$UniversityExamViewManifestEntryView;
+  factory UniversityExamViewManifestEntryView(
+          [void updates(UniversityExamViewManifestEntryViewBuilder b)]) =
+      _$UniversityExamViewManifestEntryView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityExamViewManifestEntryViewBuilder b) => b;
@@ -65,7 +63,7 @@ class _$UniversityExamViewManifestEntryViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamViewManifestEntryView,
-    _$UniversityExamViewManifestEntryView,
+    _$UniversityExamViewManifestEntryView
   ];
 
   @override
@@ -79,23 +77,20 @@ class _$UniversityExamViewManifestEntryViewSerializer
     yield r'view_key';
     yield serializers.serialize(
       object.viewKey,
-      specifiedType: const FullType(
-        UniversityExamViewManifestEntryViewViewKeyEnum,
-      ),
+      specifiedType:
+          const FullType(UniversityExamViewManifestEntryViewViewKeyEnum),
     );
     yield r'mode';
     yield serializers.serialize(
       object.mode,
-      specifiedType: const FullType(
-        UniversityExamViewManifestEntryViewModeEnum,
-      ),
+      specifiedType:
+          const FullType(UniversityExamViewManifestEntryViewModeEnum),
     );
     yield r'reason';
     yield serializers.serialize(
       object.reason,
-      specifiedType: const FullType(
-        UniversityExamViewManifestEntryViewReasonEnum,
-      ),
+      specifiedType:
+          const FullType(UniversityExamViewManifestEntryViewReasonEnum),
     );
     yield r'policy_version';
     yield object.policyVersion == null
@@ -126,11 +121,9 @@ class _$UniversityExamViewManifestEntryViewSerializer
     UniversityExamViewManifestEntryView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -148,27 +141,24 @@ class _$UniversityExamViewManifestEntryViewSerializer
         case r'view_key':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityExamViewManifestEntryViewViewKeyEnum,
-            ),
+            specifiedType:
+                const FullType(UniversityExamViewManifestEntryViewViewKeyEnum),
           ) as UniversityExamViewManifestEntryViewViewKeyEnum;
           result.viewKey = valueDes;
           break;
         case r'mode':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityExamViewManifestEntryViewModeEnum,
-            ),
+            specifiedType:
+                const FullType(UniversityExamViewManifestEntryViewModeEnum),
           ) as UniversityExamViewManifestEntryViewModeEnum;
           result.mode = valueDes;
           break;
         case r'reason':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityExamViewManifestEntryViewReasonEnum,
-            ),
+            specifiedType:
+                const FullType(UniversityExamViewManifestEntryViewReasonEnum),
           ) as UniversityExamViewManifestEntryViewReasonEnum;
           result.reason = valueDes;
           break;
@@ -234,10 +224,11 @@ class UniversityExamViewManifestEntryViewViewKeyEnum extends EnumClass {
       _$universityExamViewManifestEntryViewViewKeyEnum_examTimetable;
 
   static Serializer<UniversityExamViewManifestEntryViewViewKeyEnum>
-  get serializer => _$universityExamViewManifestEntryViewViewKeyEnumSerializer;
+      get serializer =>
+          _$universityExamViewManifestEntryViewViewKeyEnumSerializer;
 
   const UniversityExamViewManifestEntryViewViewKeyEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UniversityExamViewManifestEntryViewViewKeyEnum> get values =>
       _$universityExamViewManifestEntryViewViewKeyEnumValues;
@@ -254,10 +245,10 @@ class UniversityExamViewManifestEntryViewModeEnum extends EnumClass {
       _$universityExamViewManifestEntryViewModeEnum_connectedOnly;
 
   static Serializer<UniversityExamViewManifestEntryViewModeEnum>
-  get serializer => _$universityExamViewManifestEntryViewModeEnumSerializer;
+      get serializer => _$universityExamViewManifestEntryViewModeEnumSerializer;
 
   const UniversityExamViewManifestEntryViewModeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UniversityExamViewManifestEntryViewModeEnum> get values =>
       _$universityExamViewManifestEntryViewModeEnumValues;
@@ -277,10 +268,11 @@ class UniversityExamViewManifestEntryViewReasonEnum extends EnumClass {
       _$universityExamViewManifestEntryViewReasonEnum_CACHE_DISABLED;
 
   static Serializer<UniversityExamViewManifestEntryViewReasonEnum>
-  get serializer => _$universityExamViewManifestEntryViewReasonEnumSerializer;
+      get serializer =>
+          _$universityExamViewManifestEntryViewReasonEnumSerializer;
 
   const UniversityExamViewManifestEntryViewReasonEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UniversityExamViewManifestEntryViewReasonEnum> get values =>
       _$universityExamViewManifestEntryViewReasonEnumValues;

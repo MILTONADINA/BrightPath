@@ -53,9 +53,9 @@ abstract class TertiaryCertificateView
 
   TertiaryCertificateView._();
 
-  factory TertiaryCertificateView([
-    void updates(TertiaryCertificateViewBuilder b),
-  ]) = _$TertiaryCertificateView;
+  factory TertiaryCertificateView(
+          [void updates(TertiaryCertificateViewBuilder b)]) =
+      _$TertiaryCertificateView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryCertificateViewBuilder b) => b;
@@ -70,7 +70,7 @@ class _$TertiaryCertificateViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryCertificateView,
-    _$TertiaryCertificateView,
+    _$TertiaryCertificateView
   ];
 
   @override
@@ -136,11 +136,9 @@ class _$TertiaryCertificateViewSerializer
     TertiaryCertificateView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

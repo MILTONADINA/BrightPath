@@ -1,3 +1,4 @@
+import { emptyObligationHeadroomTables } from '../../common/testing/empty-obligation-headroom.spec-helper';
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
@@ -112,7 +113,10 @@ describe('approved total and headroom', () => {
   });
 
   it('headroom = total - paid - approved', async () => {
-    const tx = { $queryRaw: jest.fn().mockResolvedValue([{ approved: '20' }]) };
+    const tx = {
+      ...emptyObligationHeadroomTables(),
+      $queryRaw: jest.fn().mockResolvedValue([{ approved: '20' }]),
+    };
     expect(
       (await writeoffHeadroom(tx as never, T, ob(), null)).toString(),
     ).toBe('50');

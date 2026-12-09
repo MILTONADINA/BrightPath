@@ -41,7 +41,7 @@ class _$IncidentLocationDtoSerializer
   @override
   final Iterable<Type> types = const [
     IncidentLocationDto,
-    _$IncidentLocationDto,
+    _$IncidentLocationDto
   ];
 
   @override
@@ -72,11 +72,9 @@ class _$IncidentLocationDtoSerializer
     IncidentLocationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

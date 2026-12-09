@@ -32,10 +32,8 @@ part 'tvet_competency_unit_version_view.g.dart';
 @BuiltValue()
 abstract class TvetCompetencyUnitVersionView
     implements
-        Built<
-          TvetCompetencyUnitVersionView,
-          TvetCompetencyUnitVersionViewBuilder
-        > {
+        Built<TvetCompetencyUnitVersionView,
+            TvetCompetencyUnitVersionViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -81,9 +79,9 @@ abstract class TvetCompetencyUnitVersionView
 
   TvetCompetencyUnitVersionView._();
 
-  factory TvetCompetencyUnitVersionView([
-    void updates(TvetCompetencyUnitVersionViewBuilder b),
-  ]) = _$TvetCompetencyUnitVersionView;
+  factory TvetCompetencyUnitVersionView(
+          [void updates(TvetCompetencyUnitVersionViewBuilder b)]) =
+      _$TvetCompetencyUnitVersionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetCompetencyUnitVersionViewBuilder b) => b;
@@ -98,7 +96,7 @@ class _$TvetCompetencyUnitVersionViewSerializer
   @override
   final Iterable<Type> types = const [
     TvetCompetencyUnitVersionView,
-    _$TvetCompetencyUnitVersionView,
+    _$TvetCompetencyUnitVersionView
   ];
 
   @override
@@ -142,9 +140,8 @@ class _$TvetCompetencyUnitVersionViewSerializer
     yield r'required_evidence';
     yield serializers.serialize(
       object.requiredEvidence,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TvetCompetencyRequiredEvidenceView),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(TvetCompetencyRequiredEvidenceView)]),
     );
     yield r'components';
     yield serializers.serialize(
@@ -156,9 +153,8 @@ class _$TvetCompetencyUnitVersionViewSerializer
         ? null
         : serializers.serialize(
             object.hours,
-            specifiedType: const FullType.nullable(BuiltList, [
-              FullType(TvetCompetencyDurationView),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltList, [FullType(TvetCompetencyDurationView)]),
           );
     yield r'provenance';
     yield serializers.serialize(
@@ -197,11 +193,9 @@ class _$TvetCompetencyUnitVersionViewSerializer
     TvetCompetencyUnitVersionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -247,9 +241,8 @@ class _$TvetCompetencyUnitVersionViewSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TvetCompetencyUnitVersionViewStateEnum,
-            ),
+            specifiedType:
+                const FullType(TvetCompetencyUnitVersionViewStateEnum),
           ) as TvetCompetencyUnitVersionViewStateEnum;
           result.state = valueDes;
           break;
@@ -263,9 +256,8 @@ class _$TvetCompetencyUnitVersionViewSerializer
         case r'required_evidence':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TvetCompetencyRequiredEvidenceView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TvetCompetencyRequiredEvidenceView)]),
           ) as BuiltList<TvetCompetencyRequiredEvidenceView>;
           result.requiredEvidence.replace(valueDes);
           break;
@@ -279,9 +271,8 @@ class _$TvetCompetencyUnitVersionViewSerializer
         case r'hours':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(BuiltList, [
-              FullType(TvetCompetencyDurationView),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltList, [FullType(TvetCompetencyDurationView)]),
           ) as BuiltList<TvetCompetencyDurationView>?;
           if (valueDes == null) continue;
           result.hours.replace(valueDes);

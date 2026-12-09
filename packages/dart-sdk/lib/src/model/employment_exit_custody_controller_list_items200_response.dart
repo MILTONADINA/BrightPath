@@ -20,10 +20,8 @@ part 'employment_exit_custody_controller_list_items200_response.g.dart';
 @BuiltValue()
 abstract class EmploymentExitCustodyControllerListItems200Response
     implements
-        Built<
-          EmploymentExitCustodyControllerListItems200Response,
-          EmploymentExitCustodyControllerListItems200ResponseBuilder
-        > {
+        Built<EmploymentExitCustodyControllerListItems200Response,
+            EmploymentExitCustodyControllerListItems200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class EmploymentExitCustodyControllerListItems200Response
 
   EmploymentExitCustodyControllerListItems200Response._();
 
-  factory EmploymentExitCustodyControllerListItems200Response([
-    void updates(EmploymentExitCustodyControllerListItems200ResponseBuilder b),
-  ]) = _$EmploymentExitCustodyControllerListItems200Response;
+  factory EmploymentExitCustodyControllerListItems200Response(
+          [void updates(
+              EmploymentExitCustodyControllerListItems200ResponseBuilder b)]) =
+      _$EmploymentExitCustodyControllerListItems200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    EmploymentExitCustodyControllerListItems200ResponseBuilder b,
-  ) => b;
+          EmploymentExitCustodyControllerListItems200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<EmploymentExitCustodyControllerListItems200Response>
-  get serializer =>
-      _$EmploymentExitCustodyControllerListItems200ResponseSerializer();
+      get serializer =>
+          _$EmploymentExitCustodyControllerListItems200ResponseSerializer();
 }
 
 class _$EmploymentExitCustodyControllerListItems200ResponseSerializer
     implements
         PrimitiveSerializer<
-          EmploymentExitCustodyControllerListItems200Response
-        > {
+            EmploymentExitCustodyControllerListItems200Response> {
   @override
   final Iterable<Type> types = const [
     EmploymentExitCustodyControllerListItems200Response,
-    _$EmploymentExitCustodyControllerListItems200Response,
+    _$EmploymentExitCustodyControllerListItems200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$EmploymentExitCustodyControllerListItems200ResponseSerializer
     EmploymentExitCustodyControllerListItems200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

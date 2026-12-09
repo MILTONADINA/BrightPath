@@ -53,9 +53,9 @@ abstract class ReleaseControlReceiptDto
 
   ReleaseControlReceiptDto._();
 
-  factory ReleaseControlReceiptDto([
-    void updates(ReleaseControlReceiptDtoBuilder b),
-  ]) = _$ReleaseControlReceiptDto;
+  factory ReleaseControlReceiptDto(
+          [void updates(ReleaseControlReceiptDtoBuilder b)]) =
+      _$ReleaseControlReceiptDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ReleaseControlReceiptDtoBuilder b) => b;
@@ -70,7 +70,7 @@ class _$ReleaseControlReceiptDtoSerializer
   @override
   final Iterable<Type> types = const [
     ReleaseControlReceiptDto,
-    _$ReleaseControlReceiptDto,
+    _$ReleaseControlReceiptDto
   ];
 
   @override
@@ -133,11 +133,9 @@ class _$ReleaseControlReceiptDtoSerializer
     ReleaseControlReceiptDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

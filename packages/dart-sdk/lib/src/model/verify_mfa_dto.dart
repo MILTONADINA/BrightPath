@@ -55,11 +55,9 @@ class _$VerifyMfaDtoSerializer implements PrimitiveSerializer<VerifyMfaDto> {
     VerifyMfaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

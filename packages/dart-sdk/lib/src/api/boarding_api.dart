@@ -96,17 +96,21 @@ class BoardingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/boarding/allocations/{id}/end'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -118,13 +122,14 @@ class BoardingApi {
 
     try {
       const _type = FullType(EndAllocationDto);
-      _bodyData = _serializers.serialize(
-        endAllocationDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(endAllocationDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -179,10 +184,16 @@ class BoardingApi {
     final _path = r'/api/v1/boarding/allocations';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -191,41 +202,23 @@ class BoardingApi {
 
     final _queryParameters = <String, dynamic>{
       if (roomId != null)
-        r'roomId': encodeQueryParameter(
-          _serializers,
-          roomId,
-          const FullType(String),
-        ),
+        r'roomId':
+            encodeQueryParameter(_serializers, roomId, const FullType(String)),
       if (studentId != null)
         r'studentId': encodeQueryParameter(
-          _serializers,
-          studentId,
-          const FullType(String),
-        ),
+            _serializers, studentId, const FullType(String)),
       if (status != null)
-        r'status': encodeQueryParameter(
-          _serializers,
-          status,
-          const FullType(String),
-        ),
+        r'status':
+            encodeQueryParameter(_serializers, status, const FullType(String)),
       if (search != null)
-        r'search': encodeQueryParameter(
-          _serializers,
-          search,
-          const FullType(String),
-        ),
+        r'search':
+            encodeQueryParameter(_serializers, search, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -266,17 +259,21 @@ class BoardingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/boarding/allocations/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -288,13 +285,14 @@ class BoardingApi {
 
     try {
       const _type = FullType(UpdateAllocationStatusDto);
-      _bodyData = _serializers.serialize(
-        updateAllocationStatusDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(updateAllocationStatusDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -339,10 +337,16 @@ class BoardingApi {
     final _path = r'/api/v1/boarding/catering/meal-plans';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -354,13 +358,14 @@ class BoardingApi {
 
     try {
       const _type = FullType(CreateMealPlanDto);
-      _bodyData = _serializers.serialize(
-        createMealPlanDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createMealPlanDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -403,10 +408,16 @@ class BoardingApi {
     final _path = r'/api/v1/boarding/catering/stats';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -448,10 +459,16 @@ class BoardingApi {
     final _path = r'/api/v1/boarding/catering/dietary-requirements';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -493,10 +510,16 @@ class BoardingApi {
     final _path = r'/api/v1/boarding/catering/inventory';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -540,10 +563,16 @@ class BoardingApi {
     final _path = r'/api/v1/boarding/catering/meal-plans';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -552,11 +581,8 @@ class BoardingApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -597,10 +623,16 @@ class BoardingApi {
     final _path = r'/api/v1/boarding/dormitories';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -612,13 +644,14 @@ class BoardingApi {
 
     try {
       const _type = FullType(CreateDormitoryDto);
-      _bodyData = _serializers.serialize(
-        createDormitoryDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createDormitoryDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -661,17 +694,21 @@ class BoardingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/boarding/dormitories/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -721,10 +758,16 @@ class BoardingApi {
     final _path = r'/api/v1/boarding/dormitories';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -733,29 +776,17 @@ class BoardingApi {
 
     final _queryParameters = <String, dynamic>{
       if (type != null)
-        r'type': encodeQueryParameter(
-          _serializers,
-          type,
-          const FullType(String),
-        ),
+        r'type':
+            encodeQueryParameter(_serializers, type, const FullType(String)),
       if (isActive != null)
         r'isActive': encodeQueryParameter(
-          _serializers,
-          isActive,
-          const FullType(String),
-        ),
+            _serializers, isActive, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -794,17 +825,21 @@ class BoardingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/boarding/dormitories/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -848,17 +883,21 @@ class BoardingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/boarding/dormitories/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -870,13 +909,14 @@ class BoardingApi {
 
     try {
       const _type = FullType(UpdateDormitoryDto);
-      _bodyData = _serializers.serialize(
-        updateDormitoryDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updateDormitoryDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -910,7 +950,7 @@ class BoardingApi {
   /// Returns a [Future] containing a [Response] with a [BoardingDashboardControllerDashboard200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BoardingDashboardControllerDashboard200Response>>
-  boardingDashboardControllerDashboard({
+      boardingDashboardControllerDashboard({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -920,17 +960,21 @@ class BoardingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/boarding/dormitories/{id}/dashboard'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -954,8 +998,7 @@ class BoardingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                BoardingDashboardControllerDashboard200Response,
-              ),
+                  BoardingDashboardControllerDashboard200Response),
             ) as BoardingDashboardControllerDashboard200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -994,7 +1037,7 @@ class BoardingApi {
   /// Returns a [Future] containing a [Response] with a [BoardingExeatCustodyControllerRecordDeparture201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BoardingExeatCustodyControllerRecordDeparture201Response>>
-  boardingExeatCustodyControllerRecordDeparture({
+      boardingExeatCustodyControllerRecordDeparture({
     required RecordDepartureDto recordDepartureDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1006,10 +1049,16 @@ class BoardingApi {
     final _path = r'/api/v1/boarding/departures';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1021,13 +1070,14 @@ class BoardingApi {
 
     try {
       const _type = FullType(RecordDepartureDto);
-      _bodyData = _serializers.serialize(
-        recordDepartureDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(recordDepartureDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1052,8 +1102,7 @@ class BoardingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                BoardingExeatCustodyControllerRecordDeparture201Response,
-              ),
+                  BoardingExeatCustodyControllerRecordDeparture201Response),
             ) as BoardingExeatCustodyControllerRecordDeparture201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1092,7 +1141,7 @@ class BoardingApi {
   /// Returns a [Future] containing a [Response] with a [BoardingExeatMessControllerCreateExeat201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BoardingExeatMessControllerCreateExeat201Response>>
-  boardingExeatCustodyControllerRecordExeatReturn({
+      boardingExeatCustodyControllerRecordExeatReturn({
     required RecordReturnDto recordReturnDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1104,10 +1153,16 @@ class BoardingApi {
     final _path = r'/api/v1/boarding/returns';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1122,7 +1177,10 @@ class BoardingApi {
       _bodyData = _serializers.serialize(recordReturnDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1147,8 +1205,7 @@ class BoardingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                BoardingExeatMessControllerCreateExeat201Response,
-              ),
+                  BoardingExeatMessControllerCreateExeat201Response),
             ) as BoardingExeatMessControllerCreateExeat201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1187,7 +1244,7 @@ class BoardingApi {
   /// Returns a [Future] containing a [Response] with a [BoardingExeatMessControllerCreateExeat201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BoardingExeatMessControllerCreateExeat201Response>>
-  boardingExeatMessControllerCreateExeat({
+      boardingExeatMessControllerCreateExeat({
     required CreateExeatRequestDto createExeatRequestDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1199,10 +1256,16 @@ class BoardingApi {
     final _path = r'/api/v1/boarding/leave-requests';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1214,13 +1277,14 @@ class BoardingApi {
 
     try {
       const _type = FullType(CreateExeatRequestDto);
-      _bodyData = _serializers.serialize(
-        createExeatRequestDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createExeatRequestDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1245,8 +1309,7 @@ class BoardingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                BoardingExeatMessControllerCreateExeat201Response,
-              ),
+                  BoardingExeatMessControllerCreateExeat201Response),
             ) as BoardingExeatMessControllerCreateExeat201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1290,7 +1353,7 @@ class BoardingApi {
   /// Returns a [Future] containing a [Response] with a [BoardingLeaveRequestPageView] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BoardingLeaveRequestPageView>>
-  boardingExeatMessControllerFindExeats({
+      boardingExeatMessControllerFindExeats({
     String? studentId,
     String? status,
     String? fromDate,
@@ -1307,10 +1370,16 @@ class BoardingApi {
     final _path = r'/api/v1/boarding/leave-requests';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1320,40 +1389,22 @@ class BoardingApi {
     final _queryParameters = <String, dynamic>{
       if (studentId != null)
         r'studentId': encodeQueryParameter(
-          _serializers,
-          studentId,
-          const FullType(String),
-        ),
+            _serializers, studentId, const FullType(String)),
       if (status != null)
-        r'status': encodeQueryParameter(
-          _serializers,
-          status,
-          const FullType(String),
-        ),
+        r'status':
+            encodeQueryParameter(_serializers, status, const FullType(String)),
       if (fromDate != null)
         r'fromDate': encodeQueryParameter(
-          _serializers,
-          fromDate,
-          const FullType(String),
-        ),
+            _serializers, fromDate, const FullType(String)),
       if (toDate != null)
-        r'toDate': encodeQueryParameter(
-          _serializers,
-          toDate,
-          const FullType(String),
-        ),
+        r'toDate':
+            encodeQueryParameter(_serializers, toDate, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1413,7 +1464,7 @@ class BoardingApi {
   /// Returns a [Future] containing a [Response] with a [BoardingExeatMessControllerCreateExeat201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BoardingExeatMessControllerCreateExeat201Response>>
-  boardingExeatReviewControllerDecideLeave({
+      boardingExeatReviewControllerDecideLeave({
     required String id,
     required DecideLeaveDto decideLeaveDto,
     CancelToken? cancelToken,
@@ -1424,17 +1475,21 @@ class BoardingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/boarding/leave-requests/{id}/decision'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1449,7 +1504,10 @@ class BoardingApi {
       _bodyData = _serializers.serialize(decideLeaveDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1474,8 +1532,7 @@ class BoardingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                BoardingExeatMessControllerCreateExeat201Response,
-              ),
+                  BoardingExeatMessControllerCreateExeat201Response),
             ) as BoardingExeatMessControllerCreateExeat201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1514,7 +1571,7 @@ class BoardingApi {
   /// Returns a [Future] containing a [Response] with a [BoardingExeatReviewControllerReadCustodySnapshot200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BoardingExeatReviewControllerReadCustodySnapshot200Response>>
-  boardingExeatReviewControllerReadCustodySnapshot({
+      boardingExeatReviewControllerReadCustodySnapshot({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1525,21 +1582,21 @@ class BoardingApi {
   }) async {
     final _path = r'/api/v1/boarding/leave-requests/{id}/custody-snapshot'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1563,8 +1620,7 @@ class BoardingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                BoardingExeatReviewControllerReadCustodySnapshot200Response,
-              ),
+                  BoardingExeatReviewControllerReadCustodySnapshot200Response),
             ) as BoardingExeatReviewControllerReadCustodySnapshot200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1577,8 +1633,7 @@ class BoardingApi {
     }
 
     return Response<
-      BoardingExeatReviewControllerReadCustodySnapshot200Response
-    >(
+        BoardingExeatReviewControllerReadCustodySnapshot200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -1606,7 +1661,7 @@ class BoardingApi {
   /// Returns a [Future] containing a [Response] with a [BoardingExeatMessControllerCreateExeat201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BoardingExeatMessControllerCreateExeat201Response>>
-  boardingExeatReviewControllerRecordCustodyReview({
+      boardingExeatReviewControllerRecordCustodyReview({
     required String id,
     required ExeatReasonDto exeatReasonDto,
     CancelToken? cancelToken,
@@ -1618,21 +1673,21 @@ class BoardingApi {
   }) async {
     final _path = r'/api/v1/boarding/leave-requests/{id}/custody-review'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1647,7 +1702,10 @@ class BoardingApi {
       _bodyData = _serializers.serialize(exeatReasonDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1672,8 +1730,7 @@ class BoardingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                BoardingExeatMessControllerCreateExeat201Response,
-              ),
+                  BoardingExeatMessControllerCreateExeat201Response),
             ) as BoardingExeatMessControllerCreateExeat201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1712,9 +1769,9 @@ class BoardingApi {
   /// Returns a [Future] containing a [Response] with a [BoardingHandoverControllerCreateRecipientAuthorization201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<BoardingHandoverControllerCreateRecipientAuthorization201Response>
-  >
-  boardingHandoverControllerCreateRecipientAuthorization({
+          Response<
+              BoardingHandoverControllerCreateRecipientAuthorization201Response>>
+      boardingHandoverControllerCreateRecipientAuthorization({
     required CreateRecipientAuthorizationDto createRecipientAuthorizationDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1726,10 +1783,16 @@ class BoardingApi {
     final _path = r'/api/v1/boarding/recipient-authorizations';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1741,13 +1804,14 @@ class BoardingApi {
 
     try {
       const _type = FullType(CreateRecipientAuthorizationDto);
-      _bodyData = _serializers.serialize(
-        createRecipientAuthorizationDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(createRecipientAuthorizationDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1764,7 +1828,7 @@ class BoardingApi {
     );
 
     BoardingHandoverControllerCreateRecipientAuthorization201Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -1773,8 +1837,7 @@ class BoardingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                BoardingHandoverControllerCreateRecipientAuthorization201Response,
-              ),
+                  BoardingHandoverControllerCreateRecipientAuthorization201Response),
             ) as BoardingHandoverControllerCreateRecipientAuthorization201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1787,8 +1850,7 @@ class BoardingApi {
     }
 
     return Response<
-      BoardingHandoverControllerCreateRecipientAuthorization201Response
-    >(
+        BoardingHandoverControllerCreateRecipientAuthorization201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -1816,9 +1878,9 @@ class BoardingApi {
   /// Returns a [Future] containing a [Response] with a [BoardingHandoverControllerDisputeRecipientAuthorization201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<BoardingHandoverControllerDisputeRecipientAuthorization201Response>
-  >
-  boardingHandoverControllerDisputeRecipientAuthorization({
+          Response<
+              BoardingHandoverControllerDisputeRecipientAuthorization201Response>>
+      boardingHandoverControllerDisputeRecipientAuthorization({
     required String id,
     required DisputeRecipientAuthorizationDto disputeRecipientAuthorizationDto,
     CancelToken? cancelToken,
@@ -1830,21 +1892,21 @@ class BoardingApi {
   }) async {
     final _path = r'/api/v1/boarding/recipient-authorizations/{id}/dispute'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1856,13 +1918,14 @@ class BoardingApi {
 
     try {
       const _type = FullType(DisputeRecipientAuthorizationDto);
-      _bodyData = _serializers.serialize(
-        disputeRecipientAuthorizationDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(disputeRecipientAuthorizationDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1879,7 +1942,7 @@ class BoardingApi {
     );
 
     BoardingHandoverControllerDisputeRecipientAuthorization201Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -1888,8 +1951,7 @@ class BoardingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                BoardingHandoverControllerDisputeRecipientAuthorization201Response,
-              ),
+                  BoardingHandoverControllerDisputeRecipientAuthorization201Response),
             ) as BoardingHandoverControllerDisputeRecipientAuthorization201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1902,8 +1964,7 @@ class BoardingApi {
     }
 
     return Response<
-      BoardingHandoverControllerDisputeRecipientAuthorization201Response
-    >(
+        BoardingHandoverControllerDisputeRecipientAuthorization201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -1930,7 +1991,7 @@ class BoardingApi {
   /// Returns a [Future] containing a [Response] with a [BoardingHandoverControllerRecordHandover201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BoardingHandoverControllerRecordHandover201Response>>
-  boardingHandoverControllerRecordHandover({
+      boardingHandoverControllerRecordHandover({
     required RecordHandoverDto recordHandoverDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1942,10 +2003,16 @@ class BoardingApi {
     final _path = r'/api/v1/boarding/handovers';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1957,13 +2024,14 @@ class BoardingApi {
 
     try {
       const _type = FullType(RecordHandoverDto);
-      _bodyData = _serializers.serialize(
-        recordHandoverDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(recordHandoverDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1988,8 +2056,7 @@ class BoardingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                BoardingHandoverControllerRecordHandover201Response,
-              ),
+                  BoardingHandoverControllerRecordHandover201Response),
             ) as BoardingHandoverControllerRecordHandover201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2041,10 +2108,16 @@ class BoardingApi {
     final _path = r'/api/v1/boarding/hostels';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2053,17 +2126,11 @@ class BoardingApi {
 
     final _queryParameters = <String, dynamic>{
       if (type != null)
-        r'type': encodeQueryParameter(
-          _serializers,
-          type,
-          const FullType(String),
-        ),
+        r'type':
+            encodeQueryParameter(_serializers, type, const FullType(String)),
       if (status != null)
-        r'status': encodeQueryParameter(
-          _serializers,
-          status,
-          const FullType(String),
-        ),
+        r'status':
+            encodeQueryParameter(_serializers, status, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2093,7 +2160,7 @@ class BoardingApi {
   /// Returns a [Future] containing a [Response] with a [BoardingLeavePolicyControllerPublishLeavePolicy201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BoardingLeavePolicyControllerPublishLeavePolicy201Response>>
-  boardingLeavePolicyControllerPublishLeavePolicy({
+      boardingLeavePolicyControllerPublishLeavePolicy({
     required ConfigureLeavePolicyDto configureLeavePolicyDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2105,10 +2172,16 @@ class BoardingApi {
     final _path = r'/api/v1/boarding/leave-policies';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2120,13 +2193,14 @@ class BoardingApi {
 
     try {
       const _type = FullType(ConfigureLeavePolicyDto);
-      _bodyData = _serializers.serialize(
-        configureLeavePolicyDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(configureLeavePolicyDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2151,8 +2225,7 @@ class BoardingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                BoardingLeavePolicyControllerPublishLeavePolicy201Response,
-              ),
+                  BoardingLeavePolicyControllerPublishLeavePolicy201Response),
             ) as BoardingLeavePolicyControllerPublishLeavePolicy201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2192,7 +2265,7 @@ class BoardingApi {
   /// Returns a [Future] containing a [Response] with a [BoardingExeatMessControllerCreateExeat201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BoardingExeatMessControllerCreateExeat201Response>>
-  boardingLeaveReviewControllerAppealLeaveDecision({
+      boardingLeaveReviewControllerAppealLeaveDecision({
     required String id,
     required AppealLeaveDto appealLeaveDto,
     CancelToken? cancelToken,
@@ -2203,17 +2276,21 @@ class BoardingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/boarding/leave-decisions/{id}/appeal'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2228,7 +2305,10 @@ class BoardingApi {
       _bodyData = _serializers.serialize(appealLeaveDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2253,8 +2333,7 @@ class BoardingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                BoardingExeatMessControllerCreateExeat201Response,
-              ),
+                  BoardingExeatMessControllerCreateExeat201Response),
             ) as BoardingExeatMessControllerCreateExeat201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2294,7 +2373,7 @@ class BoardingApi {
   /// Returns a [Future] containing a [Response] with a [BoardingExeatMessControllerCreateExeat201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BoardingExeatMessControllerCreateExeat201Response>>
-  boardingLeaveReviewControllerCorrectLeaveDecision({
+      boardingLeaveReviewControllerCorrectLeaveDecision({
     required String id,
     required CorrectLeaveDto correctLeaveDto,
     CancelToken? cancelToken,
@@ -2306,21 +2385,21 @@ class BoardingApi {
   }) async {
     final _path = r'/api/v1/boarding/leave-decisions/{id}/correction'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2335,7 +2414,10 @@ class BoardingApi {
       _bodyData = _serializers.serialize(correctLeaveDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2360,8 +2442,7 @@ class BoardingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                BoardingExeatMessControllerCreateExeat201Response,
-              ),
+                  BoardingExeatMessControllerCreateExeat201Response),
             ) as BoardingExeatMessControllerCreateExeat201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2411,10 +2492,16 @@ class BoardingApi {
     final _path = r'/api/v1/boarding/mess-bills';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2426,13 +2513,14 @@ class BoardingApi {
 
     try {
       const _type = FullType(CreateMessBillDto);
-      _bodyData = _serializers.serialize(
-        createMessBillDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createMessBillDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2483,10 +2571,16 @@ class BoardingApi {
     final _path = r'/api/v1/boarding/mess-bills';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2496,28 +2590,16 @@ class BoardingApi {
     final _queryParameters = <String, dynamic>{
       if (hostelAllocationId != null)
         r'hostelAllocationId': encodeQueryParameter(
-          _serializers,
-          hostelAllocationId,
-          const FullType(String),
-        ),
+            _serializers, hostelAllocationId, const FullType(String)),
       if (status != null)
-        r'status': encodeQueryParameter(
-          _serializers,
-          status,
-          const FullType(String),
-        ),
+        r'status':
+            encodeQueryParameter(_serializers, status, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2556,10 +2638,16 @@ class BoardingApi {
     final _path = r'/api/v1/boarding/stats';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2603,17 +2691,21 @@ class BoardingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/boarding/mess-bills/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2625,13 +2717,14 @@ class BoardingApi {
 
     try {
       const _type = FullType(UpdateMessBillDto);
-      _bodyData = _serializers.serialize(
-        updateMessBillDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updateMessBillDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2667,7 +2760,7 @@ class BoardingApi {
   /// Returns a [Future] containing a [Response] with a [BoardingOccupancyPageView] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BoardingOccupancyPageView>>
-  boardingOccupancyControllerOccupancy({
+      boardingOccupancyControllerOccupancy({
     required String id,
     int? limit,
     String? after,
@@ -2679,17 +2772,21 @@ class BoardingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/boarding/dormitories/{id}/occupancy'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2698,17 +2795,11 @@ class BoardingApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2767,7 +2858,7 @@ class BoardingApi {
   /// Returns a [Future] containing a [Response] with a [BoardingOccupancyControllerRecord201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BoardingOccupancyControllerRecord201Response>>
-  boardingOccupancyControllerRecord({
+      boardingOccupancyControllerRecord({
     required RecordOccupancyDto recordOccupancyDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2779,10 +2870,16 @@ class BoardingApi {
     final _path = r'/api/v1/boarding/occupancy-observations';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2794,13 +2891,14 @@ class BoardingApi {
 
     try {
       const _type = FullType(RecordOccupancyDto);
-      _bodyData = _serializers.serialize(
-        recordOccupancyDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(recordOccupancyDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2824,9 +2922,8 @@ class BoardingApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                BoardingOccupancyControllerRecord201Response,
-              ),
+              specifiedType:
+                  const FullType(BoardingOccupancyControllerRecord201Response),
             ) as BoardingOccupancyControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2869,7 +2966,7 @@ class BoardingApi {
   /// Returns a [Future] containing a [Response] with a [BoardingPlacementListPageDto] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BoardingPlacementListPageDto>>
-  boardingPlacementListControllerListPlacements({
+      boardingPlacementListControllerListPlacements({
     num? limit,
     String? after,
     String? dormitoryId,
@@ -2885,10 +2982,16 @@ class BoardingApi {
     final _path = r'/api/v1/boarding/placements';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2897,35 +3000,20 @@ class BoardingApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (dormitoryId != null)
         r'dormitory_id': encodeQueryParameter(
-          _serializers,
-          dormitoryId,
-          const FullType(String),
-        ),
+            _serializers, dormitoryId, const FullType(String)),
       if (learnerId != null)
         r'learner_id': encodeQueryParameter(
-          _serializers,
-          learnerId,
-          const FullType(String),
-        ),
+            _serializers, learnerId, const FullType(String)),
       if (status != null)
-        r'status': encodeQueryParameter(
-          _serializers,
-          status,
-          const FullType(String),
-        ),
+        r'status':
+            encodeQueryParameter(_serializers, status, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2984,7 +3072,7 @@ class BoardingApi {
   /// Returns a [Future] containing a [Response] with a [BoardingPlacementPolicyControllerConfigurePolicy201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BoardingPlacementPolicyControllerConfigurePolicy201Response>>
-  boardingPlacementPolicyControllerConfigurePolicy({
+      boardingPlacementPolicyControllerConfigurePolicy({
     required ConfigurePlacementPolicyDto configurePlacementPolicyDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2996,10 +3084,16 @@ class BoardingApi {
     final _path = r'/api/v1/boarding/placement-policies';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3011,13 +3105,14 @@ class BoardingApi {
 
     try {
       const _type = FullType(ConfigurePlacementPolicyDto);
-      _bodyData = _serializers.serialize(
-        configurePlacementPolicyDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(configurePlacementPolicyDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3042,8 +3137,7 @@ class BoardingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                BoardingPlacementPolicyControllerConfigurePolicy201Response,
-              ),
+                  BoardingPlacementPolicyControllerConfigurePolicy201Response),
             ) as BoardingPlacementPolicyControllerConfigurePolicy201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3056,8 +3150,7 @@ class BoardingApi {
     }
 
     return Response<
-      BoardingPlacementPolicyControllerConfigurePolicy201Response
-    >(
+        BoardingPlacementPolicyControllerConfigurePolicy201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -3085,7 +3178,7 @@ class BoardingApi {
   /// Returns a [Future] containing a [Response] with a [BoardingPlacementsControllerPlaceLearner201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BoardingPlacementsControllerPlaceLearner201Response>>
-  boardingPlacementsControllerEndPlacement({
+      boardingPlacementsControllerEndPlacement({
     required String id,
     required EndPlacementDto endPlacementDto,
     CancelToken? cancelToken,
@@ -3096,17 +3189,21 @@ class BoardingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/boarding/placements/{id}/end'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3121,7 +3218,10 @@ class BoardingApi {
       _bodyData = _serializers.serialize(endPlacementDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3146,8 +3246,7 @@ class BoardingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                BoardingPlacementsControllerPlaceLearner201Response,
-              ),
+                  BoardingPlacementsControllerPlaceLearner201Response),
             ) as BoardingPlacementsControllerPlaceLearner201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3186,7 +3285,7 @@ class BoardingApi {
   /// Returns a [Future] containing a [Response] with a [BoardingPlacementsControllerPlaceLearner201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BoardingPlacementsControllerPlaceLearner201Response>>
-  boardingPlacementsControllerPlaceLearner({
+      boardingPlacementsControllerPlaceLearner({
     required PlaceLearnerDto placeLearnerDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -3198,10 +3297,16 @@ class BoardingApi {
     final _path = r'/api/v1/boarding/placements';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3216,7 +3321,10 @@ class BoardingApi {
       _bodyData = _serializers.serialize(placeLearnerDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3241,8 +3349,7 @@ class BoardingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                BoardingPlacementsControllerPlaceLearner201Response,
-              ),
+                  BoardingPlacementsControllerPlaceLearner201Response),
             ) as BoardingPlacementsControllerPlaceLearner201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3283,7 +3390,7 @@ class BoardingApi {
   /// Returns a [Future] containing a [Response] with a [BoardingReconciliationItemsPageDto] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BoardingReconciliationItemsPageDto>>
-  boardingReconciliationItemsControllerListItems({
+      boardingReconciliationItemsControllerListItems({
     num? limit,
     String? after,
     String? dormitoryId,
@@ -3297,10 +3404,16 @@ class BoardingApi {
     final _path = r'/api/v1/boarding/reconciliation-items';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3309,23 +3422,14 @@ class BoardingApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (dormitoryId != null)
         r'dormitory_id': encodeQueryParameter(
-          _serializers,
-          dormitoryId,
-          const FullType(String),
-        ),
+            _serializers, dormitoryId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -3386,7 +3490,7 @@ class BoardingApi {
   /// Returns a [Future] containing a [Response] with a [BoardingReconciliationItemsControllerResolveItem200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BoardingReconciliationItemsControllerResolveItem200Response>>
-  boardingReconciliationItemsControllerResolveItem({
+      boardingReconciliationItemsControllerResolveItem({
     required String id,
     required BoardingResolveReconciliationDto boardingResolveReconciliationDto,
     String? idempotencyKey,
@@ -3399,15 +3503,9 @@ class BoardingApi {
   }) async {
     final _path = r'/api/v1/boarding/reconciliation-items/{id}/resolve'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -3416,7 +3514,11 @@ class BoardingApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3428,13 +3530,14 @@ class BoardingApi {
 
     try {
       const _type = FullType(BoardingResolveReconciliationDto);
-      _bodyData = _serializers.serialize(
-        boardingResolveReconciliationDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(boardingResolveReconciliationDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3459,8 +3562,7 @@ class BoardingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                BoardingReconciliationItemsControllerResolveItem200Response,
-              ),
+                  BoardingReconciliationItemsControllerResolveItem200Response),
             ) as BoardingReconciliationItemsControllerResolveItem200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3473,8 +3575,7 @@ class BoardingApi {
     }
 
     return Response<
-      BoardingReconciliationItemsControllerResolveItem200Response
-    >(
+        BoardingReconciliationItemsControllerResolveItem200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -3501,9 +3602,9 @@ class BoardingApi {
   /// Returns a [Future] containing a [Response] with a [BoardingReturnReconciliationControllerListDiscrepancies200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<BoardingReturnReconciliationControllerListDiscrepancies200Response>
-  >
-  boardingReturnReconciliationControllerListDiscrepancies({
+          Response<
+              BoardingReturnReconciliationControllerListDiscrepancies200Response>>
+      boardingReturnReconciliationControllerListDiscrepancies({
     num? limit,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -3515,10 +3616,16 @@ class BoardingApi {
     final _path = r'/api/v1/boarding/return-discrepancies';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3527,11 +3634,8 @@ class BoardingApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -3544,7 +3648,7 @@ class BoardingApi {
     );
 
     BoardingReturnReconciliationControllerListDiscrepancies200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -3553,8 +3657,7 @@ class BoardingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                BoardingReturnReconciliationControllerListDiscrepancies200Response,
-              ),
+                  BoardingReturnReconciliationControllerListDiscrepancies200Response),
             ) as BoardingReturnReconciliationControllerListDiscrepancies200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3567,8 +3670,7 @@ class BoardingApi {
     }
 
     return Response<
-      BoardingReturnReconciliationControllerListDiscrepancies200Response
-    >(
+        BoardingReturnReconciliationControllerListDiscrepancies200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -3596,11 +3698,9 @@ class BoardingApi {
   /// Returns a [Future] containing a [Response] with a [BoardingReturnReconciliationControllerResolveDiscrepancy200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<
-      BoardingReturnReconciliationControllerResolveDiscrepancy200Response
-    >
-  >
-  boardingReturnReconciliationControllerResolveDiscrepancy({
+          Response<
+              BoardingReturnReconciliationControllerResolveDiscrepancy200Response>>
+      boardingReturnReconciliationControllerResolveDiscrepancy({
     required String id,
     required ExeatReasonDto exeatReasonDto,
     CancelToken? cancelToken,
@@ -3612,21 +3712,21 @@ class BoardingApi {
   }) async {
     final _path = r'/api/v1/boarding/return-discrepancies/{id}/resolve'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3641,7 +3741,10 @@ class BoardingApi {
       _bodyData = _serializers.serialize(exeatReasonDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3658,7 +3761,7 @@ class BoardingApi {
     );
 
     BoardingReturnReconciliationControllerResolveDiscrepancy200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -3667,8 +3770,7 @@ class BoardingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                BoardingReturnReconciliationControllerResolveDiscrepancy200Response,
-              ),
+                  BoardingReturnReconciliationControllerResolveDiscrepancy200Response),
             ) as BoardingReturnReconciliationControllerResolveDiscrepancy200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3681,8 +3783,7 @@ class BoardingApi {
     }
 
     return Response<
-      BoardingReturnReconciliationControllerResolveDiscrepancy200Response
-    >(
+        BoardingReturnReconciliationControllerResolveDiscrepancy200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -3709,7 +3810,7 @@ class BoardingApi {
   /// Returns a [Future] containing a [Response] with a [BoardingRollCallControllerOpen201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BoardingRollCallControllerOpen201Response>>
-  boardingRollCallControllerOpen({
+      boardingRollCallControllerOpen({
     required OpenRollCallDto openRollCallDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -3721,10 +3822,16 @@ class BoardingApi {
     final _path = r'/api/v1/boarding/roll-calls';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3739,7 +3846,10 @@ class BoardingApi {
       _bodyData = _serializers.serialize(openRollCallDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3763,9 +3873,8 @@ class BoardingApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                BoardingRollCallControllerOpen201Response,
-              ),
+              specifiedType:
+                  const FullType(BoardingRollCallControllerOpen201Response),
             ) as BoardingRollCallControllerOpen201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3806,7 +3915,7 @@ class BoardingApi {
   /// Returns a [Future] containing a [Response] with a [BoardingRollCallControllerRead200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BoardingRollCallControllerRead200Response>>
-  boardingRollCallControllerRead({
+      boardingRollCallControllerRead({
     required String id,
     int? limit,
     String? after,
@@ -3818,17 +3927,21 @@ class BoardingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/boarding/roll-calls/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3837,17 +3950,11 @@ class BoardingApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -3867,9 +3974,8 @@ class BoardingApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                BoardingRollCallControllerRead200Response,
-              ),
+              specifiedType:
+                  const FullType(BoardingRollCallControllerRead200Response),
             ) as BoardingRollCallControllerRead200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -3909,7 +4015,7 @@ class BoardingApi {
   /// Returns a [Future] containing a [Response] with a [BoardingRollCallControllerSubmit200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BoardingRollCallControllerSubmit200Response>>
-  boardingRollCallControllerSubmit({
+      boardingRollCallControllerSubmit({
     required String id,
     required SubmitRollCallDto submitRollCallDto,
     CancelToken? cancelToken,
@@ -3920,17 +4026,21 @@ class BoardingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/boarding/roll-calls/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PUT',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -3942,13 +4052,14 @@ class BoardingApi {
 
     try {
       const _type = FullType(SubmitRollCallDto);
-      _bodyData = _serializers.serialize(
-        submitRollCallDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(submitRollCallDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -3972,9 +4083,8 @@ class BoardingApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                BoardingRollCallControllerSubmit200Response,
-              ),
+              specifiedType:
+                  const FullType(BoardingRollCallControllerSubmit200Response),
             ) as BoardingRollCallControllerSubmit200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -4024,10 +4134,16 @@ class BoardingApi {
     final _path = r'/api/v1/boarding/rooms';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4042,7 +4158,10 @@ class BoardingApi {
       _bodyData = _serializers.serialize(createRoomDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -4085,17 +4204,21 @@ class BoardingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/boarding/rooms/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4143,10 +4266,16 @@ class BoardingApi {
     final _path = r'/api/v1/boarding/rooms';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4156,22 +4285,13 @@ class BoardingApi {
     final _queryParameters = <String, dynamic>{
       if (dormitoryId != null)
         r'dormitoryId': encodeQueryParameter(
-          _serializers,
-          dormitoryId,
-          const FullType(String),
-        ),
+            _serializers, dormitoryId, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -4212,17 +4332,21 @@ class BoardingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/boarding/rooms/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4237,7 +4361,10 @@ class BoardingApi {
       _bodyData = _serializers.serialize(updateRoomDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -4282,10 +4409,16 @@ class BoardingApi {
     final _path = r'/api/v1/boarding/warden/allocations';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4297,13 +4430,14 @@ class BoardingApi {
 
     try {
       const _type = FullType(CreateBoardingAllocationDto);
-      _bodyData = _serializers.serialize(
-        createBoardingAllocationDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(createBoardingAllocationDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -4346,10 +4480,16 @@ class BoardingApi {
     final _path = r'/api/v1/boarding/warden/stats';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4397,10 +4537,16 @@ class BoardingApi {
     final _path = r'/api/v1/boarding/warden/allocations';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4409,23 +4555,14 @@ class BoardingApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (status != null)
-        r'status': encodeQueryParameter(
-          _serializers,
-          status,
-          const FullType(String),
-        ),
+        r'status':
+            encodeQueryParameter(_serializers, status, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -4466,10 +4603,16 @@ class BoardingApi {
     final _path = r'/api/v1/boarding/attendance';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4478,11 +4621,8 @@ class BoardingApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -4521,10 +4661,16 @@ class BoardingApi {
     final _path = r'/api/v1/boarding/houses';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4560,7 +4706,7 @@ class BoardingApi {
   Future<Response<void>> boardingWardenControllerTransitionAllocation({
     required String id,
     required UpdateBoardingAllocationStatusDto
-    updateBoardingAllocationStatusDto,
+        updateBoardingAllocationStatusDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -4569,17 +4715,21 @@ class BoardingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/boarding/warden/allocations/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4591,13 +4741,14 @@ class BoardingApi {
 
     try {
       const _type = FullType(UpdateBoardingAllocationStatusDto);
-      _bodyData = _serializers.serialize(
-        updateBoardingAllocationStatusDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(updateBoardingAllocationStatusDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -4633,7 +4784,7 @@ class BoardingApi {
   /// Returns a [Future] containing a [Response] with a [BoardingWelfareEventPageView] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BoardingWelfareEventPageView>>
-  boardingWelfareEventControllerListWelfareEvents({
+      boardingWelfareEventControllerListWelfareEvents({
     required String learnerId,
     num? limit,
     String? after,
@@ -4647,10 +4798,16 @@ class BoardingApi {
     final _path = r'/api/v1/boarding/welfare-events';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4658,23 +4815,14 @@ class BoardingApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'learner_id': encodeQueryParameter(
-        _serializers,
-        learnerId,
-        const FullType(String),
-      ),
+      r'learner_id':
+          encodeQueryParameter(_serializers, learnerId, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -4733,7 +4881,7 @@ class BoardingApi {
   /// Returns a [Future] containing a [Response] with a [BoardingWelfareEventControllerRecordWelfareEvent201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BoardingWelfareEventControllerRecordWelfareEvent201Response>>
-  boardingWelfareEventControllerRecordWelfareEvent({
+      boardingWelfareEventControllerRecordWelfareEvent({
     required RecordWelfareEventDto recordWelfareEventDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -4745,10 +4893,16 @@ class BoardingApi {
     final _path = r'/api/v1/boarding/welfare-events';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -4760,13 +4914,14 @@ class BoardingApi {
 
     try {
       const _type = FullType(RecordWelfareEventDto);
-      _bodyData = _serializers.serialize(
-        recordWelfareEventDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(recordWelfareEventDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -4791,8 +4946,7 @@ class BoardingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                BoardingWelfareEventControllerRecordWelfareEvent201Response,
-              ),
+                  BoardingWelfareEventControllerRecordWelfareEvent201Response),
             ) as BoardingWelfareEventControllerRecordWelfareEvent201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -4805,8 +4959,7 @@ class BoardingApi {
     }
 
     return Response<
-      BoardingWelfareEventControllerRecordWelfareEvent201Response
-    >(
+        BoardingWelfareEventControllerRecordWelfareEvent201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

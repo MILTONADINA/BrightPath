@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { FinancialFeesService } from './financial-fees.service';
 import { FinancialPaymentsService } from './financial-payments.service';
+import { emptyObligationHeadroomTables } from '../common/testing/empty-obligation-headroom.spec-helper';
 
 // These state-machine fixtures use exact whole currency units after the
 // service boundary has converted Prisma Decimal values.
@@ -116,7 +117,9 @@ describe('manual invoice paid-total concurrency', () => {
           if (initialReads === 2) bothReadZero.resolve();
           await bothReadZero.promise;
         }
-        return row ? { ...row } : null;
+        return row
+          ? { ...row, students: { organization_id: 'school-1' } }
+          : null;
       }),
       updateMany: jest.fn(
         async ({
@@ -168,6 +171,7 @@ describe('manual invoice paid-total concurrency', () => {
       },
       $transaction: jest.fn(async (callback: (tx: any) => Promise<unknown>) => {
         const tx = {
+          ...emptyObligationHeadroomTables(),
           invoices: invoiceApi(),
           payments: txPayments,
           students: {

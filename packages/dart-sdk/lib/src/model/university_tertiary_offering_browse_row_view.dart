@@ -19,10 +19,8 @@ part 'university_tertiary_offering_browse_row_view.g.dart';
 @BuiltValue()
 abstract class UniversityTertiaryOfferingBrowseRowView
     implements
-        Built<
-          UniversityTertiaryOfferingBrowseRowView,
-          UniversityTertiaryOfferingBrowseRowViewBuilder
-        > {
+        Built<UniversityTertiaryOfferingBrowseRowView,
+            UniversityTertiaryOfferingBrowseRowViewBuilder> {
   @BuiltValueField(wireName: r'offering_id')
   String get offeringId;
 
@@ -39,9 +37,9 @@ abstract class UniversityTertiaryOfferingBrowseRowView
 
   UniversityTertiaryOfferingBrowseRowView._();
 
-  factory UniversityTertiaryOfferingBrowseRowView([
-    void updates(UniversityTertiaryOfferingBrowseRowViewBuilder b),
-  ]) = _$UniversityTertiaryOfferingBrowseRowView;
+  factory UniversityTertiaryOfferingBrowseRowView(
+          [void updates(UniversityTertiaryOfferingBrowseRowViewBuilder b)]) =
+      _$UniversityTertiaryOfferingBrowseRowView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityTertiaryOfferingBrowseRowViewBuilder b) => b;
@@ -56,7 +54,7 @@ class _$UniversityTertiaryOfferingBrowseRowViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityTertiaryOfferingBrowseRowView,
-    _$UniversityTertiaryOfferingBrowseRowView,
+    _$UniversityTertiaryOfferingBrowseRowView
   ];
 
   @override
@@ -80,16 +78,14 @@ class _$UniversityTertiaryOfferingBrowseRowViewSerializer
     yield r'capacity';
     yield serializers.serialize(
       object.capacity,
-      specifiedType: const FullType(
-        UniversityTertiaryOfferingBrowseRowViewCapacityEnum,
-      ),
+      specifiedType:
+          const FullType(UniversityTertiaryOfferingBrowseRowViewCapacityEnum),
     );
     yield r'eligibility';
     yield serializers.serialize(
       object.eligibility,
       specifiedType: const FullType(
-        UniversityTertiaryOfferingBrowseRowViewEligibilityEnum,
-      ),
+          UniversityTertiaryOfferingBrowseRowViewEligibilityEnum),
     );
   }
 
@@ -99,11 +95,9 @@ class _$UniversityTertiaryOfferingBrowseRowViewSerializer
     UniversityTertiaryOfferingBrowseRowView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -136,8 +130,7 @@ class _$UniversityTertiaryOfferingBrowseRowViewSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              UniversityTertiaryOfferingBrowseRowViewCapacityEnum,
-            ),
+                UniversityTertiaryOfferingBrowseRowViewCapacityEnum),
           ) as UniversityTertiaryOfferingBrowseRowViewCapacityEnum;
           result.capacity = valueDes;
           break;
@@ -145,8 +138,7 @@ class _$UniversityTertiaryOfferingBrowseRowViewSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              UniversityTertiaryOfferingBrowseRowViewEligibilityEnum,
-            ),
+                UniversityTertiaryOfferingBrowseRowViewEligibilityEnum),
           ) as UniversityTertiaryOfferingBrowseRowViewEligibilityEnum;
           result.eligibility = valueDes;
           break;
@@ -188,17 +180,17 @@ class UniversityTertiaryOfferingBrowseRowViewCapacityEnum extends EnumClass {
       _$universityTertiaryOfferingBrowseRowViewCapacityEnum_full;
 
   static Serializer<UniversityTertiaryOfferingBrowseRowViewCapacityEnum>
-  get serializer =>
-      _$universityTertiaryOfferingBrowseRowViewCapacityEnumSerializer;
+      get serializer =>
+          _$universityTertiaryOfferingBrowseRowViewCapacityEnumSerializer;
 
   const UniversityTertiaryOfferingBrowseRowViewCapacityEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UniversityTertiaryOfferingBrowseRowViewCapacityEnum>
-  get values => _$universityTertiaryOfferingBrowseRowViewCapacityEnumValues;
+      get values => _$universityTertiaryOfferingBrowseRowViewCapacityEnumValues;
   static UniversityTertiaryOfferingBrowseRowViewCapacityEnum valueOf(
-    String name,
-  ) => _$universityTertiaryOfferingBrowseRowViewCapacityEnumValueOf(name);
+          String name) =>
+      _$universityTertiaryOfferingBrowseRowViewCapacityEnumValueOf(name);
 }
 
 class UniversityTertiaryOfferingBrowseRowViewEligibilityEnum extends EnumClass {
@@ -207,15 +199,16 @@ class UniversityTertiaryOfferingBrowseRowViewEligibilityEnum extends EnumClass {
       _$universityTertiaryOfferingBrowseRowViewEligibilityEnum_advisory;
 
   static Serializer<UniversityTertiaryOfferingBrowseRowViewEligibilityEnum>
-  get serializer =>
-      _$universityTertiaryOfferingBrowseRowViewEligibilityEnumSerializer;
+      get serializer =>
+          _$universityTertiaryOfferingBrowseRowViewEligibilityEnumSerializer;
 
   const UniversityTertiaryOfferingBrowseRowViewEligibilityEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UniversityTertiaryOfferingBrowseRowViewEligibilityEnum>
-  get values => _$universityTertiaryOfferingBrowseRowViewEligibilityEnumValues;
+      get values =>
+          _$universityTertiaryOfferingBrowseRowViewEligibilityEnumValues;
   static UniversityTertiaryOfferingBrowseRowViewEligibilityEnum valueOf(
-    String name,
-  ) => _$universityTertiaryOfferingBrowseRowViewEligibilityEnumValueOf(name);
+          String name) =>
+      _$universityTertiaryOfferingBrowseRowViewEligibilityEnumValueOf(name);
 }

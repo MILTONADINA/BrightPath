@@ -5,6 +5,14 @@ import { declareSessionRevocationJourney } from './list-a-sessions';
 import { declareAssessmentJourneys } from './list-a-assessment';
 import { declarePeopleJourneys } from './list-a-people';
 import { declareAcademicSetupJourneys } from './list-a-academic';
+import { captureAuditMutation, expectAuditSearchFindsMutation } from './list-a-audit';
+import { declareUnsavedInputJourneys } from './list-a-unsaved-input';
+import {
+  ROSTER_CREATION_CASES,
+  ROSTER_CLASS_NOT_SAVED_NOTICE,
+  ROSTER_LEARNER_ONLY_NOTICE,
+  rosterJourneyInput,
+} from './roster-journey-input';
 
 /**
  * FIRST_SCHOOL_PORTAL_V1 list A journeys: learner records (LB-06-F01 Path 1
@@ -13,8 +21,13 @@ import { declareAcademicSetupJourneys } from './list-a-academic';
  * unique to the run and carry an E2E prefix.
  *
  *   E2E_ROSTER_PERIOD          academic period name offered on /students/roster-batch
- *   E2E_ROSTER_CLASS           class name or code of that period (has a grade level)
  *   E2E_WITHDRAW_ENROLMENT_ID  an ACTIVE synthetic enrolment, fresh for every run
+ *
+ * Row 51 creates learner records only; no seeded class is required. Both an
+ * empty class slot and a synthetic, unresolved class hint are exercised. A
+ * supplied class is advisory and is not saved. This is not proof of row 21
+ * BP-ENROLMENT-CREATE-001: authorized prerequisite + placement and membership
+ * read-back remain NOT_PROVEN, separate from this creation-only journey.
  *
  * The portal has no navigation into the withdraw screen; it is reached by its
  * route with the enrolment id, exactly as a deep link would.
@@ -34,21 +47,18 @@ import { declareAcademicSetupJourneys } from './list-a-academic';
  * (list-a-academic.ts: calendar, level, subject, cohort, assignment).
  */
 const PERIOD = listAFixture('E2E_ROSTER_PERIOD');
-const CLASS = listAFixture('E2E_ROSTER_CLASS');
 const ENROLMENT = listAFixture('E2E_WITHDRAW_ENROLMENT_ID');
 const RUN = Date.now().toString(36).toUpperCase();
 
-declareListAJourney(
-  'roster batch',
-  ['admin'],
-  { E2E_ROSTER_PERIOD: PERIOD, E2E_ROSTER_CLASS: CLASS },
-  () =>
-    test.describe('list A learner record journeys: roster batch', () => {
-      test('BP-LEARNER-ONBOARD-BATCH-001 / BP-ENROLMENT-CREATE-001: admin validates then commits a typed roster row; the learner reads back in the student list', async ({
+declareListAJourney('roster batch', ['admin'], { E2E_ROSTER_PERIOD: PERIOD }, () =>
+  test.describe('list A learner record journeys: roster batch', () => {
+    for (const scenario of ROSTER_CREATION_CASES) {
+      test(`BP-LEARNER-ONBOARD-BATCH-001: admin validates then commits ${scenario.label}; the learner reads back in the student list (creation only, not placement)`, async ({
         adminPage: page,
       }) => {
-        const learnerNumber = `E2E-${RUN}`;
-        const lastName = `Roster${RUN}`;
+        const { learner, paste } = rosterJourneyInput(`${RUN}${scenario.key}`, scenario.classText);
+        const learnerNumber = learner.learner_number;
+        const lastName = learner.last_name;
         await page.goto('/students/roster-batch', { waitUntil: 'domcontentloaded' });
         await expectAuthenticatedView(
           page,
@@ -58,21 +68,37 @@ declareListAJourney(
 
         await page.getByRole('combobox', { name: 'Academic period' }).click();
         await page.getByRole('option', { name: PERIOD, exact: true }).click();
-        await page.getByLabel('Paste rows').fill(`${learnerNumber},E2E,${lastName},${CLASS}`);
+        await expect(page.getByText(ROSTER_LEARNER_ONLY_NOTICE, { exact: true })).toBeVisible();
+        await page.getByLabel('Paste rows').fill(paste);
         await page.getByRole('button', { name: 'Add pasted rows' }).click();
-        await expect(page.getByText('Fix these rows before validating')).toHaveCount(0);
+        if (scenario.classText) {
+          await expect(
+            page.getByText(ROSTER_CLASS_NOT_SAVED_NOTICE, { exact: true })
+          ).toBeVisible();
+        } else {
+          await expect(page.getByText('Fix these rows before validating')).toHaveCount(0);
+        }
 
+        // An advisory is not a blocking error, even when its class hint is unresolved.
+        await expect(page.getByRole('button', { name: 'Validate', exact: true })).toBeEnabled();
         await page.getByRole('button', { name: 'Validate', exact: true }).click();
         await expect(
           page.getByText('Validation finished. Nothing has been saved yet.')
         ).toBeVisible({ timeout: 30_000 });
         await expect(page.getByText('1 ready to save, 0 need attention.')).toBeVisible();
 
-        await page.getByRole('button', { name: 'Commit', exact: true }).click();
+        const mutation = await captureAuditMutation(page, 'learner-commit', () =>
+          page.getByRole('button', { name: 'Commit', exact: true }).click()
+        );
         await expect(page.getByText('1 learner was saved.')).toBeVisible({ timeout: 60_000 });
         const outcome = page.getByTestId('roster-outcome-row-0');
         await expect(outcome).toContainText(learnerNumber);
         await expect(outcome).toContainText('Committed');
+        await expect(page.getByText(ROSTER_LEARNER_ONLY_NOTICE, { exact: true })).toBeVisible();
+
+        // Use the screen's reset, not storage injection: the shared tab retains its resume pointer.
+        await page.getByRole('button', { name: 'Start a new batch', exact: true }).click();
+        await expect(page.getByRole('combobox', { name: 'Academic period' })).toBeVisible();
 
         // Read back: the committed learner is a real record of this school.
         await page.goto('/students', { waitUntil: 'domcontentloaded' });
@@ -81,8 +107,10 @@ declareListAJourney(
           .getByPlaceholder('Search students by name, ID, or guardian...')
           .fill(learnerNumber);
         await expect(page.getByText(lastName).first()).toBeVisible({ timeout: 15_000 });
+        await expectAuditSearchFindsMutation(page, mutation);
       });
-    })
+    }
+  })
 );
 
 declareListAJourney('withdrawal', ['admin'], { E2E_WITHDRAW_ENROLMENT_ID: ENROLMENT }, () =>
@@ -117,6 +145,7 @@ declareListAJourney('withdrawal', ['admin'], { E2E_WITHDRAW_ENROLMENT_ID: ENROLM
 );
 
 // The administrator's people journeys (list A rows 10, 12 and 50), in the same sign-in.
+declareUnsavedInputJourneys('admin');
 declarePeopleJourneys();
 
 // The administrator's named-principal session revocation journey, in the sign-in this file already made.

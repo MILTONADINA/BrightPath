@@ -67,7 +67,7 @@ class _$AdmissionsAppealViewSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsAppealView,
-    _$AdmissionsAppealView,
+    _$AdmissionsAppealView
   ];
 
   @override
@@ -103,9 +103,8 @@ class _$AdmissionsAppealViewSerializer
         ? null
         : serializers.serialize(
             object.resolution,
-            specifiedType: const FullType.nullable(
-              AdmissionsAppealViewResolutionEnum,
-            ),
+            specifiedType:
+                const FullType.nullable(AdmissionsAppealViewResolutionEnum),
           );
     yield r'resolved_at';
     yield object.resolvedAt == null
@@ -132,11 +131,9 @@ class _$AdmissionsAppealViewSerializer
     AdmissionsAppealView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -182,9 +179,8 @@ class _$AdmissionsAppealViewSerializer
         case r'resolution':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              AdmissionsAppealViewResolutionEnum,
-            ),
+            specifiedType:
+                const FullType.nullable(AdmissionsAppealViewResolutionEnum),
           ) as AdmissionsAppealViewResolutionEnum?;
           if (valueDes == null) continue;
           result.resolution = valueDes;

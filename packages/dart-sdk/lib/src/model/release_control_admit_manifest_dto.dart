@@ -19,10 +19,8 @@ part 'release_control_admit_manifest_dto.g.dart';
 @BuiltValue()
 abstract class ReleaseControlAdmitManifestDto
     implements
-        Built<
-          ReleaseControlAdmitManifestDto,
-          ReleaseControlAdmitManifestDtoBuilder
-        > {
+        Built<ReleaseControlAdmitManifestDto,
+            ReleaseControlAdmitManifestDtoBuilder> {
   /// Stable intent id (ZERO_OR_ONE).
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -37,9 +35,9 @@ abstract class ReleaseControlAdmitManifestDto
 
   ReleaseControlAdmitManifestDto._();
 
-  factory ReleaseControlAdmitManifestDto([
-    void updates(ReleaseControlAdmitManifestDtoBuilder b),
-  ]) = _$ReleaseControlAdmitManifestDto;
+  factory ReleaseControlAdmitManifestDto(
+          [void updates(ReleaseControlAdmitManifestDtoBuilder b)]) =
+      _$ReleaseControlAdmitManifestDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ReleaseControlAdmitManifestDtoBuilder b) => b;
@@ -54,7 +52,7 @@ class _$ReleaseControlAdmitManifestDtoSerializer
   @override
   final Iterable<Type> types = const [
     ReleaseControlAdmitManifestDto,
-    _$ReleaseControlAdmitManifestDto,
+    _$ReleaseControlAdmitManifestDto
   ];
 
   @override
@@ -78,10 +76,8 @@ class _$ReleaseControlAdmitManifestDtoSerializer
     yield r'manifest';
     yield serializers.serialize(
       object.manifest,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
   }
 
@@ -91,11 +87,9 @@ class _$ReleaseControlAdmitManifestDtoSerializer
     ReleaseControlAdmitManifestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -127,10 +121,8 @@ class _$ReleaseControlAdmitManifestDtoSerializer
         case r'manifest':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.manifest.replace(valueDes);
           break;

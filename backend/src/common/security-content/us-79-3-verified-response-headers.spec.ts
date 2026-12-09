@@ -65,6 +65,7 @@ function portalHeaders(
     'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
     'Permissions-Policy': 'geolocation=(), microphone=(), camera=()',
     'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
+    'Cross-Origin-Embedder-Policy': 'credentialless',
     'Cross-Origin-Resource-Policy': 'same-origin',
     'Content-Security-Policy': csp,
     'Cache-Control': 'public, max-age=0, must-revalidate',

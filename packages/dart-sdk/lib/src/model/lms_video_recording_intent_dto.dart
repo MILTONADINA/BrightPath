@@ -22,9 +22,9 @@ abstract class LmsVideoRecordingIntentDto
 
   LmsVideoRecordingIntentDto._();
 
-  factory LmsVideoRecordingIntentDto([
-    void updates(LmsVideoRecordingIntentDtoBuilder b),
-  ]) = _$LmsVideoRecordingIntentDto;
+  factory LmsVideoRecordingIntentDto(
+          [void updates(LmsVideoRecordingIntentDtoBuilder b)]) =
+      _$LmsVideoRecordingIntentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsVideoRecordingIntentDtoBuilder b) => b;
@@ -39,7 +39,7 @@ class _$LmsVideoRecordingIntentDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsVideoRecordingIntentDto,
-    _$LmsVideoRecordingIntentDto,
+    _$LmsVideoRecordingIntentDto
   ];
 
   @override
@@ -63,11 +63,9 @@ class _$LmsVideoRecordingIntentDtoSerializer
     LmsVideoRecordingIntentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

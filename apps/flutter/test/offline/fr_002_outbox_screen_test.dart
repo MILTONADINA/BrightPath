@@ -8,7 +8,7 @@ import 'package:brightpath/features/offline_outbox/outbox_providers.dart';
 import 'package:brightpath/offline/envelope_bootstrap.dart';
 import 'package:brightpath/offline/offline_envelope_contract.dart';
 import 'package:brightpath/offline/typed_outbox_author.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

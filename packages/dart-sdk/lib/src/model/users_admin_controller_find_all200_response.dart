@@ -20,10 +20,8 @@ part 'users_admin_controller_find_all200_response.g.dart';
 @BuiltValue()
 abstract class UsersAdminControllerFindAll200Response
     implements
-        Built<
-          UsersAdminControllerFindAll200Response,
-          UsersAdminControllerFindAll200ResponseBuilder
-        > {
+        Built<UsersAdminControllerFindAll200Response,
+            UsersAdminControllerFindAll200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class UsersAdminControllerFindAll200Response
 
   UsersAdminControllerFindAll200Response._();
 
-  factory UsersAdminControllerFindAll200Response([
-    void updates(UsersAdminControllerFindAll200ResponseBuilder b),
-  ]) = _$UsersAdminControllerFindAll200Response;
+  factory UsersAdminControllerFindAll200Response(
+          [void updates(UsersAdminControllerFindAll200ResponseBuilder b)]) =
+      _$UsersAdminControllerFindAll200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UsersAdminControllerFindAll200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$UsersAdminControllerFindAll200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     UsersAdminControllerFindAll200Response,
-    _$UsersAdminControllerFindAll200Response,
+    _$UsersAdminControllerFindAll200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$UsersAdminControllerFindAll200ResponseSerializer
     UsersAdminControllerFindAll200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

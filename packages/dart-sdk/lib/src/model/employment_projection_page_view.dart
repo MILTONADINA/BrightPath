@@ -19,10 +19,8 @@ part 'employment_projection_page_view.g.dart';
 @BuiltValue()
 abstract class EmploymentProjectionPageView
     implements
-        Built<
-          EmploymentProjectionPageView,
-          EmploymentProjectionPageViewBuilder
-        > {
+        Built<EmploymentProjectionPageView,
+            EmploymentProjectionPageViewBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<EmploymentProjectionView> get data;
 
@@ -31,9 +29,9 @@ abstract class EmploymentProjectionPageView
 
   EmploymentProjectionPageView._();
 
-  factory EmploymentProjectionPageView([
-    void updates(EmploymentProjectionPageViewBuilder b),
-  ]) = _$EmploymentProjectionPageView;
+  factory EmploymentProjectionPageView(
+          [void updates(EmploymentProjectionPageViewBuilder b)]) =
+      _$EmploymentProjectionPageView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentProjectionPageViewBuilder b) => b;
@@ -48,7 +46,7 @@ class _$EmploymentProjectionPageViewSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentProjectionPageView,
-    _$EmploymentProjectionPageView,
+    _$EmploymentProjectionPageView
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$EmploymentProjectionPageViewSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(EmploymentProjectionView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(EmploymentProjectionView)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$EmploymentProjectionPageViewSerializer
     EmploymentProjectionPageView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$EmploymentProjectionPageViewSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(EmploymentProjectionView),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(EmploymentProjectionView)]),
           ) as BuiltList<EmploymentProjectionView>;
           result.data.replace(valueDes);
           break;

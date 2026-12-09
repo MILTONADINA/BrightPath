@@ -19,10 +19,8 @@ part 'tertiary_ceremony_registration_view.g.dart';
 @BuiltValue()
 abstract class TertiaryCeremonyRegistrationView
     implements
-        Built<
-          TertiaryCeremonyRegistrationView,
-          TertiaryCeremonyRegistrationViewBuilder
-        > {
+        Built<TertiaryCeremonyRegistrationView,
+            TertiaryCeremonyRegistrationViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -40,9 +38,9 @@ abstract class TertiaryCeremonyRegistrationView
 
   TertiaryCeremonyRegistrationView._();
 
-  factory TertiaryCeremonyRegistrationView([
-    void updates(TertiaryCeremonyRegistrationViewBuilder b),
-  ]) = _$TertiaryCeremonyRegistrationView;
+  factory TertiaryCeremonyRegistrationView(
+          [void updates(TertiaryCeremonyRegistrationViewBuilder b)]) =
+      _$TertiaryCeremonyRegistrationView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryCeremonyRegistrationViewBuilder b) => b;
@@ -57,7 +55,7 @@ class _$TertiaryCeremonyRegistrationViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryCeremonyRegistrationView,
-    _$TertiaryCeremonyRegistrationView,
+    _$TertiaryCeremonyRegistrationView
   ];
 
   @override
@@ -101,11 +99,9 @@ class _$TertiaryCeremonyRegistrationViewSerializer
     TertiaryCeremonyRegistrationView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

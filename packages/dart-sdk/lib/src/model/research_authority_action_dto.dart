@@ -39,9 +39,9 @@ abstract class ResearchAuthorityActionDto
 
   ResearchAuthorityActionDto._();
 
-  factory ResearchAuthorityActionDto([
-    void updates(ResearchAuthorityActionDtoBuilder b),
-  ]) = _$ResearchAuthorityActionDto;
+  factory ResearchAuthorityActionDto(
+          [void updates(ResearchAuthorityActionDtoBuilder b)]) =
+      _$ResearchAuthorityActionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ResearchAuthorityActionDtoBuilder b) => b;
@@ -56,7 +56,7 @@ class _$ResearchAuthorityActionDtoSerializer
   @override
   final Iterable<Type> types = const [
     ResearchAuthorityActionDto,
-    _$ResearchAuthorityActionDto,
+    _$ResearchAuthorityActionDto
   ];
 
   @override
@@ -80,9 +80,8 @@ class _$ResearchAuthorityActionDtoSerializer
     yield r'missing';
     yield serializers.serialize(
       object.missing,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ResearchAuthorityActionDtoMissingEnum),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(ResearchAuthorityActionDtoMissingEnum)]),
     );
     yield r'pending_decision';
     yield object.pendingDecision == null
@@ -90,8 +89,7 @@ class _$ResearchAuthorityActionDtoSerializer
         : serializers.serialize(
             object.pendingDecision,
             specifiedType: const FullType.nullable(
-              ResearchAuthorityActionDtoPendingDecisionEnum,
-            ),
+                ResearchAuthorityActionDtoPendingDecisionEnum),
           );
   }
 
@@ -101,11 +99,9 @@ class _$ResearchAuthorityActionDtoSerializer
     ResearchAuthorityActionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -137,9 +133,8 @@ class _$ResearchAuthorityActionDtoSerializer
         case r'missing':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ResearchAuthorityActionDtoMissingEnum),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ResearchAuthorityActionDtoMissingEnum)]),
           ) as BuiltList<ResearchAuthorityActionDtoMissingEnum>;
           result.missing.replace(valueDes);
           break;
@@ -147,8 +142,7 @@ class _$ResearchAuthorityActionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              ResearchAuthorityActionDtoPendingDecisionEnum,
-            ),
+                ResearchAuthorityActionDtoPendingDecisionEnum),
           ) as ResearchAuthorityActionDtoPendingDecisionEnum?;
           if (valueDes == null) continue;
           result.pendingDecision = valueDes;
@@ -295,7 +289,7 @@ class ResearchAuthorityActionDtoPendingDecisionEnum extends EnumClass {
   /// The decision the pending state waits for
   @BuiltValueEnumConst(wireName: r'employer_attestation')
   static const ResearchAuthorityActionDtoPendingDecisionEnum
-  employerAttestation =
+      employerAttestation =
       _$researchAuthorityActionDtoPendingDecisionEnum_employerAttestation;
 
   /// The decision the pending state waits for
@@ -304,10 +298,11 @@ class ResearchAuthorityActionDtoPendingDecisionEnum extends EnumClass {
       _$researchAuthorityActionDtoPendingDecisionEnum_award;
 
   static Serializer<ResearchAuthorityActionDtoPendingDecisionEnum>
-  get serializer => _$researchAuthorityActionDtoPendingDecisionEnumSerializer;
+      get serializer =>
+          _$researchAuthorityActionDtoPendingDecisionEnumSerializer;
 
   const ResearchAuthorityActionDtoPendingDecisionEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ResearchAuthorityActionDtoPendingDecisionEnum> get values =>
       _$researchAuthorityActionDtoPendingDecisionEnumValues;

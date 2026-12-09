@@ -12,6 +12,7 @@ import {
 } from './stripe-currency-amount.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { emptyObligationHeadroomTables } from '../common/testing/empty-obligation-headroom.spec-helper';
 
 describe('finance-gateway-invoice.helper', () => {
   describe('locked provider initiation snapshot', () => {
@@ -23,6 +24,7 @@ describe('finance-gateway-invoice.helper', () => {
     it('locks and proves the exact invoice before deriving mutable charge fields', async () => {
       const events: string[] = [];
       const tx = {
+        ...emptyObligationHeadroomTables(),
         $queryRaw: jest
           .fn()
           .mockImplementationOnce(async () => {
@@ -43,7 +45,7 @@ describe('finance-gateway-invoice.helper', () => {
             events.push('derive');
             return {
               student_id: studentId,
-              organization_id: null,
+              organization_id: 'school-1',
               total_amount: '100.00',
               amount_paid: '25.00',
               currency: 'KES',
@@ -113,6 +115,7 @@ describe('finance-gateway-invoice.helper', () => {
     const INV = 'inv-1';
     const findFirst = jest.fn();
     const prisma = {
+      ...emptyObligationHeadroomTables(),
       $queryRaw: jest.fn().mockResolvedValue([
         {
           poisoned_invoice_relation: false,
@@ -129,13 +132,14 @@ describe('finance-gateway-invoice.helper', () => {
         student_id: 'stu-1',
         total_amount: 1000,
         amount_paid: 250,
+        organization_id: 'school-1',
         currency: 'KES',
         status: 'partial',
       });
       const ctx = await resolveChargeContext(prisma, T, INV);
       expect(ctx).toEqual({
         studentId: 'stu-1',
-        organizationId: null,
+        organizationId: 'school-1',
         balance: new Prisma.Decimal('750'),
         currency: 'kes',
         // FR-021: the settled invoice rides along for the per-item payer check.
@@ -150,6 +154,7 @@ describe('finance-gateway-invoice.helper', () => {
           student_id: 'stu-1',
           total_amount: 1000,
           amount_paid: 250,
+          organization_id: 'school-1',
           currency,
           status: 'partial',
         });
@@ -169,6 +174,7 @@ describe('finance-gateway-invoice.helper', () => {
           student_id: 'stu-1',
           total_amount: 1000,
           amount_paid: 250,
+          organization_id: 'school-1',
           currency: 'KES',
           status,
         });
@@ -190,6 +196,7 @@ describe('finance-gateway-invoice.helper', () => {
           student_id: 'stu-1',
           total_amount: 1000,
           amount_paid: 0,
+          organization_id: 'school-1',
           currency: 'KES',
           status,
         });
@@ -202,6 +209,7 @@ describe('finance-gateway-invoice.helper', () => {
         student_id: 'stu-1',
         total_amount: 100,
         amount_paid: 0,
+        organization_id: 'school-1',
         currency: 'usd',
         status: 'pending',
       });
@@ -215,6 +223,7 @@ describe('finance-gateway-invoice.helper', () => {
           currency: true,
           status: true,
           organization_id: true,
+          students: { select: { organization_id: true } },
         },
       });
     });

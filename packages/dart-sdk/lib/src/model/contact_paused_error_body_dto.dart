@@ -29,9 +29,9 @@ abstract class ContactPausedErrorBodyDto
 
   ContactPausedErrorBodyDto._();
 
-  factory ContactPausedErrorBodyDto([
-    void updates(ContactPausedErrorBodyDtoBuilder b),
-  ]) = _$ContactPausedErrorBodyDto;
+  factory ContactPausedErrorBodyDto(
+          [void updates(ContactPausedErrorBodyDtoBuilder b)]) =
+      _$ContactPausedErrorBodyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ContactPausedErrorBodyDtoBuilder b) => b;
@@ -46,7 +46,7 @@ class _$ContactPausedErrorBodyDtoSerializer
   @override
   final Iterable<Type> types = const [
     ContactPausedErrorBodyDto,
-    _$ContactPausedErrorBodyDto,
+    _$ContactPausedErrorBodyDto
   ];
 
   @override
@@ -75,11 +75,9 @@ class _$ContactPausedErrorBodyDtoSerializer
     ContactPausedErrorBodyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -1,0 +1,26 @@
+npm notice run backend@0.0.1 npx
+npm notice run 'tsc' -p tsconfig.build.json --noEmit
+src/security/security-events.controller.ts(99,34): error TS2345: Argument of type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>' is not assignable to parameter of type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>> & Partial<RoleScopedRequest>'.
+  Type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>' is not assignable to type 'Partial<RoleScopedRequest>'.
+    Types of property 'query' are incompatible.
+      Type 'ParsedQs' is not assignable to type 'Record<string, string | string[] | undefined>'.
+        'string' index signatures are incompatible.
+          Type 'string | ParsedQs | (string | ParsedQs)[] | undefined' is not assignable to type 'string | string[] | undefined'.
+            Type 'ParsedQs' is not assignable to type 'string | string[] | undefined'.
+              Type 'ParsedQs' is missing the following properties from type 'string[]': length, pop, push, concat, and 35 more.
+src/settings/settings-admin.controller.ts(58,34): error TS2345: Argument of type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>' is not assignable to parameter of type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>> & Partial<RoleScopedRequest>'.
+  Type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>' is not assignable to type 'Partial<RoleScopedRequest>'.
+    Types of property 'query' are incompatible.
+      Type 'ParsedQs' is not assignable to type 'Record<string, string | string[] | undefined>'.
+        'string' index signatures are incompatible.
+          Type 'string | ParsedQs | (string | ParsedQs)[] | undefined' is not assignable to type 'string | string[] | undefined'.
+            Type 'ParsedQs' is not assignable to type 'string | string[] | undefined'.
+              Type 'ParsedQs' is missing the following properties from type 'string[]': length, pop, push, concat, and 35 more.
+src/settings/settings-admin.controller.ts(77,34): error TS2345: Argument of type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>' is not assignable to parameter of type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>> & Partial<RoleScopedRequest>'.
+  Type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>' is not assignable to type 'Partial<RoleScopedRequest>'.
+    Types of property 'query' are incompatible.
+      Type 'ParsedQs' is not assignable to type 'Record<string, string | string[] | undefined>'.
+        'string' index signatures are incompatible.
+          Type 'string | ParsedQs | (string | ParsedQs)[] | undefined' is not assignable to type 'string | string[] | undefined'.
+            Type 'ParsedQs' is not assignable to type 'string | string[] | undefined'.
+              Type 'ParsedQs' is missing the following properties from type 'string[]': length, pop, push, concat, and 35 more.

@@ -19,10 +19,8 @@ part 'record_boundaries_reissue_report_card_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundariesReissueReportCardDto
     implements
-        Built<
-          RecordBoundariesReissueReportCardDto,
-          RecordBoundariesReissueReportCardDtoBuilder
-        > {
+        Built<RecordBoundariesReissueReportCardDto,
+            RecordBoundariesReissueReportCardDtoBuilder> {
   /// Client intent; a replay returns the same reissue
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -40,9 +38,9 @@ abstract class RecordBoundariesReissueReportCardDto
 
   RecordBoundariesReissueReportCardDto._();
 
-  factory RecordBoundariesReissueReportCardDto([
-    void updates(RecordBoundariesReissueReportCardDtoBuilder b),
-  ]) = _$RecordBoundariesReissueReportCardDto;
+  factory RecordBoundariesReissueReportCardDto(
+          [void updates(RecordBoundariesReissueReportCardDtoBuilder b)]) =
+      _$RecordBoundariesReissueReportCardDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundariesReissueReportCardDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$RecordBoundariesReissueReportCardDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundariesReissueReportCardDto,
-    _$RecordBoundariesReissueReportCardDto,
+    _$RecordBoundariesReissueReportCardDto
   ];
 
   @override
@@ -81,9 +79,8 @@ class _$RecordBoundariesReissueReportCardDtoSerializer
     yield r'locale';
     yield serializers.serialize(
       object.locale,
-      specifiedType: const FullType(
-        RecordBoundariesReissueReportCardDtoLocaleEnum,
-      ),
+      specifiedType:
+          const FullType(RecordBoundariesReissueReportCardDtoLocaleEnum),
     );
     if (object.fields != null) {
       yield r'fields';
@@ -100,11 +97,9 @@ class _$RecordBoundariesReissueReportCardDtoSerializer
     RecordBoundariesReissueReportCardDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -136,9 +131,8 @@ class _$RecordBoundariesReissueReportCardDtoSerializer
         case r'locale':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecordBoundariesReissueReportCardDtoLocaleEnum,
-            ),
+            specifiedType:
+                const FullType(RecordBoundariesReissueReportCardDtoLocaleEnum),
           ) as RecordBoundariesReissueReportCardDtoLocaleEnum;
           result.locale = valueDes;
           break;
@@ -184,10 +178,11 @@ class RecordBoundariesReissueReportCardDtoLocaleEnum extends EnumClass {
       _$recordBoundariesReissueReportCardDtoLocaleEnum_en;
 
   static Serializer<RecordBoundariesReissueReportCardDtoLocaleEnum>
-  get serializer => _$recordBoundariesReissueReportCardDtoLocaleEnumSerializer;
+      get serializer =>
+          _$recordBoundariesReissueReportCardDtoLocaleEnumSerializer;
 
   const RecordBoundariesReissueReportCardDtoLocaleEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecordBoundariesReissueReportCardDtoLocaleEnum> get values =>
       _$recordBoundariesReissueReportCardDtoLocaleEnumValues;

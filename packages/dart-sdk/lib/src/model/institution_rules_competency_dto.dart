@@ -18,10 +18,8 @@ part 'institution_rules_competency_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionRulesCompetencyDto
     implements
-        Built<
-          InstitutionRulesCompetencyDto,
-          InstitutionRulesCompetencyDtoBuilder
-        > {
+        Built<InstitutionRulesCompetencyDto,
+            InstitutionRulesCompetencyDtoBuilder> {
   @BuiltValueField(wireName: r'code')
   String get code;
 
@@ -35,9 +33,9 @@ abstract class InstitutionRulesCompetencyDto
 
   InstitutionRulesCompetencyDto._();
 
-  factory InstitutionRulesCompetencyDto([
-    void updates(InstitutionRulesCompetencyDtoBuilder b),
-  ]) = _$InstitutionRulesCompetencyDto;
+  factory InstitutionRulesCompetencyDto(
+          [void updates(InstitutionRulesCompetencyDtoBuilder b)]) =
+      _$InstitutionRulesCompetencyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionRulesCompetencyDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$InstitutionRulesCompetencyDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionRulesCompetencyDto,
-    _$InstitutionRulesCompetencyDto,
+    _$InstitutionRulesCompetencyDto
   ];
 
   @override
@@ -86,11 +84,9 @@ class _$InstitutionRulesCompetencyDtoSerializer
     InstitutionRulesCompetencyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,9 +118,8 @@ class _$InstitutionRulesCompetencyDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              InstitutionRulesCompetencyDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(InstitutionRulesCompetencyDtoStatusEnum),
           ) as InstitutionRulesCompetencyDtoStatusEnum;
           result.status = valueDes;
           break;

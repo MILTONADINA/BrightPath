@@ -708,6 +708,17 @@ describe('G2.5 part 4a POST /auth/web-session/recovery/start', () => {
               /FROM auth\.users/,
               () => (email === KNOWN_EMAIL ? [{ id: USER }] : []),
             ],
+            // INV-SEC-123: the keyed (account, source) issue budget.
+            [
+              /auth_abuse_budgets/,
+              () => [
+                {
+                  count: 1,
+                  window_start: new Date(0),
+                  retry_after_seconds: 3600,
+                },
+              ],
+            ],
           ],
           {
             bff_ceremony_links: {
@@ -716,6 +727,7 @@ describe('G2.5 part 4a POST /auth/web-session/recovery/start', () => {
                 expires_at: new Date(Date.now() + 60000),
               },
               updateMany: { count: 0 },
+              findMany: [],
               findFirst: null,
               findUnique: null,
             },
@@ -764,9 +776,12 @@ describe('G2.5 part 4a POST /auth/web-session/recovery/start', () => {
     // address, lives in the pre-tenant ceremony table and answers the same body as
     // an unknown address, so it discloses nothing and has no tenant business effect.
     expect(outcomes[1].writes).toEqual([]);
+    // Changed expectation (INV-SEC-123): the pair and account budget counters
+    // are written first, and no live link is retired while under the bound.
     expect(outcomes[0].writes).toEqual([
+      '$queryRaw INTO public.auth_abuse_budgets',
+      '$queryRaw INTO public.auth_abuse_budgets',
       '$executeRaw.raw',
-      'bff_ceremony_links.updateMany',
       'bff_ceremony_links.create',
     ]);
   });
@@ -1048,20 +1063,20 @@ describe('G2.5 part 4a POST /auth/setup/complete', () => {
       // bounds guesses against one link; a caller cannot aim it at a tenant or at
       // another person's record. No other write is admitted.
       const budgetScopes = db.calls
-        .filter((c) =>
-          /INTO public\.auth_abuse_budgets/.test(rawSql(c.args).text),
+        .filter(
+          (c) =>
+            c.model === '$queryRaw' &&
+            /INTO public\.auth_abuse_budgets/.test(rawSql(c.args).text),
         )
         .map((c) => rawSql(c.args).values[1]);
       expect([...budgetScopes].sort()).toEqual([
         'setup:verify-source',
         'setup:verify-token',
       ]);
-      // The whole write trace: the two budgets and the link's own attempt count
-      // (matched by the token digest; no row for an unknown token).
+      // The account-lock lookup finds no target: only the two budgets write.
       expect(writesOf(db)).toEqual([
         '$queryRaw INTO public.auth_abuse_budgets',
         '$queryRaw INTO public.auth_abuse_budgets',
-        '$queryRaw UPDATE public.auth_ceremonies',
       ]);
     } finally {
       await app.close();

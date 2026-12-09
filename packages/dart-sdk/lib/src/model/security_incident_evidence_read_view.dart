@@ -21,10 +21,8 @@ part 'security_incident_evidence_read_view.g.dart';
 @BuiltValue()
 abstract class SecurityIncidentEvidenceReadView
     implements
-        Built<
-          SecurityIncidentEvidenceReadView,
-          SecurityIncidentEvidenceReadViewBuilder
-        > {
+        Built<SecurityIncidentEvidenceReadView,
+            SecurityIncidentEvidenceReadViewBuilder> {
   @BuiltValueField(wireName: r'incident')
   SecurityIncidentSummaryView get incident;
 
@@ -40,9 +38,9 @@ abstract class SecurityIncidentEvidenceReadView
 
   SecurityIncidentEvidenceReadView._();
 
-  factory SecurityIncidentEvidenceReadView([
-    void updates(SecurityIncidentEvidenceReadViewBuilder b),
-  ]) = _$SecurityIncidentEvidenceReadView;
+  factory SecurityIncidentEvidenceReadView(
+          [void updates(SecurityIncidentEvidenceReadViewBuilder b)]) =
+      _$SecurityIncidentEvidenceReadView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityIncidentEvidenceReadViewBuilder b) => b;
@@ -57,7 +55,7 @@ class _$SecurityIncidentEvidenceReadViewSerializer
   @override
   final Iterable<Type> types = const [
     SecurityIncidentEvidenceReadView,
-    _$SecurityIncidentEvidenceReadView,
+    _$SecurityIncidentEvidenceReadView
   ];
 
   @override
@@ -76,25 +74,22 @@ class _$SecurityIncidentEvidenceReadViewSerializer
     yield r'reader_role';
     yield serializers.serialize(
       object.readerRole,
-      specifiedType: const FullType(
-        SecurityIncidentEvidenceReadViewReaderRoleEnum,
-      ),
+      specifiedType:
+          const FullType(SecurityIncidentEvidenceReadViewReaderRoleEnum),
     );
     yield r'current';
     yield object.current == null
         ? null
         : serializers.serialize(
             object.current,
-            specifiedType: const FullType.nullable(
-              SecurityIncidentEvidenceVersionView,
-            ),
+            specifiedType:
+                const FullType.nullable(SecurityIncidentEvidenceVersionView),
           );
     yield r'versions';
     yield serializers.serialize(
       object.versions,
-      specifiedType: const FullType(BuiltList, [
-        FullType(SecurityIncidentEvidenceVersionView),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(SecurityIncidentEvidenceVersionView)]),
     );
   }
 
@@ -104,11 +99,9 @@ class _$SecurityIncidentEvidenceReadViewSerializer
     SecurityIncidentEvidenceReadView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -133,18 +126,16 @@ class _$SecurityIncidentEvidenceReadViewSerializer
         case r'reader_role':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SecurityIncidentEvidenceReadViewReaderRoleEnum,
-            ),
+            specifiedType:
+                const FullType(SecurityIncidentEvidenceReadViewReaderRoleEnum),
           ) as SecurityIncidentEvidenceReadViewReaderRoleEnum;
           result.readerRole = valueDes;
           break;
         case r'current':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              SecurityIncidentEvidenceVersionView,
-            ),
+            specifiedType:
+                const FullType.nullable(SecurityIncidentEvidenceVersionView),
           ) as SecurityIncidentEvidenceVersionView?;
           if (valueDes == null) continue;
           result.current.replace(valueDes);
@@ -152,9 +143,8 @@ class _$SecurityIncidentEvidenceReadViewSerializer
         case r'versions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SecurityIncidentEvidenceVersionView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(SecurityIncidentEvidenceVersionView)]),
           ) as BuiltList<SecurityIncidentEvidenceVersionView>;
           result.versions.replace(valueDes);
           break;
@@ -199,10 +189,11 @@ class SecurityIncidentEvidenceReadViewReaderRoleEnum extends EnumClass {
       _$securityIncidentEvidenceReadViewReaderRoleEnum_reviewer;
 
   static Serializer<SecurityIncidentEvidenceReadViewReaderRoleEnum>
-  get serializer => _$securityIncidentEvidenceReadViewReaderRoleEnumSerializer;
+      get serializer =>
+          _$securityIncidentEvidenceReadViewReaderRoleEnumSerializer;
 
   const SecurityIncidentEvidenceReadViewReaderRoleEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<SecurityIncidentEvidenceReadViewReaderRoleEnum> get values =>
       _$securityIncidentEvidenceReadViewReaderRoleEnumValues;

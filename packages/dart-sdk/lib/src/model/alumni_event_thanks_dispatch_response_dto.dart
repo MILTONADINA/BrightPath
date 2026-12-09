@@ -19,10 +19,8 @@ part 'alumni_event_thanks_dispatch_response_dto.g.dart';
 @BuiltValue()
 abstract class AlumniEventThanksDispatchResponseDto
     implements
-        Built<
-          AlumniEventThanksDispatchResponseDto,
-          AlumniEventThanksDispatchResponseDtoBuilder
-        > {
+        Built<AlumniEventThanksDispatchResponseDto,
+            AlumniEventThanksDispatchResponseDtoBuilder> {
   @BuiltValueField(wireName: r'thanks_id')
   String get thanksId;
 
@@ -40,9 +38,9 @@ abstract class AlumniEventThanksDispatchResponseDto
 
   AlumniEventThanksDispatchResponseDto._();
 
-  factory AlumniEventThanksDispatchResponseDto([
-    void updates(AlumniEventThanksDispatchResponseDtoBuilder b),
-  ]) = _$AlumniEventThanksDispatchResponseDto;
+  factory AlumniEventThanksDispatchResponseDto(
+          [void updates(AlumniEventThanksDispatchResponseDtoBuilder b)]) =
+      _$AlumniEventThanksDispatchResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniEventThanksDispatchResponseDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$AlumniEventThanksDispatchResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniEventThanksDispatchResponseDto,
-    _$AlumniEventThanksDispatchResponseDto,
+    _$AlumniEventThanksDispatchResponseDto
   ];
 
   @override
@@ -86,9 +84,8 @@ class _$AlumniEventThanksDispatchResponseDtoSerializer
     yield r'delivery_state';
     yield serializers.serialize(
       object.deliveryState,
-      specifiedType: const FullType(
-        AlumniEventThanksDispatchResponseDtoDeliveryStateEnum,
-      ),
+      specifiedType:
+          const FullType(AlumniEventThanksDispatchResponseDtoDeliveryStateEnum),
     );
   }
 
@@ -98,11 +95,9 @@ class _$AlumniEventThanksDispatchResponseDtoSerializer
     AlumniEventThanksDispatchResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -142,8 +137,7 @@ class _$AlumniEventThanksDispatchResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AlumniEventThanksDispatchResponseDtoDeliveryStateEnum,
-            ),
+                AlumniEventThanksDispatchResponseDtoDeliveryStateEnum),
           ) as AlumniEventThanksDispatchResponseDtoDeliveryStateEnum;
           result.deliveryState = valueDes;
           break;
@@ -193,15 +187,16 @@ class AlumniEventThanksDispatchResponseDtoDeliveryStateEnum extends EnumClass {
       _$alumniEventThanksDispatchResponseDtoDeliveryStateEnum_FAILED;
 
   static Serializer<AlumniEventThanksDispatchResponseDtoDeliveryStateEnum>
-  get serializer =>
-      _$alumniEventThanksDispatchResponseDtoDeliveryStateEnumSerializer;
+      get serializer =>
+          _$alumniEventThanksDispatchResponseDtoDeliveryStateEnumSerializer;
 
   const AlumniEventThanksDispatchResponseDtoDeliveryStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniEventThanksDispatchResponseDtoDeliveryStateEnum>
-  get values => _$alumniEventThanksDispatchResponseDtoDeliveryStateEnumValues;
+      get values =>
+          _$alumniEventThanksDispatchResponseDtoDeliveryStateEnumValues;
   static AlumniEventThanksDispatchResponseDtoDeliveryStateEnum valueOf(
-    String name,
-  ) => _$alumniEventThanksDispatchResponseDtoDeliveryStateEnumValueOf(name);
+          String name) =>
+      _$alumniEventThanksDispatchResponseDtoDeliveryStateEnumValueOf(name);
 }

@@ -1,0 +1,5 @@
+COMMAND: adb -s DRGGAM2872506159 shell pm list packages school.brightpath.brightpath
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+OWNED_PID: 93784
+
+RESULT: r6-02-initial-package exit_code=0 timed_out=false

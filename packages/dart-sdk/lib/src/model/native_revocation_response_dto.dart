@@ -30,9 +30,9 @@ abstract class NativeRevocationResponseDto
 
   NativeRevocationResponseDto._();
 
-  factory NativeRevocationResponseDto([
-    void updates(NativeRevocationResponseDtoBuilder b),
-  ]) = _$NativeRevocationResponseDto;
+  factory NativeRevocationResponseDto(
+          [void updates(NativeRevocationResponseDtoBuilder b)]) =
+      _$NativeRevocationResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(NativeRevocationResponseDtoBuilder b) => b;
@@ -47,7 +47,7 @@ class _$NativeRevocationResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     NativeRevocationResponseDto,
-    _$NativeRevocationResponseDto,
+    _$NativeRevocationResponseDto
   ];
 
   @override
@@ -66,9 +66,8 @@ class _$NativeRevocationResponseDtoSerializer
     yield r'providerRevocation';
     yield serializers.serialize(
       object.providerRevocation,
-      specifiedType: const FullType(
-        NativeRevocationResponseDtoProviderRevocationEnum,
-      ),
+      specifiedType:
+          const FullType(NativeRevocationResponseDtoProviderRevocationEnum),
     );
   }
 
@@ -78,11 +77,9 @@ class _$NativeRevocationResponseDtoSerializer
     NativeRevocationResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -100,9 +97,8 @@ class _$NativeRevocationResponseDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              NativeRevocationResponseDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(NativeRevocationResponseDtoStatusEnum),
           ) as NativeRevocationResponseDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -110,8 +106,7 @@ class _$NativeRevocationResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              NativeRevocationResponseDtoProviderRevocationEnum,
-            ),
+                NativeRevocationResponseDtoProviderRevocationEnum),
           ) as NativeRevocationResponseDtoProviderRevocationEnum;
           result.providerRevocation = valueDes;
           break;
@@ -173,15 +168,15 @@ class NativeRevocationResponseDtoProviderRevocationEnum extends EnumClass {
       _$nativeRevocationResponseDtoProviderRevocationEnum_REVOKED;
 
   static Serializer<NativeRevocationResponseDtoProviderRevocationEnum>
-  get serializer =>
-      _$nativeRevocationResponseDtoProviderRevocationEnumSerializer;
+      get serializer =>
+          _$nativeRevocationResponseDtoProviderRevocationEnumSerializer;
 
   const NativeRevocationResponseDtoProviderRevocationEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<NativeRevocationResponseDtoProviderRevocationEnum>
-  get values => _$nativeRevocationResponseDtoProviderRevocationEnumValues;
+      get values => _$nativeRevocationResponseDtoProviderRevocationEnumValues;
   static NativeRevocationResponseDtoProviderRevocationEnum valueOf(
-    String name,
-  ) => _$nativeRevocationResponseDtoProviderRevocationEnumValueOf(name);
+          String name) =>
+      _$nativeRevocationResponseDtoProviderRevocationEnumValueOf(name);
 }

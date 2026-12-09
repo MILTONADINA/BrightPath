@@ -28,9 +28,9 @@ abstract class AttendanceSessionPageDto
 
   AttendanceSessionPageDto._();
 
-  factory AttendanceSessionPageDto([
-    void updates(AttendanceSessionPageDtoBuilder b),
-  ]) = _$AttendanceSessionPageDto;
+  factory AttendanceSessionPageDto(
+          [void updates(AttendanceSessionPageDtoBuilder b)]) =
+      _$AttendanceSessionPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AttendanceSessionPageDtoBuilder b) => b;
@@ -45,7 +45,7 @@ class _$AttendanceSessionPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     AttendanceSessionPageDto,
-    _$AttendanceSessionPageDto,
+    _$AttendanceSessionPageDto
   ];
 
   @override
@@ -59,9 +59,8 @@ class _$AttendanceSessionPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AttendanceSessionViewDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AttendanceSessionViewDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -76,11 +75,9 @@ class _$AttendanceSessionPageDtoSerializer
     AttendanceSessionPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -98,9 +95,8 @@ class _$AttendanceSessionPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AttendanceSessionViewDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(AttendanceSessionViewDto)]),
           ) as BuiltList<AttendanceSessionViewDto>;
           result.data.replace(valueDes);
           break;

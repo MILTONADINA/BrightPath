@@ -16,10 +16,8 @@ part 'academic_structure_assignment_period_dto.g.dart';
 @BuiltValue()
 abstract class AcademicStructureAssignmentPeriodDto
     implements
-        Built<
-          AcademicStructureAssignmentPeriodDto,
-          AcademicStructureAssignmentPeriodDtoBuilder
-        > {
+        Built<AcademicStructureAssignmentPeriodDto,
+            AcademicStructureAssignmentPeriodDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -28,9 +26,9 @@ abstract class AcademicStructureAssignmentPeriodDto
 
   AcademicStructureAssignmentPeriodDto._();
 
-  factory AcademicStructureAssignmentPeriodDto([
-    void updates(AcademicStructureAssignmentPeriodDtoBuilder b),
-  ]) = _$AcademicStructureAssignmentPeriodDto;
+  factory AcademicStructureAssignmentPeriodDto(
+          [void updates(AcademicStructureAssignmentPeriodDtoBuilder b)]) =
+      _$AcademicStructureAssignmentPeriodDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AcademicStructureAssignmentPeriodDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$AcademicStructureAssignmentPeriodDtoSerializer
   @override
   final Iterable<Type> types = const [
     AcademicStructureAssignmentPeriodDto,
-    _$AcademicStructureAssignmentPeriodDto,
+    _$AcademicStructureAssignmentPeriodDto
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$AcademicStructureAssignmentPeriodDtoSerializer
     AcademicStructureAssignmentPeriodDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -32,9 +32,9 @@ abstract class CommModerationTriageDto
 
   CommModerationTriageDto._();
 
-  factory CommModerationTriageDto([
-    void updates(CommModerationTriageDtoBuilder b),
-  ]) = _$CommModerationTriageDto;
+  factory CommModerationTriageDto(
+          [void updates(CommModerationTriageDtoBuilder b)]) =
+      _$CommModerationTriageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommModerationTriageDtoBuilder b) => b;
@@ -49,7 +49,7 @@ class _$CommModerationTriageDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommModerationTriageDto,
-    _$CommModerationTriageDto,
+    _$CommModerationTriageDto
   ];
 
   @override
@@ -83,11 +83,9 @@ class _$CommModerationTriageDtoSerializer
     CommModerationTriageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

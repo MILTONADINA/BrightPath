@@ -20,10 +20,8 @@ part 'finance_fee_reminders_controller_list_logs200_response.g.dart';
 @BuiltValue()
 abstract class FinanceFeeRemindersControllerListLogs200Response
     implements
-        Built<
-          FinanceFeeRemindersControllerListLogs200Response,
-          FinanceFeeRemindersControllerListLogs200ResponseBuilder
-        > {
+        Built<FinanceFeeRemindersControllerListLogs200Response,
+            FinanceFeeRemindersControllerListLogs200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class FinanceFeeRemindersControllerListLogs200Response
 
   FinanceFeeRemindersControllerListLogs200Response._();
 
-  factory FinanceFeeRemindersControllerListLogs200Response([
-    void updates(FinanceFeeRemindersControllerListLogs200ResponseBuilder b),
-  ]) = _$FinanceFeeRemindersControllerListLogs200Response;
+  factory FinanceFeeRemindersControllerListLogs200Response(
+          [void updates(
+              FinanceFeeRemindersControllerListLogs200ResponseBuilder b)]) =
+      _$FinanceFeeRemindersControllerListLogs200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinanceFeeRemindersControllerListLogs200ResponseBuilder b,
-  ) => b;
+          FinanceFeeRemindersControllerListLogs200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinanceFeeRemindersControllerListLogs200Response>
-  get serializer =>
-      _$FinanceFeeRemindersControllerListLogs200ResponseSerializer();
+      get serializer =>
+          _$FinanceFeeRemindersControllerListLogs200ResponseSerializer();
 }
 
 class _$FinanceFeeRemindersControllerListLogs200ResponseSerializer
@@ -59,7 +58,7 @@ class _$FinanceFeeRemindersControllerListLogs200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     FinanceFeeRemindersControllerListLogs200Response,
-    _$FinanceFeeRemindersControllerListLogs200Response,
+    _$FinanceFeeRemindersControllerListLogs200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$FinanceFeeRemindersControllerListLogs200ResponseSerializer
     FinanceFeeRemindersControllerListLogs200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

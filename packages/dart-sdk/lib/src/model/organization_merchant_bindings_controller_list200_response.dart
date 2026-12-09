@@ -20,10 +20,8 @@ part 'organization_merchant_bindings_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class OrganizationMerchantBindingsControllerList200Response
     implements
-        Built<
-          OrganizationMerchantBindingsControllerList200Response,
-          OrganizationMerchantBindingsControllerList200ResponseBuilder
-        > {
+        Built<OrganizationMerchantBindingsControllerList200Response,
+            OrganizationMerchantBindingsControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class OrganizationMerchantBindingsControllerList200Response
 
   OrganizationMerchantBindingsControllerList200Response._();
 
-  factory OrganizationMerchantBindingsControllerList200Response([
-    void updates(
-      OrganizationMerchantBindingsControllerList200ResponseBuilder b,
-    ),
-  ]) = _$OrganizationMerchantBindingsControllerList200Response;
+  factory OrganizationMerchantBindingsControllerList200Response(
+      [void updates(
+          OrganizationMerchantBindingsControllerList200ResponseBuilder
+              b)]) = _$OrganizationMerchantBindingsControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    OrganizationMerchantBindingsControllerList200ResponseBuilder b,
-  ) => b;
+          OrganizationMerchantBindingsControllerList200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<OrganizationMerchantBindingsControllerList200Response>
-  get serializer =>
-      _$OrganizationMerchantBindingsControllerList200ResponseSerializer();
+      get serializer =>
+          _$OrganizationMerchantBindingsControllerList200ResponseSerializer();
 }
 
 class _$OrganizationMerchantBindingsControllerList200ResponseSerializer
     implements
         PrimitiveSerializer<
-          OrganizationMerchantBindingsControllerList200Response
-        > {
+            OrganizationMerchantBindingsControllerList200Response> {
   @override
   final Iterable<Type> types = const [
     OrganizationMerchantBindingsControllerList200Response,
-    _$OrganizationMerchantBindingsControllerList200Response,
+    _$OrganizationMerchantBindingsControllerList200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$OrganizationMerchantBindingsControllerList200ResponseSerializer
     OrganizationMerchantBindingsControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$OrganizationMerchantBindingsControllerList200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required OrganizationMerchantBindingsControllerList200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +131,8 @@ class _$OrganizationMerchantBindingsControllerList200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              InstitutionModelMerchantBindingPageDto,
-            ),
+            specifiedType:
+                const FullType(InstitutionModelMerchantBindingPageDto),
           ) as InstitutionModelMerchantBindingPageDto;
           result.data.replace(valueDes);
           break;

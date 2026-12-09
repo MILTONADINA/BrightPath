@@ -20,10 +20,8 @@ part 'health_controller_get_database_connectivity200_response.g.dart';
 @BuiltValue()
 abstract class HealthControllerGetDatabaseConnectivity200Response
     implements
-        Built<
-          HealthControllerGetDatabaseConnectivity200Response,
-          HealthControllerGetDatabaseConnectivity200ResponseBuilder
-        > {
+        Built<HealthControllerGetDatabaseConnectivity200Response,
+            HealthControllerGetDatabaseConnectivity200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class HealthControllerGetDatabaseConnectivity200Response
 
   HealthControllerGetDatabaseConnectivity200Response._();
 
-  factory HealthControllerGetDatabaseConnectivity200Response([
-    void updates(HealthControllerGetDatabaseConnectivity200ResponseBuilder b),
-  ]) = _$HealthControllerGetDatabaseConnectivity200Response;
+  factory HealthControllerGetDatabaseConnectivity200Response(
+          [void updates(
+              HealthControllerGetDatabaseConnectivity200ResponseBuilder b)]) =
+      _$HealthControllerGetDatabaseConnectivity200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    HealthControllerGetDatabaseConnectivity200ResponseBuilder b,
-  ) => b;
+          HealthControllerGetDatabaseConnectivity200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<HealthControllerGetDatabaseConnectivity200Response>
-  get serializer =>
-      _$HealthControllerGetDatabaseConnectivity200ResponseSerializer();
+      get serializer =>
+          _$HealthControllerGetDatabaseConnectivity200ResponseSerializer();
 }
 
 class _$HealthControllerGetDatabaseConnectivity200ResponseSerializer
     implements
         PrimitiveSerializer<
-          HealthControllerGetDatabaseConnectivity200Response
-        > {
+            HealthControllerGetDatabaseConnectivity200Response> {
   @override
   final Iterable<Type> types = const [
     HealthControllerGetDatabaseConnectivity200Response,
-    _$HealthControllerGetDatabaseConnectivity200Response,
+    _$HealthControllerGetDatabaseConnectivity200Response
   ];
 
   @override
@@ -80,9 +78,8 @@ class _$HealthControllerGetDatabaseConnectivity200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(
-        ApiDtoErrorsDatabaseConnectivityResponseDto,
-      ),
+      specifiedType:
+          const FullType(ApiDtoErrorsDatabaseConnectivityResponseDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -106,11 +103,9 @@ class _$HealthControllerGetDatabaseConnectivity200ResponseSerializer
     HealthControllerGetDatabaseConnectivity200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -135,9 +130,8 @@ class _$HealthControllerGetDatabaseConnectivity200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ApiDtoErrorsDatabaseConnectivityResponseDto,
-            ),
+            specifiedType:
+                const FullType(ApiDtoErrorsDatabaseConnectivityResponseDto),
           ) as ApiDtoErrorsDatabaseConnectivityResponseDto;
           result.data.replace(valueDes);
           break;

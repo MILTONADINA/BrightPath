@@ -17,10 +17,8 @@ part 'api_dto_errors_identity_by_username_response_dto.g.dart';
 @BuiltValue()
 abstract class ApiDtoErrorsIdentityByUsernameResponseDto
     implements
-        Built<
-          ApiDtoErrorsIdentityByUsernameResponseDto,
-          ApiDtoErrorsIdentityByUsernameResponseDtoBuilder
-        > {
+        Built<ApiDtoErrorsIdentityByUsernameResponseDto,
+            ApiDtoErrorsIdentityByUsernameResponseDtoBuilder> {
   /// user_identity row id
   @BuiltValueField(wireName: r'id')
   String get id;
@@ -35,9 +33,9 @@ abstract class ApiDtoErrorsIdentityByUsernameResponseDto
 
   ApiDtoErrorsIdentityByUsernameResponseDto._();
 
-  factory ApiDtoErrorsIdentityByUsernameResponseDto([
-    void updates(ApiDtoErrorsIdentityByUsernameResponseDtoBuilder b),
-  ]) = _$ApiDtoErrorsIdentityByUsernameResponseDto;
+  factory ApiDtoErrorsIdentityByUsernameResponseDto(
+          [void updates(ApiDtoErrorsIdentityByUsernameResponseDtoBuilder b)]) =
+      _$ApiDtoErrorsIdentityByUsernameResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApiDtoErrorsIdentityByUsernameResponseDtoBuilder b) =>
@@ -53,7 +51,7 @@ class _$ApiDtoErrorsIdentityByUsernameResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiDtoErrorsIdentityByUsernameResponseDto,
-    _$ApiDtoErrorsIdentityByUsernameResponseDto,
+    _$ApiDtoErrorsIdentityByUsernameResponseDto
   ];
 
   @override
@@ -87,11 +85,9 @@ class _$ApiDtoErrorsIdentityByUsernameResponseDtoSerializer
     ApiDtoErrorsIdentityByUsernameResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

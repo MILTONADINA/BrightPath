@@ -1,0 +1,97 @@
+$ (cd backend && NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules pnpm exec jest --maxWorkers=3 --no-cache --runTestsByPath src/common/exact-identifier.attack.spec.ts src/auth/jwks-enforce-default.f4.spec.ts src/auth/sec-f5-enrolled-factor-mfa.spec.ts src/auth/auth-dev-registration.spec.ts src/common/session-custody/login-budget-recovery.guard.spec.ts src/auth/passkey-authentication.helper.spec.ts src/security/mfa-backup-code-hardening.spec.ts src/security/sec-018-totp-attempt-budget.spec.ts src/misc/misc-staff-import-cross-school.spec.ts src/misc/misc-batch-operations.school-scope.INV-AUTHZ-054.spec.ts src/search/search-school-scope.INV-AUTHZ-054.spec.ts src/queues/processors/import.processor.egress.spec.ts src/common/provider-egress-deadline.helper.spec.ts src/common/egress-guard.refusal-classes.spec.ts src/security/security-audit-resolve-scope.az-010.spec.ts src/security/security-session-admin-scope.az-041.spec.ts src/security/principal-session-revoke.az-041.spec.ts src/auth/web-credentials/auth-057-session-target-scope.spec.ts src/onboarding/invitation-email.template.spec.ts src/finance/finance-payments-attack.spec.ts src/files/file-scan-attach.target-closure.spec.ts src/users/user-roles-ceiling-attack.spec.ts src/users/users-mass-assign-directory.attack.spec.ts src/grades/grades-write-scope.AZ-033.AZ-050.spec.ts src/grades/grades-detailed-read.AZ-034.spec.ts src/finance/finance-payment-history-cross-school.spec.ts src/misc/misc-household-students-cross-school.spec.ts src/medical-records/AZ-037.medical-learner-school-scope.spec.ts src/disciplinary/AZ-037.disciplinary-learner-school-scope.spec.ts src/disciplinary/conduct/AZ-037.intake-school-scope.spec.ts src/common/interceptors/idempotency-principal-isolation.spec.ts src/auth/web-ceremonies/invitation-setup.attack.spec.ts src/common/unguarded-route-census.spec.ts src/auth/impersonation-scope-attack.AZ-024.spec.ts)
+[Nest] 4590  - 12/07/2026, 11:59:37 PM    WARN [Validation] validation_rejected code=VALIDATION.FIELD.AUTHORITY_REJECTED fields=1
+[Nest] 4590  - 12/07/2026, 11:59:37 PM    WARN [Validation] validation_rejected code=VALIDATION.FIELD.AUTHORITY_REJECTED fields=1
+[Nest] 4590  - 12/07/2026, 11:59:37 PM    WARN [Validation] validation_rejected code=VALIDATION.FIELD.AUTHORITY_REJECTED fields=1
+[Nest] 4590  - 12/07/2026, 11:59:37 PM    WARN [Validation] validation_rejected code=VALIDATION.FIELD.UNKNOWN fields=1
+[Nest] 4590  - 12/07/2026, 11:59:37 PM    WARN [Validation] validation_rejected code=VALIDATION.FIELD.UNKNOWN fields=1
+[Nest] 4590  - 12/07/2026, 11:59:37 PM    WARN [Validation] validation_rejected code=VALIDATION.FIELD.UNKNOWN fields=1
+[Nest] 4590  - 12/07/2026, 11:59:37 PM    WARN [Validation] validation_rejected code=VALIDATION.FIELD.UNKNOWN fields=1
+[Nest] 4590  - 12/07/2026, 11:59:37 PM    WARN [Validation] validation_rejected code=VALIDATION.FIELD.UNKNOWN fields=1
+[Nest] 4590  - 12/07/2026, 11:59:37 PM    WARN [Validation] validation_rejected code=VALIDATION.FIELD.AUTHORITY_REJECTED fields=1
+[Nest] 4590  - 12/07/2026, 11:59:37 PM    WARN [Validation] validation_rejected code=VALIDATION.FIELD.AUTHORITY_REJECTED fields=1
+[Nest] 4590  - 12/07/2026, 11:59:37 PM    WARN [Validation] validation_rejected code=VALIDATION.FIELD.AUTHORITY_REJECTED fields=1
+[Nest] 4590  - 12/07/2026, 11:59:37 PM    WARN [Validation] validation_rejected code=VALIDATION.FIELD.UNKNOWN fields=1
+[Nest] 4590  - 12/07/2026, 11:59:37 PM    WARN [Validation] validation_rejected code=VALIDATION.FIELD.UNKNOWN fields=1
+[Nest] 4590  - 12/07/2026, 11:59:37 PM    WARN [Validation] validation_rejected code=VALIDATION.FIELD.UNKNOWN fields=1
+[Nest] 4590  - 12/07/2026, 11:59:37 PM    WARN [Validation] validation_rejected code=VALIDATION.FIELD.UNKNOWN fields=1
+[Nest] 4590  - 12/07/2026, 11:59:37 PM    WARN [Validation] validation_rejected code=VALIDATION.FIELD.UNKNOWN fields=1
+[Nest] 4590  - 12/07/2026, 11:59:37 PM    WARN [Validation] validation_rejected code=VALIDATION.FIELD.AUTHORITY_REJECTED fields=1
+[Nest] 4590  - 12/07/2026, 11:59:37 PM    WARN [Validation] validation_rejected code=VALIDATION.FIELD.AUTHORITY_REJECTED fields=1
+[Nest] 4590  - 12/07/2026, 11:59:37 PM    WARN [Validation] validation_rejected code=VALIDATION.FIELD.AUTHORITY_REJECTED fields=1
+[Nest] 4590  - 12/07/2026, 11:59:37 PM    WARN [Validation] validation_rejected code=VALIDATION.FIELD.UNKNOWN fields=1
+[Nest] 4590  - 12/07/2026, 11:59:37 PM    WARN [Validation] validation_rejected code=VALIDATION.FIELD.UNKNOWN fields=1
+[Nest] 4590  - 12/07/2026, 11:59:37 PM    WARN [Validation] validation_rejected code=VALIDATION.FIELD.UNKNOWN fields=1
+[Nest] 4590  - 12/07/2026, 11:59:37 PM    WARN [Validation] validation_rejected code=VALIDATION.FIELD.UNKNOWN fields=1
+[Nest] 4590  - 12/07/2026, 11:59:37 PM    WARN [Validation] validation_rejected code=VALIDATION.FIELD.UNKNOWN fields=1
+[Nest] 4590  - 12/07/2026, 11:59:37 PM    WARN [Validation] validation_rejected code=VALIDATION.FIELD.AUTHORITY_REJECTED fields=1
+[Nest] 4590  - 12/07/2026, 11:59:37 PM    WARN [Validation] validation_rejected code=VALIDATION.FIELD.AUTHORITY_REJECTED fields=1
+[Nest] 4593  - 12/07/2026, 11:59:42 PM    WARN [WebNativeSessions] session list of another principal denied (DENY_SCOPE)
+[Nest] 4593  - 12/07/2026, 11:59:42 PM    WARN [WebNativeSessions] session list of another principal denied (DENY_SCOPE)
+[Nest] 4593  - 12/07/2026, 11:59:42 PM    WARN [WebNativeSessions] session list of another principal denied (DENY_SCOPE)
+[Nest] 4593  - 12/07/2026, 11:59:42 PM    WARN [WebNativeSessions] session list of another principal denied (DENY_SCOPE)
+[Nest] 4593  - 12/07/2026, 11:59:42 PM    WARN [WebNativeSessions] session list of another principal denied (DENY_SCOPE)
+[Nest] 4593  - 12/07/2026, 11:59:42 PM    WARN [WebNativeSessions] session revoke reference did not resolve in caller scope
+[Nest] 4593  - 12/07/2026, 11:59:46 PM    WARN [Validation] validation_rejected code=VALIDATION.FIELD.AUTHORITY_REJECTED fields=1
+[Nest] 4593  - 12/07/2026, 11:59:46 PM    WARN [Validation] validation_rejected code=VALIDATION.FIELD.AUTHORITY_REJECTED fields=1
+[Nest] 4593  - 12/07/2026, 11:59:46 PM    WARN [Validation] validation_rejected code=VALIDATION.FIELD.UNKNOWN fields=1
+[Nest] 4593  - 12/07/2026, 11:59:46 PM    WARN [Validation] validation_rejected code=VALIDATION.FIELD.UNKNOWN fields=1
+[Nest] 4593  - 12/07/2026, 11:59:46 PM    WARN [Validation] validation_rejected code=VALIDATION.FIELD.UNKNOWN fields=1
+[Nest] 4593  - 12/08/2026, 12:00:17 AM   ERROR [ImportProcessor] Import job job-1 failed:
+[Nest] 4593  - 12/08/2026, 12:00:17 AM   ERROR [ImportProcessor] InternalServerErrorException: File download timed out after 30s
+    at ImportProcessor.processImport (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:101:15)
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:49:18) {
+  response: {
+    message: 'File download timed out after 30s',
+    error: 'Internal Server Error',
+    statusCode: 500
+  },
+  status: 500,
+  options: {}
+}
+[Nest] 4593  - 12/07/2026, 11:59:47 PM   ERROR [ImportProcessor] Import job job-1 failed:
+[Nest] 4593  - 12/07/2026, 11:59:47 PM   ERROR [ImportProcessor] InternalServerErrorException: Blocked URL: non_public_address
+    at ImportProcessor.processImport (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:93:17)
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:49:18)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.egress.spec.ts:130:5) {
+  response: {
+    message: 'Blocked URL: non_public_address',
+    error: 'Internal Server Error',
+    statusCode: 500
+  },
+  status: 500,
+  options: {}
+}
+[Nest] 4593  - 12/07/2026, 11:59:47 PM   ERROR [ImportProcessor] Import job job-1 failed:
+[Nest] 4593  - 12/07/2026, 11:59:47 PM   ERROR [ImportProcessor] InternalServerErrorException: Blocked URL: redirect
+    at ImportProcessor.processImport (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:93:17)
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:49:18)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.egress.spec.ts:140:5) {
+  response: {
+    message: 'Blocked URL: redirect',
+    error: 'Internal Server Error',
+    statusCode: 500
+  },
+  status: 500,
+  options: {}
+}
+[Nest] 4593  - 12/07/2026, 11:59:47 PM   ERROR [ImportProcessor] Import job job-1 failed:
+[Nest] 4593  - 12/07/2026, 11:59:47 PM   ERROR [ImportProcessor] InternalServerErrorException: Blocked URL: malformed
+    at ImportProcessor.processImport (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:93:17)
+    at ImportProcessor.process (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.ts:49:18)
+    at Object.<anonymous> (/Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend/src/queues/processors/import.processor.egress.spec.ts:148:5) {
+  response: {
+    message: 'Blocked URL: malformed',
+    error: 'Internal Server Error',
+    statusCode: 500
+  },
+  status: 500,
+  options: {}
+}
+A worker process has failed to exit gracefully and has been force exited. This is likely caused by tests leaking due to improper teardown. Try running with --detectOpenHandles to find leaks. Active timers can also cause this, ensure that .unref() was called on them.
+
+Test Suites: 34 passed, 34 total
+Tests:       393 passed, 393 total
+Snapshots:   0 total
+Time:        129.395 s
+Ran all test suites within paths "src/common/exact-identifier.attack.spec.ts", "src/auth/jwks-enforce-default.f4.spec.ts", "src/auth/sec-f5-enrolled-factor-mfa.spec.ts", "src/auth/auth-dev-registration.spec.ts", "src/common/session-custody/login-budget-recovery.guard.spec.ts", "src/auth/passkey-authentication.helper.spec.ts", "src/security/mfa-backup-code-hardening.spec.ts", "src/security/sec-018-totp-attempt-budget.spec.ts", "src/misc/misc-staff-import-cross-school.spec.ts", "src/misc/misc-batch-operations.school-scope.INV-AUTHZ-054.spec.ts", "src/search/search-school-scope.INV-AUTHZ-054.spec.ts", "src/queues/processors/import.processor.egress.spec.ts", "src/common/provider-egress-deadline.helper.spec.ts", "src/common/egress-guard.refusal-classes.spec.ts", "src/security/security-audit-resolve-scope.az-010.spec.ts", "src/security/security-session-admin-scope.az-041.spec.ts", "src/security/principal-session-revoke.az-041.spec.ts", "src/auth/web-credentials/auth-057-session-target-scope.spec.ts", "src/onboarding/invitation-email.template.spec.ts", "src/finance/finance-payments-attack.spec.ts", "src/files/file-scan-attach.target-closure.spec.ts", "src/users/user-roles-ceiling-attack.spec.ts", "src/users/users-mass-assign-directory.attack.spec.ts", "src/grades/grades-write-scope.AZ-033.AZ-050.spec.ts", "src/grades/grades-detailed-read.AZ-034.spec.ts", "src/finance/finance-payment-history-cross-school.spec.ts", "src/misc/misc-household-students-cross-school.spec.ts", "src/medical-records/AZ-037.medical-learner-school-scope.spec.ts", "src/disciplinary/AZ-037.disciplinary-learner-school-scope.spec.ts", "src/disciplinary/conduct/AZ-037.intake-school-scope.spec.ts", "src/common/interceptors/idempotency-principal-isolation.spec.ts", "src/auth/web-ceremonies/invitation-setup.attack.spec.ts", "src/common/unguarded-route-census.spec.ts", "src/auth/impersonation-scope-attack.AZ-024.spec.ts".
+EXIT_CODE=0

@@ -22,10 +22,8 @@ part 'boarding_leave_policy_version_view.g.dart';
 @BuiltValue()
 abstract class BoardingLeavePolicyVersionView
     implements
-        Built<
-          BoardingLeavePolicyVersionView,
-          BoardingLeavePolicyVersionViewBuilder
-        > {
+        Built<BoardingLeavePolicyVersionView,
+            BoardingLeavePolicyVersionViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -52,9 +50,9 @@ abstract class BoardingLeavePolicyVersionView
 
   BoardingLeavePolicyVersionView._();
 
-  factory BoardingLeavePolicyVersionView([
-    void updates(BoardingLeavePolicyVersionViewBuilder b),
-  ]) = _$BoardingLeavePolicyVersionView;
+  factory BoardingLeavePolicyVersionView(
+          [void updates(BoardingLeavePolicyVersionViewBuilder b)]) =
+      _$BoardingLeavePolicyVersionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BoardingLeavePolicyVersionViewBuilder b) => b;
@@ -69,7 +67,7 @@ class _$BoardingLeavePolicyVersionViewSerializer
   @override
   final Iterable<Type> types = const [
     BoardingLeavePolicyVersionView,
-    _$BoardingLeavePolicyVersionView,
+    _$BoardingLeavePolicyVersionView
   ];
 
   @override
@@ -128,11 +126,9 @@ class _$BoardingLeavePolicyVersionViewSerializer
     BoardingLeavePolicyVersionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

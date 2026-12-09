@@ -23,9 +23,9 @@ abstract class SavePlatformSettingItemDto
 
   SavePlatformSettingItemDto._();
 
-  factory SavePlatformSettingItemDto([
-    void updates(SavePlatformSettingItemDtoBuilder b),
-  ]) = _$SavePlatformSettingItemDto;
+  factory SavePlatformSettingItemDto(
+          [void updates(SavePlatformSettingItemDtoBuilder b)]) =
+      _$SavePlatformSettingItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SavePlatformSettingItemDtoBuilder b) => b;
@@ -40,7 +40,7 @@ class _$SavePlatformSettingItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     SavePlatformSettingItemDto,
-    _$SavePlatformSettingItemDto,
+    _$SavePlatformSettingItemDto
   ];
 
   @override
@@ -54,10 +54,8 @@ class _$SavePlatformSettingItemDtoSerializer
     yield r'item';
     yield serializers.serialize(
       object.item,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
   }
 
@@ -67,11 +65,9 @@ class _$SavePlatformSettingItemDtoSerializer
     SavePlatformSettingItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -89,10 +85,8 @@ class _$SavePlatformSettingItemDtoSerializer
         case r'item':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.item.replace(valueDes);
           break;

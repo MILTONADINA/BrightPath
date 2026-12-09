@@ -18,10 +18,8 @@ part 'record_boundary_statement_export_rows_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundaryStatementExportRowsDto
     implements
-        Built<
-          RecordBoundaryStatementExportRowsDto,
-          RecordBoundaryStatementExportRowsDtoBuilder
-        > {
+        Built<RecordBoundaryStatementExportRowsDto,
+            RecordBoundaryStatementExportRowsDtoBuilder> {
   @BuiltValueField(wireName: r'invoices')
   BuiltList<JsonObject> get invoices;
 
@@ -30,9 +28,9 @@ abstract class RecordBoundaryStatementExportRowsDto
 
   RecordBoundaryStatementExportRowsDto._();
 
-  factory RecordBoundaryStatementExportRowsDto([
-    void updates(RecordBoundaryStatementExportRowsDtoBuilder b),
-  ]) = _$RecordBoundaryStatementExportRowsDto;
+  factory RecordBoundaryStatementExportRowsDto(
+          [void updates(RecordBoundaryStatementExportRowsDtoBuilder b)]) =
+      _$RecordBoundaryStatementExportRowsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundaryStatementExportRowsDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$RecordBoundaryStatementExportRowsDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundaryStatementExportRowsDto,
-    _$RecordBoundaryStatementExportRowsDto,
+    _$RecordBoundaryStatementExportRowsDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$RecordBoundaryStatementExportRowsDtoSerializer
     RecordBoundaryStatementExportRowsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

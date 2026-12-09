@@ -20,10 +20,8 @@ part 'payroll_controller_accept_batch201_response.g.dart';
 @BuiltValue()
 abstract class PayrollControllerAcceptBatch201Response
     implements
-        Built<
-          PayrollControllerAcceptBatch201Response,
-          PayrollControllerAcceptBatch201ResponseBuilder
-        > {
+        Built<PayrollControllerAcceptBatch201Response,
+            PayrollControllerAcceptBatch201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class PayrollControllerAcceptBatch201Response
 
   PayrollControllerAcceptBatch201Response._();
 
-  factory PayrollControllerAcceptBatch201Response([
-    void updates(PayrollControllerAcceptBatch201ResponseBuilder b),
-  ]) = _$PayrollControllerAcceptBatch201Response;
+  factory PayrollControllerAcceptBatch201Response(
+          [void updates(PayrollControllerAcceptBatch201ResponseBuilder b)]) =
+      _$PayrollControllerAcceptBatch201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PayrollControllerAcceptBatch201ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$PayrollControllerAcceptBatch201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     PayrollControllerAcceptBatch201Response,
-    _$PayrollControllerAcceptBatch201Response,
+    _$PayrollControllerAcceptBatch201Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$PayrollControllerAcceptBatch201ResponseSerializer
     PayrollControllerAcceptBatch201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -127,9 +123,8 @@ class _$PayrollControllerAcceptBatch201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              StaffPayrollPaymentSummaryResponseDto,
-            ),
+            specifiedType:
+                const FullType(StaffPayrollPaymentSummaryResponseDto),
           ) as StaffPayrollPaymentSummaryResponseDto;
           result.data.replace(valueDes);
           break;

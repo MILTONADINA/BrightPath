@@ -20,10 +20,8 @@ part 'conversation_message_versions_controller_list_versions200_response.g.dart'
 @BuiltValue()
 abstract class ConversationMessageVersionsControllerListVersions200Response
     implements
-        Built<
-          ConversationMessageVersionsControllerListVersions200Response,
-          ConversationMessageVersionsControllerListVersions200ResponseBuilder
-        > {
+        Built<ConversationMessageVersionsControllerListVersions200Response,
+            ConversationMessageVersionsControllerListVersions200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class ConversationMessageVersionsControllerListVersions200Response
 
   ConversationMessageVersionsControllerListVersions200Response._();
 
-  factory ConversationMessageVersionsControllerListVersions200Response([
-    void updates(
-      ConversationMessageVersionsControllerListVersions200ResponseBuilder b,
-    ),
-  ]) = _$ConversationMessageVersionsControllerListVersions200Response;
+  factory ConversationMessageVersionsControllerListVersions200Response(
+          [void updates(
+              ConversationMessageVersionsControllerListVersions200ResponseBuilder
+                  b)]) =
+      _$ConversationMessageVersionsControllerListVersions200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ConversationMessageVersionsControllerListVersions200ResponseBuilder b,
-  ) => b;
+          ConversationMessageVersionsControllerListVersions200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    ConversationMessageVersionsControllerListVersions200Response
-  >
-  get serializer =>
-      _$ConversationMessageVersionsControllerListVersions200ResponseSerializer();
+          ConversationMessageVersionsControllerListVersions200Response>
+      get serializer =>
+          _$ConversationMessageVersionsControllerListVersions200ResponseSerializer();
 }
 
 class _$ConversationMessageVersionsControllerListVersions200ResponseSerializer
     implements
         PrimitiveSerializer<
-          ConversationMessageVersionsControllerListVersions200Response
-        > {
+            ConversationMessageVersionsControllerListVersions200Response> {
   @override
   final Iterable<Type> types = const [
     ConversationMessageVersionsControllerListVersions200Response,
-    _$ConversationMessageVersionsControllerListVersions200Response,
+    _$ConversationMessageVersionsControllerListVersions200Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$ConversationMessageVersionsControllerListVersions200ResponseSerializer
     ConversationMessageVersionsControllerListVersions200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$ConversationMessageVersionsControllerListVersions200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required ConversationMessageVersionsControllerListVersions200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

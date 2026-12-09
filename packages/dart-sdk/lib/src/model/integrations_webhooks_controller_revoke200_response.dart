@@ -20,10 +20,8 @@ part 'integrations_webhooks_controller_revoke200_response.g.dart';
 @BuiltValue()
 abstract class IntegrationsWebhooksControllerRevoke200Response
     implements
-        Built<
-          IntegrationsWebhooksControllerRevoke200Response,
-          IntegrationsWebhooksControllerRevoke200ResponseBuilder
-        > {
+        Built<IntegrationsWebhooksControllerRevoke200Response,
+            IntegrationsWebhooksControllerRevoke200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class IntegrationsWebhooksControllerRevoke200Response
 
   IntegrationsWebhooksControllerRevoke200Response._();
 
-  factory IntegrationsWebhooksControllerRevoke200Response([
-    void updates(IntegrationsWebhooksControllerRevoke200ResponseBuilder b),
-  ]) = _$IntegrationsWebhooksControllerRevoke200Response;
+  factory IntegrationsWebhooksControllerRevoke200Response(
+          [void updates(
+              IntegrationsWebhooksControllerRevoke200ResponseBuilder b)]) =
+      _$IntegrationsWebhooksControllerRevoke200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    IntegrationsWebhooksControllerRevoke200ResponseBuilder b,
-  ) => b;
+          IntegrationsWebhooksControllerRevoke200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<IntegrationsWebhooksControllerRevoke200Response>
-  get serializer =>
-      _$IntegrationsWebhooksControllerRevoke200ResponseSerializer();
+      get serializer =>
+          _$IntegrationsWebhooksControllerRevoke200ResponseSerializer();
 }
 
 class _$IntegrationsWebhooksControllerRevoke200ResponseSerializer
@@ -59,7 +58,7 @@ class _$IntegrationsWebhooksControllerRevoke200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     IntegrationsWebhooksControllerRevoke200Response,
-    _$IntegrationsWebhooksControllerRevoke200Response,
+    _$IntegrationsWebhooksControllerRevoke200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$IntegrationsWebhooksControllerRevoke200ResponseSerializer
     IntegrationsWebhooksControllerRevoke200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

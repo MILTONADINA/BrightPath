@@ -16,10 +16,8 @@ part 'security_ops_typed_reference_dto.g.dart';
 @BuiltValue()
 abstract class SecurityOpsTypedReferenceDto
     implements
-        Built<
-          SecurityOpsTypedReferenceDto,
-          SecurityOpsTypedReferenceDtoBuilder
-        > {
+        Built<SecurityOpsTypedReferenceDto,
+            SecurityOpsTypedReferenceDtoBuilder> {
   @BuiltValueField(wireName: r'kind')
   String get kind;
 
@@ -28,9 +26,9 @@ abstract class SecurityOpsTypedReferenceDto
 
   SecurityOpsTypedReferenceDto._();
 
-  factory SecurityOpsTypedReferenceDto([
-    void updates(SecurityOpsTypedReferenceDtoBuilder b),
-  ]) = _$SecurityOpsTypedReferenceDto;
+  factory SecurityOpsTypedReferenceDto(
+          [void updates(SecurityOpsTypedReferenceDtoBuilder b)]) =
+      _$SecurityOpsTypedReferenceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityOpsTypedReferenceDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$SecurityOpsTypedReferenceDtoSerializer
   @override
   final Iterable<Type> types = const [
     SecurityOpsTypedReferenceDto,
-    _$SecurityOpsTypedReferenceDto,
+    _$SecurityOpsTypedReferenceDto
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$SecurityOpsTypedReferenceDtoSerializer
     SecurityOpsTypedReferenceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

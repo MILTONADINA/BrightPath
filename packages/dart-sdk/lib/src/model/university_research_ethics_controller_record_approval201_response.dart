@@ -20,10 +20,8 @@ part 'university_research_ethics_controller_record_approval201_response.g.dart';
 @BuiltValue()
 abstract class UniversityResearchEthicsControllerRecordApproval201Response
     implements
-        Built<
-          UniversityResearchEthicsControllerRecordApproval201Response,
-          UniversityResearchEthicsControllerRecordApproval201ResponseBuilder
-        > {
+        Built<UniversityResearchEthicsControllerRecordApproval201Response,
+            UniversityResearchEthicsControllerRecordApproval201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class UniversityResearchEthicsControllerRecordApproval201Response
 
   UniversityResearchEthicsControllerRecordApproval201Response._();
 
-  factory UniversityResearchEthicsControllerRecordApproval201Response([
-    void updates(
-      UniversityResearchEthicsControllerRecordApproval201ResponseBuilder b,
-    ),
-  ]) = _$UniversityResearchEthicsControllerRecordApproval201Response;
+  factory UniversityResearchEthicsControllerRecordApproval201Response(
+          [void updates(
+              UniversityResearchEthicsControllerRecordApproval201ResponseBuilder
+                  b)]) =
+      _$UniversityResearchEthicsControllerRecordApproval201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityResearchEthicsControllerRecordApproval201ResponseBuilder b,
-  ) => b;
+          UniversityResearchEthicsControllerRecordApproval201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<UniversityResearchEthicsControllerRecordApproval201Response>
-  get serializer =>
-      _$UniversityResearchEthicsControllerRecordApproval201ResponseSerializer();
+      get serializer =>
+          _$UniversityResearchEthicsControllerRecordApproval201ResponseSerializer();
 }
 
 class _$UniversityResearchEthicsControllerRecordApproval201ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityResearchEthicsControllerRecordApproval201Response
-        > {
+            UniversityResearchEthicsControllerRecordApproval201Response> {
   @override
   final Iterable<Type> types = const [
     UniversityResearchEthicsControllerRecordApproval201Response,
-    _$UniversityResearchEthicsControllerRecordApproval201Response,
+    _$UniversityResearchEthicsControllerRecordApproval201Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$UniversityResearchEthicsControllerRecordApproval201ResponseSerializer
     UniversityResearchEthicsControllerRecordApproval201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$UniversityResearchEthicsControllerRecordApproval201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityResearchEthicsControllerRecordApproval201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

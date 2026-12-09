@@ -46,7 +46,7 @@ function run(overrides: Partial<StoredPayrollRun> = {}): StoredPayrollRun {
         employeeId: 'emp-1',
         employmentVersionId: 'ev-1',
         compensationVersionId: 'cv-1',
-        payeeAccountId: 'payee-1',
+        payeeAccountId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaa7777',
         inputsDigest: 'in-1',
         userId: null,
         base: { amount: '100.00', currency: 'ZAR' },
@@ -96,7 +96,11 @@ function models() {
         calls.push({ model: name, op: 'many', data });
         return { count: Array.isArray(data) ? data.length : 0 };
       }),
-      findFirst: jest.fn(async () => null),
+      findFirst: jest.fn(async () =>
+        name === 'payroll_payee_accounts'
+          ? { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaa7777' }
+          : null,
+      ),
       updateMany: jest.fn(async () => ({ count: 1 })),
     };
   }
@@ -135,7 +139,7 @@ describe('writeRunState uncovered branches', () => {
           employeeId: 'emp-1',
           employmentVersionId: 'ev-1',
           compensationVersionId: 'cv-1',
-          payeeAccountId: 'payee-1',
+          payeeAccountId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaa7777',
           inputsDigest: 'in-1',
           userId: 'user-1',
           base: { amount: '10.00' },

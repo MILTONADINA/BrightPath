@@ -22,10 +22,8 @@ part 'domain_persistence_provision_tenant_dto.g.dart';
 @BuiltValue()
 abstract class DomainPersistenceProvisionTenantDto
     implements
-        Built<
-          DomainPersistenceProvisionTenantDto,
-          DomainPersistenceProvisionTenantDtoBuilder
-        > {
+        Built<DomainPersistenceProvisionTenantDto,
+            DomainPersistenceProvisionTenantDtoBuilder> {
   /// Work email of the bootstrap owner; receives the single-use invitation. Never a subject id.
   @BuiltValueField(wireName: r'owner_contact_email')
   String get ownerContactEmail;
@@ -55,9 +53,9 @@ abstract class DomainPersistenceProvisionTenantDto
 
   DomainPersistenceProvisionTenantDto._();
 
-  factory DomainPersistenceProvisionTenantDto([
-    void updates(DomainPersistenceProvisionTenantDtoBuilder b),
-  ]) = _$DomainPersistenceProvisionTenantDto;
+  factory DomainPersistenceProvisionTenantDto(
+          [void updates(DomainPersistenceProvisionTenantDtoBuilder b)]) =
+      _$DomainPersistenceProvisionTenantDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DomainPersistenceProvisionTenantDtoBuilder b) => b;
@@ -72,7 +70,7 @@ class _$DomainPersistenceProvisionTenantDtoSerializer
   @override
   final Iterable<Type> types = const [
     DomainPersistenceProvisionTenantDto,
-    _$DomainPersistenceProvisionTenantDto,
+    _$DomainPersistenceProvisionTenantDto
   ];
 
   @override
@@ -111,9 +109,8 @@ class _$DomainPersistenceProvisionTenantDtoSerializer
     yield r'topology';
     yield serializers.serialize(
       object.topology,
-      specifiedType: const FullType(
-        DomainPersistenceProvisionTenantDtoTopologyEnum,
-      ),
+      specifiedType:
+          const FullType(DomainPersistenceProvisionTenantDtoTopologyEnum),
     );
     yield r'intent_id';
     yield serializers.serialize(
@@ -128,11 +125,9 @@ class _$DomainPersistenceProvisionTenantDtoSerializer
     DomainPersistenceProvisionTenantDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -185,9 +180,8 @@ class _$DomainPersistenceProvisionTenantDtoSerializer
         case r'topology':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              DomainPersistenceProvisionTenantDtoTopologyEnum,
-            ),
+            specifiedType:
+                const FullType(DomainPersistenceProvisionTenantDtoTopologyEnum),
           ) as DomainPersistenceProvisionTenantDtoTopologyEnum;
           result.topology = valueDes;
           break;
@@ -236,10 +230,11 @@ class DomainPersistenceProvisionTenantDtoTopologyEnum extends EnumClass {
       _$domainPersistenceProvisionTenantDtoTopologyEnum_GROUP;
 
   static Serializer<DomainPersistenceProvisionTenantDtoTopologyEnum>
-  get serializer => _$domainPersistenceProvisionTenantDtoTopologyEnumSerializer;
+      get serializer =>
+          _$domainPersistenceProvisionTenantDtoTopologyEnumSerializer;
 
   const DomainPersistenceProvisionTenantDtoTopologyEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<DomainPersistenceProvisionTenantDtoTopologyEnum> get values =>
       _$domainPersistenceProvisionTenantDtoTopologyEnumValues;

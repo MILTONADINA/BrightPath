@@ -30,9 +30,8 @@ abstract class EnrolParticipationDto
 
   EnrolParticipationDto._();
 
-  factory EnrolParticipationDto([
-    void updates(EnrolParticipationDtoBuilder b),
-  ]) = _$EnrolParticipationDto;
+  factory EnrolParticipationDto(
+      [void updates(EnrolParticipationDtoBuilder b)]) = _$EnrolParticipationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EnrolParticipationDtoBuilder b) => b;
@@ -47,7 +46,7 @@ class _$EnrolParticipationDtoSerializer
   @override
   final Iterable<Type> types = const [
     EnrolParticipationDto,
-    _$EnrolParticipationDto,
+    _$EnrolParticipationDto
   ];
 
   @override
@@ -81,11 +80,9 @@ class _$EnrolParticipationDtoSerializer
     EnrolParticipationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

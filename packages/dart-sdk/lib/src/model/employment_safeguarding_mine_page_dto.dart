@@ -19,10 +19,8 @@ part 'employment_safeguarding_mine_page_dto.g.dart';
 @BuiltValue()
 abstract class EmploymentSafeguardingMinePageDto
     implements
-        Built<
-          EmploymentSafeguardingMinePageDto,
-          EmploymentSafeguardingMinePageDtoBuilder
-        > {
+        Built<EmploymentSafeguardingMinePageDto,
+            EmploymentSafeguardingMinePageDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<EmploymentSafeguardingStatusDto> get data;
 
@@ -31,9 +29,9 @@ abstract class EmploymentSafeguardingMinePageDto
 
   EmploymentSafeguardingMinePageDto._();
 
-  factory EmploymentSafeguardingMinePageDto([
-    void updates(EmploymentSafeguardingMinePageDtoBuilder b),
-  ]) = _$EmploymentSafeguardingMinePageDto;
+  factory EmploymentSafeguardingMinePageDto(
+          [void updates(EmploymentSafeguardingMinePageDtoBuilder b)]) =
+      _$EmploymentSafeguardingMinePageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentSafeguardingMinePageDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$EmploymentSafeguardingMinePageDtoSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentSafeguardingMinePageDto,
-    _$EmploymentSafeguardingMinePageDto,
+    _$EmploymentSafeguardingMinePageDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$EmploymentSafeguardingMinePageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(EmploymentSafeguardingStatusDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(EmploymentSafeguardingStatusDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$EmploymentSafeguardingMinePageDtoSerializer
     EmploymentSafeguardingMinePageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$EmploymentSafeguardingMinePageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(EmploymentSafeguardingStatusDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(EmploymentSafeguardingStatusDto)]),
           ) as BuiltList<EmploymentSafeguardingStatusDto>;
           result.data.replace(valueDes);
           break;

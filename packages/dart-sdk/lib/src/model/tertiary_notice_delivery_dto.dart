@@ -46,9 +46,9 @@ abstract class TertiaryNoticeDeliveryDto
 
   TertiaryNoticeDeliveryDto._();
 
-  factory TertiaryNoticeDeliveryDto([
-    void updates(TertiaryNoticeDeliveryDtoBuilder b),
-  ]) = _$TertiaryNoticeDeliveryDto;
+  factory TertiaryNoticeDeliveryDto(
+          [void updates(TertiaryNoticeDeliveryDtoBuilder b)]) =
+      _$TertiaryNoticeDeliveryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryNoticeDeliveryDtoBuilder b) => b;
@@ -63,7 +63,7 @@ class _$TertiaryNoticeDeliveryDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryNoticeDeliveryDto,
-    _$TertiaryNoticeDeliveryDto,
+    _$TertiaryNoticeDeliveryDto
   ];
 
   @override
@@ -116,11 +116,9 @@ class _$TertiaryNoticeDeliveryDtoSerializer
     TertiaryNoticeDeliveryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -152,9 +150,8 @@ class _$TertiaryNoticeDeliveryDtoSerializer
         case r'audience':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryNoticeDeliveryDtoAudienceEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryNoticeDeliveryDtoAudienceEnum),
           ) as TertiaryNoticeDeliveryDtoAudienceEnum;
           result.audience = valueDes;
           break;

@@ -1,5 +1,10 @@
-import type { AuthCeremonyStore, CeremonyRow } from './auth-ceremony.store';
+import { AuthCeremonyStore, type CeremonyRow } from './auth-ceremony.store';
+import { Prisma } from '@prisma/client';
+import { asPrisma } from '../common/testing/in-memory-where';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import type { CeremonyConfig } from './ceremony-lifetimes.config';
+import { RECOVERY_CLAIM_LEASE_MS } from './recovery-provider-timeout.helper';
 import type {
   IdentityProviderAdapter,
   ProviderFactor,
@@ -21,6 +26,28 @@ export const APPROVED_ENV: Record<string, string> = {
 };
 
 export const SECRET_CANARY = 'Canary-Pa55word-é中-DO-NOT-LOG';
+
+/** Existing CAS assertions retain their write-only spy; model the new lock reads. */
+export function ceremonyStoreSqlDouble(
+  q: (sql: Prisma.Sql) => Promise<unknown>,
+) {
+  const db = asPrisma({
+    $queryRaw: (sql: Prisma.Sql) => {
+      if (sql.sql.includes('pg_advisory_xact_lock')) return Promise.resolve([]);
+      if (sql.sql.includes('SELECT subject_user_id, purpose')) {
+        return Promise.resolve([
+          { subject_user_id: 'u1', purpose: 'recovery' },
+        ]);
+      }
+      if (sql.sql.includes('UPDATE public.auth_ceremonies sibling'))
+        return Promise.resolve([]);
+      return q(sql);
+    },
+    $transaction: (work: (tx: object) => Promise<unknown>): Promise<unknown> =>
+      work(db),
+  });
+  return new AuthCeremonyStore(db);
+}
 
 /** In-memory twin of AuthCeremonyStore with the same CAS semantics. */
 export class MemoryCeremonyStore {
@@ -62,6 +89,8 @@ export class MemoryCeremonyStore {
       subject_user_id: i.subjectUserId,
       claim_intent_id: null,
       claimed_at: null,
+      attempt_count: 0,
+      lease_expired: false,
       outcome: 'pending',
       token_hash: i.tokenHash,
       purpose: i.purpose,
@@ -72,17 +101,23 @@ export class MemoryCeremonyStore {
     return Promise.resolve(new Date(expires));
   }
   find(tokenHash: string, purpose: string) {
+    for (const row of this.rows) {
+      row.lease_expired =
+        row.claimed_at !== null &&
+        row.claimed_at.getTime() + RECOVERY_CLAIM_LEASE_MS <= this.now;
+    }
     return Promise.resolve(
       this.rows.find(
         (r) => r.token_hash === tokenHash && r.purpose === purpose,
       ) ?? null,
     );
   }
-  attempt(i: {
+  async attempt(i: {
     tokenHash: string;
     purpose: string;
     origin: string;
     attemptLimit: number;
+    intentId?: string;
   }) {
     const r = this.rows.find(
       (x) =>
@@ -90,28 +125,75 @@ export class MemoryCeremonyStore {
         x.purpose === i.purpose &&
         x.origin === i.origin &&
         x.outcome === 'pending' &&
-        !x.claimed_at &&
+        (!x.claimed_at ||
+          x.claimed_at.getTime() + RECOVERY_CLAIM_LEASE_MS <= this.now) &&
         x.expires > this.now &&
         x.attempts < i.attemptLimit,
     );
     if (!r) return Promise.resolve(null);
+    if (i.intentId && !(await this.claim(r.id, i.intentId))) {
+      throw new DomainException(
+        ErrorCode.AUTH_CEREMONY_CONFLICT,
+        'Another completion of this link is in progress.',
+      );
+    }
     r.attempts += 1;
-    return Promise.resolve(r);
+    if (!i.intentId) r.attempt_count += 1;
+    return Promise.resolve({ ...r });
   }
   claim(id: string, intentId: string) {
+    const claimed = this.claimNow(id, intentId);
+    const row = this.rows.find((r) => r.id === id);
+    if (claimed && row) row.attempt_count += 1;
+    return Promise.resolve(claimed);
+  }
+  private claimNow(id: string, intentId: string) {
     const r = this.rows.find(
-      (x) => x.id === id && !x.claimed_at && x.outcome === 'pending',
+      (x) =>
+        x.id === id &&
+        (!x.claimed_at ||
+          x.claimed_at.getTime() + RECOVERY_CLAIM_LEASE_MS <= this.now) &&
+        x.outcome === 'pending',
     );
-    if (!r) return Promise.resolve(false);
+    if (!r) return false;
+    if (
+      this.rows.some(
+        (s) =>
+          s.id !== id &&
+          s.subject_user_id === r.subject_user_id &&
+          s.purpose === r.purpose &&
+          s.claimed_at !== null &&
+          (s.outcome === 'indeterminate' ||
+            (s.outcome === 'pending' &&
+              s.claimed_at.getTime() + RECOVERY_CLAIM_LEASE_MS > this.now)),
+      )
+    )
+      return false;
     r.claimed_at = new Date(this.now);
     r.claim_intent_id = intentId;
-    return Promise.resolve(true);
+    r.lease_expired = false;
+    return true;
   }
-  release(id: string, intentId: string) {
+  resume(id: string, intentId: string, generation: number) {
+    const row = this.rows.find(
+      (r) =>
+        r.id === id &&
+        r.claim_intent_id === intentId &&
+        r.attempt_count === generation &&
+        r.outcome === 'indeterminate',
+    );
+    if (!row) return Promise.resolve(null);
+    row.outcome = 'pending';
+    row.attempt_count += 1;
+    row.claimed_at = new Date(this.now);
+    return Promise.resolve({ ...row });
+  }
+  release(id: string, intentId: string, generation: number) {
     const r = this.rows.find(
       (x) =>
         x.id === id &&
         x.claim_intent_id === intentId &&
+        x.attempt_count === generation &&
         x.outcome === 'pending',
     );
     if (r) {
@@ -119,17 +201,35 @@ export class MemoryCeremonyStore {
       r.claim_intent_id = null;
     }
 
-    return Promise.resolve();
+    return Promise.resolve(r ? 'RELEASED' : 'SUPERSEDED');
   }
-  settle(id: string, intentId: string, outcome: 'completed' | 'indeterminate') {
+  settle(
+    id: string,
+    intentId: string,
+    outcome: 'completed' | 'indeterminate',
+    _db: unknown,
+    generation: number,
+  ) {
     const r = this.rows.find(
       (x) =>
         x.id === id &&
         x.claim_intent_id === intentId &&
+        x.attempt_count === generation &&
         ['pending', 'indeterminate'].includes(x.outcome),
     );
     if (!r) return Promise.resolve(false);
     r.outcome = outcome;
+    if (outcome === 'completed') {
+      for (const sibling of this.rows) {
+        if (
+          sibling.id !== id &&
+          sibling.subject_user_id === r.subject_user_id &&
+          sibling.purpose === r.purpose &&
+          sibling.outcome === 'pending'
+        )
+          sibling.outcome = 'superseded';
+      }
+    }
     return Promise.resolve(true);
   }
   event(e: {
@@ -180,7 +280,11 @@ export class SandboxProvider implements IdentityProviderAdapter {
   ): ProviderOutcome<T> {
     return kind === 'ok' ? { kind, value } : { kind };
   }
-  setPassword(subject: string, password: string): Promise<ProviderOutcome> {
+  setPassword(
+    subject: string,
+    password: string,
+    _signal: AbortSignal,
+  ): Promise<ProviderOutcome> {
     this.calls.push(`setPassword:${subject}`);
     if (this.setPasswordOutcome === 'ok') this.passwords.set(subject, password);
     return Promise.resolve(this.out(this.setPasswordOutcome, undefined));

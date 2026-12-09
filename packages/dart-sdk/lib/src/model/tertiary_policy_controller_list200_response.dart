@@ -20,10 +20,8 @@ part 'tertiary_policy_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class TertiaryPolicyControllerList200Response
     implements
-        Built<
-          TertiaryPolicyControllerList200Response,
-          TertiaryPolicyControllerList200ResponseBuilder
-        > {
+        Built<TertiaryPolicyControllerList200Response,
+            TertiaryPolicyControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class TertiaryPolicyControllerList200Response
 
   TertiaryPolicyControllerList200Response._();
 
-  factory TertiaryPolicyControllerList200Response([
-    void updates(TertiaryPolicyControllerList200ResponseBuilder b),
-  ]) = _$TertiaryPolicyControllerList200Response;
+  factory TertiaryPolicyControllerList200Response(
+          [void updates(TertiaryPolicyControllerList200ResponseBuilder b)]) =
+      _$TertiaryPolicyControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryPolicyControllerList200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$TertiaryPolicyControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryPolicyControllerList200Response,
-    _$TertiaryPolicyControllerList200Response,
+    _$TertiaryPolicyControllerList200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$TertiaryPolicyControllerList200ResponseSerializer
     TertiaryPolicyControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

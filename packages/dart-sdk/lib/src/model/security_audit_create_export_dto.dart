@@ -25,10 +25,8 @@ part 'security_audit_create_export_dto.g.dart';
 @BuiltValue()
 abstract class SecurityAuditCreateExportDto
     implements
-        Built<
-          SecurityAuditCreateExportDto,
-          SecurityAuditCreateExportDtoBuilder
-        > {
+        Built<SecurityAuditCreateExportDto,
+            SecurityAuditCreateExportDtoBuilder> {
   /// Target tenant; only a support principal under an exceptional grant supplies it. A tenant principal always acts in its session tenant.
   @BuiltValueField(wireName: r'tenant_id')
   String? get tenantId;
@@ -69,9 +67,9 @@ abstract class SecurityAuditCreateExportDto
 
   SecurityAuditCreateExportDto._();
 
-  factory SecurityAuditCreateExportDto([
-    void updates(SecurityAuditCreateExportDtoBuilder b),
-  ]) = _$SecurityAuditCreateExportDto;
+  factory SecurityAuditCreateExportDto(
+          [void updates(SecurityAuditCreateExportDtoBuilder b)]) =
+      _$SecurityAuditCreateExportDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityAuditCreateExportDtoBuilder b) => b;
@@ -86,7 +84,7 @@ class _$SecurityAuditCreateExportDtoSerializer
   @override
   final Iterable<Type> types = const [
     SecurityAuditCreateExportDto,
-    _$SecurityAuditCreateExportDto,
+    _$SecurityAuditCreateExportDto
   ];
 
   @override
@@ -159,11 +157,9 @@ class _$SecurityAuditCreateExportDtoSerializer
     SecurityAuditCreateExportDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -195,9 +191,8 @@ class _$SecurityAuditCreateExportDtoSerializer
         case r'purpose':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SecurityAuditCreateExportDtoPurposeEnum,
-            ),
+            specifiedType:
+                const FullType(SecurityAuditCreateExportDtoPurposeEnum),
           ) as SecurityAuditCreateExportDtoPurposeEnum;
           result.purpose = valueDes;
           break;

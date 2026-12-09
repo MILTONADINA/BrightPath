@@ -21,9 +21,9 @@ abstract class EnrollmentProfileNameRefDto
 
   EnrollmentProfileNameRefDto._();
 
-  factory EnrollmentProfileNameRefDto([
-    void updates(EnrollmentProfileNameRefDtoBuilder b),
-  ]) = _$EnrollmentProfileNameRefDto;
+  factory EnrollmentProfileNameRefDto(
+          [void updates(EnrollmentProfileNameRefDtoBuilder b)]) =
+      _$EnrollmentProfileNameRefDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EnrollmentProfileNameRefDtoBuilder b) => b;
@@ -38,7 +38,7 @@ class _$EnrollmentProfileNameRefDtoSerializer
   @override
   final Iterable<Type> types = const [
     EnrollmentProfileNameRefDto,
-    _$EnrollmentProfileNameRefDto,
+    _$EnrollmentProfileNameRefDto
   ];
 
   @override
@@ -64,11 +64,9 @@ class _$EnrollmentProfileNameRefDtoSerializer
     EnrollmentProfileNameRefDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

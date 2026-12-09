@@ -20,10 +20,8 @@ part 'library_copy_loans_controller_commit_copy_loan201_response.g.dart';
 @BuiltValue()
 abstract class LibraryCopyLoansControllerCommitCopyLoan201Response
     implements
-        Built<
-          LibraryCopyLoansControllerCommitCopyLoan201Response,
-          LibraryCopyLoansControllerCommitCopyLoan201ResponseBuilder
-        > {
+        Built<LibraryCopyLoansControllerCommitCopyLoan201Response,
+            LibraryCopyLoansControllerCommitCopyLoan201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class LibraryCopyLoansControllerCommitCopyLoan201Response
 
   LibraryCopyLoansControllerCommitCopyLoan201Response._();
 
-  factory LibraryCopyLoansControllerCommitCopyLoan201Response([
-    void updates(LibraryCopyLoansControllerCommitCopyLoan201ResponseBuilder b),
-  ]) = _$LibraryCopyLoansControllerCommitCopyLoan201Response;
+  factory LibraryCopyLoansControllerCommitCopyLoan201Response(
+          [void updates(
+              LibraryCopyLoansControllerCommitCopyLoan201ResponseBuilder b)]) =
+      _$LibraryCopyLoansControllerCommitCopyLoan201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LibraryCopyLoansControllerCommitCopyLoan201ResponseBuilder b,
-  ) => b;
+          LibraryCopyLoansControllerCommitCopyLoan201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LibraryCopyLoansControllerCommitCopyLoan201Response>
-  get serializer =>
-      _$LibraryCopyLoansControllerCommitCopyLoan201ResponseSerializer();
+      get serializer =>
+          _$LibraryCopyLoansControllerCommitCopyLoan201ResponseSerializer();
 }
 
 class _$LibraryCopyLoansControllerCommitCopyLoan201ResponseSerializer
     implements
         PrimitiveSerializer<
-          LibraryCopyLoansControllerCommitCopyLoan201Response
-        > {
+            LibraryCopyLoansControllerCommitCopyLoan201Response> {
   @override
   final Iterable<Type> types = const [
     LibraryCopyLoansControllerCommitCopyLoan201Response,
-    _$LibraryCopyLoansControllerCommitCopyLoan201Response,
+    _$LibraryCopyLoansControllerCommitCopyLoan201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$LibraryCopyLoansControllerCommitCopyLoan201ResponseSerializer
     LibraryCopyLoansControllerCommitCopyLoan201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

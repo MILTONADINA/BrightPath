@@ -18,10 +18,8 @@ part 'api_dto_errors_tenant_profile_identity_response_dto.g.dart';
 @BuiltValue()
 abstract class ApiDtoErrorsTenantProfileIdentityResponseDto
     implements
-        Built<
-          ApiDtoErrorsTenantProfileIdentityResponseDto,
-          ApiDtoErrorsTenantProfileIdentityResponseDtoBuilder
-        > {
+        Built<ApiDtoErrorsTenantProfileIdentityResponseDto,
+            ApiDtoErrorsTenantProfileIdentityResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -37,18 +35,20 @@ abstract class ApiDtoErrorsTenantProfileIdentityResponseDto
 
   ApiDtoErrorsTenantProfileIdentityResponseDto._();
 
-  factory ApiDtoErrorsTenantProfileIdentityResponseDto([
-    void updates(ApiDtoErrorsTenantProfileIdentityResponseDtoBuilder b),
-  ]) = _$ApiDtoErrorsTenantProfileIdentityResponseDto;
+  factory ApiDtoErrorsTenantProfileIdentityResponseDto(
+          [void updates(
+              ApiDtoErrorsTenantProfileIdentityResponseDtoBuilder b)]) =
+      _$ApiDtoErrorsTenantProfileIdentityResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ApiDtoErrorsTenantProfileIdentityResponseDtoBuilder b,
-  ) => b;
+          ApiDtoErrorsTenantProfileIdentityResponseDtoBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ApiDtoErrorsTenantProfileIdentityResponseDto>
-  get serializer => _$ApiDtoErrorsTenantProfileIdentityResponseDtoSerializer();
+      get serializer =>
+          _$ApiDtoErrorsTenantProfileIdentityResponseDtoSerializer();
 }
 
 class _$ApiDtoErrorsTenantProfileIdentityResponseDtoSerializer
@@ -57,7 +57,7 @@ class _$ApiDtoErrorsTenantProfileIdentityResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiDtoErrorsTenantProfileIdentityResponseDto,
-    _$ApiDtoErrorsTenantProfileIdentityResponseDto,
+    _$ApiDtoErrorsTenantProfileIdentityResponseDto
   ];
 
   @override
@@ -102,11 +102,9 @@ class _$ApiDtoErrorsTenantProfileIdentityResponseDtoSerializer
     ApiDtoErrorsTenantProfileIdentityResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

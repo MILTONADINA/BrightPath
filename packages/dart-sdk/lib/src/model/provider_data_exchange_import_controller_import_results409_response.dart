@@ -17,10 +17,8 @@ part 'provider_data_exchange_import_controller_import_results409_response.g.dart
 @BuiltValue()
 abstract class ProviderDataExchangeImportControllerImportResults409Response
     implements
-        Built<
-          ProviderDataExchangeImportControllerImportResults409Response,
-          ProviderDataExchangeImportControllerImportResults409ResponseBuilder
-        > {
+        Built<ProviderDataExchangeImportControllerImportResults409Response,
+            ProviderDataExchangeImportControllerImportResults409ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool? get success;
 
@@ -29,34 +27,33 @@ abstract class ProviderDataExchangeImportControllerImportResults409Response
 
   ProviderDataExchangeImportControllerImportResults409Response._();
 
-  factory ProviderDataExchangeImportControllerImportResults409Response([
-    void updates(
-      ProviderDataExchangeImportControllerImportResults409ResponseBuilder b,
-    ),
-  ]) = _$ProviderDataExchangeImportControllerImportResults409Response;
+  factory ProviderDataExchangeImportControllerImportResults409Response(
+          [void updates(
+              ProviderDataExchangeImportControllerImportResults409ResponseBuilder
+                  b)]) =
+      _$ProviderDataExchangeImportControllerImportResults409Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ProviderDataExchangeImportControllerImportResults409ResponseBuilder b,
-  ) => b;
+          ProviderDataExchangeImportControllerImportResults409ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    ProviderDataExchangeImportControllerImportResults409Response
-  >
-  get serializer =>
-      _$ProviderDataExchangeImportControllerImportResults409ResponseSerializer();
+          ProviderDataExchangeImportControllerImportResults409Response>
+      get serializer =>
+          _$ProviderDataExchangeImportControllerImportResults409ResponseSerializer();
 }
 
 class _$ProviderDataExchangeImportControllerImportResults409ResponseSerializer
     implements
         PrimitiveSerializer<
-          ProviderDataExchangeImportControllerImportResults409Response
-        > {
+            ProviderDataExchangeImportControllerImportResults409Response> {
   @override
   final Iterable<Type> types = const [
     ProviderDataExchangeImportControllerImportResults409Response,
-    _$ProviderDataExchangeImportControllerImportResults409Response,
+    _$ProviderDataExchangeImportControllerImportResults409Response
   ];
 
   @override
@@ -80,8 +77,7 @@ class _$ProviderDataExchangeImportControllerImportResults409ResponseSerializer
       yield serializers.serialize(
         object.error,
         specifiedType: const FullType(
-          ProviderDataExchangeImportControllerImportResults409ResponseError,
-        ),
+            ProviderDataExchangeImportControllerImportResults409ResponseError),
       );
     }
   }
@@ -92,11 +88,9 @@ class _$ProviderDataExchangeImportControllerImportResults409ResponseSerializer
     ProviderDataExchangeImportControllerImportResults409Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -105,7 +99,7 @@ class _$ProviderDataExchangeImportControllerImportResults409ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required ProviderDataExchangeImportControllerImportResults409ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -123,8 +117,7 @@ class _$ProviderDataExchangeImportControllerImportResults409ResponseSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              ProviderDataExchangeImportControllerImportResults409ResponseError,
-            ),
+                ProviderDataExchangeImportControllerImportResults409ResponseError),
           ) as ProviderDataExchangeImportControllerImportResults409ResponseError;
           result.error.replace(valueDes);
           break;

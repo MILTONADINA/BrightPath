@@ -23,10 +23,8 @@ part 'university_exam_registration_decision_view.g.dart';
 @BuiltValue()
 abstract class UniversityExamRegistrationDecisionView
     implements
-        Built<
-          UniversityExamRegistrationDecisionView,
-          UniversityExamRegistrationDecisionViewBuilder
-        > {
+        Built<UniversityExamRegistrationDecisionView,
+            UniversityExamRegistrationDecisionViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -56,9 +54,9 @@ abstract class UniversityExamRegistrationDecisionView
 
   UniversityExamRegistrationDecisionView._();
 
-  factory UniversityExamRegistrationDecisionView([
-    void updates(UniversityExamRegistrationDecisionViewBuilder b),
-  ]) = _$UniversityExamRegistrationDecisionView;
+  factory UniversityExamRegistrationDecisionView(
+          [void updates(UniversityExamRegistrationDecisionViewBuilder b)]) =
+      _$UniversityExamRegistrationDecisionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityExamRegistrationDecisionViewBuilder b) => b;
@@ -73,7 +71,7 @@ class _$UniversityExamRegistrationDecisionViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamRegistrationDecisionView,
-    _$UniversityExamRegistrationDecisionView,
+    _$UniversityExamRegistrationDecisionView
   ];
 
   @override
@@ -137,11 +135,9 @@ class _$UniversityExamRegistrationDecisionViewSerializer
     UniversityExamRegistrationDecisionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

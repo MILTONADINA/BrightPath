@@ -20,10 +20,8 @@ part 'asset_journey_acquisition_controller_activate_class201_response.g.dart';
 @BuiltValue()
 abstract class AssetJourneyAcquisitionControllerActivateClass201Response
     implements
-        Built<
-          AssetJourneyAcquisitionControllerActivateClass201Response,
-          AssetJourneyAcquisitionControllerActivateClass201ResponseBuilder
-        > {
+        Built<AssetJourneyAcquisitionControllerActivateClass201Response,
+            AssetJourneyAcquisitionControllerActivateClass201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,31 @@ abstract class AssetJourneyAcquisitionControllerActivateClass201Response
 
   AssetJourneyAcquisitionControllerActivateClass201Response._();
 
-  factory AssetJourneyAcquisitionControllerActivateClass201Response([
-    void updates(
-      AssetJourneyAcquisitionControllerActivateClass201ResponseBuilder b,
-    ),
-  ]) = _$AssetJourneyAcquisitionControllerActivateClass201Response;
+  factory AssetJourneyAcquisitionControllerActivateClass201Response(
+          [void updates(
+              AssetJourneyAcquisitionControllerActivateClass201ResponseBuilder
+                  b)]) =
+      _$AssetJourneyAcquisitionControllerActivateClass201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AssetJourneyAcquisitionControllerActivateClass201ResponseBuilder b,
-  ) => b;
+          AssetJourneyAcquisitionControllerActivateClass201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AssetJourneyAcquisitionControllerActivateClass201Response>
-  get serializer =>
-      _$AssetJourneyAcquisitionControllerActivateClass201ResponseSerializer();
+      get serializer =>
+          _$AssetJourneyAcquisitionControllerActivateClass201ResponseSerializer();
 }
 
 class _$AssetJourneyAcquisitionControllerActivateClass201ResponseSerializer
     implements
         PrimitiveSerializer<
-          AssetJourneyAcquisitionControllerActivateClass201Response
-        > {
+            AssetJourneyAcquisitionControllerActivateClass201Response> {
   @override
   final Iterable<Type> types = const [
     AssetJourneyAcquisitionControllerActivateClass201Response,
-    _$AssetJourneyAcquisitionControllerActivateClass201Response,
+    _$AssetJourneyAcquisitionControllerActivateClass201Response
   ];
 
   @override
@@ -107,11 +104,9 @@ class _$AssetJourneyAcquisitionControllerActivateClass201ResponseSerializer
     AssetJourneyAcquisitionControllerActivateClass201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +115,7 @@ class _$AssetJourneyAcquisitionControllerActivateClass201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AssetJourneyAcquisitionControllerActivateClass201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

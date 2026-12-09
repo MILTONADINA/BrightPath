@@ -1,0 +1,125 @@
+npm notice run backend@0.0.1 npx
+npm notice run 'jest' --runTestsByPath src/auth/roles-guard-registered-code.spec.ts src/common/guards/release-pregate-shared-nat.spec.ts src/common/guards/release-pregate-throttler.cov.spec.ts src/common/errors/error-contract-unregistered.ratchet.spec.ts --maxWorkers=3 --json --outputFile=../docs/evidence/defense-scans-20261207/strix-qwen/r2/mutation.json
+[Nest] 70419  - 12/07/2026, 10:36:08 PM    WARN [ReleasePreGateThrottlerGuard] release_pregate_config_invalid{keys=RELEASE_PREGATE_LIMIT} using documented defaults
+FAIL src/common/guards/release-pregate-throttler.cov.spec.ts
+  ● ReleasePreGateThrottlerGuard coverage gaps › throttles a blocked client and warns on an invalid budget configuration
+
+    expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+    Expected: "Retry-After", StringMatching /^[1-9]\d*$/
+    Received
+           1: "X-Mutated-Retry-After", "60"
+           2: "X-Mutated-Retry-After", "60"
+
+    Number of calls: 2
+
+      73 |       guard.canActivate(ctx({ method: 'POST', path: '/x' }, 'http', setHeader)),
+      74 |     ).rejects.toMatchObject({ status: 429 });
+    > 75 |     expect(setHeader).toHaveBeenCalledWith(
+         |                       ^
+      76 |       'Retry-After',
+      77 |       expect.stringMatching(/^[1-9]\d*$/),
+      78 |     );
+
+      at Object.<anonymous> (common/guards/release-pregate-throttler.cov.spec.ts:75:23)
+
+FAIL src/common/guards/release-pregate-shared-nat.spec.ts
+  ● G3.5 ReleasePreGateThrottlerGuard address normalization › G3.5 hosts inside one IPv6 /64 share one pre-gate budget
+
+    expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+    Expected: "Retry-After", StringMatching /^[1-9]\d*$/
+    Received: "X-Mutated-Retry-After", "60"
+
+    Number of calls: 1
+
+      33 |     if (e instanceof ThrottlerException) {
+      34 |       expect(e.getStatus()).toBe(429);
+    > 35 |       expect(setHeader).toHaveBeenCalledWith(
+         |                         ^
+      36 |         'Retry-After',
+      37 |         expect.stringMatching(/^[1-9]\d*$/),
+      38 |       );
+
+      at admitted (common/guards/release-pregate-shared-nat.spec.ts:35:25)
+      at Object.<anonymous> (common/guards/release-pregate-shared-nat.spec.ts:60:7)
+
+  ● G3.5 ReleasePreGateThrottlerGuard address normalization › G3.5 an IPv4-mapped IPv6 address shares the IPv4 budget
+
+    expect(jest.fn()).toHaveBeenCalledWith(...expected)
+
+    Expected: "Retry-After", StringMatching /^[1-9]\d*$/
+    Received: "X-Mutated-Retry-After", "60"
+
+    Number of calls: 1
+
+      33 |     if (e instanceof ThrottlerException) {
+      34 |       expect(e.getStatus()).toBe(429);
+    > 35 |       expect(setHeader).toHaveBeenCalledWith(
+         |                         ^
+      36 |         'Retry-After',
+      37 |         expect.stringMatching(/^[1-9]\d*$/),
+      38 |       );
+
+      at admitted (common/guards/release-pregate-shared-nat.spec.ts:35:25)
+      at Object.<anonymous> (common/guards/release-pregate-shared-nat.spec.ts:70:7)
+
+FAIL src/common/errors/error-contract-unregistered.ratchet.spec.ts
+  ● BP-ERROR-CONTRACT-001 unregistered-code ratchet › the count of unregistered ErrorCode values never grows past the baseline
+
+    expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 1096
+    Received:    1097
+
+      23 | describe('BP-ERROR-CONTRACT-001 unregistered-code ratchet', () => {
+      24 |   it('the count of unregistered ErrorCode values never grows past the baseline', () => {
+    > 25 |     expect(unregistered.length).toBeLessThanOrEqual(
+         |                                 ^
+      26 |       BASELINE.unregistered_error_codes,
+      27 |     );
+      28 |   });
+
+      at Object.<anonymous> (common/errors/error-contract-unregistered.ratchet.spec.ts:25:33)
+
+  ● BP-ERROR-CONTRACT-001 unregistered-code ratchet › the baseline is not stale: registering codes lowers it in the same change
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1097
+    Received: 1096
+
+      29 |
+      30 |   it('the baseline is not stale: registering codes lowers it in the same change', () => {
+    > 31 |     expect(BASELINE.unregistered_error_codes).toBe(unregistered.length);
+         |                                               ^
+      32 |   });
+      33 | });
+      34 |
+
+      at Object.<anonymous> (common/errors/error-contract-unregistered.ratchet.spec.ts:31:47)
+
+FAIL src/auth/roles-guard-registered-code.spec.ts
+  ● BP-ERROR-CONTRACT-001: a RolesGuard role refusal carries a registered code › the code it answers is registered as a 403 capability refusal
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: {"client_transition": "unavailable", "code": "OPERATION.NOT_PERMITTED", "details": ["capability", "conversationId", "failed", "messageId", "missing", "operation", "path", "reasonClasses", "bed_number"], "disclosure": "opaque", "meaning": "OPERATION.NOT_PERMITTED (FIRST_SCHOOL_PORTAL_V1, fail_safe binding)", "message_key": "error.operation.not_permitted", "reconciliation": "read_status_by_intent", "retryability": "never", "status": 403}
+    Received: null
+
+      222 |     expect(entry).not.toBeNull();
+      223 |     expect(entry?.status).toBe(403);
+    > 224 |     expect(registryEntryFor('FORBIDDEN')).toBe(entry);
+          |                                           ^
+      225 |   });
+      226 |
+      227 |   it.each(refused.map((row) => [row.name, row] as const))(
+
+      at Object.<anonymous> (auth/roles-guard-registered-code.spec.ts:224:43)
+
+Test Suites: 4 failed, 4 total
+Tests:       6 failed, 26 passed, 32 total
+Snapshots:   0 total
+Time:        2.141 s, estimated 3 s
+Ran all test suites within paths "src/auth/roles-guard-registered-code.spec.ts", "src/common/guards/release-pregate-shared-nat.spec.ts", "src/common/guards/release-pregate-throttler.cov.spec.ts", "src/common/errors/error-contract-unregistered.ratchet.spec.ts".
+Test results written to: ../docs/evidence/defense-scans-20261207/strix-qwen/r2/mutation.json

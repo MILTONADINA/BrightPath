@@ -39,6 +39,7 @@ import {
 } from './impersonation-context.helper';
 import { atNullableTimestampVersion } from '../common/timestamp-version';
 import { serverAuthorityClaims } from './native-signal-authority.helper';
+import { applyBrowserSupportElevation } from './browser-support-elevation-context.helper';
 
 /**
  * JWT Authentication Strategy for Supabase
@@ -65,6 +66,21 @@ export class SupabaseStrategy extends PassportStrategy(
   async validateProviderAccessToken(token: string) {
     return this.validate(
       await verifyBffProviderToken(token, this.#tokenSettings),
+    );
+  }
+
+  applyBrowserSupportElevation(
+    principal: Awaited<
+      ReturnType<SupabaseStrategy['validateProviderAccessToken']>
+    >,
+    sessionId: string,
+    request?: Request,
+  ) {
+    return applyBrowserSupportElevation(
+      this.prisma,
+      principal,
+      sessionId,
+      request,
     );
   }
 

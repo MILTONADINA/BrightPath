@@ -21,10 +21,8 @@ part 'institution_model_audience_member_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelAudienceMemberDto
     implements
-        Built<
-          InstitutionModelAudienceMemberDto,
-          InstitutionModelAudienceMemberDtoBuilder
-        > {
+        Built<InstitutionModelAudienceMemberDto,
+            InstitutionModelAudienceMemberDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -46,9 +44,9 @@ abstract class InstitutionModelAudienceMemberDto
 
   InstitutionModelAudienceMemberDto._();
 
-  factory InstitutionModelAudienceMemberDto([
-    void updates(InstitutionModelAudienceMemberDtoBuilder b),
-  ]) = _$InstitutionModelAudienceMemberDto;
+  factory InstitutionModelAudienceMemberDto(
+          [void updates(InstitutionModelAudienceMemberDtoBuilder b)]) =
+      _$InstitutionModelAudienceMemberDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelAudienceMemberDtoBuilder b) => b;
@@ -63,7 +61,7 @@ class _$InstitutionModelAudienceMemberDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelAudienceMemberDto,
-    _$InstitutionModelAudienceMemberDto,
+    _$InstitutionModelAudienceMemberDto
   ];
 
   @override
@@ -92,9 +90,8 @@ class _$InstitutionModelAudienceMemberDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        InstitutionModelAudienceMemberDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(InstitutionModelAudienceMemberDtoStatusEnum),
     );
     yield r'denial_reason';
     yield object.denialReason == null
@@ -118,11 +115,9 @@ class _$InstitutionModelAudienceMemberDtoSerializer
     InstitutionModelAudienceMemberDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -161,9 +156,8 @@ class _$InstitutionModelAudienceMemberDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              InstitutionModelAudienceMemberDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(InstitutionModelAudienceMemberDtoStatusEnum),
           ) as InstitutionModelAudienceMemberDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -227,10 +221,10 @@ class InstitutionModelAudienceMemberDtoStatusEnum extends EnumClass {
       _$institutionModelAudienceMemberDtoStatusEnum_denied;
 
   static Serializer<InstitutionModelAudienceMemberDtoStatusEnum>
-  get serializer => _$institutionModelAudienceMemberDtoStatusEnumSerializer;
+      get serializer => _$institutionModelAudienceMemberDtoStatusEnumSerializer;
 
   const InstitutionModelAudienceMemberDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<InstitutionModelAudienceMemberDtoStatusEnum> get values =>
       _$institutionModelAudienceMemberDtoStatusEnumValues;

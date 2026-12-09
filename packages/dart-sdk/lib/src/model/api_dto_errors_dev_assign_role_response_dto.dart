@@ -18,10 +18,8 @@ part 'api_dto_errors_dev_assign_role_response_dto.g.dart';
 @BuiltValue()
 abstract class ApiDtoErrorsDevAssignRoleResponseDto
     implements
-        Built<
-          ApiDtoErrorsDevAssignRoleResponseDto,
-          ApiDtoErrorsDevAssignRoleResponseDtoBuilder
-        > {
+        Built<ApiDtoErrorsDevAssignRoleResponseDto,
+            ApiDtoErrorsDevAssignRoleResponseDtoBuilder> {
   /// Always true on a 2xx response
   @BuiltValueField(wireName: r'success')
   bool get success;
@@ -36,9 +34,9 @@ abstract class ApiDtoErrorsDevAssignRoleResponseDto
 
   ApiDtoErrorsDevAssignRoleResponseDto._();
 
-  factory ApiDtoErrorsDevAssignRoleResponseDto([
-    void updates(ApiDtoErrorsDevAssignRoleResponseDtoBuilder b),
-  ]) = _$ApiDtoErrorsDevAssignRoleResponseDto;
+  factory ApiDtoErrorsDevAssignRoleResponseDto(
+          [void updates(ApiDtoErrorsDevAssignRoleResponseDtoBuilder b)]) =
+      _$ApiDtoErrorsDevAssignRoleResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApiDtoErrorsDevAssignRoleResponseDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$ApiDtoErrorsDevAssignRoleResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiDtoErrorsDevAssignRoleResponseDto,
-    _$ApiDtoErrorsDevAssignRoleResponseDto,
+    _$ApiDtoErrorsDevAssignRoleResponseDto
   ];
 
   @override
@@ -87,11 +85,9 @@ class _$ApiDtoErrorsDevAssignRoleResponseDtoSerializer
     ApiDtoErrorsDevAssignRoleResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

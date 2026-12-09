@@ -27,7 +27,12 @@ import { LEARNER_ONBOARD_COPY as C } from './learner-onboard.strings';
 import { LearnerOnboardFields } from './LearnerOnboardFields';
 import { detailsKey, useLearnerOnboard, type LearnerOnboardDetails } from './useLearnerOnboard';
 import { LearnerOnboardOutcome } from './LearnerOnboardOutcome';
-import { emptyDetails, LEARNER_ONBOARD_OPERATION, learnerOnboardDetailsComplete } from './learner-onboard-model';
+import {
+  emptyDetails,
+  LEARNER_ONBOARD_OPERATION,
+  learnerOnboardDetailsComplete,
+} from './learner-onboard-model';
+import { useUnsavedInputGuard } from '@/hooks/useUnsavedInputGuard';
 
 const targetSx = { minBlockSize: 48 } as const;
 
@@ -38,11 +43,13 @@ export default function LearnerOnboardPage() {
   const profileSchool = getCurrentOrganizationId();
   const ownGrants = useQuery({
     queryKey: ['grant-own-school', profile?.tenant_id, profile?.id],
-    queryFn: () => fetchGrants({ page: 1, limit: 100, principalId: profile?.id ?? '', status: 'active' }),
+    queryFn: () =>
+      fetchGrants({ page: 1, limit: 100, principalId: profile?.id ?? '', status: 'active' }),
     enabled: allowed && !profileSchool && !!profile?.id,
     staleTime: 0,
   });
-  const organizationId = profileSchool ?? (ownGrants.data ? soleGrantSchool(ownGrants.data.data) : null);
+  const organizationId =
+    profileSchool ?? (ownGrants.data ? soleGrantSchool(ownGrants.data.data) : null);
   const online = useOnlineStatus();
   const cohorts = useQuery({
     queryKey: ['learner-onboard-cohorts', organizationId],
@@ -51,8 +58,14 @@ export default function LearnerOnboardPage() {
     staleTime: 60_000,
   });
   const flow = useLearnerOnboard(allowed ? organizationId : null);
-  const [details, setDetails] = useState<LearnerOnboardDetails>(emptyDetails);
+  const [baseline, setBaseline] = useState<LearnerOnboardDetails>(emptyDetails);
+  const [details, setDetails] = useState<LearnerOnboardDetails>(baseline);
   const [showErrors, setShowErrors] = useState(false);
+  // The default date is clean, but changing only that date is still an unsaved edit.
+  useUnsavedInputGuard(
+    flow.state.kind !== 'committed' && detailsKey(details) !== detailsKey(baseline),
+    detailsKey(details)
+  );
 
   if (!allowed) {
     return (
@@ -91,17 +104,24 @@ export default function LearnerOnboardPage() {
     if (validatedNow && online && !busy) void flow.commit(details);
   };
   const onRetry = () => {
-    if (state.kind === 'indeterminate') void (state.mode === 'commit' ? flow.commit(details) : flow.validate(details));
+    if (state.kind === 'indeterminate')
+      void (state.mode === 'commit' ? flow.commit(details) : flow.validate(details));
   };
   const startAnother = () => {
-    setDetails(emptyDetails());
+    const empty = emptyDetails();
+    setBaseline(empty);
+    setDetails(empty);
     setShowErrors(false);
     flow.reset();
   };
 
   return (
     <Box sx={{ maxWidth: 720, mx: 'auto', p: { xs: 1, sm: 3 } }}>
-      <Paper component="section" aria-labelledby="learner-onboard-title" sx={{ p: { xs: 2, sm: 3 } }}>
+      <Paper
+        component="section"
+        aria-labelledby="learner-onboard-title"
+        sx={{ p: { xs: 2, sm: 3 } }}
+      >
         <Stack spacing={2}>
           <Typography id="learner-onboard-title" variant="h5" component="h1">
             {C.title}
@@ -122,7 +142,9 @@ export default function LearnerOnboardPage() {
             <Alert severity="info">{C.noCohorts}</Alert>
           ) : (
             <>
-              {cohorts.data.truncated ? <Alert severity="warning">{C.cohortsTruncated}</Alert> : null}
+              {cohorts.data.truncated ? (
+                <Alert severity="warning">{C.cohortsTruncated}</Alert>
+              ) : null}
               <LearnerOnboardFields
                 value={details}
                 cohorts={cohorts.data.cohorts}
@@ -131,7 +153,11 @@ export default function LearnerOnboardPage() {
                 onChange={change}
               />
               {showErrors && !complete ? <Alert severity="error">{C.required}</Alert> : null}
-              <LearnerOnboardOutcome state={state} learnerNumber={details.learner_number.trim()} onRetry={onRetry} />
+              <LearnerOnboardOutcome
+                state={state}
+                learnerNumber={details.learner_number.trim()}
+                onRetry={onRetry}
+              />
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                 {committed ? (
                   <Button variant="contained" onClick={startAnother} sx={targetSx}>
@@ -139,7 +165,12 @@ export default function LearnerOnboardPage() {
                   </Button>
                 ) : (
                   <>
-                    <Button variant="outlined" onClick={onValidate} disabled={!online || busy} sx={targetSx}>
+                    <Button
+                      variant="outlined"
+                      onClick={onValidate}
+                      disabled={!online || busy}
+                      sx={targetSx}
+                    >
                       {busy && state.mode === 'validate' ? C.validating : C.validate}
                     </Button>
                     <Button

@@ -21,10 +21,8 @@ part 'tertiary_graduation_classification_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryGraduationClassificationDto
     implements
-        Built<
-          TertiaryGraduationClassificationDto,
-          TertiaryGraduationClassificationDtoBuilder
-        > {
+        Built<TertiaryGraduationClassificationDto,
+            TertiaryGraduationClassificationDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -50,9 +48,9 @@ abstract class TertiaryGraduationClassificationDto
 
   TertiaryGraduationClassificationDto._();
 
-  factory TertiaryGraduationClassificationDto([
-    void updates(TertiaryGraduationClassificationDtoBuilder b),
-  ]) = _$TertiaryGraduationClassificationDto;
+  factory TertiaryGraduationClassificationDto(
+          [void updates(TertiaryGraduationClassificationDtoBuilder b)]) =
+      _$TertiaryGraduationClassificationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryGraduationClassificationDtoBuilder b) => b;
@@ -67,7 +65,7 @@ class _$TertiaryGraduationClassificationDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryGraduationClassificationDto,
-    _$TertiaryGraduationClassificationDto,
+    _$TertiaryGraduationClassificationDto
   ];
 
   @override
@@ -121,11 +119,9 @@ class _$TertiaryGraduationClassificationDtoSerializer
     TertiaryGraduationClassificationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

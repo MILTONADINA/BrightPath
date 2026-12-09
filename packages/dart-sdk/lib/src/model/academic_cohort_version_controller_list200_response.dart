@@ -20,10 +20,8 @@ part 'academic_cohort_version_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class AcademicCohortVersionControllerList200Response
     implements
-        Built<
-          AcademicCohortVersionControllerList200Response,
-          AcademicCohortVersionControllerList200ResponseBuilder
-        > {
+        Built<AcademicCohortVersionControllerList200Response,
+            AcademicCohortVersionControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AcademicCohortVersionControllerList200Response
 
   AcademicCohortVersionControllerList200Response._();
 
-  factory AcademicCohortVersionControllerList200Response([
-    void updates(AcademicCohortVersionControllerList200ResponseBuilder b),
-  ]) = _$AcademicCohortVersionControllerList200Response;
+  factory AcademicCohortVersionControllerList200Response(
+          [void updates(
+              AcademicCohortVersionControllerList200ResponseBuilder b)]) =
+      _$AcademicCohortVersionControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AcademicCohortVersionControllerList200ResponseBuilder b,
-  ) => b;
+          AcademicCohortVersionControllerList200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AcademicCohortVersionControllerList200Response>
-  get serializer =>
-      _$AcademicCohortVersionControllerList200ResponseSerializer();
+      get serializer =>
+          _$AcademicCohortVersionControllerList200ResponseSerializer();
 }
 
 class _$AcademicCohortVersionControllerList200ResponseSerializer
@@ -59,7 +58,7 @@ class _$AcademicCohortVersionControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AcademicCohortVersionControllerList200Response,
-    _$AcademicCohortVersionControllerList200Response,
+    _$AcademicCohortVersionControllerList200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AcademicCohortVersionControllerList200ResponseSerializer
     AcademicCohortVersionControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

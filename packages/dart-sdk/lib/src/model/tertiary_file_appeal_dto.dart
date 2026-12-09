@@ -39,9 +39,8 @@ abstract class TertiaryFileAppealDto
 
   TertiaryFileAppealDto._();
 
-  factory TertiaryFileAppealDto([
-    void updates(TertiaryFileAppealDtoBuilder b),
-  ]) = _$TertiaryFileAppealDto;
+  factory TertiaryFileAppealDto(
+      [void updates(TertiaryFileAppealDtoBuilder b)]) = _$TertiaryFileAppealDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryFileAppealDtoBuilder b) => b;
@@ -56,7 +55,7 @@ class _$TertiaryFileAppealDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryFileAppealDto,
-    _$TertiaryFileAppealDto,
+    _$TertiaryFileAppealDto
   ];
 
   @override
@@ -100,11 +99,9 @@ class _$TertiaryFileAppealDtoSerializer
     TertiaryFileAppealDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

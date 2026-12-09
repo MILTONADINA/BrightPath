@@ -20,10 +20,8 @@ part 'lms_video_provider_controller_profile200_response.g.dart';
 @BuiltValue()
 abstract class LmsVideoProviderControllerProfile200Response
     implements
-        Built<
-          LmsVideoProviderControllerProfile200Response,
-          LmsVideoProviderControllerProfile200ResponseBuilder
-        > {
+        Built<LmsVideoProviderControllerProfile200Response,
+            LmsVideoProviderControllerProfile200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class LmsVideoProviderControllerProfile200Response
 
   LmsVideoProviderControllerProfile200Response._();
 
-  factory LmsVideoProviderControllerProfile200Response([
-    void updates(LmsVideoProviderControllerProfile200ResponseBuilder b),
-  ]) = _$LmsVideoProviderControllerProfile200Response;
+  factory LmsVideoProviderControllerProfile200Response(
+          [void updates(
+              LmsVideoProviderControllerProfile200ResponseBuilder b)]) =
+      _$LmsVideoProviderControllerProfile200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LmsVideoProviderControllerProfile200ResponseBuilder b,
-  ) => b;
+          LmsVideoProviderControllerProfile200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LmsVideoProviderControllerProfile200Response>
-  get serializer => _$LmsVideoProviderControllerProfile200ResponseSerializer();
+      get serializer =>
+          _$LmsVideoProviderControllerProfile200ResponseSerializer();
 }
 
 class _$LmsVideoProviderControllerProfile200ResponseSerializer
@@ -58,7 +58,7 @@ class _$LmsVideoProviderControllerProfile200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LmsVideoProviderControllerProfile200Response,
-    _$LmsVideoProviderControllerProfile200Response,
+    _$LmsVideoProviderControllerProfile200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$LmsVideoProviderControllerProfile200ResponseSerializer
     LmsVideoProviderControllerProfile200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -28,10 +28,8 @@ part 'timetable_version_exception_list_item_dto.g.dart';
 @BuiltValue()
 abstract class TimetableVersionExceptionListItemDto
     implements
-        Built<
-          TimetableVersionExceptionListItemDto,
-          TimetableVersionExceptionListItemDtoBuilder
-        > {
+        Built<TimetableVersionExceptionListItemDto,
+            TimetableVersionExceptionListItemDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -76,9 +74,9 @@ abstract class TimetableVersionExceptionListItemDto
 
   TimetableVersionExceptionListItemDto._();
 
-  factory TimetableVersionExceptionListItemDto([
-    void updates(TimetableVersionExceptionListItemDtoBuilder b),
-  ]) = _$TimetableVersionExceptionListItemDto;
+  factory TimetableVersionExceptionListItemDto(
+          [void updates(TimetableVersionExceptionListItemDtoBuilder b)]) =
+      _$TimetableVersionExceptionListItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableVersionExceptionListItemDtoBuilder b) => b;
@@ -93,7 +91,7 @@ class _$TimetableVersionExceptionListItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableVersionExceptionListItemDto,
-    _$TimetableVersionExceptionListItemDto,
+    _$TimetableVersionExceptionListItemDto
   ];
 
   @override
@@ -167,9 +165,8 @@ class _$TimetableVersionExceptionListItemDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        TimetableVersionExceptionListItemDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(TimetableVersionExceptionListItemDtoStatusEnum),
     );
   }
 
@@ -179,11 +176,9 @@ class _$TimetableVersionExceptionListItemDtoSerializer
     TimetableVersionExceptionListItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -285,9 +280,8 @@ class _$TimetableVersionExceptionListItemDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TimetableVersionExceptionListItemDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(TimetableVersionExceptionListItemDtoStatusEnum),
           ) as TimetableVersionExceptionListItemDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -332,10 +326,11 @@ class TimetableVersionExceptionListItemDtoStatusEnum extends EnumClass {
       _$timetableVersionExceptionListItemDtoStatusEnum_stale;
 
   static Serializer<TimetableVersionExceptionListItemDtoStatusEnum>
-  get serializer => _$timetableVersionExceptionListItemDtoStatusEnumSerializer;
+      get serializer =>
+          _$timetableVersionExceptionListItemDtoStatusEnumSerializer;
 
   const TimetableVersionExceptionListItemDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TimetableVersionExceptionListItemDtoStatusEnum> get values =>
       _$timetableVersionExceptionListItemDtoStatusEnumValues;

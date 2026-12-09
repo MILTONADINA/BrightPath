@@ -18,10 +18,8 @@ part 'lms_offline_journey_evidence_dto.g.dart';
 @BuiltValue()
 abstract class LmsOfflineJourneyEvidenceDto
     implements
-        Built<
-          LmsOfflineJourneyEvidenceDto,
-          LmsOfflineJourneyEvidenceDtoBuilder
-        > {
+        Built<LmsOfflineJourneyEvidenceDto,
+            LmsOfflineJourneyEvidenceDtoBuilder> {
   @BuiltValueField(wireName: r'journey')
   String get journey;
 
@@ -33,9 +31,9 @@ abstract class LmsOfflineJourneyEvidenceDto
 
   LmsOfflineJourneyEvidenceDto._();
 
-  factory LmsOfflineJourneyEvidenceDto([
-    void updates(LmsOfflineJourneyEvidenceDtoBuilder b),
-  ]) = _$LmsOfflineJourneyEvidenceDto;
+  factory LmsOfflineJourneyEvidenceDto(
+          [void updates(LmsOfflineJourneyEvidenceDtoBuilder b)]) =
+      _$LmsOfflineJourneyEvidenceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsOfflineJourneyEvidenceDtoBuilder b) => b;
@@ -50,7 +48,7 @@ class _$LmsOfflineJourneyEvidenceDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsOfflineJourneyEvidenceDto,
-    _$LmsOfflineJourneyEvidenceDto,
+    _$LmsOfflineJourneyEvidenceDto
   ];
 
   @override
@@ -84,11 +82,9 @@ class _$LmsOfflineJourneyEvidenceDtoSerializer
     LmsOfflineJourneyEvidenceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

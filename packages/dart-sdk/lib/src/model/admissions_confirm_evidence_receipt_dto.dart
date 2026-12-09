@@ -16,10 +16,8 @@ part 'admissions_confirm_evidence_receipt_dto.g.dart';
 @BuiltValue()
 abstract class AdmissionsConfirmEvidenceReceiptDto
     implements
-        Built<
-          AdmissionsConfirmEvidenceReceiptDto,
-          AdmissionsConfirmEvidenceReceiptDtoBuilder
-        > {
+        Built<AdmissionsConfirmEvidenceReceiptDto,
+            AdmissionsConfirmEvidenceReceiptDtoBuilder> {
   /// Client-generated stable intent identifier for replay
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -30,9 +28,9 @@ abstract class AdmissionsConfirmEvidenceReceiptDto
 
   AdmissionsConfirmEvidenceReceiptDto._();
 
-  factory AdmissionsConfirmEvidenceReceiptDto([
-    void updates(AdmissionsConfirmEvidenceReceiptDtoBuilder b),
-  ]) = _$AdmissionsConfirmEvidenceReceiptDto;
+  factory AdmissionsConfirmEvidenceReceiptDto(
+          [void updates(AdmissionsConfirmEvidenceReceiptDtoBuilder b)]) =
+      _$AdmissionsConfirmEvidenceReceiptDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsConfirmEvidenceReceiptDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$AdmissionsConfirmEvidenceReceiptDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsConfirmEvidenceReceiptDto,
-    _$AdmissionsConfirmEvidenceReceiptDto,
+    _$AdmissionsConfirmEvidenceReceiptDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$AdmissionsConfirmEvidenceReceiptDtoSerializer
     AdmissionsConfirmEvidenceReceiptDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

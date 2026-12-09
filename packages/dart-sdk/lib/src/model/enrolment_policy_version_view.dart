@@ -47,9 +47,9 @@ abstract class EnrolmentPolicyVersionView
 
   EnrolmentPolicyVersionView._();
 
-  factory EnrolmentPolicyVersionView([
-    void updates(EnrolmentPolicyVersionViewBuilder b),
-  ]) = _$EnrolmentPolicyVersionView;
+  factory EnrolmentPolicyVersionView(
+          [void updates(EnrolmentPolicyVersionViewBuilder b)]) =
+      _$EnrolmentPolicyVersionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EnrolmentPolicyVersionViewBuilder b) => b;
@@ -64,7 +64,7 @@ class _$EnrolmentPolicyVersionViewSerializer
   @override
   final Iterable<Type> types = const [
     EnrolmentPolicyVersionView,
-    _$EnrolmentPolicyVersionView,
+    _$EnrolmentPolicyVersionView
   ];
 
   @override
@@ -120,11 +120,9 @@ class _$EnrolmentPolicyVersionViewSerializer
     EnrolmentPolicyVersionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

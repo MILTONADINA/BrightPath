@@ -20,10 +20,8 @@ part 'institution_rules_accreditors_controller_append_vocabulary201_response.g.d
 @BuiltValue()
 abstract class InstitutionRulesAccreditorsControllerAppendVocabulary201Response
     implements
-        Built<
-          InstitutionRulesAccreditorsControllerAppendVocabulary201Response,
-          InstitutionRulesAccreditorsControllerAppendVocabulary201ResponseBuilder
-        > {
+        Built<InstitutionRulesAccreditorsControllerAppendVocabulary201Response,
+            InstitutionRulesAccreditorsControllerAppendVocabulary201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class InstitutionRulesAccreditorsControllerAppendVocabulary201Response
 
   InstitutionRulesAccreditorsControllerAppendVocabulary201Response._();
 
-  factory InstitutionRulesAccreditorsControllerAppendVocabulary201Response([
-    void updates(
-      InstitutionRulesAccreditorsControllerAppendVocabulary201ResponseBuilder b,
-    ),
-  ]) = _$InstitutionRulesAccreditorsControllerAppendVocabulary201Response;
+  factory InstitutionRulesAccreditorsControllerAppendVocabulary201Response(
+          [void updates(
+              InstitutionRulesAccreditorsControllerAppendVocabulary201ResponseBuilder
+                  b)]) =
+      _$InstitutionRulesAccreditorsControllerAppendVocabulary201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    InstitutionRulesAccreditorsControllerAppendVocabulary201ResponseBuilder b,
-  ) => b;
+          InstitutionRulesAccreditorsControllerAppendVocabulary201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    InstitutionRulesAccreditorsControllerAppendVocabulary201Response
-  >
-  get serializer =>
-      _$InstitutionRulesAccreditorsControllerAppendVocabulary201ResponseSerializer();
+          InstitutionRulesAccreditorsControllerAppendVocabulary201Response>
+      get serializer =>
+          _$InstitutionRulesAccreditorsControllerAppendVocabulary201ResponseSerializer();
 }
 
 class _$InstitutionRulesAccreditorsControllerAppendVocabulary201ResponseSerializer
     implements
         PrimitiveSerializer<
-          InstitutionRulesAccreditorsControllerAppendVocabulary201Response
-        > {
+            InstitutionRulesAccreditorsControllerAppendVocabulary201Response> {
   @override
   final Iterable<Type> types = const [
     InstitutionRulesAccreditorsControllerAppendVocabulary201Response,
-    _$InstitutionRulesAccreditorsControllerAppendVocabulary201Response,
+    _$InstitutionRulesAccreditorsControllerAppendVocabulary201Response
   ];
 
   @override
@@ -85,9 +82,8 @@ class _$InstitutionRulesAccreditorsControllerAppendVocabulary201ResponseSerializ
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(
-        InstitutionRulesVocabularyVersionResponseDto,
-      ),
+      specifiedType:
+          const FullType(InstitutionRulesVocabularyVersionResponseDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -111,11 +107,9 @@ class _$InstitutionRulesAccreditorsControllerAppendVocabulary201ResponseSerializ
     InstitutionRulesAccreditorsControllerAppendVocabulary201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -124,7 +118,7 @@ class _$InstitutionRulesAccreditorsControllerAppendVocabulary201ResponseSerializ
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required InstitutionRulesAccreditorsControllerAppendVocabulary201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -141,9 +135,8 @@ class _$InstitutionRulesAccreditorsControllerAppendVocabulary201ResponseSerializ
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              InstitutionRulesVocabularyVersionResponseDto,
-            ),
+            specifiedType:
+                const FullType(InstitutionRulesVocabularyVersionResponseDto),
           ) as InstitutionRulesVocabularyVersionResponseDto;
           result.data.replace(valueDes);
           break;

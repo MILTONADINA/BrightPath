@@ -20,10 +20,8 @@ part 'record_boundary_cohort_supersede_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundaryCohortSupersedeDto
     implements
-        Built<
-          RecordBoundaryCohortSupersedeDto,
-          RecordBoundaryCohortSupersedeDtoBuilder
-        > {
+        Built<RecordBoundaryCohortSupersedeDto,
+            RecordBoundaryCohortSupersedeDtoBuilder> {
   /// Client intent; a replay returns the same version
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -48,9 +46,9 @@ abstract class RecordBoundaryCohortSupersedeDto
 
   RecordBoundaryCohortSupersedeDto._();
 
-  factory RecordBoundaryCohortSupersedeDto([
-    void updates(RecordBoundaryCohortSupersedeDtoBuilder b),
-  ]) = _$RecordBoundaryCohortSupersedeDto;
+  factory RecordBoundaryCohortSupersedeDto(
+          [void updates(RecordBoundaryCohortSupersedeDtoBuilder b)]) =
+      _$RecordBoundaryCohortSupersedeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundaryCohortSupersedeDtoBuilder b) => b;
@@ -65,7 +63,7 @@ class _$RecordBoundaryCohortSupersedeDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundaryCohortSupersedeDto,
-    _$RecordBoundaryCohortSupersedeDto,
+    _$RecordBoundaryCohortSupersedeDto
   ];
 
   @override
@@ -114,11 +112,9 @@ class _$RecordBoundaryCohortSupersedeDtoSerializer
     RecordBoundaryCohortSupersedeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

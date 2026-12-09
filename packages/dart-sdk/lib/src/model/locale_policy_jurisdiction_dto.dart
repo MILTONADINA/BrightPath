@@ -41,9 +41,9 @@ abstract class LocalePolicyJurisdictionDto
 
   LocalePolicyJurisdictionDto._();
 
-  factory LocalePolicyJurisdictionDto([
-    void updates(LocalePolicyJurisdictionDtoBuilder b),
-  ]) = _$LocalePolicyJurisdictionDto;
+  factory LocalePolicyJurisdictionDto(
+          [void updates(LocalePolicyJurisdictionDtoBuilder b)]) =
+      _$LocalePolicyJurisdictionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LocalePolicyJurisdictionDtoBuilder b) => b;
@@ -58,7 +58,7 @@ class _$LocalePolicyJurisdictionDtoSerializer
   @override
   final Iterable<Type> types = const [
     LocalePolicyJurisdictionDto,
-    _$LocalePolicyJurisdictionDto,
+    _$LocalePolicyJurisdictionDto
   ];
 
   @override
@@ -110,11 +110,9 @@ class _$LocalePolicyJurisdictionDtoSerializer
     LocalePolicyJurisdictionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -132,9 +130,8 @@ class _$LocalePolicyJurisdictionDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LocalePolicyJurisdictionDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(LocalePolicyJurisdictionDtoStatusEnum),
           ) as LocalePolicyJurisdictionDtoStatusEnum;
           result.status = valueDes;
           break;

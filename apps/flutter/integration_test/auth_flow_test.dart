@@ -19,7 +19,7 @@
 //   As a widget test (CI-friendly, no device):
 //     flutter test test/integration/auth_flow_integration_test.dart
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

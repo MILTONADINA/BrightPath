@@ -56,9 +56,9 @@ abstract class AssetJourneyFaultRowDto
 
   AssetJourneyFaultRowDto._();
 
-  factory AssetJourneyFaultRowDto([
-    void updates(AssetJourneyFaultRowDtoBuilder b),
-  ]) = _$AssetJourneyFaultRowDto;
+  factory AssetJourneyFaultRowDto(
+          [void updates(AssetJourneyFaultRowDtoBuilder b)]) =
+      _$AssetJourneyFaultRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyFaultRowDtoBuilder b) => b;
@@ -73,7 +73,7 @@ class _$AssetJourneyFaultRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyFaultRowDto,
-    _$AssetJourneyFaultRowDto,
+    _$AssetJourneyFaultRowDto
   ];
 
   @override
@@ -142,11 +142,9 @@ class _$AssetJourneyFaultRowDtoSerializer
     AssetJourneyFaultRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -16,10 +16,8 @@ part 'staff_payroll_unresolved_amount_dto.g.dart';
 @BuiltValue()
 abstract class StaffPayrollUnresolvedAmountDto
     implements
-        Built<
-          StaffPayrollUnresolvedAmountDto,
-          StaffPayrollUnresolvedAmountDtoBuilder
-        > {
+        Built<StaffPayrollUnresolvedAmountDto,
+            StaffPayrollUnresolvedAmountDtoBuilder> {
   @BuiltValueField(wireName: r'currency')
   String get currency;
 
@@ -29,9 +27,9 @@ abstract class StaffPayrollUnresolvedAmountDto
 
   StaffPayrollUnresolvedAmountDto._();
 
-  factory StaffPayrollUnresolvedAmountDto([
-    void updates(StaffPayrollUnresolvedAmountDtoBuilder b),
-  ]) = _$StaffPayrollUnresolvedAmountDto;
+  factory StaffPayrollUnresolvedAmountDto(
+          [void updates(StaffPayrollUnresolvedAmountDtoBuilder b)]) =
+      _$StaffPayrollUnresolvedAmountDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffPayrollUnresolvedAmountDtoBuilder b) => b;
@@ -46,7 +44,7 @@ class _$StaffPayrollUnresolvedAmountDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffPayrollUnresolvedAmountDto,
-    _$StaffPayrollUnresolvedAmountDto,
+    _$StaffPayrollUnresolvedAmountDto
   ];
 
   @override
@@ -75,11 +73,9 @@ class _$StaffPayrollUnresolvedAmountDtoSerializer
     StaffPayrollUnresolvedAmountDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

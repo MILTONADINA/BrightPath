@@ -6,6 +6,7 @@ import { TeacherAssessmentsController } from './teacher-assessments.controller';
 import { TeacherAssessmentReadsController } from './teacher-assessment-reads.controller';
 import { TeacherGradesController } from './teacher-grades.controller';
 import { TeacherAnalyticsController } from './teacher-analytics.controller';
+import { TeacherParentsController } from './teacher-parents.controller';
 import { TeacherDiscoveryController } from './teacher-discovery.controller';
 import { TeacherHomeworkController } from './teacher-homework.controller';
 import { TeacherService } from './teacher.service';
@@ -73,6 +74,7 @@ describe('TeacherController', () => {
         TeacherAssessmentReadsController,
         TeacherGradesController,
         TeacherAnalyticsController,
+        TeacherParentsController,
         TeacherDiscoveryController,
         TeacherHomeworkController,
       ],
@@ -94,6 +96,7 @@ describe('TeacherController', () => {
       module.get(TeacherAssessmentReadsController),
       module.get(TeacherGradesController),
       module.get(TeacherAnalyticsController),
+      module.get(TeacherParentsController),
       module.get(TeacherDiscoveryController),
       module.get(TeacherHomeworkController),
     ];
@@ -608,6 +611,7 @@ describe('TeacherController', () => {
         'user-1',
         'tenant-1',
         { userId: 'user-1', roles: ['teacher'] },
+        undefined, // AE-03: the route passes its validated page query (absent here)
       );
       expect(result).toEqual([]);
     });
@@ -1505,6 +1509,7 @@ describe('TeacherController', () => {
         'user-1',
         'tenant-1',
         { userId: 'user-1', roles: ['teacher'] },
+        undefined, // AE-03: the route passes its validated page query (absent here)
       );
     });
 

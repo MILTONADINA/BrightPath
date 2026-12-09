@@ -27,9 +27,9 @@ abstract class ParentToSchoolMessageDto
 
   ParentToSchoolMessageDto._();
 
-  factory ParentToSchoolMessageDto([
-    void updates(ParentToSchoolMessageDtoBuilder b),
-  ]) = _$ParentToSchoolMessageDto;
+  factory ParentToSchoolMessageDto(
+          [void updates(ParentToSchoolMessageDtoBuilder b)]) =
+      _$ParentToSchoolMessageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ParentToSchoolMessageDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$ParentToSchoolMessageDtoSerializer
   @override
   final Iterable<Type> types = const [
     ParentToSchoolMessageDto,
-    _$ParentToSchoolMessageDto,
+    _$ParentToSchoolMessageDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$ParentToSchoolMessageDtoSerializer
     ParentToSchoolMessageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

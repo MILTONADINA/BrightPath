@@ -20,10 +20,8 @@ part 'conduct_intake_controller_record_allegation201_response.g.dart';
 @BuiltValue()
 abstract class ConductIntakeControllerRecordAllegation201Response
     implements
-        Built<
-          ConductIntakeControllerRecordAllegation201Response,
-          ConductIntakeControllerRecordAllegation201ResponseBuilder
-        > {
+        Built<ConductIntakeControllerRecordAllegation201Response,
+            ConductIntakeControllerRecordAllegation201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class ConductIntakeControllerRecordAllegation201Response
 
   ConductIntakeControllerRecordAllegation201Response._();
 
-  factory ConductIntakeControllerRecordAllegation201Response([
-    void updates(ConductIntakeControllerRecordAllegation201ResponseBuilder b),
-  ]) = _$ConductIntakeControllerRecordAllegation201Response;
+  factory ConductIntakeControllerRecordAllegation201Response(
+          [void updates(
+              ConductIntakeControllerRecordAllegation201ResponseBuilder b)]) =
+      _$ConductIntakeControllerRecordAllegation201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ConductIntakeControllerRecordAllegation201ResponseBuilder b,
-  ) => b;
+          ConductIntakeControllerRecordAllegation201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ConductIntakeControllerRecordAllegation201Response>
-  get serializer =>
-      _$ConductIntakeControllerRecordAllegation201ResponseSerializer();
+      get serializer =>
+          _$ConductIntakeControllerRecordAllegation201ResponseSerializer();
 }
 
 class _$ConductIntakeControllerRecordAllegation201ResponseSerializer
     implements
         PrimitiveSerializer<
-          ConductIntakeControllerRecordAllegation201Response
-        > {
+            ConductIntakeControllerRecordAllegation201Response> {
   @override
   final Iterable<Type> types = const [
     ConductIntakeControllerRecordAllegation201Response,
-    _$ConductIntakeControllerRecordAllegation201Response,
+    _$ConductIntakeControllerRecordAllegation201Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$ConductIntakeControllerRecordAllegation201ResponseSerializer
     ConductIntakeControllerRecordAllegation201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

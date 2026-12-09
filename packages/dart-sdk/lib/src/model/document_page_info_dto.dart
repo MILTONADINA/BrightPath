@@ -48,7 +48,7 @@ class _$DocumentPageInfoDtoSerializer
   @override
   final Iterable<Type> types = const [
     DocumentPageInfoDto,
-    _$DocumentPageInfoDto,
+    _$DocumentPageInfoDto
   ];
 
   @override
@@ -87,11 +87,9 @@ class _$DocumentPageInfoDtoSerializer
     DocumentPageInfoDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

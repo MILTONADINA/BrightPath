@@ -23,10 +23,8 @@ part 'tvet_placement_log_dispute_resolution_response_dto.g.dart';
 @BuiltValue()
 abstract class TvetPlacementLogDisputeResolutionResponseDto
     implements
-        Built<
-          TvetPlacementLogDisputeResolutionResponseDto,
-          TvetPlacementLogDisputeResolutionResponseDtoBuilder
-        > {
+        Built<TvetPlacementLogDisputeResolutionResponseDto,
+            TvetPlacementLogDisputeResolutionResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -56,18 +54,20 @@ abstract class TvetPlacementLogDisputeResolutionResponseDto
 
   TvetPlacementLogDisputeResolutionResponseDto._();
 
-  factory TvetPlacementLogDisputeResolutionResponseDto([
-    void updates(TvetPlacementLogDisputeResolutionResponseDtoBuilder b),
-  ]) = _$TvetPlacementLogDisputeResolutionResponseDto;
+  factory TvetPlacementLogDisputeResolutionResponseDto(
+          [void updates(
+              TvetPlacementLogDisputeResolutionResponseDtoBuilder b)]) =
+      _$TvetPlacementLogDisputeResolutionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TvetPlacementLogDisputeResolutionResponseDtoBuilder b,
-  ) => b;
+          TvetPlacementLogDisputeResolutionResponseDtoBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TvetPlacementLogDisputeResolutionResponseDto>
-  get serializer => _$TvetPlacementLogDisputeResolutionResponseDtoSerializer();
+      get serializer =>
+          _$TvetPlacementLogDisputeResolutionResponseDtoSerializer();
 }
 
 class _$TvetPlacementLogDisputeResolutionResponseDtoSerializer
@@ -76,7 +76,7 @@ class _$TvetPlacementLogDisputeResolutionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TvetPlacementLogDisputeResolutionResponseDto,
-    _$TvetPlacementLogDisputeResolutionResponseDto,
+    _$TvetPlacementLogDisputeResolutionResponseDto
   ];
 
   @override
@@ -140,11 +140,9 @@ class _$TvetPlacementLogDisputeResolutionResponseDtoSerializer
     TvetPlacementLogDisputeResolutionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

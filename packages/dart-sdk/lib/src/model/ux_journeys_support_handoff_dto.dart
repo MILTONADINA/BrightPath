@@ -69,9 +69,9 @@ abstract class UxJourneysSupportHandoffDto
 
   UxJourneysSupportHandoffDto._();
 
-  factory UxJourneysSupportHandoffDto([
-    void updates(UxJourneysSupportHandoffDtoBuilder b),
-  ]) = _$UxJourneysSupportHandoffDto;
+  factory UxJourneysSupportHandoffDto(
+          [void updates(UxJourneysSupportHandoffDtoBuilder b)]) =
+      _$UxJourneysSupportHandoffDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UxJourneysSupportHandoffDtoBuilder b) => b;
@@ -86,7 +86,7 @@ class _$UxJourneysSupportHandoffDtoSerializer
   @override
   final Iterable<Type> types = const [
     UxJourneysSupportHandoffDto,
-    _$UxJourneysSupportHandoffDto,
+    _$UxJourneysSupportHandoffDto
   ];
 
   @override
@@ -167,11 +167,9 @@ class _$UxJourneysSupportHandoffDtoSerializer
     UxJourneysSupportHandoffDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -203,9 +201,8 @@ class _$UxJourneysSupportHandoffDtoSerializer
         case r'subject_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UxJourneysSupportHandoffDtoSubjectKindEnum,
-            ),
+            specifiedType:
+                const FullType(UxJourneysSupportHandoffDtoSubjectKindEnum),
           ) as UxJourneysSupportHandoffDtoSubjectKindEnum;
           result.subjectKind = valueDes;
           break;
@@ -317,14 +314,14 @@ class UxJourneysSupportHandoffDtoSubjectKindEnum extends EnumClass {
       _$uxJourneysSupportHandoffDtoSubjectKindEnum_accountAccess;
   @BuiltValueEnumConst(wireName: r'record_correction_request')
   static const UxJourneysSupportHandoffDtoSubjectKindEnum
-  recordCorrectionRequest =
+      recordCorrectionRequest =
       _$uxJourneysSupportHandoffDtoSubjectKindEnum_recordCorrectionRequest;
   @BuiltValueEnumConst(wireName: r'other')
   static const UxJourneysSupportHandoffDtoSubjectKindEnum other =
       _$uxJourneysSupportHandoffDtoSubjectKindEnum_other;
 
   static Serializer<UxJourneysSupportHandoffDtoSubjectKindEnum>
-  get serializer => _$uxJourneysSupportHandoffDtoSubjectKindEnumSerializer;
+      get serializer => _$uxJourneysSupportHandoffDtoSubjectKindEnumSerializer;
 
   const UxJourneysSupportHandoffDtoSubjectKindEnum._(String name) : super(name);
 

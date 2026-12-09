@@ -20,10 +20,8 @@ part 'create_enrolment_membership_dto.g.dart';
 @BuiltValue()
 abstract class CreateEnrolmentMembershipDto
     implements
-        Built<
-          CreateEnrolmentMembershipDto,
-          CreateEnrolmentMembershipDtoBuilder
-        > {
+        Built<CreateEnrolmentMembershipDto,
+            CreateEnrolmentMembershipDtoBuilder> {
   /// School (organization) the membership is created in
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
@@ -50,9 +48,9 @@ abstract class CreateEnrolmentMembershipDto
 
   CreateEnrolmentMembershipDto._();
 
-  factory CreateEnrolmentMembershipDto([
-    void updates(CreateEnrolmentMembershipDtoBuilder b),
-  ]) = _$CreateEnrolmentMembershipDto;
+  factory CreateEnrolmentMembershipDto(
+          [void updates(CreateEnrolmentMembershipDtoBuilder b)]) =
+      _$CreateEnrolmentMembershipDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateEnrolmentMembershipDtoBuilder b) => b;
@@ -67,7 +65,7 @@ class _$CreateEnrolmentMembershipDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateEnrolmentMembershipDto,
-    _$CreateEnrolmentMembershipDto,
+    _$CreateEnrolmentMembershipDto
   ];
 
   @override
@@ -116,11 +114,9 @@ class _$CreateEnrolmentMembershipDtoSerializer
     CreateEnrolmentMembershipDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

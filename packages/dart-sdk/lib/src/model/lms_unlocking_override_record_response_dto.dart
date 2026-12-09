@@ -24,10 +24,8 @@ part 'lms_unlocking_override_record_response_dto.g.dart';
 @BuiltValue()
 abstract class LmsUnlockingOverrideRecordResponseDto
     implements
-        Built<
-          LmsUnlockingOverrideRecordResponseDto,
-          LmsUnlockingOverrideRecordResponseDtoBuilder
-        > {
+        Built<LmsUnlockingOverrideRecordResponseDto,
+            LmsUnlockingOverrideRecordResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -62,9 +60,9 @@ abstract class LmsUnlockingOverrideRecordResponseDto
 
   LmsUnlockingOverrideRecordResponseDto._();
 
-  factory LmsUnlockingOverrideRecordResponseDto([
-    void updates(LmsUnlockingOverrideRecordResponseDtoBuilder b),
-  ]) = _$LmsUnlockingOverrideRecordResponseDto;
+  factory LmsUnlockingOverrideRecordResponseDto(
+          [void updates(LmsUnlockingOverrideRecordResponseDtoBuilder b)]) =
+      _$LmsUnlockingOverrideRecordResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsUnlockingOverrideRecordResponseDtoBuilder b) => b;
@@ -79,7 +77,7 @@ class _$LmsUnlockingOverrideRecordResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsUnlockingOverrideRecordResponseDto,
-    _$LmsUnlockingOverrideRecordResponseDto,
+    _$LmsUnlockingOverrideRecordResponseDto
   ];
 
   @override
@@ -98,9 +96,8 @@ class _$LmsUnlockingOverrideRecordResponseDtoSerializer
     yield r'kind';
     yield serializers.serialize(
       object.kind,
-      specifiedType: const FullType(
-        LmsUnlockingOverrideRecordResponseDtoKindEnum,
-      ),
+      specifiedType:
+          const FullType(LmsUnlockingOverrideRecordResponseDtoKindEnum),
     );
     yield r'module_id';
     yield serializers.serialize(
@@ -149,11 +146,9 @@ class _$LmsUnlockingOverrideRecordResponseDtoSerializer
     LmsUnlockingOverrideRecordResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -178,9 +173,8 @@ class _$LmsUnlockingOverrideRecordResponseDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsUnlockingOverrideRecordResponseDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(LmsUnlockingOverrideRecordResponseDtoKindEnum),
           ) as LmsUnlockingOverrideRecordResponseDtoKindEnum;
           result.kind = valueDes;
           break;
@@ -273,10 +267,11 @@ class LmsUnlockingOverrideRecordResponseDtoKindEnum extends EnumClass {
       _$lmsUnlockingOverrideRecordResponseDtoKindEnum_completion;
 
   static Serializer<LmsUnlockingOverrideRecordResponseDtoKindEnum>
-  get serializer => _$lmsUnlockingOverrideRecordResponseDtoKindEnumSerializer;
+      get serializer =>
+          _$lmsUnlockingOverrideRecordResponseDtoKindEnumSerializer;
 
   const LmsUnlockingOverrideRecordResponseDtoKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LmsUnlockingOverrideRecordResponseDtoKindEnum> get values =>
       _$lmsUnlockingOverrideRecordResponseDtoKindEnumValues;

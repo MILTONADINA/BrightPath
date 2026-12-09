@@ -18,10 +18,8 @@ part 'academic_publication_intent_versions_dto.g.dart';
 @BuiltValue()
 abstract class AcademicPublicationIntentVersionsDto
     implements
-        Built<
-          AcademicPublicationIntentVersionsDto,
-          AcademicPublicationIntentVersionsDtoBuilder
-        > {
+        Built<AcademicPublicationIntentVersionsDto,
+            AcademicPublicationIntentVersionsDtoBuilder> {
   @BuiltValueField(wireName: r'assessment_id')
   String get assessmentId;
 
@@ -30,9 +28,9 @@ abstract class AcademicPublicationIntentVersionsDto
 
   AcademicPublicationIntentVersionsDto._();
 
-  factory AcademicPublicationIntentVersionsDto([
-    void updates(AcademicPublicationIntentVersionsDtoBuilder b),
-  ]) = _$AcademicPublicationIntentVersionsDto;
+  factory AcademicPublicationIntentVersionsDto(
+          [void updates(AcademicPublicationIntentVersionsDtoBuilder b)]) =
+      _$AcademicPublicationIntentVersionsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AcademicPublicationIntentVersionsDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$AcademicPublicationIntentVersionsDtoSerializer
   @override
   final Iterable<Type> types = const [
     AcademicPublicationIntentVersionsDto,
-    _$AcademicPublicationIntentVersionsDto,
+    _$AcademicPublicationIntentVersionsDto
   ];
 
   @override
@@ -66,9 +64,8 @@ class _$AcademicPublicationIntentVersionsDtoSerializer
     yield r'versions';
     yield serializers.serialize(
       object.versions,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AcademicPublicationReviewVersionDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(AcademicPublicationReviewVersionDto)]),
     );
   }
 
@@ -78,11 +75,9 @@ class _$AcademicPublicationIntentVersionsDtoSerializer
     AcademicPublicationIntentVersionsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -107,9 +102,8 @@ class _$AcademicPublicationIntentVersionsDtoSerializer
         case r'versions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AcademicPublicationReviewVersionDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AcademicPublicationReviewVersionDto)]),
           ) as BuiltList<AcademicPublicationReviewVersionDto>;
           result.versions.replace(valueDes);
           break;

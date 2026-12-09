@@ -20,10 +20,8 @@ part 'university_exam_clock_controller_current_clock200_response.g.dart';
 @BuiltValue()
 abstract class UniversityExamClockControllerCurrentClock200Response
     implements
-        Built<
-          UniversityExamClockControllerCurrentClock200Response,
-          UniversityExamClockControllerCurrentClock200ResponseBuilder
-        > {
+        Built<UniversityExamClockControllerCurrentClock200Response,
+            UniversityExamClockControllerCurrentClock200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class UniversityExamClockControllerCurrentClock200Response
 
   UniversityExamClockControllerCurrentClock200Response._();
 
-  factory UniversityExamClockControllerCurrentClock200Response([
-    void updates(UniversityExamClockControllerCurrentClock200ResponseBuilder b),
-  ]) = _$UniversityExamClockControllerCurrentClock200Response;
+  factory UniversityExamClockControllerCurrentClock200Response(
+          [void updates(
+              UniversityExamClockControllerCurrentClock200ResponseBuilder b)]) =
+      _$UniversityExamClockControllerCurrentClock200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityExamClockControllerCurrentClock200ResponseBuilder b,
-  ) => b;
+          UniversityExamClockControllerCurrentClock200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<UniversityExamClockControllerCurrentClock200Response>
-  get serializer =>
-      _$UniversityExamClockControllerCurrentClock200ResponseSerializer();
+      get serializer =>
+          _$UniversityExamClockControllerCurrentClock200ResponseSerializer();
 }
 
 class _$UniversityExamClockControllerCurrentClock200ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityExamClockControllerCurrentClock200Response
-        > {
+            UniversityExamClockControllerCurrentClock200Response> {
   @override
   final Iterable<Type> types = const [
     UniversityExamClockControllerCurrentClock200Response,
-    _$UniversityExamClockControllerCurrentClock200Response,
+    _$UniversityExamClockControllerCurrentClock200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$UniversityExamClockControllerCurrentClock200ResponseSerializer
     UniversityExamClockControllerCurrentClock200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

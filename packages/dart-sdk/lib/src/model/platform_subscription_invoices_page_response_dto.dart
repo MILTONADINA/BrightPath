@@ -21,10 +21,8 @@ part 'platform_subscription_invoices_page_response_dto.g.dart';
 @BuiltValue()
 abstract class PlatformSubscriptionInvoicesPageResponseDto
     implements
-        Built<
-          PlatformSubscriptionInvoicesPageResponseDto,
-          PlatformSubscriptionInvoicesPageResponseDtoBuilder
-        > {
+        Built<PlatformSubscriptionInvoicesPageResponseDto,
+            PlatformSubscriptionInvoicesPageResponseDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<PlatformSubscriptionInvoiceRowResponseDto> get data;
 
@@ -36,9 +34,10 @@ abstract class PlatformSubscriptionInvoicesPageResponseDto
 
   PlatformSubscriptionInvoicesPageResponseDto._();
 
-  factory PlatformSubscriptionInvoicesPageResponseDto([
-    void updates(PlatformSubscriptionInvoicesPageResponseDtoBuilder b),
-  ]) = _$PlatformSubscriptionInvoicesPageResponseDto;
+  factory PlatformSubscriptionInvoicesPageResponseDto(
+          [void updates(
+              PlatformSubscriptionInvoicesPageResponseDtoBuilder b)]) =
+      _$PlatformSubscriptionInvoicesPageResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PlatformSubscriptionInvoicesPageResponseDtoBuilder b) =>
@@ -46,7 +45,8 @@ abstract class PlatformSubscriptionInvoicesPageResponseDto
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PlatformSubscriptionInvoicesPageResponseDto>
-  get serializer => _$PlatformSubscriptionInvoicesPageResponseDtoSerializer();
+      get serializer =>
+          _$PlatformSubscriptionInvoicesPageResponseDtoSerializer();
 }
 
 class _$PlatformSubscriptionInvoicesPageResponseDtoSerializer
@@ -55,7 +55,7 @@ class _$PlatformSubscriptionInvoicesPageResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PlatformSubscriptionInvoicesPageResponseDto,
-    _$PlatformSubscriptionInvoicesPageResponseDto,
+    _$PlatformSubscriptionInvoicesPageResponseDto
   ];
 
   @override
@@ -69,23 +69,20 @@ class _$PlatformSubscriptionInvoicesPageResponseDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PlatformSubscriptionInvoiceRowResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(PlatformSubscriptionInvoiceRowResponseDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
       object.meta,
-      specifiedType: const FullType(
-        PlatformSubscriptionInvoicePageMetaResponseDto,
-      ),
+      specifiedType:
+          const FullType(PlatformSubscriptionInvoicePageMetaResponseDto),
     );
     yield r'totals';
     yield serializers.serialize(
       object.totals,
-      specifiedType: const FullType(
-        PlatformSubscriptionInvoiceTotalsResponseDto,
-      ),
+      specifiedType:
+          const FullType(PlatformSubscriptionInvoiceTotalsResponseDto),
     );
   }
 
@@ -95,11 +92,9 @@ class _$PlatformSubscriptionInvoicesPageResponseDtoSerializer
     PlatformSubscriptionInvoicesPageResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -117,27 +112,24 @@ class _$PlatformSubscriptionInvoicesPageResponseDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PlatformSubscriptionInvoiceRowResponseDto),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(PlatformSubscriptionInvoiceRowResponseDto)]),
           ) as BuiltList<PlatformSubscriptionInvoiceRowResponseDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PlatformSubscriptionInvoicePageMetaResponseDto,
-            ),
+            specifiedType:
+                const FullType(PlatformSubscriptionInvoicePageMetaResponseDto),
           ) as PlatformSubscriptionInvoicePageMetaResponseDto;
           result.meta.replace(valueDes);
           break;
         case r'totals':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PlatformSubscriptionInvoiceTotalsResponseDto,
-            ),
+            specifiedType:
+                const FullType(PlatformSubscriptionInvoiceTotalsResponseDto),
           ) as PlatformSubscriptionInvoiceTotalsResponseDto;
           result.totals.replace(valueDes);
           break;

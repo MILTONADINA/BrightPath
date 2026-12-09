@@ -25,10 +25,8 @@ part 'staff_payroll_correction_version_dto.g.dart';
 @BuiltValue()
 abstract class StaffPayrollCorrectionVersionDto
     implements
-        Built<
-          StaffPayrollCorrectionVersionDto,
-          StaffPayrollCorrectionVersionDtoBuilder
-        > {
+        Built<StaffPayrollCorrectionVersionDto,
+            StaffPayrollCorrectionVersionDtoBuilder> {
   @BuiltValueField(wireName: r'runId')
   String get runId;
 
@@ -63,9 +61,9 @@ abstract class StaffPayrollCorrectionVersionDto
 
   StaffPayrollCorrectionVersionDto._();
 
-  factory StaffPayrollCorrectionVersionDto([
-    void updates(StaffPayrollCorrectionVersionDtoBuilder b),
-  ]) = _$StaffPayrollCorrectionVersionDto;
+  factory StaffPayrollCorrectionVersionDto(
+          [void updates(StaffPayrollCorrectionVersionDtoBuilder b)]) =
+      _$StaffPayrollCorrectionVersionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffPayrollCorrectionVersionDtoBuilder b) => b;
@@ -80,7 +78,7 @@ class _$StaffPayrollCorrectionVersionDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffPayrollCorrectionVersionDto,
-    _$StaffPayrollCorrectionVersionDto,
+    _$StaffPayrollCorrectionVersionDto
   ];
 
   @override
@@ -157,11 +155,9 @@ class _$StaffPayrollCorrectionVersionDtoSerializer
     StaffPayrollCorrectionVersionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -229,9 +225,8 @@ class _$StaffPayrollCorrectionVersionDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              StaffPayrollCorrectionVersionDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(StaffPayrollCorrectionVersionDtoStatusEnum),
           ) as StaffPayrollCorrectionVersionDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -287,7 +282,7 @@ class StaffPayrollCorrectionVersionDtoStatusEnum extends EnumClass {
       _$staffPayrollCorrectionVersionDtoStatusEnum_APPROVED;
 
   static Serializer<StaffPayrollCorrectionVersionDtoStatusEnum>
-  get serializer => _$staffPayrollCorrectionVersionDtoStatusEnumSerializer;
+      get serializer => _$staffPayrollCorrectionVersionDtoStatusEnumSerializer;
 
   const StaffPayrollCorrectionVersionDtoStatusEnum._(String name) : super(name);
 

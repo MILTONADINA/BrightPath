@@ -21,9 +21,8 @@ abstract class ReleaseLicenceSeatDto
 
   ReleaseLicenceSeatDto._();
 
-  factory ReleaseLicenceSeatDto([
-    void updates(ReleaseLicenceSeatDtoBuilder b),
-  ]) = _$ReleaseLicenceSeatDto;
+  factory ReleaseLicenceSeatDto(
+      [void updates(ReleaseLicenceSeatDtoBuilder b)]) = _$ReleaseLicenceSeatDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ReleaseLicenceSeatDtoBuilder b) => b;
@@ -38,7 +37,7 @@ class _$ReleaseLicenceSeatDtoSerializer
   @override
   final Iterable<Type> types = const [
     ReleaseLicenceSeatDto,
-    _$ReleaseLicenceSeatDto,
+    _$ReleaseLicenceSeatDto
   ];
 
   @override
@@ -62,11 +61,9 @@ class _$ReleaseLicenceSeatDtoSerializer
     ReleaseLicenceSeatDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -19,10 +19,8 @@ part 'university_research_supervision_rule_view_dto.g.dart';
 @BuiltValue()
 abstract class UniversityResearchSupervisionRuleViewDto
     implements
-        Built<
-          UniversityResearchSupervisionRuleViewDto,
-          UniversityResearchSupervisionRuleViewDtoBuilder
-        > {
+        Built<UniversityResearchSupervisionRuleViewDto,
+            UniversityResearchSupervisionRuleViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -41,9 +39,9 @@ abstract class UniversityResearchSupervisionRuleViewDto
 
   UniversityResearchSupervisionRuleViewDto._();
 
-  factory UniversityResearchSupervisionRuleViewDto([
-    void updates(UniversityResearchSupervisionRuleViewDtoBuilder b),
-  ]) = _$UniversityResearchSupervisionRuleViewDto;
+  factory UniversityResearchSupervisionRuleViewDto(
+          [void updates(UniversityResearchSupervisionRuleViewDtoBuilder b)]) =
+      _$UniversityResearchSupervisionRuleViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityResearchSupervisionRuleViewDtoBuilder b) => b;
@@ -58,7 +56,7 @@ class _$UniversityResearchSupervisionRuleViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     UniversityResearchSupervisionRuleViewDto,
-    _$UniversityResearchSupervisionRuleViewDto,
+    _$UniversityResearchSupervisionRuleViewDto
   ];
 
   @override
@@ -106,11 +104,9 @@ class _$UniversityResearchSupervisionRuleViewDtoSerializer
     UniversityResearchSupervisionRuleViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

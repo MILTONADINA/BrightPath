@@ -61,9 +61,8 @@ class _$OverageInvoiceDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(OverageInvoiceItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(OverageInvoiceItemDto)]),
     );
   }
 
@@ -73,11 +72,9 @@ class _$OverageInvoiceDtoSerializer
     OverageInvoiceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -102,9 +99,8 @@ class _$OverageInvoiceDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(OverageInvoiceItemDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(OverageInvoiceItemDto)]),
           ) as BuiltList<OverageInvoiceItemDto>;
           result.items.replace(valueDes);
           break;

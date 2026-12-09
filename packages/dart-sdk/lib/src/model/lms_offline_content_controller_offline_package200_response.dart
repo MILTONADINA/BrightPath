@@ -20,10 +20,8 @@ part 'lms_offline_content_controller_offline_package200_response.g.dart';
 @BuiltValue()
 abstract class LmsOfflineContentControllerOfflinePackage200Response
     implements
-        Built<
-          LmsOfflineContentControllerOfflinePackage200Response,
-          LmsOfflineContentControllerOfflinePackage200ResponseBuilder
-        > {
+        Built<LmsOfflineContentControllerOfflinePackage200Response,
+            LmsOfflineContentControllerOfflinePackage200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class LmsOfflineContentControllerOfflinePackage200Response
 
   LmsOfflineContentControllerOfflinePackage200Response._();
 
-  factory LmsOfflineContentControllerOfflinePackage200Response([
-    void updates(LmsOfflineContentControllerOfflinePackage200ResponseBuilder b),
-  ]) = _$LmsOfflineContentControllerOfflinePackage200Response;
+  factory LmsOfflineContentControllerOfflinePackage200Response(
+          [void updates(
+              LmsOfflineContentControllerOfflinePackage200ResponseBuilder b)]) =
+      _$LmsOfflineContentControllerOfflinePackage200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LmsOfflineContentControllerOfflinePackage200ResponseBuilder b,
-  ) => b;
+          LmsOfflineContentControllerOfflinePackage200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LmsOfflineContentControllerOfflinePackage200Response>
-  get serializer =>
-      _$LmsOfflineContentControllerOfflinePackage200ResponseSerializer();
+      get serializer =>
+          _$LmsOfflineContentControllerOfflinePackage200ResponseSerializer();
 }
 
 class _$LmsOfflineContentControllerOfflinePackage200ResponseSerializer
     implements
         PrimitiveSerializer<
-          LmsOfflineContentControllerOfflinePackage200Response
-        > {
+            LmsOfflineContentControllerOfflinePackage200Response> {
   @override
   final Iterable<Type> types = const [
     LmsOfflineContentControllerOfflinePackage200Response,
-    _$LmsOfflineContentControllerOfflinePackage200Response,
+    _$LmsOfflineContentControllerOfflinePackage200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$LmsOfflineContentControllerOfflinePackage200ResponseSerializer
     LmsOfflineContentControllerOfflinePackage200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

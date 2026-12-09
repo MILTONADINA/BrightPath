@@ -16,10 +16,8 @@ part 'passkey_authentication_options_dto.g.dart';
 @BuiltValue()
 abstract class PasskeyAuthenticationOptionsDto
     implements
-        Built<
-          PasskeyAuthenticationOptionsDto,
-          PasskeyAuthenticationOptionsDtoBuilder
-        > {
+        Built<PasskeyAuthenticationOptionsDto,
+            PasskeyAuthenticationOptionsDtoBuilder> {
   @BuiltValueField(wireName: r'email')
   String? get email;
 
@@ -28,9 +26,9 @@ abstract class PasskeyAuthenticationOptionsDto
 
   PasskeyAuthenticationOptionsDto._();
 
-  factory PasskeyAuthenticationOptionsDto([
-    void updates(PasskeyAuthenticationOptionsDtoBuilder b),
-  ]) = _$PasskeyAuthenticationOptionsDto;
+  factory PasskeyAuthenticationOptionsDto(
+          [void updates(PasskeyAuthenticationOptionsDtoBuilder b)]) =
+      _$PasskeyAuthenticationOptionsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PasskeyAuthenticationOptionsDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$PasskeyAuthenticationOptionsDtoSerializer
   @override
   final Iterable<Type> types = const [
     PasskeyAuthenticationOptionsDto,
-    _$PasskeyAuthenticationOptionsDto,
+    _$PasskeyAuthenticationOptionsDto
   ];
 
   @override
@@ -78,11 +76,9 @@ class _$PasskeyAuthenticationOptionsDtoSerializer
     PasskeyAuthenticationOptionsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -66,9 +66,8 @@ abstract class CreateExeatRequestDto
 
   CreateExeatRequestDto._();
 
-  factory CreateExeatRequestDto([
-    void updates(CreateExeatRequestDtoBuilder b),
-  ]) = _$CreateExeatRequestDto;
+  factory CreateExeatRequestDto(
+      [void updates(CreateExeatRequestDtoBuilder b)]) = _$CreateExeatRequestDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateExeatRequestDtoBuilder b) => b;
@@ -83,7 +82,7 @@ class _$CreateExeatRequestDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateExeatRequestDto,
-    _$CreateExeatRequestDto,
+    _$CreateExeatRequestDto
   ];
 
   @override
@@ -164,11 +163,9 @@ class _$CreateExeatRequestDtoSerializer
     CreateExeatRequestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -32,6 +32,9 @@ function storageObject(fileUrl: string): StorageObject {
     const bucket = rest.slice(0, slash);
     const path = decodeURIComponent(rest.slice(slash + 1).split('?')[0]);
     if (!bucket || !path) throw new Error('empty bucket or object path');
+    // SEC-014 sweep: legacy document URLs must not bypass promoted-only reads.
+    if (bucket === 'uploads')
+      throw new Error('mutable staging is not readable');
     return { bucket, path };
   } catch {
     throw new BadGatewayException('Document storage reference is invalid');

@@ -75,9 +75,9 @@ abstract class SyncDatasetDescriptorDto
 
   SyncDatasetDescriptorDto._();
 
-  factory SyncDatasetDescriptorDto([
-    void updates(SyncDatasetDescriptorDtoBuilder b),
-  ]) = _$SyncDatasetDescriptorDto;
+  factory SyncDatasetDescriptorDto(
+          [void updates(SyncDatasetDescriptorDtoBuilder b)]) =
+      _$SyncDatasetDescriptorDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SyncDatasetDescriptorDtoBuilder b) => b;
@@ -92,7 +92,7 @@ class _$SyncDatasetDescriptorDtoSerializer
   @override
   final Iterable<Type> types = const [
     SyncDatasetDescriptorDto,
-    _$SyncDatasetDescriptorDto,
+    _$SyncDatasetDescriptorDto
   ];
 
   @override
@@ -172,9 +172,8 @@ class _$SyncDatasetDescriptorDtoSerializer
     yield r'reasons';
     yield serializers.serialize(
       object.reasons,
-      specifiedType: const FullType(BuiltList, [
-        FullType(SyncDatasetDescriptorDtoReasonsEnum),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(SyncDatasetDescriptorDtoReasonsEnum)]),
     );
   }
 
@@ -184,11 +183,9 @@ class _$SyncDatasetDescriptorDtoSerializer
     SyncDatasetDescriptorDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -235,9 +232,8 @@ class _$SyncDatasetDescriptorDtoSerializer
         case r'completeness':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SyncDatasetDescriptorDtoCompletenessEnum,
-            ),
+            specifiedType:
+                const FullType(SyncDatasetDescriptorDtoCompletenessEnum),
           ) as SyncDatasetDescriptorDtoCompletenessEnum;
           result.completeness = valueDes;
           break;
@@ -295,9 +291,8 @@ class _$SyncDatasetDescriptorDtoSerializer
         case r'reasons':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SyncDatasetDescriptorDtoReasonsEnum),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(SyncDatasetDescriptorDtoReasonsEnum)]),
           ) as BuiltList<SyncDatasetDescriptorDtoReasonsEnum>;
           result.reasons.replace(valueDes);
           break;

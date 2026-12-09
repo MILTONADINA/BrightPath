@@ -18,10 +18,8 @@ part 'placement_result_history_response_dto.g.dart';
 @BuiltValue()
 abstract class PlacementResultHistoryResponseDto
     implements
-        Built<
-          PlacementResultHistoryResponseDto,
-          PlacementResultHistoryResponseDtoBuilder
-        > {
+        Built<PlacementResultHistoryResponseDto,
+            PlacementResultHistoryResponseDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<PlacementResultVersionResponseDto> get items;
 
@@ -31,9 +29,9 @@ abstract class PlacementResultHistoryResponseDto
 
   PlacementResultHistoryResponseDto._();
 
-  factory PlacementResultHistoryResponseDto([
-    void updates(PlacementResultHistoryResponseDtoBuilder b),
-  ]) = _$PlacementResultHistoryResponseDto;
+  factory PlacementResultHistoryResponseDto(
+          [void updates(PlacementResultHistoryResponseDtoBuilder b)]) =
+      _$PlacementResultHistoryResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PlacementResultHistoryResponseDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$PlacementResultHistoryResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PlacementResultHistoryResponseDto,
-    _$PlacementResultHistoryResponseDto,
+    _$PlacementResultHistoryResponseDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$PlacementResultHistoryResponseDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PlacementResultVersionResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(PlacementResultVersionResponseDto)]),
     );
     yield r'next_before_version';
     yield object.nextBeforeVersion == null
@@ -81,11 +78,9 @@ class _$PlacementResultHistoryResponseDtoSerializer
     PlacementResultHistoryResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -103,9 +98,8 @@ class _$PlacementResultHistoryResponseDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PlacementResultVersionResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PlacementResultVersionResponseDto)]),
           ) as BuiltList<PlacementResultVersionResponseDto>;
           result.items.replace(valueDes);
           break;

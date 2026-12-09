@@ -26,10 +26,8 @@ part 'boarding_occupancy_observation_view.g.dart';
 @BuiltValue()
 abstract class BoardingOccupancyObservationView
     implements
-        Built<
-          BoardingOccupancyObservationView,
-          BoardingOccupancyObservationViewBuilder
-        > {
+        Built<BoardingOccupancyObservationView,
+            BoardingOccupancyObservationViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -68,9 +66,9 @@ abstract class BoardingOccupancyObservationView
 
   BoardingOccupancyObservationView._();
 
-  factory BoardingOccupancyObservationView([
-    void updates(BoardingOccupancyObservationViewBuilder b),
-  ]) = _$BoardingOccupancyObservationView;
+  factory BoardingOccupancyObservationView(
+          [void updates(BoardingOccupancyObservationViewBuilder b)]) =
+      _$BoardingOccupancyObservationView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BoardingOccupancyObservationViewBuilder b) => b;
@@ -85,7 +83,7 @@ class _$BoardingOccupancyObservationViewSerializer
   @override
   final Iterable<Type> types = const [
     BoardingOccupancyObservationView,
-    _$BoardingOccupancyObservationView,
+    _$BoardingOccupancyObservationView
   ];
 
   @override
@@ -164,11 +162,9 @@ class _$BoardingOccupancyObservationViewSerializer
     BoardingOccupancyObservationView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

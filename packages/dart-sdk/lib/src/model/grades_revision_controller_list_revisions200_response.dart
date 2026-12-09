@@ -21,10 +21,8 @@ part 'grades_revision_controller_list_revisions200_response.g.dart';
 @BuiltValue()
 abstract class GradesRevisionControllerListRevisions200Response
     implements
-        Built<
-          GradesRevisionControllerListRevisions200Response,
-          GradesRevisionControllerListRevisions200ResponseBuilder
-        > {
+        Built<GradesRevisionControllerListRevisions200Response,
+            GradesRevisionControllerListRevisions200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,19 +37,20 @@ abstract class GradesRevisionControllerListRevisions200Response
 
   GradesRevisionControllerListRevisions200Response._();
 
-  factory GradesRevisionControllerListRevisions200Response([
-    void updates(GradesRevisionControllerListRevisions200ResponseBuilder b),
-  ]) = _$GradesRevisionControllerListRevisions200Response;
+  factory GradesRevisionControllerListRevisions200Response(
+          [void updates(
+              GradesRevisionControllerListRevisions200ResponseBuilder b)]) =
+      _$GradesRevisionControllerListRevisions200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    GradesRevisionControllerListRevisions200ResponseBuilder b,
-  ) => b;
+          GradesRevisionControllerListRevisions200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<GradesRevisionControllerListRevisions200Response>
-  get serializer =>
-      _$GradesRevisionControllerListRevisions200ResponseSerializer();
+      get serializer =>
+          _$GradesRevisionControllerListRevisions200ResponseSerializer();
 }
 
 class _$GradesRevisionControllerListRevisions200ResponseSerializer
@@ -60,7 +59,7 @@ class _$GradesRevisionControllerListRevisions200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     GradesRevisionControllerListRevisions200Response,
-    _$GradesRevisionControllerListRevisions200Response,
+    _$GradesRevisionControllerListRevisions200Response
   ];
 
   @override
@@ -79,9 +78,8 @@ class _$GradesRevisionControllerListRevisions200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(GradeRevisionResponseDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(GradeRevisionResponseDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -105,11 +103,9 @@ class _$GradesRevisionControllerListRevisions200ResponseSerializer
     GradesRevisionControllerListRevisions200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,9 +130,8 @@ class _$GradesRevisionControllerListRevisions200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(GradeRevisionResponseDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(GradeRevisionResponseDto)]),
           ) as BuiltList<GradeRevisionResponseDto>;
           result.data.replace(valueDes);
           break;

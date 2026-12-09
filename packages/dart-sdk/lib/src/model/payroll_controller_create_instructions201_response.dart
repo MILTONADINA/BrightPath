@@ -20,10 +20,8 @@ part 'payroll_controller_create_instructions201_response.g.dart';
 @BuiltValue()
 abstract class PayrollControllerCreateInstructions201Response
     implements
-        Built<
-          PayrollControllerCreateInstructions201Response,
-          PayrollControllerCreateInstructions201ResponseBuilder
-        > {
+        Built<PayrollControllerCreateInstructions201Response,
+            PayrollControllerCreateInstructions201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class PayrollControllerCreateInstructions201Response
 
   PayrollControllerCreateInstructions201Response._();
 
-  factory PayrollControllerCreateInstructions201Response([
-    void updates(PayrollControllerCreateInstructions201ResponseBuilder b),
-  ]) = _$PayrollControllerCreateInstructions201Response;
+  factory PayrollControllerCreateInstructions201Response(
+          [void updates(
+              PayrollControllerCreateInstructions201ResponseBuilder b)]) =
+      _$PayrollControllerCreateInstructions201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    PayrollControllerCreateInstructions201ResponseBuilder b,
-  ) => b;
+          PayrollControllerCreateInstructions201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PayrollControllerCreateInstructions201Response>
-  get serializer =>
-      _$PayrollControllerCreateInstructions201ResponseSerializer();
+      get serializer =>
+          _$PayrollControllerCreateInstructions201ResponseSerializer();
 }
 
 class _$PayrollControllerCreateInstructions201ResponseSerializer
@@ -59,7 +58,7 @@ class _$PayrollControllerCreateInstructions201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     PayrollControllerCreateInstructions201Response,
-    _$PayrollControllerCreateInstructions201Response,
+    _$PayrollControllerCreateInstructions201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$PayrollControllerCreateInstructions201ResponseSerializer
     PayrollControllerCreateInstructions201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -131,9 +128,8 @@ class _$PayrollControllerCreateInstructions201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              StaffPayrollInstructionsCreatedResponseDto,
-            ),
+            specifiedType:
+                const FullType(StaffPayrollInstructionsCreatedResponseDto),
           ) as StaffPayrollInstructionsCreatedResponseDto;
           result.data.replace(valueDes);
           break;

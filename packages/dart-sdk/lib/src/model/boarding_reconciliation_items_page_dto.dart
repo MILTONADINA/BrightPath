@@ -20,10 +20,8 @@ part 'boarding_reconciliation_items_page_dto.g.dart';
 @BuiltValue()
 abstract class BoardingReconciliationItemsPageDto
     implements
-        Built<
-          BoardingReconciliationItemsPageDto,
-          BoardingReconciliationItemsPageDtoBuilder
-        > {
+        Built<BoardingReconciliationItemsPageDto,
+            BoardingReconciliationItemsPageDtoBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -35,9 +33,9 @@ abstract class BoardingReconciliationItemsPageDto
 
   BoardingReconciliationItemsPageDto._();
 
-  factory BoardingReconciliationItemsPageDto([
-    void updates(BoardingReconciliationItemsPageDtoBuilder b),
-  ]) = _$BoardingReconciliationItemsPageDto;
+  factory BoardingReconciliationItemsPageDto(
+          [void updates(BoardingReconciliationItemsPageDtoBuilder b)]) =
+      _$BoardingReconciliationItemsPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BoardingReconciliationItemsPageDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$BoardingReconciliationItemsPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     BoardingReconciliationItemsPageDto,
-    _$BoardingReconciliationItemsPageDto,
+    _$BoardingReconciliationItemsPageDto
   ];
 
   @override
@@ -71,9 +69,8 @@ class _$BoardingReconciliationItemsPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(BoardingReconciliationItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(BoardingReconciliationItemDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -88,11 +85,9 @@ class _$BoardingReconciliationItemsPageDtoSerializer
     BoardingReconciliationItemsPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -117,9 +112,8 @@ class _$BoardingReconciliationItemsPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(BoardingReconciliationItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(BoardingReconciliationItemDto)]),
           ) as BuiltList<BoardingReconciliationItemDto>;
           result.data.replace(valueDes);
           break;

@@ -17,10 +17,8 @@ part 'alumni_contribution_instant_dto.g.dart';
 @BuiltValue()
 abstract class AlumniContributionInstantDto
     implements
-        Built<
-          AlumniContributionInstantDto,
-          AlumniContributionInstantDtoBuilder
-        > {
+        Built<AlumniContributionInstantDto,
+            AlumniContributionInstantDtoBuilder> {
   /// Value in the school-local calendar, as written by the source
   @BuiltValueField(wireName: r'local')
   String get local;
@@ -35,9 +33,9 @@ abstract class AlumniContributionInstantDto
 
   AlumniContributionInstantDto._();
 
-  factory AlumniContributionInstantDto([
-    void updates(AlumniContributionInstantDtoBuilder b),
-  ]) = _$AlumniContributionInstantDto;
+  factory AlumniContributionInstantDto(
+          [void updates(AlumniContributionInstantDtoBuilder b)]) =
+      _$AlumniContributionInstantDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniContributionInstantDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$AlumniContributionInstantDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniContributionInstantDto,
-    _$AlumniContributionInstantDto,
+    _$AlumniContributionInstantDto
   ];
 
   @override
@@ -86,11 +84,9 @@ class _$AlumniContributionInstantDtoSerializer
     AlumniContributionInstantDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

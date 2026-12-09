@@ -20,10 +20,8 @@ part 'recruitment_application_versions_controller_packet200_response.g.dart';
 @BuiltValue()
 abstract class RecruitmentApplicationVersionsControllerPacket200Response
     implements
-        Built<
-          RecruitmentApplicationVersionsControllerPacket200Response,
-          RecruitmentApplicationVersionsControllerPacket200ResponseBuilder
-        > {
+        Built<RecruitmentApplicationVersionsControllerPacket200Response,
+            RecruitmentApplicationVersionsControllerPacket200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,31 @@ abstract class RecruitmentApplicationVersionsControllerPacket200Response
 
   RecruitmentApplicationVersionsControllerPacket200Response._();
 
-  factory RecruitmentApplicationVersionsControllerPacket200Response([
-    void updates(
-      RecruitmentApplicationVersionsControllerPacket200ResponseBuilder b,
-    ),
-  ]) = _$RecruitmentApplicationVersionsControllerPacket200Response;
+  factory RecruitmentApplicationVersionsControllerPacket200Response(
+          [void updates(
+              RecruitmentApplicationVersionsControllerPacket200ResponseBuilder
+                  b)]) =
+      _$RecruitmentApplicationVersionsControllerPacket200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RecruitmentApplicationVersionsControllerPacket200ResponseBuilder b,
-  ) => b;
+          RecruitmentApplicationVersionsControllerPacket200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RecruitmentApplicationVersionsControllerPacket200Response>
-  get serializer =>
-      _$RecruitmentApplicationVersionsControllerPacket200ResponseSerializer();
+      get serializer =>
+          _$RecruitmentApplicationVersionsControllerPacket200ResponseSerializer();
 }
 
 class _$RecruitmentApplicationVersionsControllerPacket200ResponseSerializer
     implements
         PrimitiveSerializer<
-          RecruitmentApplicationVersionsControllerPacket200Response
-        > {
+            RecruitmentApplicationVersionsControllerPacket200Response> {
   @override
   final Iterable<Type> types = const [
     RecruitmentApplicationVersionsControllerPacket200Response,
-    _$RecruitmentApplicationVersionsControllerPacket200Response,
+    _$RecruitmentApplicationVersionsControllerPacket200Response
   ];
 
   @override
@@ -107,11 +104,9 @@ class _$RecruitmentApplicationVersionsControllerPacket200ResponseSerializer
     RecruitmentApplicationVersionsControllerPacket200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +115,7 @@ class _$RecruitmentApplicationVersionsControllerPacket200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required RecruitmentApplicationVersionsControllerPacket200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

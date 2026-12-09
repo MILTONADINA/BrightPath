@@ -20,10 +20,8 @@ part 'alumni_contributions_controller_find_donations200_response.g.dart';
 @BuiltValue()
 abstract class AlumniContributionsControllerFindDonations200Response
     implements
-        Built<
-          AlumniContributionsControllerFindDonations200Response,
-          AlumniContributionsControllerFindDonations200ResponseBuilder
-        > {
+        Built<AlumniContributionsControllerFindDonations200Response,
+            AlumniContributionsControllerFindDonations200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class AlumniContributionsControllerFindDonations200Response
 
   AlumniContributionsControllerFindDonations200Response._();
 
-  factory AlumniContributionsControllerFindDonations200Response([
-    void updates(
-      AlumniContributionsControllerFindDonations200ResponseBuilder b,
-    ),
-  ]) = _$AlumniContributionsControllerFindDonations200Response;
+  factory AlumniContributionsControllerFindDonations200Response(
+      [void updates(
+          AlumniContributionsControllerFindDonations200ResponseBuilder
+              b)]) = _$AlumniContributionsControllerFindDonations200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniContributionsControllerFindDonations200ResponseBuilder b,
-  ) => b;
+          AlumniContributionsControllerFindDonations200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniContributionsControllerFindDonations200Response>
-  get serializer =>
-      _$AlumniContributionsControllerFindDonations200ResponseSerializer();
+      get serializer =>
+          _$AlumniContributionsControllerFindDonations200ResponseSerializer();
 }
 
 class _$AlumniContributionsControllerFindDonations200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AlumniContributionsControllerFindDonations200Response
-        > {
+            AlumniContributionsControllerFindDonations200Response> {
   @override
   final Iterable<Type> types = const [
     AlumniContributionsControllerFindDonations200Response,
-    _$AlumniContributionsControllerFindDonations200Response,
+    _$AlumniContributionsControllerFindDonations200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$AlumniContributionsControllerFindDonations200ResponseSerializer
     AlumniContributionsControllerFindDonations200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$AlumniContributionsControllerFindDonations200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AlumniContributionsControllerFindDonations200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

@@ -21,10 +21,8 @@ part 'platform_revenue_controller_get_revenue_by_plan200_response.g.dart';
 @BuiltValue()
 abstract class PlatformRevenueControllerGetRevenueByPlan200Response
     implements
-        Built<
-          PlatformRevenueControllerGetRevenueByPlan200Response,
-          PlatformRevenueControllerGetRevenueByPlan200ResponseBuilder
-        > {
+        Built<PlatformRevenueControllerGetRevenueByPlan200Response,
+            PlatformRevenueControllerGetRevenueByPlan200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,30 +37,30 @@ abstract class PlatformRevenueControllerGetRevenueByPlan200Response
 
   PlatformRevenueControllerGetRevenueByPlan200Response._();
 
-  factory PlatformRevenueControllerGetRevenueByPlan200Response([
-    void updates(PlatformRevenueControllerGetRevenueByPlan200ResponseBuilder b),
-  ]) = _$PlatformRevenueControllerGetRevenueByPlan200Response;
+  factory PlatformRevenueControllerGetRevenueByPlan200Response(
+          [void updates(
+              PlatformRevenueControllerGetRevenueByPlan200ResponseBuilder b)]) =
+      _$PlatformRevenueControllerGetRevenueByPlan200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    PlatformRevenueControllerGetRevenueByPlan200ResponseBuilder b,
-  ) => b;
+          PlatformRevenueControllerGetRevenueByPlan200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PlatformRevenueControllerGetRevenueByPlan200Response>
-  get serializer =>
-      _$PlatformRevenueControllerGetRevenueByPlan200ResponseSerializer();
+      get serializer =>
+          _$PlatformRevenueControllerGetRevenueByPlan200ResponseSerializer();
 }
 
 class _$PlatformRevenueControllerGetRevenueByPlan200ResponseSerializer
     implements
         PrimitiveSerializer<
-          PlatformRevenueControllerGetRevenueByPlan200Response
-        > {
+            PlatformRevenueControllerGetRevenueByPlan200Response> {
   @override
   final Iterable<Type> types = const [
     PlatformRevenueControllerGetRevenueByPlan200Response,
-    _$PlatformRevenueControllerGetRevenueByPlan200Response,
+    _$PlatformRevenueControllerGetRevenueByPlan200Response
   ];
 
   @override
@@ -82,9 +80,8 @@ class _$PlatformRevenueControllerGetRevenueByPlan200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PlatformRevenueByPlanResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(PlatformRevenueByPlanResponseDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -108,11 +105,9 @@ class _$PlatformRevenueControllerGetRevenueByPlan200ResponseSerializer
     PlatformRevenueControllerGetRevenueByPlan200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -137,9 +132,8 @@ class _$PlatformRevenueControllerGetRevenueByPlan200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PlatformRevenueByPlanResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PlatformRevenueByPlanResponseDto)]),
           ) as BuiltList<PlatformRevenueByPlanResponseDto>;
           result.data.replace(valueDes);
           break;

@@ -20,10 +20,8 @@ part 'clinical_detail_controller_read_encounter200_response.g.dart';
 @BuiltValue()
 abstract class ClinicalDetailControllerReadEncounter200Response
     implements
-        Built<
-          ClinicalDetailControllerReadEncounter200Response,
-          ClinicalDetailControllerReadEncounter200ResponseBuilder
-        > {
+        Built<ClinicalDetailControllerReadEncounter200Response,
+            ClinicalDetailControllerReadEncounter200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class ClinicalDetailControllerReadEncounter200Response
 
   ClinicalDetailControllerReadEncounter200Response._();
 
-  factory ClinicalDetailControllerReadEncounter200Response([
-    void updates(ClinicalDetailControllerReadEncounter200ResponseBuilder b),
-  ]) = _$ClinicalDetailControllerReadEncounter200Response;
+  factory ClinicalDetailControllerReadEncounter200Response(
+          [void updates(
+              ClinicalDetailControllerReadEncounter200ResponseBuilder b)]) =
+      _$ClinicalDetailControllerReadEncounter200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ClinicalDetailControllerReadEncounter200ResponseBuilder b,
-  ) => b;
+          ClinicalDetailControllerReadEncounter200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ClinicalDetailControllerReadEncounter200Response>
-  get serializer =>
-      _$ClinicalDetailControllerReadEncounter200ResponseSerializer();
+      get serializer =>
+          _$ClinicalDetailControllerReadEncounter200ResponseSerializer();
 }
 
 class _$ClinicalDetailControllerReadEncounter200ResponseSerializer
@@ -59,7 +58,7 @@ class _$ClinicalDetailControllerReadEncounter200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ClinicalDetailControllerReadEncounter200Response,
-    _$ClinicalDetailControllerReadEncounter200Response,
+    _$ClinicalDetailControllerReadEncounter200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$ClinicalDetailControllerReadEncounter200ResponseSerializer
     ClinicalDetailControllerReadEncounter200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

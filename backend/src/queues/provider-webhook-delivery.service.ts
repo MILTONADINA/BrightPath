@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
+  WEBHOOK_ATTEMPT_TIMEOUT_MS,
   WEBHOOK_RESOLVER,
   resolveAndVet,
   systemWebhookResolver,
@@ -108,6 +109,7 @@ export class ProviderWebhookDeliveryService {
       sub.url,
       this.resolver,
       sub.verified_at !== null,
+      Date.now() + WEBHOOK_ATTEMPT_TIMEOUT_MS,
     );
     if (!decision.allow) {
       throw new DomainException(

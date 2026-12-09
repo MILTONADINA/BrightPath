@@ -18,10 +18,8 @@ part 'identity_guardian_self_view_learner_dto.g.dart';
 @BuiltValue()
 abstract class IdentityGuardianSelfViewLearnerDto
     implements
-        Built<
-          IdentityGuardianSelfViewLearnerDto,
-          IdentityGuardianSelfViewLearnerDtoBuilder
-        > {
+        Built<IdentityGuardianSelfViewLearnerDto,
+            IdentityGuardianSelfViewLearnerDtoBuilder> {
   @BuiltValueField(wireName: r'learner_id')
   String get learnerId;
 
@@ -36,9 +34,9 @@ abstract class IdentityGuardianSelfViewLearnerDto
 
   IdentityGuardianSelfViewLearnerDto._();
 
-  factory IdentityGuardianSelfViewLearnerDto([
-    void updates(IdentityGuardianSelfViewLearnerDtoBuilder b),
-  ]) = _$IdentityGuardianSelfViewLearnerDto;
+  factory IdentityGuardianSelfViewLearnerDto(
+          [void updates(IdentityGuardianSelfViewLearnerDtoBuilder b)]) =
+      _$IdentityGuardianSelfViewLearnerDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IdentityGuardianSelfViewLearnerDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$IdentityGuardianSelfViewLearnerDtoSerializer
   @override
   final Iterable<Type> types = const [
     IdentityGuardianSelfViewLearnerDto,
-    _$IdentityGuardianSelfViewLearnerDto,
+    _$IdentityGuardianSelfViewLearnerDto
   ];
 
   @override
@@ -77,9 +75,8 @@ class _$IdentityGuardianSelfViewLearnerDtoSerializer
     yield r'purposes';
     yield serializers.serialize(
       object.purposes,
-      specifiedType: const FullType(BuiltList, [
-        FullType(IdentityGuardianSelfViewLearnerDtoPurposesEnum),
-      ]),
+      specifiedType: const FullType(BuiltList,
+          [FullType(IdentityGuardianSelfViewLearnerDtoPurposesEnum)]),
     );
   }
 
@@ -89,11 +86,9 @@ class _$IdentityGuardianSelfViewLearnerDtoSerializer
     IdentityGuardianSelfViewLearnerDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -125,9 +120,8 @@ class _$IdentityGuardianSelfViewLearnerDtoSerializer
         case r'purposes':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(IdentityGuardianSelfViewLearnerDtoPurposesEnum),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(IdentityGuardianSelfViewLearnerDtoPurposesEnum)]),
           ) as BuiltList<IdentityGuardianSelfViewLearnerDtoPurposesEnum>;
           result.purposes.replace(valueDes);
           break;
@@ -181,10 +175,11 @@ class IdentityGuardianSelfViewLearnerDtoPurposesEnum extends EnumClass {
       _$identityGuardianSelfViewLearnerDtoPurposesEnum_communication;
 
   static Serializer<IdentityGuardianSelfViewLearnerDtoPurposesEnum>
-  get serializer => _$identityGuardianSelfViewLearnerDtoPurposesEnumSerializer;
+      get serializer =>
+          _$identityGuardianSelfViewLearnerDtoPurposesEnumSerializer;
 
   const IdentityGuardianSelfViewLearnerDtoPurposesEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<IdentityGuardianSelfViewLearnerDtoPurposesEnum> get values =>
       _$identityGuardianSelfViewLearnerDtoPurposesEnumValues;

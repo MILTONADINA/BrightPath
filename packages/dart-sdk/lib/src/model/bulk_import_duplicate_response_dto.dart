@@ -17,10 +17,8 @@ part 'bulk_import_duplicate_response_dto.g.dart';
 @BuiltValue()
 abstract class BulkImportDuplicateResponseDto
     implements
-        Built<
-          BulkImportDuplicateResponseDto,
-          BulkImportDuplicateResponseDtoBuilder
-        > {
+        Built<BulkImportDuplicateResponseDto,
+            BulkImportDuplicateResponseDtoBuilder> {
   @BuiltValueField(wireName: r'row')
   num get row;
 
@@ -32,9 +30,9 @@ abstract class BulkImportDuplicateResponseDto
 
   BulkImportDuplicateResponseDto._();
 
-  factory BulkImportDuplicateResponseDto([
-    void updates(BulkImportDuplicateResponseDtoBuilder b),
-  ]) = _$BulkImportDuplicateResponseDto;
+  factory BulkImportDuplicateResponseDto(
+          [void updates(BulkImportDuplicateResponseDtoBuilder b)]) =
+      _$BulkImportDuplicateResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BulkImportDuplicateResponseDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$BulkImportDuplicateResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     BulkImportDuplicateResponseDto,
-    _$BulkImportDuplicateResponseDto,
+    _$BulkImportDuplicateResponseDto
   ];
 
   @override
@@ -61,7 +59,10 @@ class _$BulkImportDuplicateResponseDtoSerializer
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'row';
-    yield serializers.serialize(object.row, specifiedType: const FullType(num));
+    yield serializers.serialize(
+      object.row,
+      specifiedType: const FullType(num),
+    );
     yield r'type';
     yield serializers.serialize(
       object.type,
@@ -80,11 +81,9 @@ class _$BulkImportDuplicateResponseDtoSerializer
     BulkImportDuplicateResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

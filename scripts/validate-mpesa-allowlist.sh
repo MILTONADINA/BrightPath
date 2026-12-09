@@ -22,6 +22,7 @@ expected_version=$(tr -d '[:space:]' < "$repo_root/.deno-version")
 actual_version=$("$deno_bin" --version | awk 'NR == 1 && $1 == "deno" { print $2 }')
 if [[ -z "$expected_version" || "$actual_version" != "$expected_version" ]]; then
   echo "FAIL: expected Deno $expected_version, found ${actual_version:-unknown}." >&2
+  echo "Pin: $repo_root/.deno-version. Put Deno $expected_version first on PATH (resolved: $deno_bin)." >&2
   exit 2
 fi
 

@@ -32,6 +32,30 @@ beforeAll(() => {
 const proves = (name: string) => () => expect(results[name]).toBe('pass');
 
 describe('FR-016 password recovery ends every other session (PGlite)', () => {
+  it.each([
+    'claim generation fences stale web cleanup and completion',
+    'same-intent overlap on web attempt two preserves the winner',
+    'expired native pending claim admits replacement and fences stale writes',
+  ])('%s', (name) => proves(name)());
+  it(
+    'SEC-086 native recovery and setup exclude siblings on the migration schema',
+    proves(
+      'SEC-086 native recovery and setup exclude siblings on the migration schema',
+    ),
+  );
+  it(
+    'INV-SEC-165 sibling lease expiry and consumed-sibling gap are enforced in PostgreSQL',
+    proves(
+      'INV-SEC-165 sibling lease expiry and consumed-sibling gap are enforced in PostgreSQL',
+    ),
+  );
+
+  it(
+    'INV-SEC-165 concurrent sibling completions call setPassword exactly once',
+    proves(
+      'INV-SEC-165 concurrent sibling completions call setPassword exactly once',
+    ),
+  );
   it(
     'FR-016 every pre-recovery session is refused on its next protected request and a native refresh is refused',
     proves(

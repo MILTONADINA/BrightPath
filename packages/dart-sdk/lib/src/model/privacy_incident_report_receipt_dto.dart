@@ -18,10 +18,8 @@ part 'privacy_incident_report_receipt_dto.g.dart';
 @BuiltValue()
 abstract class PrivacyIncidentReportReceiptDto
     implements
-        Built<
-          PrivacyIncidentReportReceiptDto,
-          PrivacyIncidentReportReceiptDtoBuilder
-        > {
+        Built<PrivacyIncidentReportReceiptDto,
+            PrivacyIncidentReportReceiptDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -34,9 +32,9 @@ abstract class PrivacyIncidentReportReceiptDto
 
   PrivacyIncidentReportReceiptDto._();
 
-  factory PrivacyIncidentReportReceiptDto([
-    void updates(PrivacyIncidentReportReceiptDtoBuilder b),
-  ]) = _$PrivacyIncidentReportReceiptDto;
+  factory PrivacyIncidentReportReceiptDto(
+          [void updates(PrivacyIncidentReportReceiptDtoBuilder b)]) =
+      _$PrivacyIncidentReportReceiptDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyIncidentReportReceiptDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$PrivacyIncidentReportReceiptDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyIncidentReportReceiptDto,
-    _$PrivacyIncidentReportReceiptDto,
+    _$PrivacyIncidentReportReceiptDto
   ];
 
   @override
@@ -85,11 +83,9 @@ class _$PrivacyIncidentReportReceiptDtoSerializer
     PrivacyIncidentReportReceiptDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -121,9 +117,8 @@ class _$PrivacyIncidentReportReceiptDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PrivacyIncidentReportReceiptDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(PrivacyIncidentReportReceiptDtoStateEnum),
           ) as PrivacyIncidentReportReceiptDtoStateEnum;
           result.state = valueDes;
           break;

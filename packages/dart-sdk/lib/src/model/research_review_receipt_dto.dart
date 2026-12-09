@@ -37,9 +37,9 @@ abstract class ResearchReviewReceiptDto
 
   ResearchReviewReceiptDto._();
 
-  factory ResearchReviewReceiptDto([
-    void updates(ResearchReviewReceiptDtoBuilder b),
-  ]) = _$ResearchReviewReceiptDto;
+  factory ResearchReviewReceiptDto(
+          [void updates(ResearchReviewReceiptDtoBuilder b)]) =
+      _$ResearchReviewReceiptDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ResearchReviewReceiptDtoBuilder b) => b;
@@ -54,7 +54,7 @@ class _$ResearchReviewReceiptDtoSerializer
   @override
   final Iterable<Type> types = const [
     ResearchReviewReceiptDto,
-    _$ResearchReviewReceiptDto,
+    _$ResearchReviewReceiptDto
   ];
 
   @override
@@ -93,11 +93,9 @@ class _$ResearchReviewReceiptDtoSerializer
     ResearchReviewReceiptDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

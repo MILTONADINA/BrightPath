@@ -38,9 +38,9 @@ abstract class TertiaryReinstatementDto
 
   TertiaryReinstatementDto._();
 
-  factory TertiaryReinstatementDto([
-    void updates(TertiaryReinstatementDtoBuilder b),
-  ]) = _$TertiaryReinstatementDto;
+  factory TertiaryReinstatementDto(
+          [void updates(TertiaryReinstatementDtoBuilder b)]) =
+      _$TertiaryReinstatementDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryReinstatementDtoBuilder b) => b;
@@ -55,7 +55,7 @@ class _$TertiaryReinstatementDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryReinstatementDto,
-    _$TertiaryReinstatementDto,
+    _$TertiaryReinstatementDto
   ];
 
   @override
@@ -94,11 +94,9 @@ class _$TertiaryReinstatementDtoSerializer
     TertiaryReinstatementDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

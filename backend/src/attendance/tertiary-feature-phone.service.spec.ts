@@ -12,17 +12,20 @@ import {
   type PrismaMock,
 } from './tertiary-attendance-fixture.spec-helper';
 
-const dto = {
-  channel: 'SMS' as const,
-  replay_key: 'msg-1',
-  msisdn_token: 'tok-1',
-  code: 'AB12',
-};
+const dto = Buffer.from(
+  JSON.stringify({
+    channel: 'SMS' as const,
+    replay_key: 'msg-1',
+    msisdn_token: 'tok-1',
+    code: 'AB12',
+  }),
+);
 
 const sandbox = (
   overrides: Partial<FeaturePhoneProviderVerdict> = {},
 ): FeaturePhoneProviderAdapter => ({
   provider: 'sandbox',
+  authenticate: jest.fn().mockResolvedValue(true),
   verify: jest.fn().mockResolvedValue({
     authenticated: true,
     tenantId: TENANT,
@@ -48,7 +51,7 @@ describe('FR-009 / US-86.8 SMS and USSD check-in are distinct from native roster
   it('FR-009 with no registered provider adapter the operation is disabled', async () => {
     const service = new TertiaryFeaturePhoneService(asPrisma(prisma), []);
     await expect(service.receive('sandbox', {}, dto)).rejects.toMatchObject({
-      code: 'TERTIARY_ATTENDANCE.OPERATION.DISABLED',
+      response: { code: 'AUTH.MACHINE.REFUSED' },
     });
     expect(prisma.feature_phone_checkins.create).not.toHaveBeenCalled();
   });
@@ -137,7 +140,7 @@ describe('FR-009 / US-86.8 SMS and USSD check-in are distinct from native roster
       sandbox({ authenticated: false }),
     ]);
     await expect(service.receive('sandbox', {}, dto)).rejects.toMatchObject({
-      code: 'TERTIARY_ATTENDANCE.OPERATION.DISABLED',
+      response: { code: 'AUTH.MACHINE.REFUSED' },
     });
   });
 });

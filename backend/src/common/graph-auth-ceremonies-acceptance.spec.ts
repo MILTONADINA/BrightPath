@@ -142,6 +142,8 @@ async function passwordSignIn(): Promise<void> {
   expect(new Set(failures.map((f) => JSON.stringify(f))).size).toBe(1);
   expect(failures[0].status).toBe(401);
   // Durable budget across two instances stops stuffing against one victim.
+  // CTO-LOGIN-BUDGET-001 (changed expectation): the strict budget is per
+  // (identifier, source address), so the guesses come from one address.
   const victim = passwordLoginHarness();
   const statuses: number[] = [];
   for (let i = 0; i < 8; i++) {
@@ -151,7 +153,7 @@ async function passwordSignIn(): Promise<void> {
           victim.signIn(
             'staff@school.example',
             `g-${i}`,
-            `203.0.113.${i + 1}`,
+            '203.0.113.1',
             (i % 2) as 0 | 1,
           ),
         )
@@ -230,6 +232,16 @@ async function recoverySequence(): Promise<void> {
     ),
   ).rejects.toBeDefined();
   expect(provider.passwords.size).toBe(0);
+  // Reconcile a simulated ambiguous response, never a still-running provider.
+  await expect(
+    store.settle(
+      store.rows[0].id,
+      'intent-d5-race-01',
+      'indeterminate',
+      undefined,
+      store.rows[0].attempt_count,
+    ),
+  ).resolves.toBe(true);
   // The winner's lost response replays exactly once. FR-013 allows 3
   // verifications per artifact per 900 s and the winner spent the third, so
   // a replay within that window is refused without effect...

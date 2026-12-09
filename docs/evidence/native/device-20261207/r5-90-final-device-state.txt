@@ -1,0 +1,6 @@
+COMMAND: adb -s DRGGAM2872506159 get-state
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+OWNED_PID: 49630
+device
+
+RESULT: r5-90-final-device-state exit_code=0 timed_out=false

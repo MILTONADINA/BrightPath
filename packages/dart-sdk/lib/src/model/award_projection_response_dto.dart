@@ -77,9 +77,9 @@ abstract class AwardProjectionResponseDto
 
   AwardProjectionResponseDto._();
 
-  factory AwardProjectionResponseDto([
-    void updates(AwardProjectionResponseDtoBuilder b),
-  ]) = _$AwardProjectionResponseDto;
+  factory AwardProjectionResponseDto(
+          [void updates(AwardProjectionResponseDtoBuilder b)]) =
+      _$AwardProjectionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AwardProjectionResponseDtoBuilder b) => b;
@@ -94,7 +94,7 @@ class _$AwardProjectionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AwardProjectionResponseDto,
-    _$AwardProjectionResponseDto,
+    _$AwardProjectionResponseDto
   ];
 
   @override
@@ -161,8 +161,7 @@ class _$AwardProjectionResponseDtoSerializer
         : serializers.serialize(
             object.withheldReason,
             specifiedType: const FullType.nullable(
-              AwardProjectionResponseDtoWithheldReasonEnum,
-            ),
+                AwardProjectionResponseDtoWithheldReasonEnum),
           );
     yield r'published';
     yield serializers.serialize(
@@ -187,11 +186,9 @@ class _$AwardProjectionResponseDtoSerializer
     AwardProjectionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -244,9 +241,8 @@ class _$AwardProjectionResponseDtoSerializer
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AwardProjectionResponseDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(AwardProjectionResponseDtoOutcomeEnum),
           ) as AwardProjectionResponseDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
@@ -267,9 +263,8 @@ class _$AwardProjectionResponseDtoSerializer
         case r'audience':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AwardProjectionResponseDtoAudienceEnum,
-            ),
+            specifiedType:
+                const FullType(AwardProjectionResponseDtoAudienceEnum),
           ) as AwardProjectionResponseDtoAudienceEnum;
           result.audience = valueDes;
           break;
@@ -284,8 +279,7 @@ class _$AwardProjectionResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              AwardProjectionResponseDtoWithheldReasonEnum,
-            ),
+                AwardProjectionResponseDtoWithheldReasonEnum),
           ) as AwardProjectionResponseDtoWithheldReasonEnum?;
           if (valueDes == null) continue;
           result.withheldReason = valueDes;
@@ -384,10 +378,11 @@ class AwardProjectionResponseDtoWithheldReasonEnum extends EnumClass {
       _$awardProjectionResponseDtoWithheldReasonEnum_consentNotGranted;
 
   static Serializer<AwardProjectionResponseDtoWithheldReasonEnum>
-  get serializer => _$awardProjectionResponseDtoWithheldReasonEnumSerializer;
+      get serializer =>
+          _$awardProjectionResponseDtoWithheldReasonEnumSerializer;
 
   const AwardProjectionResponseDtoWithheldReasonEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AwardProjectionResponseDtoWithheldReasonEnum> get values =>
       _$awardProjectionResponseDtoWithheldReasonEnumValues;

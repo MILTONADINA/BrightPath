@@ -20,10 +20,8 @@ part 'lms_discussion_unlocking_controller_escalate201_response.g.dart';
 @BuiltValue()
 abstract class LmsDiscussionUnlockingControllerEscalate201Response
     implements
-        Built<
-          LmsDiscussionUnlockingControllerEscalate201Response,
-          LmsDiscussionUnlockingControllerEscalate201ResponseBuilder
-        > {
+        Built<LmsDiscussionUnlockingControllerEscalate201Response,
+            LmsDiscussionUnlockingControllerEscalate201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class LmsDiscussionUnlockingControllerEscalate201Response
 
   LmsDiscussionUnlockingControllerEscalate201Response._();
 
-  factory LmsDiscussionUnlockingControllerEscalate201Response([
-    void updates(LmsDiscussionUnlockingControllerEscalate201ResponseBuilder b),
-  ]) = _$LmsDiscussionUnlockingControllerEscalate201Response;
+  factory LmsDiscussionUnlockingControllerEscalate201Response(
+          [void updates(
+              LmsDiscussionUnlockingControllerEscalate201ResponseBuilder b)]) =
+      _$LmsDiscussionUnlockingControllerEscalate201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LmsDiscussionUnlockingControllerEscalate201ResponseBuilder b,
-  ) => b;
+          LmsDiscussionUnlockingControllerEscalate201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LmsDiscussionUnlockingControllerEscalate201Response>
-  get serializer =>
-      _$LmsDiscussionUnlockingControllerEscalate201ResponseSerializer();
+      get serializer =>
+          _$LmsDiscussionUnlockingControllerEscalate201ResponseSerializer();
 }
 
 class _$LmsDiscussionUnlockingControllerEscalate201ResponseSerializer
     implements
         PrimitiveSerializer<
-          LmsDiscussionUnlockingControllerEscalate201Response
-        > {
+            LmsDiscussionUnlockingControllerEscalate201Response> {
   @override
   final Iterable<Type> types = const [
     LmsDiscussionUnlockingControllerEscalate201Response,
-    _$LmsDiscussionUnlockingControllerEscalate201Response,
+    _$LmsDiscussionUnlockingControllerEscalate201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$LmsDiscussionUnlockingControllerEscalate201ResponseSerializer
     LmsDiscussionUnlockingControllerEscalate201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

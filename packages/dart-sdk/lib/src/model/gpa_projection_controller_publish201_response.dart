@@ -20,10 +20,8 @@ part 'gpa_projection_controller_publish201_response.g.dart';
 @BuiltValue()
 abstract class GpaProjectionControllerPublish201Response
     implements
-        Built<
-          GpaProjectionControllerPublish201Response,
-          GpaProjectionControllerPublish201ResponseBuilder
-        > {
+        Built<GpaProjectionControllerPublish201Response,
+            GpaProjectionControllerPublish201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class GpaProjectionControllerPublish201Response
 
   GpaProjectionControllerPublish201Response._();
 
-  factory GpaProjectionControllerPublish201Response([
-    void updates(GpaProjectionControllerPublish201ResponseBuilder b),
-  ]) = _$GpaProjectionControllerPublish201Response;
+  factory GpaProjectionControllerPublish201Response(
+          [void updates(GpaProjectionControllerPublish201ResponseBuilder b)]) =
+      _$GpaProjectionControllerPublish201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(GpaProjectionControllerPublish201ResponseBuilder b) =>
@@ -56,7 +54,7 @@ class _$GpaProjectionControllerPublish201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     GpaProjectionControllerPublish201Response,
-    _$GpaProjectionControllerPublish201Response,
+    _$GpaProjectionControllerPublish201Response
   ];
 
   @override
@@ -99,11 +97,9 @@ class _$GpaProjectionControllerPublish201ResponseSerializer
     GpaProjectionControllerPublish201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

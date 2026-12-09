@@ -17,10 +17,8 @@ part 'admissions_decision_score_evidence_dto.g.dart';
 @BuiltValue()
 abstract class AdmissionsDecisionScoreEvidenceDto
     implements
-        Built<
-          AdmissionsDecisionScoreEvidenceDto,
-          AdmissionsDecisionScoreEvidenceDtoBuilder
-        > {
+        Built<AdmissionsDecisionScoreEvidenceDto,
+            AdmissionsDecisionScoreEvidenceDtoBuilder> {
   /// Score value
   @BuiltValueField(wireName: r'value')
   num get value;
@@ -35,9 +33,9 @@ abstract class AdmissionsDecisionScoreEvidenceDto
 
   AdmissionsDecisionScoreEvidenceDto._();
 
-  factory AdmissionsDecisionScoreEvidenceDto([
-    void updates(AdmissionsDecisionScoreEvidenceDtoBuilder b),
-  ]) = _$AdmissionsDecisionScoreEvidenceDto;
+  factory AdmissionsDecisionScoreEvidenceDto(
+          [void updates(AdmissionsDecisionScoreEvidenceDtoBuilder b)]) =
+      _$AdmissionsDecisionScoreEvidenceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsDecisionScoreEvidenceDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$AdmissionsDecisionScoreEvidenceDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsDecisionScoreEvidenceDto,
-    _$AdmissionsDecisionScoreEvidenceDto,
+    _$AdmissionsDecisionScoreEvidenceDto
   ];
 
   @override
@@ -86,11 +84,9 @@ class _$AdmissionsDecisionScoreEvidenceDtoSerializer
     AdmissionsDecisionScoreEvidenceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

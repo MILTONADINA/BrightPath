@@ -42,9 +42,9 @@ abstract class RegisterLibraryLicenceDto
 
   RegisterLibraryLicenceDto._();
 
-  factory RegisterLibraryLicenceDto([
-    void updates(RegisterLibraryLicenceDtoBuilder b),
-  ]) = _$RegisterLibraryLicenceDto;
+  factory RegisterLibraryLicenceDto(
+          [void updates(RegisterLibraryLicenceDtoBuilder b)]) =
+      _$RegisterLibraryLicenceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RegisterLibraryLicenceDtoBuilder b) => b;
@@ -59,7 +59,7 @@ class _$RegisterLibraryLicenceDtoSerializer
   @override
   final Iterable<Type> types = const [
     RegisterLibraryLicenceDto,
-    _$RegisterLibraryLicenceDto,
+    _$RegisterLibraryLicenceDto
   ];
 
   @override
@@ -105,11 +105,9 @@ class _$RegisterLibraryLicenceDtoSerializer
     RegisterLibraryLicenceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

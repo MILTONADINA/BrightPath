@@ -20,10 +20,8 @@ part 'transcript_issuance_record_controller_record200_response.g.dart';
 @BuiltValue()
 abstract class TranscriptIssuanceRecordControllerRecord200Response
     implements
-        Built<
-          TranscriptIssuanceRecordControllerRecord200Response,
-          TranscriptIssuanceRecordControllerRecord200ResponseBuilder
-        > {
+        Built<TranscriptIssuanceRecordControllerRecord200Response,
+            TranscriptIssuanceRecordControllerRecord200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class TranscriptIssuanceRecordControllerRecord200Response
 
   TranscriptIssuanceRecordControllerRecord200Response._();
 
-  factory TranscriptIssuanceRecordControllerRecord200Response([
-    void updates(TranscriptIssuanceRecordControllerRecord200ResponseBuilder b),
-  ]) = _$TranscriptIssuanceRecordControllerRecord200Response;
+  factory TranscriptIssuanceRecordControllerRecord200Response(
+          [void updates(
+              TranscriptIssuanceRecordControllerRecord200ResponseBuilder b)]) =
+      _$TranscriptIssuanceRecordControllerRecord200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TranscriptIssuanceRecordControllerRecord200ResponseBuilder b,
-  ) => b;
+          TranscriptIssuanceRecordControllerRecord200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TranscriptIssuanceRecordControllerRecord200Response>
-  get serializer =>
-      _$TranscriptIssuanceRecordControllerRecord200ResponseSerializer();
+      get serializer =>
+          _$TranscriptIssuanceRecordControllerRecord200ResponseSerializer();
 }
 
 class _$TranscriptIssuanceRecordControllerRecord200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TranscriptIssuanceRecordControllerRecord200Response
-        > {
+            TranscriptIssuanceRecordControllerRecord200Response> {
   @override
   final Iterable<Type> types = const [
     TranscriptIssuanceRecordControllerRecord200Response,
-    _$TranscriptIssuanceRecordControllerRecord200Response,
+    _$TranscriptIssuanceRecordControllerRecord200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$TranscriptIssuanceRecordControllerRecord200ResponseSerializer
     TranscriptIssuanceRecordControllerRecord200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

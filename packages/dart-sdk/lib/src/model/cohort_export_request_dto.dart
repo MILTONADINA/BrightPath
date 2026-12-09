@@ -51,9 +51,9 @@ abstract class CohortExportRequestDto
 
   CohortExportRequestDto._();
 
-  factory CohortExportRequestDto([
-    void updates(CohortExportRequestDtoBuilder b),
-  ]) = _$CohortExportRequestDto;
+  factory CohortExportRequestDto(
+          [void updates(CohortExportRequestDtoBuilder b)]) =
+      _$CohortExportRequestDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CohortExportRequestDtoBuilder b) => b;
@@ -68,7 +68,7 @@ class _$CohortExportRequestDtoSerializer
   @override
   final Iterable<Type> types = const [
     CohortExportRequestDto,
-    _$CohortExportRequestDto,
+    _$CohortExportRequestDto
   ];
 
   @override
@@ -92,10 +92,8 @@ class _$CohortExportRequestDtoSerializer
     yield r'filters';
     yield serializers.serialize(
       object.filters,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType(String),
-      ]),
+      specifiedType:
+          const FullType(BuiltMap, [FullType(String), FullType(String)]),
     );
     yield r'format';
     yield serializers.serialize(
@@ -125,11 +123,9 @@ class _$CohortExportRequestDtoSerializer
     CohortExportRequestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -161,10 +157,8 @@ class _$CohortExportRequestDtoSerializer
         case r'filters':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType(String),
-            ]),
+            specifiedType:
+                const FullType(BuiltMap, [FullType(String), FullType(String)]),
           ) as BuiltMap<String, String>;
           result.filters.replace(valueDes);
           break;

@@ -1,7 +1,7 @@
 // Feature 40 FR-018 / FR-002: status shown with icon AND text, never
 // colour alone. Colours come from [BrightPathStatusTokens] (changeable,
 // contrast-checked); the label comes from the caller's l10n.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'semantic_status_tokens.dart';
 

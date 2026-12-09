@@ -16,10 +16,8 @@ part 'activity_media_publication_view_dto.g.dart';
 @BuiltValue()
 abstract class ActivityMediaPublicationViewDto
     implements
-        Built<
-          ActivityMediaPublicationViewDto,
-          ActivityMediaPublicationViewDtoBuilder
-        > {
+        Built<ActivityMediaPublicationViewDto,
+            ActivityMediaPublicationViewDtoBuilder> {
   @BuiltValueField(wireName: r'media_publication_id')
   String get mediaPublicationId;
 
@@ -29,9 +27,9 @@ abstract class ActivityMediaPublicationViewDto
 
   ActivityMediaPublicationViewDto._();
 
-  factory ActivityMediaPublicationViewDto([
-    void updates(ActivityMediaPublicationViewDtoBuilder b),
-  ]) = _$ActivityMediaPublicationViewDto;
+  factory ActivityMediaPublicationViewDto(
+          [void updates(ActivityMediaPublicationViewDtoBuilder b)]) =
+      _$ActivityMediaPublicationViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ActivityMediaPublicationViewDtoBuilder b) => b;
@@ -46,7 +44,7 @@ class _$ActivityMediaPublicationViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     ActivityMediaPublicationViewDto,
-    _$ActivityMediaPublicationViewDto,
+    _$ActivityMediaPublicationViewDto
   ];
 
   @override
@@ -75,11 +73,9 @@ class _$ActivityMediaPublicationViewDtoSerializer
     ActivityMediaPublicationViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

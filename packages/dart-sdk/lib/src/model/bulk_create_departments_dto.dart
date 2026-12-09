@@ -24,9 +24,9 @@ abstract class BulkCreateDepartmentsDto
 
   BulkCreateDepartmentsDto._();
 
-  factory BulkCreateDepartmentsDto([
-    void updates(BulkCreateDepartmentsDtoBuilder b),
-  ]) = _$BulkCreateDepartmentsDto;
+  factory BulkCreateDepartmentsDto(
+          [void updates(BulkCreateDepartmentsDtoBuilder b)]) =
+      _$BulkCreateDepartmentsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BulkCreateDepartmentsDtoBuilder b) => b;
@@ -41,7 +41,7 @@ class _$BulkCreateDepartmentsDtoSerializer
   @override
   final Iterable<Type> types = const [
     BulkCreateDepartmentsDto,
-    _$BulkCreateDepartmentsDto,
+    _$BulkCreateDepartmentsDto
   ];
 
   @override
@@ -55,9 +55,8 @@ class _$BulkCreateDepartmentsDtoSerializer
     yield r'departments';
     yield serializers.serialize(
       object.departments,
-      specifiedType: const FullType(BuiltList, [
-        FullType(BulkDepartmentItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(BulkDepartmentItemDto)]),
     );
   }
 
@@ -67,11 +66,9 @@ class _$BulkCreateDepartmentsDtoSerializer
     BulkCreateDepartmentsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -89,9 +86,8 @@ class _$BulkCreateDepartmentsDtoSerializer
         case r'departments':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(BulkDepartmentItemDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(BulkDepartmentItemDto)]),
           ) as BuiltList<BulkDepartmentItemDto>;
           result.departments.replace(valueDes);
           break;

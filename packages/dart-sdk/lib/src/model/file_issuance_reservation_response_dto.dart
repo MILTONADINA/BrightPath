@@ -17,10 +17,8 @@ part 'file_issuance_reservation_response_dto.g.dart';
 @BuiltValue()
 abstract class FileIssuanceReservationResponseDto
     implements
-        Built<
-          FileIssuanceReservationResponseDto,
-          FileIssuanceReservationResponseDtoBuilder
-        > {
+        Built<FileIssuanceReservationResponseDto,
+            FileIssuanceReservationResponseDtoBuilder> {
   @BuiltValueField(wireName: r'reservationId')
   String get reservationId;
 
@@ -33,9 +31,9 @@ abstract class FileIssuanceReservationResponseDto
 
   FileIssuanceReservationResponseDto._();
 
-  factory FileIssuanceReservationResponseDto([
-    void updates(FileIssuanceReservationResponseDtoBuilder b),
-  ]) = _$FileIssuanceReservationResponseDto;
+  factory FileIssuanceReservationResponseDto(
+          [void updates(FileIssuanceReservationResponseDtoBuilder b)]) =
+      _$FileIssuanceReservationResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FileIssuanceReservationResponseDtoBuilder b) => b;
@@ -50,7 +48,7 @@ class _$FileIssuanceReservationResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     FileIssuanceReservationResponseDto,
-    _$FileIssuanceReservationResponseDto,
+    _$FileIssuanceReservationResponseDto
   ];
 
   @override
@@ -84,11 +82,9 @@ class _$FileIssuanceReservationResponseDtoSerializer
     FileIssuanceReservationResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

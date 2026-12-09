@@ -20,10 +20,8 @@ part 'tvet_placement_log_device_ack_page_dto.g.dart';
 @BuiltValue()
 abstract class TvetPlacementLogDeviceAckPageDto
     implements
-        Built<
-          TvetPlacementLogDeviceAckPageDto,
-          TvetPlacementLogDeviceAckPageDtoBuilder
-        > {
+        Built<TvetPlacementLogDeviceAckPageDto,
+            TvetPlacementLogDeviceAckPageDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<TvetPlacementLogDeviceAckDto> get items;
 
@@ -39,9 +37,9 @@ abstract class TvetPlacementLogDeviceAckPageDto
 
   TvetPlacementLogDeviceAckPageDto._();
 
-  factory TvetPlacementLogDeviceAckPageDto([
-    void updates(TvetPlacementLogDeviceAckPageDtoBuilder b),
-  ]) = _$TvetPlacementLogDeviceAckPageDto;
+  factory TvetPlacementLogDeviceAckPageDto(
+          [void updates(TvetPlacementLogDeviceAckPageDtoBuilder b)]) =
+      _$TvetPlacementLogDeviceAckPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetPlacementLogDeviceAckPageDtoBuilder b) => b;
@@ -56,7 +54,7 @@ class _$TvetPlacementLogDeviceAckPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     TvetPlacementLogDeviceAckPageDto,
-    _$TvetPlacementLogDeviceAckPageDto,
+    _$TvetPlacementLogDeviceAckPageDto
   ];
 
   @override
@@ -70,9 +68,8 @@ class _$TvetPlacementLogDeviceAckPageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TvetPlacementLogDeviceAckDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(TvetPlacementLogDeviceAckDto)]),
     );
     yield r'page';
     yield serializers.serialize(
@@ -97,11 +94,9 @@ class _$TvetPlacementLogDeviceAckPageDtoSerializer
     TvetPlacementLogDeviceAckPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -119,9 +114,8 @@ class _$TvetPlacementLogDeviceAckPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TvetPlacementLogDeviceAckDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TvetPlacementLogDeviceAckDto)]),
           ) as BuiltList<TvetPlacementLogDeviceAckDto>;
           result.items.replace(valueDes);
           break;

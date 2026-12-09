@@ -35,7 +35,7 @@ class ProviderCallbacksApi {
   /// Returns a [Future] containing a [Response] with a [ProviderCallbackControllerReceive200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ProviderCallbackControllerReceive200Response>>
-  providerCallbackControllerReceive({
+      providerCallbackControllerReceive({
     required String providerOperation,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -46,19 +46,19 @@ class ProviderCallbacksApi {
   }) async {
     final _path = r'/api/v1/integrations/callbacks/{providerOperation}'
         .replaceAll(
-          '{'
-          r'providerOperation'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            providerOperation,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'providerOperation' '}',
+            encodeQueryParameter(
+                    _serializers, providerOperation, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       validateStatus: validateStatus,
     );
 
@@ -78,9 +78,8 @@ class ProviderCallbacksApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ProviderCallbackControllerReceive200Response,
-              ),
+              specifiedType:
+                  const FullType(ProviderCallbackControllerReceive200Response),
             ) as ProviderCallbackControllerReceive200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -119,7 +118,7 @@ class ProviderCallbacksApi {
   /// Returns a [Future] containing a [Response] with a [ProviderCallbackReceiptsControllerGet200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ProviderCallbackReceiptsControllerGet200Response>>
-  providerCallbackReceiptsControllerGet({
+      providerCallbackReceiptsControllerGet({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -129,17 +128,21 @@ class ProviderCallbacksApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/integrations/callbacks/receipts/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -163,8 +166,7 @@ class ProviderCallbacksApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ProviderCallbackReceiptsControllerGet200Response,
-              ),
+                  ProviderCallbackReceiptsControllerGet200Response),
             ) as ProviderCallbackReceiptsControllerGet200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -205,11 +207,11 @@ class ProviderCallbacksApi {
   /// Returns a [Future] containing a [Response] with a [ProviderCallbackReceiptsControllerGet200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ProviderCallbackReceiptsControllerGet200Response>>
-  providerCallbackReceiptsControllerReconcile({
+      providerCallbackReceiptsControllerReconcile({
     required String id,
     required String idempotencyKey,
     required ApiProviderObservabilityReconcileDto
-    apiProviderObservabilityReconcileDto,
+        apiProviderObservabilityReconcileDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -219,15 +221,9 @@ class ProviderCallbacksApi {
   }) async {
     final _path = r'/api/v1/integrations/callbacks/receipts/{id}/reconcile'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -236,7 +232,11 @@ class ProviderCallbacksApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -248,13 +248,14 @@ class ProviderCallbacksApi {
 
     try {
       const _type = FullType(ApiProviderObservabilityReconcileDto);
-      _bodyData = _serializers.serialize(
-        apiProviderObservabilityReconcileDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(apiProviderObservabilityReconcileDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -279,8 +280,7 @@ class ProviderCallbacksApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ProviderCallbackReceiptsControllerGet200Response,
-              ),
+                  ProviderCallbackReceiptsControllerGet200Response),
             ) as ProviderCallbackReceiptsControllerGet200Response;
     } catch (error, stackTrace) {
       throw DioException(

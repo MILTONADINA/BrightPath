@@ -21,10 +21,8 @@ part 'institution_model_merchant_binding_propose_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelMerchantBindingProposeDto
     implements
-        Built<
-          InstitutionModelMerchantBindingProposeDto,
-          InstitutionModelMerchantBindingProposeDtoBuilder
-        > {
+        Built<InstitutionModelMerchantBindingProposeDto,
+            InstitutionModelMerchantBindingProposeDtoBuilder> {
   /// Leaf school organization (ADR-006); never the group root.
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
@@ -51,9 +49,9 @@ abstract class InstitutionModelMerchantBindingProposeDto
 
   InstitutionModelMerchantBindingProposeDto._();
 
-  factory InstitutionModelMerchantBindingProposeDto([
-    void updates(InstitutionModelMerchantBindingProposeDtoBuilder b),
-  ]) = _$InstitutionModelMerchantBindingProposeDto;
+  factory InstitutionModelMerchantBindingProposeDto(
+          [void updates(InstitutionModelMerchantBindingProposeDtoBuilder b)]) =
+      _$InstitutionModelMerchantBindingProposeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelMerchantBindingProposeDtoBuilder b) =>
@@ -69,7 +67,7 @@ class _$InstitutionModelMerchantBindingProposeDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelMerchantBindingProposeDto,
-    _$InstitutionModelMerchantBindingProposeDto,
+    _$InstitutionModelMerchantBindingProposeDto
   ];
 
   @override
@@ -99,8 +97,7 @@ class _$InstitutionModelMerchantBindingProposeDtoSerializer
     yield serializers.serialize(
       object.environment,
       specifiedType: const FullType(
-        InstitutionModelMerchantBindingProposeDtoEnvironmentEnum,
-      ),
+          InstitutionModelMerchantBindingProposeDtoEnvironmentEnum),
     );
     yield r'merchant_owner_ref';
     yield serializers.serialize(
@@ -120,11 +117,9 @@ class _$InstitutionModelMerchantBindingProposeDtoSerializer
     InstitutionModelMerchantBindingProposeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -164,8 +159,7 @@ class _$InstitutionModelMerchantBindingProposeDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              InstitutionModelMerchantBindingProposeDtoEnvironmentEnum,
-            ),
+                InstitutionModelMerchantBindingProposeDtoEnvironmentEnum),
           ) as InstitutionModelMerchantBindingProposeDtoEnvironmentEnum;
           result.environment = valueDes;
           break;
@@ -216,23 +210,24 @@ class InstitutionModelMerchantBindingProposeDtoEnvironmentEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'sandbox')
   static const InstitutionModelMerchantBindingProposeDtoEnvironmentEnum
-  sandbox = _$institutionModelMerchantBindingProposeDtoEnvironmentEnum_sandbox;
+      sandbox =
+      _$institutionModelMerchantBindingProposeDtoEnvironmentEnum_sandbox;
   @BuiltValueEnumConst(wireName: r'production')
   static const InstitutionModelMerchantBindingProposeDtoEnvironmentEnum
-  production =
+      production =
       _$institutionModelMerchantBindingProposeDtoEnvironmentEnum_production;
 
   static Serializer<InstitutionModelMerchantBindingProposeDtoEnvironmentEnum>
-  get serializer =>
-      _$institutionModelMerchantBindingProposeDtoEnvironmentEnumSerializer;
+      get serializer =>
+          _$institutionModelMerchantBindingProposeDtoEnvironmentEnumSerializer;
 
   const InstitutionModelMerchantBindingProposeDtoEnvironmentEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<InstitutionModelMerchantBindingProposeDtoEnvironmentEnum>
-  get values =>
-      _$institutionModelMerchantBindingProposeDtoEnvironmentEnumValues;
+      get values =>
+          _$institutionModelMerchantBindingProposeDtoEnvironmentEnumValues;
   static InstitutionModelMerchantBindingProposeDtoEnvironmentEnum valueOf(
-    String name,
-  ) => _$institutionModelMerchantBindingProposeDtoEnvironmentEnumValueOf(name);
+          String name) =>
+      _$institutionModelMerchantBindingProposeDtoEnvironmentEnumValueOf(name);
 }

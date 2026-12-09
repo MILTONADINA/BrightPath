@@ -20,10 +20,8 @@ part 'library_fine_reads_controller_obligations200_response.g.dart';
 @BuiltValue()
 abstract class LibraryFineReadsControllerObligations200Response
     implements
-        Built<
-          LibraryFineReadsControllerObligations200Response,
-          LibraryFineReadsControllerObligations200ResponseBuilder
-        > {
+        Built<LibraryFineReadsControllerObligations200Response,
+            LibraryFineReadsControllerObligations200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class LibraryFineReadsControllerObligations200Response
 
   LibraryFineReadsControllerObligations200Response._();
 
-  factory LibraryFineReadsControllerObligations200Response([
-    void updates(LibraryFineReadsControllerObligations200ResponseBuilder b),
-  ]) = _$LibraryFineReadsControllerObligations200Response;
+  factory LibraryFineReadsControllerObligations200Response(
+          [void updates(
+              LibraryFineReadsControllerObligations200ResponseBuilder b)]) =
+      _$LibraryFineReadsControllerObligations200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LibraryFineReadsControllerObligations200ResponseBuilder b,
-  ) => b;
+          LibraryFineReadsControllerObligations200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LibraryFineReadsControllerObligations200Response>
-  get serializer =>
-      _$LibraryFineReadsControllerObligations200ResponseSerializer();
+      get serializer =>
+          _$LibraryFineReadsControllerObligations200ResponseSerializer();
 }
 
 class _$LibraryFineReadsControllerObligations200ResponseSerializer
@@ -59,7 +58,7 @@ class _$LibraryFineReadsControllerObligations200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LibraryFineReadsControllerObligations200Response,
-    _$LibraryFineReadsControllerObligations200Response,
+    _$LibraryFineReadsControllerObligations200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$LibraryFineReadsControllerObligations200ResponseSerializer
     LibraryFineReadsControllerObligations200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

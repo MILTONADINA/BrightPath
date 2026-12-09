@@ -57,7 +57,7 @@ class _$UpdateGradeLevelDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateGradeLevelDto,
-    _$UpdateGradeLevelDto,
+    _$UpdateGradeLevelDto
   ];
 
   @override
@@ -111,11 +111,9 @@ class _$UpdateGradeLevelDtoSerializer
     UpdateGradeLevelDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

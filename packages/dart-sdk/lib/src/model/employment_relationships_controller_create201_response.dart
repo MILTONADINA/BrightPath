@@ -20,10 +20,8 @@ part 'employment_relationships_controller_create201_response.g.dart';
 @BuiltValue()
 abstract class EmploymentRelationshipsControllerCreate201Response
     implements
-        Built<
-          EmploymentRelationshipsControllerCreate201Response,
-          EmploymentRelationshipsControllerCreate201ResponseBuilder
-        > {
+        Built<EmploymentRelationshipsControllerCreate201Response,
+            EmploymentRelationshipsControllerCreate201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class EmploymentRelationshipsControllerCreate201Response
 
   EmploymentRelationshipsControllerCreate201Response._();
 
-  factory EmploymentRelationshipsControllerCreate201Response([
-    void updates(EmploymentRelationshipsControllerCreate201ResponseBuilder b),
-  ]) = _$EmploymentRelationshipsControllerCreate201Response;
+  factory EmploymentRelationshipsControllerCreate201Response(
+          [void updates(
+              EmploymentRelationshipsControllerCreate201ResponseBuilder b)]) =
+      _$EmploymentRelationshipsControllerCreate201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    EmploymentRelationshipsControllerCreate201ResponseBuilder b,
-  ) => b;
+          EmploymentRelationshipsControllerCreate201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<EmploymentRelationshipsControllerCreate201Response>
-  get serializer =>
-      _$EmploymentRelationshipsControllerCreate201ResponseSerializer();
+      get serializer =>
+          _$EmploymentRelationshipsControllerCreate201ResponseSerializer();
 }
 
 class _$EmploymentRelationshipsControllerCreate201ResponseSerializer
     implements
         PrimitiveSerializer<
-          EmploymentRelationshipsControllerCreate201Response
-        > {
+            EmploymentRelationshipsControllerCreate201Response> {
   @override
   final Iterable<Type> types = const [
     EmploymentRelationshipsControllerCreate201Response,
-    _$EmploymentRelationshipsControllerCreate201Response,
+    _$EmploymentRelationshipsControllerCreate201Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$EmploymentRelationshipsControllerCreate201ResponseSerializer
     EmploymentRelationshipsControllerCreate201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

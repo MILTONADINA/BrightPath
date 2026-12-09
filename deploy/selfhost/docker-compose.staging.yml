@@ -42,7 +42,7 @@ services:
   # creates indexes on boot; the default host is localhost:7700). Tag matches the other local staging stack and
   # publishes linux/arm64 and linux/amd64 manifests. No master key: local staging only, not reachable from the host.
   meilisearch:
-    image: getmeili/meilisearch:v1.15
+    image: getmeili/meilisearch:v1.15@sha256:fe500cf9cca05cb9f027981583f28eccf17d35d94499c1f8b7b844e7418152fc
     networks: [app]
     restart: unless-stopped
     logging:
@@ -139,7 +139,7 @@ services:
   # proof can read a delivered link; the SMTP port stays on the compose network.
   # Local staging only: never reuse this service in a deployment.
   mailpit:
-    image: axllent/mailpit:v1.21
+    image: axllent/mailpit:v1.21@sha256:81370195cd4a0eab9604d17c2617a7525b0486f9365555253b6c5376c6350f1a
     networks: [app]
     restart: unless-stopped
     logging:

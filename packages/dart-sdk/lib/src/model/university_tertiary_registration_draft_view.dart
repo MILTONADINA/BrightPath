@@ -23,10 +23,8 @@ part 'university_tertiary_registration_draft_view.g.dart';
 @BuiltValue()
 abstract class UniversityTertiaryRegistrationDraftView
     implements
-        Built<
-          UniversityTertiaryRegistrationDraftView,
-          UniversityTertiaryRegistrationDraftViewBuilder
-        > {
+        Built<UniversityTertiaryRegistrationDraftView,
+            UniversityTertiaryRegistrationDraftViewBuilder> {
   @BuiltValueField(wireName: r'status')
   UniversityTertiaryRegistrationDraftViewStatusEnum get status;
   // enum statusEnum {  saved,  replayed,  discarded,  none,  };
@@ -49,9 +47,9 @@ abstract class UniversityTertiaryRegistrationDraftView
 
   UniversityTertiaryRegistrationDraftView._();
 
-  factory UniversityTertiaryRegistrationDraftView([
-    void updates(UniversityTertiaryRegistrationDraftViewBuilder b),
-  ]) = _$UniversityTertiaryRegistrationDraftView;
+  factory UniversityTertiaryRegistrationDraftView(
+          [void updates(UniversityTertiaryRegistrationDraftViewBuilder b)]) =
+      _$UniversityTertiaryRegistrationDraftView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityTertiaryRegistrationDraftViewBuilder b) => b;
@@ -66,7 +64,7 @@ class _$UniversityTertiaryRegistrationDraftViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityTertiaryRegistrationDraftView,
-    _$UniversityTertiaryRegistrationDraftView,
+    _$UniversityTertiaryRegistrationDraftView
   ];
 
   @override
@@ -80,9 +78,8 @@ class _$UniversityTertiaryRegistrationDraftViewSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        UniversityTertiaryRegistrationDraftViewStatusEnum,
-      ),
+      specifiedType:
+          const FullType(UniversityTertiaryRegistrationDraftViewStatusEnum),
     );
     yield r'draft';
     yield object.draft == null
@@ -95,7 +92,7 @@ class _$UniversityTertiaryRegistrationDraftViewSerializer
     yield serializers.serialize(
       object.advisoryConflicts,
       specifiedType: const FullType(BuiltList, [
-        FullType(BuiltList, [FullType(String)]),
+        FullType(BuiltList, [FullType(String)])
       ]),
     );
     yield r'timetable_unknown';
@@ -121,11 +118,9 @@ class _$UniversityTertiaryRegistrationDraftViewSerializer
     UniversityTertiaryRegistrationDraftView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -144,8 +139,7 @@ class _$UniversityTertiaryRegistrationDraftViewSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              UniversityTertiaryRegistrationDraftViewStatusEnum,
-            ),
+                UniversityTertiaryRegistrationDraftViewStatusEnum),
           ) as UniversityTertiaryRegistrationDraftViewStatusEnum;
           result.status = valueDes;
           break;
@@ -161,7 +155,7 @@ class _$UniversityTertiaryRegistrationDraftViewSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(BuiltList, [
-              FullType(BuiltList, [FullType(String)]),
+              FullType(BuiltList, [FullType(String)])
             ]),
           ) as BuiltList<BuiltList<String>>;
           result.advisoryConflicts.replace(valueDes);
@@ -231,15 +225,15 @@ class UniversityTertiaryRegistrationDraftViewStatusEnum extends EnumClass {
       _$universityTertiaryRegistrationDraftViewStatusEnum_none;
 
   static Serializer<UniversityTertiaryRegistrationDraftViewStatusEnum>
-  get serializer =>
-      _$universityTertiaryRegistrationDraftViewStatusEnumSerializer;
+      get serializer =>
+          _$universityTertiaryRegistrationDraftViewStatusEnumSerializer;
 
   const UniversityTertiaryRegistrationDraftViewStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UniversityTertiaryRegistrationDraftViewStatusEnum>
-  get values => _$universityTertiaryRegistrationDraftViewStatusEnumValues;
+      get values => _$universityTertiaryRegistrationDraftViewStatusEnumValues;
   static UniversityTertiaryRegistrationDraftViewStatusEnum valueOf(
-    String name,
-  ) => _$universityTertiaryRegistrationDraftViewStatusEnumValueOf(name);
+          String name) =>
+      _$universityTertiaryRegistrationDraftViewStatusEnumValueOf(name);
 }

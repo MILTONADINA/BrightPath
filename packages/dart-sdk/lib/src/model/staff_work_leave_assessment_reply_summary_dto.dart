@@ -18,10 +18,8 @@ part 'staff_work_leave_assessment_reply_summary_dto.g.dart';
 @BuiltValue()
 abstract class StaffWorkLeaveAssessmentReplySummaryDto
     implements
-        Built<
-          StaffWorkLeaveAssessmentReplySummaryDto,
-          StaffWorkLeaveAssessmentReplySummaryDtoBuilder
-        > {
+        Built<StaffWorkLeaveAssessmentReplySummaryDto,
+            StaffWorkLeaveAssessmentReplySummaryDtoBuilder> {
   @BuiltValueField(wireName: r'version')
   num get version;
 
@@ -36,9 +34,9 @@ abstract class StaffWorkLeaveAssessmentReplySummaryDto
 
   StaffWorkLeaveAssessmentReplySummaryDto._();
 
-  factory StaffWorkLeaveAssessmentReplySummaryDto([
-    void updates(StaffWorkLeaveAssessmentReplySummaryDtoBuilder b),
-  ]) = _$StaffWorkLeaveAssessmentReplySummaryDto;
+  factory StaffWorkLeaveAssessmentReplySummaryDto(
+          [void updates(StaffWorkLeaveAssessmentReplySummaryDtoBuilder b)]) =
+      _$StaffWorkLeaveAssessmentReplySummaryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffWorkLeaveAssessmentReplySummaryDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$StaffWorkLeaveAssessmentReplySummaryDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffWorkLeaveAssessmentReplySummaryDto,
-    _$StaffWorkLeaveAssessmentReplySummaryDto,
+    _$StaffWorkLeaveAssessmentReplySummaryDto
   ];
 
   @override
@@ -92,11 +90,9 @@ class _$StaffWorkLeaveAssessmentReplySummaryDtoSerializer
     StaffWorkLeaveAssessmentReplySummaryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

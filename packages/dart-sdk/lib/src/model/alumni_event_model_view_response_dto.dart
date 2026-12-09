@@ -21,10 +21,8 @@ part 'alumni_event_model_view_response_dto.g.dart';
 @BuiltValue()
 abstract class AlumniEventModelViewResponseDto
     implements
-        Built<
-          AlumniEventModelViewResponseDto,
-          AlumniEventModelViewResponseDtoBuilder
-        > {
+        Built<AlumniEventModelViewResponseDto,
+            AlumniEventModelViewResponseDtoBuilder> {
   @BuiltValueField(wireName: r'event_id')
   String get eventId;
 
@@ -46,9 +44,9 @@ abstract class AlumniEventModelViewResponseDto
 
   AlumniEventModelViewResponseDto._();
 
-  factory AlumniEventModelViewResponseDto([
-    void updates(AlumniEventModelViewResponseDtoBuilder b),
-  ]) = _$AlumniEventModelViewResponseDto;
+  factory AlumniEventModelViewResponseDto(
+          [void updates(AlumniEventModelViewResponseDtoBuilder b)]) =
+      _$AlumniEventModelViewResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniEventModelViewResponseDtoBuilder b) => b;
@@ -63,7 +61,7 @@ class _$AlumniEventModelViewResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniEventModelViewResponseDto,
-    _$AlumniEventModelViewResponseDto,
+    _$AlumniEventModelViewResponseDto
   ];
 
   @override
@@ -112,9 +110,8 @@ class _$AlumniEventModelViewResponseDtoSerializer
         ? null
         : serializers.serialize(
             object.version,
-            specifiedType: const FullType.nullable(
-              AlumniEventModelVersionResponseDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AlumniEventModelVersionResponseDto),
           );
   }
 
@@ -124,11 +121,9 @@ class _$AlumniEventModelViewResponseDtoSerializer
     AlumniEventModelViewResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -185,9 +180,8 @@ class _$AlumniEventModelViewResponseDtoSerializer
         case r'version':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              AlumniEventModelVersionResponseDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AlumniEventModelVersionResponseDto),
           ) as AlumniEventModelVersionResponseDto?;
           if (valueDes == null) continue;
           result.version.replace(valueDes);

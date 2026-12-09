@@ -42,9 +42,9 @@ abstract class ConfigureGradingPolicyDto
 
   ConfigureGradingPolicyDto._();
 
-  factory ConfigureGradingPolicyDto([
-    void updates(ConfigureGradingPolicyDtoBuilder b),
-  ]) = _$ConfigureGradingPolicyDto;
+  factory ConfigureGradingPolicyDto(
+          [void updates(ConfigureGradingPolicyDtoBuilder b)]) =
+      _$ConfigureGradingPolicyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConfigureGradingPolicyDtoBuilder b) => b;
@@ -59,7 +59,7 @@ class _$ConfigureGradingPolicyDtoSerializer
   @override
   final Iterable<Type> types = const [
     ConfigureGradingPolicyDto,
-    _$ConfigureGradingPolicyDto,
+    _$ConfigureGradingPolicyDto
   ];
 
   @override
@@ -103,11 +103,9 @@ class _$ConfigureGradingPolicyDtoSerializer
     ConfigureGradingPolicyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -20,10 +20,8 @@ part 'provider_data_exchange_controller_submit201_response.g.dart';
 @BuiltValue()
 abstract class ProviderDataExchangeControllerSubmit201Response
     implements
-        Built<
-          ProviderDataExchangeControllerSubmit201Response,
-          ProviderDataExchangeControllerSubmit201ResponseBuilder
-        > {
+        Built<ProviderDataExchangeControllerSubmit201Response,
+            ProviderDataExchangeControllerSubmit201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class ProviderDataExchangeControllerSubmit201Response
 
   ProviderDataExchangeControllerSubmit201Response._();
 
-  factory ProviderDataExchangeControllerSubmit201Response([
-    void updates(ProviderDataExchangeControllerSubmit201ResponseBuilder b),
-  ]) = _$ProviderDataExchangeControllerSubmit201Response;
+  factory ProviderDataExchangeControllerSubmit201Response(
+          [void updates(
+              ProviderDataExchangeControllerSubmit201ResponseBuilder b)]) =
+      _$ProviderDataExchangeControllerSubmit201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ProviderDataExchangeControllerSubmit201ResponseBuilder b,
-  ) => b;
+          ProviderDataExchangeControllerSubmit201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ProviderDataExchangeControllerSubmit201Response>
-  get serializer =>
-      _$ProviderDataExchangeControllerSubmit201ResponseSerializer();
+      get serializer =>
+          _$ProviderDataExchangeControllerSubmit201ResponseSerializer();
 }
 
 class _$ProviderDataExchangeControllerSubmit201ResponseSerializer
@@ -59,7 +58,7 @@ class _$ProviderDataExchangeControllerSubmit201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ProviderDataExchangeControllerSubmit201Response,
-    _$ProviderDataExchangeControllerSubmit201Response,
+    _$ProviderDataExchangeControllerSubmit201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$ProviderDataExchangeControllerSubmit201ResponseSerializer
     ProviderDataExchangeControllerSubmit201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -131,9 +128,8 @@ class _$ProviderDataExchangeControllerSubmit201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ProviderDataExchangeSubmissionDetailDto,
-            ),
+            specifiedType:
+                const FullType(ProviderDataExchangeSubmissionDetailDto),
           ) as ProviderDataExchangeSubmissionDetailDto;
           result.data.replace(valueDes);
           break;

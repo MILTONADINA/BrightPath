@@ -22,10 +22,8 @@ part 'commit_tertiary_registration_dto.g.dart';
 @BuiltValue()
 abstract class CommitTertiaryRegistrationDto
     implements
-        Built<
-          CommitTertiaryRegistrationDto,
-          CommitTertiaryRegistrationDtoBuilder
-        > {
+        Built<CommitTertiaryRegistrationDto,
+            CommitTertiaryRegistrationDtoBuilder> {
   /// Idempotency key for this commit intent
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -53,9 +51,9 @@ abstract class CommitTertiaryRegistrationDto
 
   CommitTertiaryRegistrationDto._();
 
-  factory CommitTertiaryRegistrationDto([
-    void updates(CommitTertiaryRegistrationDtoBuilder b),
-  ]) = _$CommitTertiaryRegistrationDto;
+  factory CommitTertiaryRegistrationDto(
+          [void updates(CommitTertiaryRegistrationDtoBuilder b)]) =
+      _$CommitTertiaryRegistrationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommitTertiaryRegistrationDtoBuilder b) => b;
@@ -70,7 +68,7 @@ class _$CommitTertiaryRegistrationDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommitTertiaryRegistrationDto,
-    _$CommitTertiaryRegistrationDto,
+    _$CommitTertiaryRegistrationDto
   ];
 
   @override
@@ -124,11 +122,9 @@ class _$CommitTertiaryRegistrationDtoSerializer
     CommitTertiaryRegistrationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

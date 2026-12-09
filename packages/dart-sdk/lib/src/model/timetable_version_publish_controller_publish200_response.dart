@@ -20,10 +20,8 @@ part 'timetable_version_publish_controller_publish200_response.g.dart';
 @BuiltValue()
 abstract class TimetableVersionPublishControllerPublish200Response
     implements
-        Built<
-          TimetableVersionPublishControllerPublish200Response,
-          TimetableVersionPublishControllerPublish200ResponseBuilder
-        > {
+        Built<TimetableVersionPublishControllerPublish200Response,
+            TimetableVersionPublishControllerPublish200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class TimetableVersionPublishControllerPublish200Response
 
   TimetableVersionPublishControllerPublish200Response._();
 
-  factory TimetableVersionPublishControllerPublish200Response([
-    void updates(TimetableVersionPublishControllerPublish200ResponseBuilder b),
-  ]) = _$TimetableVersionPublishControllerPublish200Response;
+  factory TimetableVersionPublishControllerPublish200Response(
+          [void updates(
+              TimetableVersionPublishControllerPublish200ResponseBuilder b)]) =
+      _$TimetableVersionPublishControllerPublish200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TimetableVersionPublishControllerPublish200ResponseBuilder b,
-  ) => b;
+          TimetableVersionPublishControllerPublish200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TimetableVersionPublishControllerPublish200Response>
-  get serializer =>
-      _$TimetableVersionPublishControllerPublish200ResponseSerializer();
+      get serializer =>
+          _$TimetableVersionPublishControllerPublish200ResponseSerializer();
 }
 
 class _$TimetableVersionPublishControllerPublish200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TimetableVersionPublishControllerPublish200Response
-        > {
+            TimetableVersionPublishControllerPublish200Response> {
   @override
   final Iterable<Type> types = const [
     TimetableVersionPublishControllerPublish200Response,
-    _$TimetableVersionPublishControllerPublish200Response,
+    _$TimetableVersionPublishControllerPublish200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$TimetableVersionPublishControllerPublish200ResponseSerializer
     TimetableVersionPublishControllerPublish200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

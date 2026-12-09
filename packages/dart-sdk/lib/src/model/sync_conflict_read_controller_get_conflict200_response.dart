@@ -20,10 +20,8 @@ part 'sync_conflict_read_controller_get_conflict200_response.g.dart';
 @BuiltValue()
 abstract class SyncConflictReadControllerGetConflict200Response
     implements
-        Built<
-          SyncConflictReadControllerGetConflict200Response,
-          SyncConflictReadControllerGetConflict200ResponseBuilder
-        > {
+        Built<SyncConflictReadControllerGetConflict200Response,
+            SyncConflictReadControllerGetConflict200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class SyncConflictReadControllerGetConflict200Response
 
   SyncConflictReadControllerGetConflict200Response._();
 
-  factory SyncConflictReadControllerGetConflict200Response([
-    void updates(SyncConflictReadControllerGetConflict200ResponseBuilder b),
-  ]) = _$SyncConflictReadControllerGetConflict200Response;
+  factory SyncConflictReadControllerGetConflict200Response(
+          [void updates(
+              SyncConflictReadControllerGetConflict200ResponseBuilder b)]) =
+      _$SyncConflictReadControllerGetConflict200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    SyncConflictReadControllerGetConflict200ResponseBuilder b,
-  ) => b;
+          SyncConflictReadControllerGetConflict200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SyncConflictReadControllerGetConflict200Response>
-  get serializer =>
-      _$SyncConflictReadControllerGetConflict200ResponseSerializer();
+      get serializer =>
+          _$SyncConflictReadControllerGetConflict200ResponseSerializer();
 }
 
 class _$SyncConflictReadControllerGetConflict200ResponseSerializer
@@ -59,7 +58,7 @@ class _$SyncConflictReadControllerGetConflict200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     SyncConflictReadControllerGetConflict200Response,
-    _$SyncConflictReadControllerGetConflict200Response,
+    _$SyncConflictReadControllerGetConflict200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$SyncConflictReadControllerGetConflict200ResponseSerializer
     SyncConflictReadControllerGetConflict200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -23,10 +23,8 @@ part 'security_incident_evidence_version_view.g.dart';
 @BuiltValue()
 abstract class SecurityIncidentEvidenceVersionView
     implements
-        Built<
-          SecurityIncidentEvidenceVersionView,
-          SecurityIncidentEvidenceVersionViewBuilder
-        > {
+        Built<SecurityIncidentEvidenceVersionView,
+            SecurityIncidentEvidenceVersionViewBuilder> {
   @BuiltValueField(wireName: r'version')
   int get version;
 
@@ -50,9 +48,9 @@ abstract class SecurityIncidentEvidenceVersionView
 
   SecurityIncidentEvidenceVersionView._();
 
-  factory SecurityIncidentEvidenceVersionView([
-    void updates(SecurityIncidentEvidenceVersionViewBuilder b),
-  ]) = _$SecurityIncidentEvidenceVersionView;
+  factory SecurityIncidentEvidenceVersionView(
+          [void updates(SecurityIncidentEvidenceVersionViewBuilder b)]) =
+      _$SecurityIncidentEvidenceVersionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityIncidentEvidenceVersionViewBuilder b) => b;
@@ -67,7 +65,7 @@ class _$SecurityIncidentEvidenceVersionViewSerializer
   @override
   final Iterable<Type> types = const [
     SecurityIncidentEvidenceVersionView,
-    _$SecurityIncidentEvidenceVersionView,
+    _$SecurityIncidentEvidenceVersionView
   ];
 
   @override
@@ -101,9 +99,8 @@ class _$SecurityIncidentEvidenceVersionViewSerializer
     yield r'typed_references';
     yield serializers.serialize(
       object.typedReferences,
-      specifiedType: const FullType(BuiltList, [
-        FullType(SecurityIncidentTypedReferenceView),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(SecurityIncidentTypedReferenceView)]),
     );
     yield r'reason';
     yield serializers.serialize(
@@ -123,11 +120,9 @@ class _$SecurityIncidentEvidenceVersionViewSerializer
     SecurityIncidentEvidenceVersionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -173,9 +168,8 @@ class _$SecurityIncidentEvidenceVersionViewSerializer
         case r'typed_references':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SecurityIncidentTypedReferenceView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(SecurityIncidentTypedReferenceView)]),
           ) as BuiltList<SecurityIncidentTypedReferenceView>;
           result.typedReferences.replace(valueDes);
           break;

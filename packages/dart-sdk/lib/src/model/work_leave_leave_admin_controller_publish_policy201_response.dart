@@ -20,10 +20,8 @@ part 'work_leave_leave_admin_controller_publish_policy201_response.g.dart';
 @BuiltValue()
 abstract class WorkLeaveLeaveAdminControllerPublishPolicy201Response
     implements
-        Built<
-          WorkLeaveLeaveAdminControllerPublishPolicy201Response,
-          WorkLeaveLeaveAdminControllerPublishPolicy201ResponseBuilder
-        > {
+        Built<WorkLeaveLeaveAdminControllerPublishPolicy201Response,
+            WorkLeaveLeaveAdminControllerPublishPolicy201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class WorkLeaveLeaveAdminControllerPublishPolicy201Response
 
   WorkLeaveLeaveAdminControllerPublishPolicy201Response._();
 
-  factory WorkLeaveLeaveAdminControllerPublishPolicy201Response([
-    void updates(
-      WorkLeaveLeaveAdminControllerPublishPolicy201ResponseBuilder b,
-    ),
-  ]) = _$WorkLeaveLeaveAdminControllerPublishPolicy201Response;
+  factory WorkLeaveLeaveAdminControllerPublishPolicy201Response(
+      [void updates(
+          WorkLeaveLeaveAdminControllerPublishPolicy201ResponseBuilder
+              b)]) = _$WorkLeaveLeaveAdminControllerPublishPolicy201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    WorkLeaveLeaveAdminControllerPublishPolicy201ResponseBuilder b,
-  ) => b;
+          WorkLeaveLeaveAdminControllerPublishPolicy201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<WorkLeaveLeaveAdminControllerPublishPolicy201Response>
-  get serializer =>
-      _$WorkLeaveLeaveAdminControllerPublishPolicy201ResponseSerializer();
+      get serializer =>
+          _$WorkLeaveLeaveAdminControllerPublishPolicy201ResponseSerializer();
 }
 
 class _$WorkLeaveLeaveAdminControllerPublishPolicy201ResponseSerializer
     implements
         PrimitiveSerializer<
-          WorkLeaveLeaveAdminControllerPublishPolicy201Response
-        > {
+            WorkLeaveLeaveAdminControllerPublishPolicy201Response> {
   @override
   final Iterable<Type> types = const [
     WorkLeaveLeaveAdminControllerPublishPolicy201Response,
-    _$WorkLeaveLeaveAdminControllerPublishPolicy201Response,
+    _$WorkLeaveLeaveAdminControllerPublishPolicy201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$WorkLeaveLeaveAdminControllerPublishPolicy201ResponseSerializer
     WorkLeaveLeaveAdminControllerPublishPolicy201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$WorkLeaveLeaveAdminControllerPublishPolicy201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required WorkLeaveLeaveAdminControllerPublishPolicy201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

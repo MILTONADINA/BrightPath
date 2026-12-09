@@ -19,10 +19,8 @@ part 'analytics_financial_trend_response_dto.g.dart';
 @BuiltValue()
 abstract class AnalyticsFinancialTrendResponseDto
     implements
-        Built<
-          AnalyticsFinancialTrendResponseDto,
-          AnalyticsFinancialTrendResponseDtoBuilder
-        > {
+        Built<AnalyticsFinancialTrendResponseDto,
+            AnalyticsFinancialTrendResponseDtoBuilder> {
   @BuiltValueField(wireName: r'month')
   String get month;
 
@@ -40,9 +38,9 @@ abstract class AnalyticsFinancialTrendResponseDto
 
   AnalyticsFinancialTrendResponseDto._();
 
-  factory AnalyticsFinancialTrendResponseDto([
-    void updates(AnalyticsFinancialTrendResponseDtoBuilder b),
-  ]) = _$AnalyticsFinancialTrendResponseDto;
+  factory AnalyticsFinancialTrendResponseDto(
+          [void updates(AnalyticsFinancialTrendResponseDtoBuilder b)]) =
+      _$AnalyticsFinancialTrendResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AnalyticsFinancialTrendResponseDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$AnalyticsFinancialTrendResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AnalyticsFinancialTrendResponseDto,
-    _$AnalyticsFinancialTrendResponseDto,
+    _$AnalyticsFinancialTrendResponseDto
   ];
 
   @override
@@ -101,11 +99,9 @@ class _$AnalyticsFinancialTrendResponseDtoSerializer
     AnalyticsFinancialTrendResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

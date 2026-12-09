@@ -25,10 +25,8 @@ part 'tvet_competency_award_decision_view.g.dart';
 @BuiltValue()
 abstract class TvetCompetencyAwardDecisionView
     implements
-        Built<
-          TvetCompetencyAwardDecisionView,
-          TvetCompetencyAwardDecisionViewBuilder
-        > {
+        Built<TvetCompetencyAwardDecisionView,
+            TvetCompetencyAwardDecisionViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -63,9 +61,9 @@ abstract class TvetCompetencyAwardDecisionView
 
   TvetCompetencyAwardDecisionView._();
 
-  factory TvetCompetencyAwardDecisionView([
-    void updates(TvetCompetencyAwardDecisionViewBuilder b),
-  ]) = _$TvetCompetencyAwardDecisionView;
+  factory TvetCompetencyAwardDecisionView(
+          [void updates(TvetCompetencyAwardDecisionViewBuilder b)]) =
+      _$TvetCompetencyAwardDecisionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetCompetencyAwardDecisionViewBuilder b) => b;
@@ -80,7 +78,7 @@ class _$TvetCompetencyAwardDecisionViewSerializer
   @override
   final Iterable<Type> types = const [
     TvetCompetencyAwardDecisionView,
-    _$TvetCompetencyAwardDecisionView,
+    _$TvetCompetencyAwardDecisionView
   ];
 
   @override
@@ -114,9 +112,8 @@ class _$TvetCompetencyAwardDecisionViewSerializer
     yield r'decision';
     yield serializers.serialize(
       object.decision,
-      specifiedType: const FullType(
-        TvetCompetencyAwardDecisionViewDecisionEnum,
-      ),
+      specifiedType:
+          const FullType(TvetCompetencyAwardDecisionViewDecisionEnum),
     );
     yield r'evidence_set';
     yield serializers.serialize(
@@ -153,11 +150,9 @@ class _$TvetCompetencyAwardDecisionViewSerializer
     TvetCompetencyAwardDecisionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -203,9 +198,8 @@ class _$TvetCompetencyAwardDecisionViewSerializer
         case r'decision':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TvetCompetencyAwardDecisionViewDecisionEnum,
-            ),
+            specifiedType:
+                const FullType(TvetCompetencyAwardDecisionViewDecisionEnum),
           ) as TvetCompetencyAwardDecisionViewDecisionEnum;
           result.decision = valueDes;
           break;
@@ -289,10 +283,10 @@ class TvetCompetencyAwardDecisionViewDecisionEnum extends EnumClass {
       _$tvetCompetencyAwardDecisionViewDecisionEnum_correct;
 
   static Serializer<TvetCompetencyAwardDecisionViewDecisionEnum>
-  get serializer => _$tvetCompetencyAwardDecisionViewDecisionEnumSerializer;
+      get serializer => _$tvetCompetencyAwardDecisionViewDecisionEnumSerializer;
 
   const TvetCompetencyAwardDecisionViewDecisionEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TvetCompetencyAwardDecisionViewDecisionEnum> get values =>
       _$tvetCompetencyAwardDecisionViewDecisionEnumValues;

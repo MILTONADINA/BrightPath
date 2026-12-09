@@ -20,10 +20,8 @@ part 'admissions_packet_evidence_item_dto.g.dart';
 @BuiltValue()
 abstract class AdmissionsPacketEvidenceItemDto
     implements
-        Built<
-          AdmissionsPacketEvidenceItemDto,
-          AdmissionsPacketEvidenceItemDtoBuilder
-        > {
+        Built<AdmissionsPacketEvidenceItemDto,
+            AdmissionsPacketEvidenceItemDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -47,9 +45,9 @@ abstract class AdmissionsPacketEvidenceItemDto
 
   AdmissionsPacketEvidenceItemDto._();
 
-  factory AdmissionsPacketEvidenceItemDto([
-    void updates(AdmissionsPacketEvidenceItemDtoBuilder b),
-  ]) = _$AdmissionsPacketEvidenceItemDto;
+  factory AdmissionsPacketEvidenceItemDto(
+          [void updates(AdmissionsPacketEvidenceItemDtoBuilder b)]) =
+      _$AdmissionsPacketEvidenceItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsPacketEvidenceItemDtoBuilder b) => b;
@@ -64,7 +62,7 @@ class _$AdmissionsPacketEvidenceItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsPacketEvidenceItemDto,
-    _$AdmissionsPacketEvidenceItemDto,
+    _$AdmissionsPacketEvidenceItemDto
   ];
 
   @override
@@ -115,11 +113,9 @@ class _$AdmissionsPacketEvidenceItemDtoSerializer
     AdmissionsPacketEvidenceItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

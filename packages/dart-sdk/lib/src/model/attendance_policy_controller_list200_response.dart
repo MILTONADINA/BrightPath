@@ -20,10 +20,8 @@ part 'attendance_policy_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class AttendancePolicyControllerList200Response
     implements
-        Built<
-          AttendancePolicyControllerList200Response,
-          AttendancePolicyControllerList200ResponseBuilder
-        > {
+        Built<AttendancePolicyControllerList200Response,
+            AttendancePolicyControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class AttendancePolicyControllerList200Response
 
   AttendancePolicyControllerList200Response._();
 
-  factory AttendancePolicyControllerList200Response([
-    void updates(AttendancePolicyControllerList200ResponseBuilder b),
-  ]) = _$AttendancePolicyControllerList200Response;
+  factory AttendancePolicyControllerList200Response(
+          [void updates(AttendancePolicyControllerList200ResponseBuilder b)]) =
+      _$AttendancePolicyControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AttendancePolicyControllerList200ResponseBuilder b) =>
@@ -56,7 +54,7 @@ class _$AttendancePolicyControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AttendancePolicyControllerList200Response,
-    _$AttendancePolicyControllerList200Response,
+    _$AttendancePolicyControllerList200Response
   ];
 
   @override
@@ -99,11 +97,9 @@ class _$AttendancePolicyControllerList200ResponseSerializer
     AttendancePolicyControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

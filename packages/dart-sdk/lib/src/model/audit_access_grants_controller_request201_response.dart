@@ -20,10 +20,8 @@ part 'audit_access_grants_controller_request201_response.g.dart';
 @BuiltValue()
 abstract class AuditAccessGrantsControllerRequest201Response
     implements
-        Built<
-          AuditAccessGrantsControllerRequest201Response,
-          AuditAccessGrantsControllerRequest201ResponseBuilder
-        > {
+        Built<AuditAccessGrantsControllerRequest201Response,
+            AuditAccessGrantsControllerRequest201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class AuditAccessGrantsControllerRequest201Response
 
   AuditAccessGrantsControllerRequest201Response._();
 
-  factory AuditAccessGrantsControllerRequest201Response([
-    void updates(AuditAccessGrantsControllerRequest201ResponseBuilder b),
-  ]) = _$AuditAccessGrantsControllerRequest201Response;
+  factory AuditAccessGrantsControllerRequest201Response(
+          [void updates(
+              AuditAccessGrantsControllerRequest201ResponseBuilder b)]) =
+      _$AuditAccessGrantsControllerRequest201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AuditAccessGrantsControllerRequest201ResponseBuilder b,
-  ) => b;
+          AuditAccessGrantsControllerRequest201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AuditAccessGrantsControllerRequest201Response>
-  get serializer => _$AuditAccessGrantsControllerRequest201ResponseSerializer();
+      get serializer =>
+          _$AuditAccessGrantsControllerRequest201ResponseSerializer();
 }
 
 class _$AuditAccessGrantsControllerRequest201ResponseSerializer
@@ -58,7 +58,7 @@ class _$AuditAccessGrantsControllerRequest201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AuditAccessGrantsControllerRequest201Response,
-    _$AuditAccessGrantsControllerRequest201Response,
+    _$AuditAccessGrantsControllerRequest201Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$AuditAccessGrantsControllerRequest201ResponseSerializer
     AuditAccessGrantsControllerRequest201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

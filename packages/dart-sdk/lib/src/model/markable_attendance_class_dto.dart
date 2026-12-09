@@ -21,9 +21,9 @@ abstract class MarkableAttendanceClassDto
 
   MarkableAttendanceClassDto._();
 
-  factory MarkableAttendanceClassDto([
-    void updates(MarkableAttendanceClassDtoBuilder b),
-  ]) = _$MarkableAttendanceClassDto;
+  factory MarkableAttendanceClassDto(
+          [void updates(MarkableAttendanceClassDtoBuilder b)]) =
+      _$MarkableAttendanceClassDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(MarkableAttendanceClassDtoBuilder b) => b;
@@ -38,7 +38,7 @@ class _$MarkableAttendanceClassDtoSerializer
   @override
   final Iterable<Type> types = const [
     MarkableAttendanceClassDto,
-    _$MarkableAttendanceClassDto,
+    _$MarkableAttendanceClassDto
   ];
 
   @override
@@ -62,11 +62,9 @@ class _$MarkableAttendanceClassDtoSerializer
     MarkableAttendanceClassDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -21,10 +21,8 @@ part 'enrollments_class_queries_controller_find_by_class200_response.g.dart';
 @BuiltValue()
 abstract class EnrollmentsClassQueriesControllerFindByClass200Response
     implements
-        Built<
-          EnrollmentsClassQueriesControllerFindByClass200Response,
-          EnrollmentsClassQueriesControllerFindByClass200ResponseBuilder
-        > {
+        Built<EnrollmentsClassQueriesControllerFindByClass200Response,
+            EnrollmentsClassQueriesControllerFindByClass200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,32 +37,30 @@ abstract class EnrollmentsClassQueriesControllerFindByClass200Response
 
   EnrollmentsClassQueriesControllerFindByClass200Response._();
 
-  factory EnrollmentsClassQueriesControllerFindByClass200Response([
-    void updates(
-      EnrollmentsClassQueriesControllerFindByClass200ResponseBuilder b,
-    ),
-  ]) = _$EnrollmentsClassQueriesControllerFindByClass200Response;
+  factory EnrollmentsClassQueriesControllerFindByClass200Response(
+      [void updates(
+          EnrollmentsClassQueriesControllerFindByClass200ResponseBuilder
+              b)]) = _$EnrollmentsClassQueriesControllerFindByClass200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    EnrollmentsClassQueriesControllerFindByClass200ResponseBuilder b,
-  ) => b;
+          EnrollmentsClassQueriesControllerFindByClass200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<EnrollmentsClassQueriesControllerFindByClass200Response>
-  get serializer =>
-      _$EnrollmentsClassQueriesControllerFindByClass200ResponseSerializer();
+      get serializer =>
+          _$EnrollmentsClassQueriesControllerFindByClass200ResponseSerializer();
 }
 
 class _$EnrollmentsClassQueriesControllerFindByClass200ResponseSerializer
     implements
         PrimitiveSerializer<
-          EnrollmentsClassQueriesControllerFindByClass200Response
-        > {
+            EnrollmentsClassQueriesControllerFindByClass200Response> {
   @override
   final Iterable<Type> types = const [
     EnrollmentsClassQueriesControllerFindByClass200Response,
-    _$EnrollmentsClassQueriesControllerFindByClass200Response,
+    _$EnrollmentsClassQueriesControllerFindByClass200Response
   ];
 
   @override
@@ -84,9 +80,8 @@ class _$EnrollmentsClassQueriesControllerFindByClass200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(EnrollmentByClassItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(EnrollmentByClassItemDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -110,11 +105,9 @@ class _$EnrollmentsClassQueriesControllerFindByClass200ResponseSerializer
     EnrollmentsClassQueriesControllerFindByClass200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,7 +116,7 @@ class _$EnrollmentsClassQueriesControllerFindByClass200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required EnrollmentsClassQueriesControllerFindByClass200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -140,9 +133,8 @@ class _$EnrollmentsClassQueriesControllerFindByClass200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(EnrollmentByClassItemDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(EnrollmentByClassItemDto)]),
           ) as BuiltList<EnrollmentByClassItemDto>;
           result.data.replace(valueDes);
           break;

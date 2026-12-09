@@ -48,9 +48,9 @@ abstract class WebhookSubscriptionViewDto
 
   WebhookSubscriptionViewDto._();
 
-  factory WebhookSubscriptionViewDto([
-    void updates(WebhookSubscriptionViewDtoBuilder b),
-  ]) = _$WebhookSubscriptionViewDto;
+  factory WebhookSubscriptionViewDto(
+          [void updates(WebhookSubscriptionViewDtoBuilder b)]) =
+      _$WebhookSubscriptionViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WebhookSubscriptionViewDtoBuilder b) => b;
@@ -65,7 +65,7 @@ class _$WebhookSubscriptionViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     WebhookSubscriptionViewDto,
-    _$WebhookSubscriptionViewDto,
+    _$WebhookSubscriptionViewDto
   ];
 
   @override
@@ -123,11 +123,9 @@ class _$WebhookSubscriptionViewDtoSerializer
     WebhookSubscriptionViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

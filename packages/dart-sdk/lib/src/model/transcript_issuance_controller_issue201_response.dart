@@ -20,10 +20,8 @@ part 'transcript_issuance_controller_issue201_response.g.dart';
 @BuiltValue()
 abstract class TranscriptIssuanceControllerIssue201Response
     implements
-        Built<
-          TranscriptIssuanceControllerIssue201Response,
-          TranscriptIssuanceControllerIssue201ResponseBuilder
-        > {
+        Built<TranscriptIssuanceControllerIssue201Response,
+            TranscriptIssuanceControllerIssue201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class TranscriptIssuanceControllerIssue201Response
 
   TranscriptIssuanceControllerIssue201Response._();
 
-  factory TranscriptIssuanceControllerIssue201Response([
-    void updates(TranscriptIssuanceControllerIssue201ResponseBuilder b),
-  ]) = _$TranscriptIssuanceControllerIssue201Response;
+  factory TranscriptIssuanceControllerIssue201Response(
+          [void updates(
+              TranscriptIssuanceControllerIssue201ResponseBuilder b)]) =
+      _$TranscriptIssuanceControllerIssue201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TranscriptIssuanceControllerIssue201ResponseBuilder b,
-  ) => b;
+          TranscriptIssuanceControllerIssue201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TranscriptIssuanceControllerIssue201Response>
-  get serializer => _$TranscriptIssuanceControllerIssue201ResponseSerializer();
+      get serializer =>
+          _$TranscriptIssuanceControllerIssue201ResponseSerializer();
 }
 
 class _$TranscriptIssuanceControllerIssue201ResponseSerializer
@@ -58,7 +58,7 @@ class _$TranscriptIssuanceControllerIssue201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptIssuanceControllerIssue201Response,
-    _$TranscriptIssuanceControllerIssue201Response,
+    _$TranscriptIssuanceControllerIssue201Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$TranscriptIssuanceControllerIssue201ResponseSerializer
     TranscriptIssuanceControllerIssue201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

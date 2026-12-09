@@ -104,11 +104,11 @@ export default function JobSchedulesPage() {
   });
 
   const rollbackTargets = useMemo(() => {
-    const out: Record<string, number[]> = {};
+    let out: Record<string, number[]> = {};
     for (const key of Object.keys(history)) {
       const versions = knownVersions(history, key);
       const latest = versions[versions.length - 1]?.version ?? 0;
-      out[key] = versions.filter((v) => v.version < latest).map((v) => v.version);
+      out = { ...out, [key]: versions.filter((v) => v.version < latest).map((v) => v.version) };
     }
     return out;
   }, [history]);

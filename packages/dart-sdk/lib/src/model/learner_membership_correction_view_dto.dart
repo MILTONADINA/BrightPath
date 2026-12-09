@@ -22,10 +22,8 @@ part 'learner_membership_correction_view_dto.g.dart';
 @BuiltValue()
 abstract class LearnerMembershipCorrectionViewDto
     implements
-        Built<
-          LearnerMembershipCorrectionViewDto,
-          LearnerMembershipCorrectionViewDtoBuilder
-        > {
+        Built<LearnerMembershipCorrectionViewDto,
+            LearnerMembershipCorrectionViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -51,9 +49,9 @@ abstract class LearnerMembershipCorrectionViewDto
 
   LearnerMembershipCorrectionViewDto._();
 
-  factory LearnerMembershipCorrectionViewDto([
-    void updates(LearnerMembershipCorrectionViewDtoBuilder b),
-  ]) = _$LearnerMembershipCorrectionViewDto;
+  factory LearnerMembershipCorrectionViewDto(
+          [void updates(LearnerMembershipCorrectionViewDtoBuilder b)]) =
+      _$LearnerMembershipCorrectionViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LearnerMembershipCorrectionViewDtoBuilder b) => b;
@@ -68,7 +66,7 @@ class _$LearnerMembershipCorrectionViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     LearnerMembershipCorrectionViewDto,
-    _$LearnerMembershipCorrectionViewDto,
+    _$LearnerMembershipCorrectionViewDto
   ];
 
   @override
@@ -97,9 +95,8 @@ class _$LearnerMembershipCorrectionViewDtoSerializer
     yield r'outcome';
     yield serializers.serialize(
       object.outcome,
-      specifiedType: const FullType(
-        LearnerMembershipCorrectionViewDtoOutcomeEnum,
-      ),
+      specifiedType:
+          const FullType(LearnerMembershipCorrectionViewDtoOutcomeEnum),
     );
     yield r'replacement_decision_id';
     yield object.replacementDecisionId == null
@@ -128,11 +125,9 @@ class _$LearnerMembershipCorrectionViewDtoSerializer
     LearnerMembershipCorrectionViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -164,18 +159,16 @@ class _$LearnerMembershipCorrectionViewDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LearnerMembershipCorrectionViewDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(LearnerMembershipCorrectionViewDtoKindEnum),
           ) as LearnerMembershipCorrectionViewDtoKindEnum;
           result.kind = valueDes;
           break;
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LearnerMembershipCorrectionViewDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(LearnerMembershipCorrectionViewDtoOutcomeEnum),
           ) as LearnerMembershipCorrectionViewDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
@@ -239,7 +232,7 @@ class LearnerMembershipCorrectionViewDtoKindEnum extends EnumClass {
       _$learnerMembershipCorrectionViewDtoKindEnum_appealOutcome;
 
   static Serializer<LearnerMembershipCorrectionViewDtoKindEnum>
-  get serializer => _$learnerMembershipCorrectionViewDtoKindEnumSerializer;
+      get serializer => _$learnerMembershipCorrectionViewDtoKindEnumSerializer;
 
   const LearnerMembershipCorrectionViewDtoKindEnum._(String name) : super(name);
 
@@ -261,10 +254,11 @@ class LearnerMembershipCorrectionViewDtoOutcomeEnum extends EnumClass {
       _$learnerMembershipCorrectionViewDtoOutcomeEnum_amended;
 
   static Serializer<LearnerMembershipCorrectionViewDtoOutcomeEnum>
-  get serializer => _$learnerMembershipCorrectionViewDtoOutcomeEnumSerializer;
+      get serializer =>
+          _$learnerMembershipCorrectionViewDtoOutcomeEnumSerializer;
 
   const LearnerMembershipCorrectionViewDtoOutcomeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LearnerMembershipCorrectionViewDtoOutcomeEnum> get values =>
       _$learnerMembershipCorrectionViewDtoOutcomeEnumValues;

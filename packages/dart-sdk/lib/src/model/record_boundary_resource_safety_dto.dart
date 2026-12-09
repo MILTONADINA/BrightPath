@@ -17,10 +17,8 @@ part 'record_boundary_resource_safety_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundaryResourceSafetyDto
     implements
-        Built<
-          RecordBoundaryResourceSafetyDto,
-          RecordBoundaryResourceSafetyDtoBuilder
-        > {
+        Built<RecordBoundaryResourceSafetyDto,
+            RecordBoundaryResourceSafetyDtoBuilder> {
   @BuiltValueField(wireName: r'kind')
   String get kind;
 
@@ -34,9 +32,9 @@ abstract class RecordBoundaryResourceSafetyDto
 
   RecordBoundaryResourceSafetyDto._();
 
-  factory RecordBoundaryResourceSafetyDto([
-    void updates(RecordBoundaryResourceSafetyDtoBuilder b),
-  ]) = _$RecordBoundaryResourceSafetyDto;
+  factory RecordBoundaryResourceSafetyDto(
+          [void updates(RecordBoundaryResourceSafetyDtoBuilder b)]) =
+      _$RecordBoundaryResourceSafetyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundaryResourceSafetyDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$RecordBoundaryResourceSafetyDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundaryResourceSafetyDto,
-    _$RecordBoundaryResourceSafetyDto,
+    _$RecordBoundaryResourceSafetyDto
   ];
 
   @override
@@ -89,11 +87,9 @@ class _$RecordBoundaryResourceSafetyDtoSerializer
     RecordBoundaryResourceSafetyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

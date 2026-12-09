@@ -27,10 +27,8 @@ part 'typed_offline_operation_intake_dto.g.dart';
 @BuiltValue()
 abstract class TypedOfflineOperationIntakeDto
     implements
-        Built<
-          TypedOfflineOperationIntakeDto,
-          TypedOfflineOperationIntakeDtoBuilder
-        > {
+        Built<TypedOfflineOperationIntakeDto,
+            TypedOfflineOperationIntakeDtoBuilder> {
   /// Stable client intent id; never reused for different content.
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -78,9 +76,9 @@ abstract class TypedOfflineOperationIntakeDto
 
   TypedOfflineOperationIntakeDto._();
 
-  factory TypedOfflineOperationIntakeDto([
-    void updates(TypedOfflineOperationIntakeDtoBuilder b),
-  ]) = _$TypedOfflineOperationIntakeDto;
+  factory TypedOfflineOperationIntakeDto(
+          [void updates(TypedOfflineOperationIntakeDtoBuilder b)]) =
+      _$TypedOfflineOperationIntakeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TypedOfflineOperationIntakeDtoBuilder b) => b;
@@ -95,7 +93,7 @@ class _$TypedOfflineOperationIntakeDtoSerializer
   @override
   final Iterable<Type> types = const [
     TypedOfflineOperationIntakeDto,
-    _$TypedOfflineOperationIntakeDto,
+    _$TypedOfflineOperationIntakeDto
   ];
 
   @override
@@ -141,18 +139,14 @@ class _$TypedOfflineOperationIntakeDtoSerializer
     yield r'dependency_versions';
     yield serializers.serialize(
       object.dependencyVersions,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType(String),
-      ]),
+      specifiedType:
+          const FullType(BuiltMap, [FullType(String), FullType(String)]),
     );
     yield r'payload';
     yield serializers.serialize(
       object.payload,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
     yield r'state';
     yield serializers.serialize(
@@ -179,11 +173,9 @@ class _$TypedOfflineOperationIntakeDtoSerializer
     TypedOfflineOperationIntakeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -244,38 +236,32 @@ class _$TypedOfflineOperationIntakeDtoSerializer
         case r'dependency_versions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType(String),
-            ]),
+            specifiedType:
+                const FullType(BuiltMap, [FullType(String), FullType(String)]),
           ) as BuiltMap<String, String>;
           result.dependencyVersions.replace(valueDes);
           break;
         case r'payload':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.payload.replace(valueDes);
           break;
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TypedOfflineOperationIntakeDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(TypedOfflineOperationIntakeDtoStateEnum),
           ) as TypedOfflineOperationIntakeDtoStateEnum;
           result.state = valueDes;
           break;
         case r'recovery':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TypedOfflineOperationIntakeDtoRecoveryEnum,
-            ),
+            specifiedType:
+                const FullType(TypedOfflineOperationIntakeDtoRecoveryEnum),
           ) as TypedOfflineOperationIntakeDtoRecoveryEnum;
           result.recovery = valueDes;
           break;
@@ -369,7 +355,7 @@ class TypedOfflineOperationIntakeDtoRecoveryEnum extends EnumClass {
       _$typedOfflineOperationIntakeDtoRecoveryEnum_EXPORT_OR_PURGE;
 
   static Serializer<TypedOfflineOperationIntakeDtoRecoveryEnum>
-  get serializer => _$typedOfflineOperationIntakeDtoRecoveryEnumSerializer;
+      get serializer => _$typedOfflineOperationIntakeDtoRecoveryEnumSerializer;
 
   const TypedOfflineOperationIntakeDtoRecoveryEnum._(String name) : super(name);
 

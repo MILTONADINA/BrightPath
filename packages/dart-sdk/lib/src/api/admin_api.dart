@@ -39,7 +39,7 @@ class AdminApi {
   /// Throws [DioException] if API call or serialization fails
   @Deprecated('This operation has been deprecated')
   Future<Response<AdminControllerCleanupTestData200Response>>
-  adminControllerCleanupTestData({
+      adminControllerCleanupTestData({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -50,10 +50,16 @@ class AdminApi {
     final _path = r'/api/v1/admin/test-data/cleanup';
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -76,9 +82,8 @@ class AdminApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                AdminControllerCleanupTestData200Response,
-              ),
+              specifiedType:
+                  const FullType(AdminControllerCleanupTestData200Response),
             ) as AdminControllerCleanupTestData200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -118,7 +123,7 @@ class AdminApi {
   /// Returns a [Future] containing a [Response] with a [AdminControllerGetImportHistory200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AdminControllerGetImportHistory200Response>>
-  adminControllerGetImportHistory({
+      adminControllerGetImportHistory({
     int? page,
     int? limit,
     CancelToken? cancelToken,
@@ -131,10 +136,16 @@ class AdminApi {
     final _path = r'/api/v1/admin/import-history';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -145,11 +156,8 @@ class AdminApi {
       if (page != null)
         r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
     };
 
     final _response = await _dio.request<Object>(
@@ -169,9 +177,8 @@ class AdminApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                AdminControllerGetImportHistory200Response,
-              ),
+              specifiedType:
+                  const FullType(AdminControllerGetImportHistory200Response),
             ) as AdminControllerGetImportHistory200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -209,7 +216,7 @@ class AdminApi {
   /// Returns a [Future] containing a [Response] with a [AdminCostMetricsControllerCostMetrics200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AdminCostMetricsControllerCostMetrics200Response>>
-  adminCostMetricsControllerCostMetrics({
+      adminCostMetricsControllerCostMetrics({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -220,10 +227,16 @@ class AdminApi {
     final _path = r'/api/v1/admin/cost-metrics';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -247,8 +260,7 @@ class AdminApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AdminCostMetricsControllerCostMetrics200Response,
-              ),
+                  AdminCostMetricsControllerCostMetrics200Response),
             ) as AdminCostMetricsControllerCostMetrics200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -298,10 +310,16 @@ class AdminApi {
     final _path = r'/api/v1/admin/data-health';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -311,10 +329,7 @@ class AdminApi {
     final _queryParameters = <String, dynamic>{
       if (tenantId != null)
         r'tenantId': encodeQueryParameter(
-          _serializers,
-          tenantId,
-          const FullType(String),
-        ),
+            _serializers, tenantId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -355,10 +370,16 @@ class AdminApi {
     final _path = r'/api/v1/data/import/log';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -373,7 +394,10 @@ class AdminApi {
       _bodyData = _serializers.serialize(importLogDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -418,10 +442,16 @@ class AdminApi {
     final _path = r'/api/v1/admin/contract-overrides';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -433,13 +463,14 @@ class AdminApi {
 
     try {
       const _type = FullType(CreateContractOverrideDto);
-      _bodyData = _serializers.serialize(
-        createContractOverrideDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(createContractOverrideDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -484,10 +515,16 @@ class AdminApi {
     final _path = r'/api/v1/admin/email-whitelist';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -499,13 +536,14 @@ class AdminApi {
 
     try {
       const _type = FullType(CreateEmailWhitelistDto);
-      _bodyData = _serializers.serialize(
-        createEmailWhitelistDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createEmailWhitelistDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -550,10 +588,16 @@ class AdminApi {
     final _path = r'/api/v1/admin/contract-overrides';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -563,10 +607,7 @@ class AdminApi {
     final _queryParameters = <String, dynamic>{
       if (tenantId != null)
         r'tenantId': encodeQueryParameter(
-          _serializers,
-          tenantId,
-          const FullType(String),
-        ),
+            _serializers, tenantId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -615,10 +656,16 @@ class AdminApi {
     final _path = r'/api/v1/admin/email-whitelist';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -627,31 +674,19 @@ class AdminApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (before != null)
-        r'before': encodeQueryParameter(
-          _serializers,
-          before,
-          const FullType(String),
-        ),
+        r'before':
+            encodeQueryParameter(_serializers, before, const FullType(String)),
       if (page != null)
         r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (sort != null)
-        r'sort': encodeQueryParameter(
-          _serializers,
-          sort,
-          const FullType(String),
-        ),
+        r'sort':
+            encodeQueryParameter(_serializers, sort, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -692,17 +727,21 @@ class AdminApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/admin/contract-overrides/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -710,11 +749,8 @@ class AdminApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'tenantId': encodeQueryParameter(
-        _serializers,
-        tenantId,
-        const FullType(String),
-      ),
+      r'tenantId':
+          encodeQueryParameter(_serializers, tenantId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -753,17 +789,21 @@ class AdminApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/admin/email-whitelist/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -809,17 +849,21 @@ class AdminApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/admin/contract-overrides/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -828,21 +872,16 @@ class AdminApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'tenantId': encodeQueryParameter(
-        _serializers,
-        tenantId,
-        const FullType(String),
-      ),
+      r'tenantId':
+          encodeQueryParameter(_serializers, tenantId, const FullType(String)),
     };
 
     dynamic _bodyData;
 
     try {
       const _type = FullType(UpdateContractOverrideDto);
-      _bodyData = _serializers.serialize(
-        updateContractOverrideDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(updateContractOverrideDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _options.compose(

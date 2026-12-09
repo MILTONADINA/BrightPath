@@ -27,9 +27,9 @@ abstract class UniversityExamSeatListView
 
   UniversityExamSeatListView._();
 
-  factory UniversityExamSeatListView([
-    void updates(UniversityExamSeatListViewBuilder b),
-  ]) = _$UniversityExamSeatListView;
+  factory UniversityExamSeatListView(
+          [void updates(UniversityExamSeatListViewBuilder b)]) =
+      _$UniversityExamSeatListView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityExamSeatListViewBuilder b) => b;
@@ -44,7 +44,7 @@ class _$UniversityExamSeatListViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamSeatListView,
-    _$UniversityExamSeatListView,
+    _$UniversityExamSeatListView
   ];
 
   @override
@@ -58,9 +58,8 @@ class _$UniversityExamSeatListViewSerializer
     yield r'seats';
     yield serializers.serialize(
       object.seats,
-      specifiedType: const FullType(BuiltList, [
-        FullType(UniversityExamSeatReservationView),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(UniversityExamSeatReservationView)]),
     );
     yield r'students_allocated';
     yield serializers.serialize(
@@ -75,11 +74,9 @@ class _$UniversityExamSeatListViewSerializer
     UniversityExamSeatListView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -97,9 +94,8 @@ class _$UniversityExamSeatListViewSerializer
         case r'seats':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(UniversityExamSeatReservationView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(UniversityExamSeatReservationView)]),
           ) as BuiltList<UniversityExamSeatReservationView>;
           result.seats.replace(valueDes);
           break;

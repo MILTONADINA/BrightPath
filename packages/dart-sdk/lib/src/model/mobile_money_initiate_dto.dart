@@ -34,9 +34,9 @@ abstract class MobileMoneyInitiateDto
 
   MobileMoneyInitiateDto._();
 
-  factory MobileMoneyInitiateDto([
-    void updates(MobileMoneyInitiateDtoBuilder b),
-  ]) = _$MobileMoneyInitiateDto;
+  factory MobileMoneyInitiateDto(
+          [void updates(MobileMoneyInitiateDtoBuilder b)]) =
+      _$MobileMoneyInitiateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(MobileMoneyInitiateDtoBuilder b) => b;
@@ -51,7 +51,7 @@ class _$MobileMoneyInitiateDtoSerializer
   @override
   final Iterable<Type> types = const [
     MobileMoneyInitiateDto,
-    _$MobileMoneyInitiateDto,
+    _$MobileMoneyInitiateDto
   ];
 
   @override
@@ -92,11 +92,9 @@ class _$MobileMoneyInitiateDtoSerializer
     MobileMoneyInitiateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

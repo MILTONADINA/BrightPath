@@ -89,9 +89,9 @@ abstract class AssetJourneyWorkOrderRowDto
 
   AssetJourneyWorkOrderRowDto._();
 
-  factory AssetJourneyWorkOrderRowDto([
-    void updates(AssetJourneyWorkOrderRowDtoBuilder b),
-  ]) = _$AssetJourneyWorkOrderRowDto;
+  factory AssetJourneyWorkOrderRowDto(
+          [void updates(AssetJourneyWorkOrderRowDtoBuilder b)]) =
+      _$AssetJourneyWorkOrderRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyWorkOrderRowDtoBuilder b) => b;
@@ -106,7 +106,7 @@ class _$AssetJourneyWorkOrderRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyWorkOrderRowDto,
-    _$AssetJourneyWorkOrderRowDto,
+    _$AssetJourneyWorkOrderRowDto
   ];
 
   @override
@@ -155,9 +155,8 @@ class _$AssetJourneyWorkOrderRowDtoSerializer
     yield r'parts';
     yield serializers.serialize(
       object.parts,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AssetJourneyWorkOrderPartRowDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(AssetJourneyWorkOrderPartRowDto)]),
     );
     yield r'cost_amount';
     yield serializers.serialize(
@@ -214,11 +213,9 @@ class _$AssetJourneyWorkOrderRowDtoSerializer
     AssetJourneyWorkOrderRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -285,9 +282,8 @@ class _$AssetJourneyWorkOrderRowDtoSerializer
         case r'parts':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AssetJourneyWorkOrderPartRowDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AssetJourneyWorkOrderPartRowDto)]),
           ) as BuiltList<AssetJourneyWorkOrderPartRowDto>;
           result.parts.replace(valueDes);
           break;

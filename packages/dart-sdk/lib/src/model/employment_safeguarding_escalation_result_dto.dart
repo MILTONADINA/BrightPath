@@ -18,10 +18,8 @@ part 'employment_safeguarding_escalation_result_dto.g.dart';
 @BuiltValue()
 abstract class EmploymentSafeguardingEscalationResultDto
     implements
-        Built<
-          EmploymentSafeguardingEscalationResultDto,
-          EmploymentSafeguardingEscalationResultDtoBuilder
-        > {
+        Built<EmploymentSafeguardingEscalationResultDto,
+            EmploymentSafeguardingEscalationResultDtoBuilder> {
   @BuiltValueField(wireName: r'escalation')
   EmploymentSafeguardingEscalationRecordDto get escalation;
 
@@ -30,9 +28,9 @@ abstract class EmploymentSafeguardingEscalationResultDto
 
   EmploymentSafeguardingEscalationResultDto._();
 
-  factory EmploymentSafeguardingEscalationResultDto([
-    void updates(EmploymentSafeguardingEscalationResultDtoBuilder b),
-  ]) = _$EmploymentSafeguardingEscalationResultDto;
+  factory EmploymentSafeguardingEscalationResultDto(
+          [void updates(EmploymentSafeguardingEscalationResultDtoBuilder b)]) =
+      _$EmploymentSafeguardingEscalationResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentSafeguardingEscalationResultDtoBuilder b) =>
@@ -48,7 +46,7 @@ class _$EmploymentSafeguardingEscalationResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentSafeguardingEscalationResultDto,
-    _$EmploymentSafeguardingEscalationResultDto,
+    _$EmploymentSafeguardingEscalationResultDto
   ];
 
   @override
@@ -77,11 +75,9 @@ class _$EmploymentSafeguardingEscalationResultDtoSerializer
     EmploymentSafeguardingEscalationResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -99,9 +95,8 @@ class _$EmploymentSafeguardingEscalationResultDtoSerializer
         case r'escalation':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              EmploymentSafeguardingEscalationRecordDto,
-            ),
+            specifiedType:
+                const FullType(EmploymentSafeguardingEscalationRecordDto),
           ) as EmploymentSafeguardingEscalationRecordDto;
           result.escalation.replace(valueDes);
           break;

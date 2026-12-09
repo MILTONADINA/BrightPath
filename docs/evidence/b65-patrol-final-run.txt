@@ -1,0 +1,190 @@
+cwd: /Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend
+command: env -i PATH="$PATH" HOME="$HOME" TMPDIR="$TMPDIR" NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules pnpm exec jest --maxWorkers=3 --no-cache --verbose --testPathPatterns=b65-review- --json --outputFile=../docs/evidence/b65-patrol-results.json
+exit_code: 1
+FAIL src/finance/b65-review-provider-reservation-aid-headroom.spec.ts (13.7 s)
+  B65-C3 provider reservations must share aid-consumed obligation headroom
+    ✕ refuses PROMPT above the remaining 20.00 after aid (282 ms)
+    ✕ refuses MANDATE above the remaining 20.00 after aid (134 ms)
+    ✓ control: exact remaining headroom remains reservable (50 ms)
+    ✓ control: existing provider holds still reduce the separate reservation budget (2 ms)
+
+  ● B65-C3 provider reservations must share aid-consumed obligation headroom › refuses PROMPT above the remaining 20.00 after aid
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 3
+    + Received  + 3
+
+      Object {
+        "verdict": Object {
+    -     "outcome": "deny",
+    -     "reason": "obligation_headroom_insufficient",
+    +     "outcome": "reserved",
+    +     "reservationId": "synthetic-reservation",
+        },
+    -   "writes": 0,
+    +   "writes": 1,
+      }
+
+      113 |         verdict,
+      114 |         writes: f.db.provider_operation_reservations.create.mock.calls.length,
+    > 115 |       }).toEqual({
+          |          ^
+      116 |         verdict: {
+      117 |           outcome: 'deny',
+      118 |           reason: 'obligation_headroom_insufficient',
+
+      at finance/b65-review-provider-reservation-aid-headroom.spec.ts:115:10
+
+  ● B65-C3 provider reservations must share aid-consumed obligation headroom › refuses MANDATE above the remaining 20.00 after aid
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 3
+    + Received  + 3
+
+      Object {
+        "verdict": Object {
+    -     "outcome": "deny",
+    -     "reason": "obligation_headroom_insufficient",
+    +     "outcome": "reserved",
+    +     "reservationId": "synthetic-reservation",
+        },
+    -   "writes": 0,
+    +   "writes": 1,
+      }
+
+      113 |         verdict,
+      114 |         writes: f.db.provider_operation_reservations.create.mock.calls.length,
+    > 115 |       }).toEqual({
+          |          ^
+      116 |         verdict: {
+      117 |           outcome: 'deny',
+      118 |           reason: 'obligation_headroom_insufficient',
+
+      at finance/b65-review-provider-reservation-aid-headroom.spec.ts:115:10
+
+FAIL src/record-boundaries/finance/b65-review-writeoff-aid-headroom.spec.ts (16.218 s)
+  B65-C2 write-off headroom must count committed aid
+    ✕ refuses spending the same obligation value after an 80.00 aid credit (8 ms)
+    ✓ control: an obligation with no aid retains its exact unpaid headroom (1 ms)
+    ✓ control: the shipped profile still contains write-offs (1 ms)
+
+  ● B65-C2 write-off headroom must count committed aid › refuses spending the same obligation value after an 80.00 aid credit
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 2
+
+      Object {
+    -   "headroom": "20.00",
+    -   "refusal": "FINANCE.WRITEOFF.EXCEEDS_HEADROOM",
+    +   "headroom": "100.00",
+    +   "refusal": null,
+      }
+
+      91 |       refusal = error.code;
+      92 |     }
+    > 93 |     expect({ headroom: headroom.toFixed(2), refusal }).toEqual({
+         |                                                        ^
+      94 |       headroom: '20.00',
+      95 |       refusal: ErrorCode.FINANCE_WRITEOFF_EXCEEDS_HEADROOM,
+      96 |     });
+
+      at Object.<anonymous> (record-boundaries/finance/b65-review-writeoff-aid-headroom.spec.ts:93:56)
+
+FAIL src/boarding/b65-review-mess-bill-collection.spec.ts (23.607 s)
+  B65-C1 INV-MONEY-018 mess-bill metadata must not record collection
+    ✕ refuses unaudited initial collection through mess-bill creation (397 ms)
+    ✕ refuses an unaudited amount_paid PATCH: invent collection (108 ms)
+    ✕ refuses an unaudited amount_paid PATCH: erase collection (2 ms)
+    ✓ control: permits an ordinary notes-only PATCH without changing collection (91 ms)
+    ✓ control: the school predicate refuses a sibling-school bill (44 ms)
+
+  ● B65-C1 INV-MONEY-018 mess-bill metadata must not record collection › refuses unaudited initial collection through mess-bill creation
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 3
+    + Received  + 3
+
+      Object {
+    -   "amountPaid": "0.00",
+    +   "amountPaid": "100.00",
+        "auditFacts": 0,
+    -   "billsCreated": 0,
+    +   "billsCreated": 1,
+        "paymentFacts": 0,
+    -   "refused": true,
+    +   "refused": false,
+      }
+
+      115 |       paymentFacts: f.db.payments.create.mock.calls.length,
+      116 |       auditFacts: f.db.audit_logs.create.mock.calls.length,
+    > 117 |     }).toEqual({
+          |        ^
+      118 |       refused: true,
+      119 |       amountPaid: '0.00',
+      120 |       billsCreated: 0,
+
+      at Object.<anonymous> (boarding/b65-review-mess-bill-collection.spec.ts:117:8)
+
+  ● B65-C1 INV-MONEY-018 mess-bill metadata must not record collection › refuses an unaudited amount_paid PATCH: invent collection
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 2
+
+      Object {
+    -   "amountPaid": "0.00",
+    +   "amountPaid": "100.00",
+        "auditFacts": 0,
+        "paymentFacts": 0,
+    -   "refused": true,
+    +   "refused": false,
+      }
+
+      139 |         paymentFacts: f.db.payments.create.mock.calls.length,
+      140 |         auditFacts: f.db.audit_logs.create.mock.calls.length,
+    > 141 |       }).toEqual({
+          |          ^
+      142 |         refused: true,
+      143 |         amountPaid: initial,
+      144 |         paymentFacts: 0,
+
+      at boarding/b65-review-mess-bill-collection.spec.ts:141:10
+
+  ● B65-C1 INV-MONEY-018 mess-bill metadata must not record collection › refuses an unaudited amount_paid PATCH: erase collection
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 2
+
+      Object {
+    -   "amountPaid": "50.00",
+    +   "amountPaid": "0.00",
+        "auditFacts": 0,
+        "paymentFacts": 0,
+    -   "refused": true,
+    +   "refused": false,
+      }
+
+      139 |         paymentFacts: f.db.payments.create.mock.calls.length,
+      140 |         auditFacts: f.db.audit_logs.create.mock.calls.length,
+    > 141 |       }).toEqual({
+          |          ^
+      142 |         refused: true,
+      143 |         amountPaid: initial,
+      144 |         paymentFacts: 0,
+
+      at boarding/b65-review-mess-bill-collection.spec.ts:141:10
+
+Test Suites: 3 failed, 3 total
+Tests:       6 failed, 6 passed, 12 total
+Snapshots:   0 total
+Time:        30.696 s
+Ran all test suites matching b65-review-.
+Test results written to: ../docs/evidence/b65-patrol-results.json

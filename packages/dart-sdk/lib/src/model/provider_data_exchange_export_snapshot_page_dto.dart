@@ -18,10 +18,8 @@ part 'provider_data_exchange_export_snapshot_page_dto.g.dart';
 @BuiltValue()
 abstract class ProviderDataExchangeExportSnapshotPageDto
     implements
-        Built<
-          ProviderDataExchangeExportSnapshotPageDto,
-          ProviderDataExchangeExportSnapshotPageDtoBuilder
-        > {
+        Built<ProviderDataExchangeExportSnapshotPageDto,
+            ProviderDataExchangeExportSnapshotPageDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<ProviderDataExchangeExportSnapshotViewDto> get items;
 
@@ -30,9 +28,9 @@ abstract class ProviderDataExchangeExportSnapshotPageDto
 
   ProviderDataExchangeExportSnapshotPageDto._();
 
-  factory ProviderDataExchangeExportSnapshotPageDto([
-    void updates(ProviderDataExchangeExportSnapshotPageDtoBuilder b),
-  ]) = _$ProviderDataExchangeExportSnapshotPageDto;
+  factory ProviderDataExchangeExportSnapshotPageDto(
+          [void updates(ProviderDataExchangeExportSnapshotPageDtoBuilder b)]) =
+      _$ProviderDataExchangeExportSnapshotPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderDataExchangeExportSnapshotPageDtoBuilder b) =>
@@ -48,7 +46,7 @@ class _$ProviderDataExchangeExportSnapshotPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProviderDataExchangeExportSnapshotPageDto,
-    _$ProviderDataExchangeExportSnapshotPageDto,
+    _$ProviderDataExchangeExportSnapshotPageDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$ProviderDataExchangeExportSnapshotPageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ProviderDataExchangeExportSnapshotViewDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(ProviderDataExchangeExportSnapshotViewDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -81,11 +78,9 @@ class _$ProviderDataExchangeExportSnapshotPageDtoSerializer
     ProviderDataExchangeExportSnapshotPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -103,9 +98,8 @@ class _$ProviderDataExchangeExportSnapshotPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ProviderDataExchangeExportSnapshotViewDto),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(ProviderDataExchangeExportSnapshotViewDto)]),
           ) as BuiltList<ProviderDataExchangeExportSnapshotViewDto>;
           result.items.replace(valueDes);
           break;

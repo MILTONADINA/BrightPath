@@ -22,10 +22,8 @@ part 'security_round_observation_view.g.dart';
 @BuiltValue()
 abstract class SecurityRoundObservationView
     implements
-        Built<
-          SecurityRoundObservationView,
-          SecurityRoundObservationViewBuilder
-        > {
+        Built<SecurityRoundObservationView,
+            SecurityRoundObservationViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -52,9 +50,9 @@ abstract class SecurityRoundObservationView
 
   SecurityRoundObservationView._();
 
-  factory SecurityRoundObservationView([
-    void updates(SecurityRoundObservationViewBuilder b),
-  ]) = _$SecurityRoundObservationView;
+  factory SecurityRoundObservationView(
+          [void updates(SecurityRoundObservationViewBuilder b)]) =
+      _$SecurityRoundObservationView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityRoundObservationViewBuilder b) => b;
@@ -69,7 +67,7 @@ class _$SecurityRoundObservationViewSerializer
   @override
   final Iterable<Type> types = const [
     SecurityRoundObservationView,
-    _$SecurityRoundObservationView,
+    _$SecurityRoundObservationView
   ];
 
   @override
@@ -128,11 +126,9 @@ class _$SecurityRoundObservationViewSerializer
     SecurityRoundObservationView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

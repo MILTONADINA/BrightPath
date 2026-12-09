@@ -1,6 +1,6 @@
 import { classifyMpesaResultCode } from '../financial/mpesa-result-code';
 import { fromStripeMinorUnit } from './stripe-currency-amount.helper';
-import { providerEgressGet } from './provider-egress.helper';
+import { providerEgressGet } from '../common/provider-egress-deadline.helper';
 
 export type ProviderStatus = 'completed' | 'failed' | 'pending' | 'unknown';
 
@@ -307,6 +307,7 @@ export async function queryMtnWithConfig(
     ? await providerEgressGet(queryTarget, {
         headers: queryHeaders,
         timeoutMs: PROVIDER_TIMEOUT_MS,
+        deadlineMs: PROVIDER_TIMEOUT_MS,
       })
     : await fetch(queryTarget, {
         headers: queryHeaders,
@@ -338,6 +339,7 @@ export async function queryAirtelWithConfig(
       {
         headers: { Authorization: `Bearer ${apiKey}` },
         timeoutMs: PROVIDER_TIMEOUT_MS,
+        deadlineMs: PROVIDER_TIMEOUT_MS,
       },
     );
     data = await body(response);

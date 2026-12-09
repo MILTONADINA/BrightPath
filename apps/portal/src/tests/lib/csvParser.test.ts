@@ -5,6 +5,7 @@
  * Heavy async imports and DB operations are mocked.
  */
 
+import { buildCsv, parseCsvRows } from '@/lib/csv/serializeCsv';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 // Mock dependencies
@@ -52,7 +53,7 @@ describe('csvParser', () => {
   describe('parseCSV', () => {
     it('should parse a valid CSV file', async () => {
       const csvContent = 'full_name,email,phone\nAlice,alice@test.com,+254700000001\nBob,bob@test.com,+254700000002';
-      const file = new File([csvContent], 'test.csv', { type: 'text/csv' });
+      const file = new File([buildCsv(parseCsvRows(csvContent), { lineEnding: '\n' })], 'test.csv', { type: 'text/csv' });
 
       const result = await parseCSV(file);
 
@@ -65,21 +66,21 @@ describe('csvParser', () => {
 
     it('should reject CSV with only header', async () => {
       const csvContent = 'full_name,email,phone';
-      const file = new File([csvContent], 'test.csv', { type: 'text/csv' });
+      const file = new File([buildCsv(parseCsvRows(csvContent), { lineEnding: '\n' })], 'test.csv', { type: 'text/csv' });
 
       await expect(parseCSV(file)).rejects.toThrow('CSV file must have header and at least one data row');
     });
 
     it('should reject empty CSV', async () => {
       const csvContent = '';
-      const file = new File([csvContent], 'test.csv', { type: 'text/csv' });
+      const file = new File([buildCsv(parseCsvRows(csvContent), { lineEnding: '\n' })], 'test.csv', { type: 'text/csv' });
 
       await expect(parseCSV(file)).rejects.toThrow('CSV file must have header and at least one data row');
     });
 
     it('should handle missing values gracefully', async () => {
       const csvContent = 'name,email,phone\nAlice,,';
-      const file = new File([csvContent], 'test.csv', { type: 'text/csv' });
+      const file = new File([buildCsv(parseCsvRows(csvContent), { lineEnding: '\n' })], 'test.csv', { type: 'text/csv' });
 
       const result = await parseCSV(file);
 
@@ -89,7 +90,7 @@ describe('csvParser', () => {
 
     it('should trim values', async () => {
       const csvContent = 'name,email\n  Alice  , alice@test.com ';
-      const file = new File([csvContent], 'test.csv', { type: 'text/csv' });
+      const file = new File([buildCsv(parseCsvRows(csvContent), { lineEnding: '\n' })], 'test.csv', { type: 'text/csv' });
 
       const result = await parseCSV(file);
 
@@ -99,7 +100,7 @@ describe('csvParser', () => {
 
     it('should skip blank lines', async () => {
       const csvContent = 'name,email\nAlice,a@test.com\n\nBob,b@test.com\n';
-      const file = new File([csvContent], 'test.csv', { type: 'text/csv' });
+      const file = new File([buildCsv(parseCsvRows(csvContent), { lineEnding: '\n' })], 'test.csv', { type: 'text/csv' });
 
       const result = await parseCSV(file);
 

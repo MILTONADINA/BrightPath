@@ -20,10 +20,8 @@ part 'transport_controller_find_vehicle200_response.g.dart';
 @BuiltValue()
 abstract class TransportControllerFindVehicle200Response
     implements
-        Built<
-          TransportControllerFindVehicle200Response,
-          TransportControllerFindVehicle200ResponseBuilder
-        > {
+        Built<TransportControllerFindVehicle200Response,
+            TransportControllerFindVehicle200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class TransportControllerFindVehicle200Response
 
   TransportControllerFindVehicle200Response._();
 
-  factory TransportControllerFindVehicle200Response([
-    void updates(TransportControllerFindVehicle200ResponseBuilder b),
-  ]) = _$TransportControllerFindVehicle200Response;
+  factory TransportControllerFindVehicle200Response(
+          [void updates(TransportControllerFindVehicle200ResponseBuilder b)]) =
+      _$TransportControllerFindVehicle200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TransportControllerFindVehicle200ResponseBuilder b) =>
@@ -56,7 +54,7 @@ class _$TransportControllerFindVehicle200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TransportControllerFindVehicle200Response,
-    _$TransportControllerFindVehicle200Response,
+    _$TransportControllerFindVehicle200Response
   ];
 
   @override
@@ -99,11 +97,9 @@ class _$TransportControllerFindVehicle200ResponseSerializer
     TransportControllerFindVehicle200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

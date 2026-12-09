@@ -40,9 +40,9 @@ abstract class AlumniMentorshipMeasureDto
 
   AlumniMentorshipMeasureDto._();
 
-  factory AlumniMentorshipMeasureDto([
-    void updates(AlumniMentorshipMeasureDtoBuilder b),
-  ]) = _$AlumniMentorshipMeasureDto;
+  factory AlumniMentorshipMeasureDto(
+          [void updates(AlumniMentorshipMeasureDtoBuilder b)]) =
+      _$AlumniMentorshipMeasureDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniMentorshipMeasureDtoBuilder b) => b;
@@ -57,7 +57,7 @@ class _$AlumniMentorshipMeasureDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniMentorshipMeasureDto,
-    _$AlumniMentorshipMeasureDto,
+    _$AlumniMentorshipMeasureDto
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$AlumniMentorshipMeasureDtoSerializer
     AlumniMentorshipMeasureDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

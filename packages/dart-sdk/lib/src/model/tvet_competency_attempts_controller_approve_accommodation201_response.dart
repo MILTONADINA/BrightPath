@@ -20,10 +20,8 @@ part 'tvet_competency_attempts_controller_approve_accommodation201_response.g.da
 @BuiltValue()
 abstract class TvetCompetencyAttemptsControllerApproveAccommodation201Response
     implements
-        Built<
-          TvetCompetencyAttemptsControllerApproveAccommodation201Response,
-          TvetCompetencyAttemptsControllerApproveAccommodation201ResponseBuilder
-        > {
+        Built<TvetCompetencyAttemptsControllerApproveAccommodation201Response,
+            TvetCompetencyAttemptsControllerApproveAccommodation201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class TvetCompetencyAttemptsControllerApproveAccommodation201Response
 
   TvetCompetencyAttemptsControllerApproveAccommodation201Response._();
 
-  factory TvetCompetencyAttemptsControllerApproveAccommodation201Response([
-    void updates(
-      TvetCompetencyAttemptsControllerApproveAccommodation201ResponseBuilder b,
-    ),
-  ]) = _$TvetCompetencyAttemptsControllerApproveAccommodation201Response;
+  factory TvetCompetencyAttemptsControllerApproveAccommodation201Response(
+          [void updates(
+              TvetCompetencyAttemptsControllerApproveAccommodation201ResponseBuilder
+                  b)]) =
+      _$TvetCompetencyAttemptsControllerApproveAccommodation201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TvetCompetencyAttemptsControllerApproveAccommodation201ResponseBuilder b,
-  ) => b;
+          TvetCompetencyAttemptsControllerApproveAccommodation201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    TvetCompetencyAttemptsControllerApproveAccommodation201Response
-  >
-  get serializer =>
-      _$TvetCompetencyAttemptsControllerApproveAccommodation201ResponseSerializer();
+          TvetCompetencyAttemptsControllerApproveAccommodation201Response>
+      get serializer =>
+          _$TvetCompetencyAttemptsControllerApproveAccommodation201ResponseSerializer();
 }
 
 class _$TvetCompetencyAttemptsControllerApproveAccommodation201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TvetCompetencyAttemptsControllerApproveAccommodation201Response
-        > {
+            TvetCompetencyAttemptsControllerApproveAccommodation201Response> {
   @override
   final Iterable<Type> types = const [
     TvetCompetencyAttemptsControllerApproveAccommodation201Response,
-    _$TvetCompetencyAttemptsControllerApproveAccommodation201Response,
+    _$TvetCompetencyAttemptsControllerApproveAccommodation201Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$TvetCompetencyAttemptsControllerApproveAccommodation201ResponseSerialize
     TvetCompetencyAttemptsControllerApproveAccommodation201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$TvetCompetencyAttemptsControllerApproveAccommodation201ResponseSerialize
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TvetCompetencyAttemptsControllerApproveAccommodation201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

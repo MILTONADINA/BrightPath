@@ -8,7 +8,7 @@
 // backend/src/common/ux/ux-theme-contract.helper.ts), so a mockup hex can
 // never override readability. Status is never colour-only: each token owns a
 // distinct icon and the badge always shows text.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 export 'semantic_status_contrast.dart';
 

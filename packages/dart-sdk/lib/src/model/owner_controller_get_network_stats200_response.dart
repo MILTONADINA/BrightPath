@@ -20,10 +20,8 @@ part 'owner_controller_get_network_stats200_response.g.dart';
 @BuiltValue()
 abstract class OwnerControllerGetNetworkStats200Response
     implements
-        Built<
-          OwnerControllerGetNetworkStats200Response,
-          OwnerControllerGetNetworkStats200ResponseBuilder
-        > {
+        Built<OwnerControllerGetNetworkStats200Response,
+            OwnerControllerGetNetworkStats200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class OwnerControllerGetNetworkStats200Response
 
   OwnerControllerGetNetworkStats200Response._();
 
-  factory OwnerControllerGetNetworkStats200Response([
-    void updates(OwnerControllerGetNetworkStats200ResponseBuilder b),
-  ]) = _$OwnerControllerGetNetworkStats200Response;
+  factory OwnerControllerGetNetworkStats200Response(
+          [void updates(OwnerControllerGetNetworkStats200ResponseBuilder b)]) =
+      _$OwnerControllerGetNetworkStats200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(OwnerControllerGetNetworkStats200ResponseBuilder b) =>
@@ -56,7 +54,7 @@ class _$OwnerControllerGetNetworkStats200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     OwnerControllerGetNetworkStats200Response,
-    _$OwnerControllerGetNetworkStats200Response,
+    _$OwnerControllerGetNetworkStats200Response
   ];
 
   @override
@@ -99,11 +97,9 @@ class _$OwnerControllerGetNetworkStats200ResponseSerializer
     OwnerControllerGetNetworkStats200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

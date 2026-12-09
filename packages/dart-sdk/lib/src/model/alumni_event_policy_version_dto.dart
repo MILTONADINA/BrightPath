@@ -48,9 +48,9 @@ abstract class AlumniEventPolicyVersionDto
 
   AlumniEventPolicyVersionDto._();
 
-  factory AlumniEventPolicyVersionDto([
-    void updates(AlumniEventPolicyVersionDtoBuilder b),
-  ]) = _$AlumniEventPolicyVersionDto;
+  factory AlumniEventPolicyVersionDto(
+          [void updates(AlumniEventPolicyVersionDtoBuilder b)]) =
+      _$AlumniEventPolicyVersionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniEventPolicyVersionDtoBuilder b) => b;
@@ -65,7 +65,7 @@ class _$AlumniEventPolicyVersionDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniEventPolicyVersionDto,
-    _$AlumniEventPolicyVersionDto,
+    _$AlumniEventPolicyVersionDto
   ];
 
   @override
@@ -119,11 +119,9 @@ class _$AlumniEventPolicyVersionDtoSerializer
     AlumniEventPolicyVersionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

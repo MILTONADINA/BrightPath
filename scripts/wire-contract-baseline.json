@@ -1,6 +1,6 @@
 {
-  "inventoryFloor": 483,
-  "mappedFloor": 31,
+  "inventoryFloor": 484,
+  "mappedFloor": 34,
   "unmapped": [
     "academic_assignment_versions.effective_from",
     "academic_assignment_versions.effective_to",
@@ -92,8 +92,6 @@
     "collection_intents.settled_amount",
     "collection_settlements.amount",
     "comm_outbox.cost_minor",
-    "commercial_offers.price_amount",
-    "commercial_offers.tax_rate",
     "competency_assessments.assessment_date",
     "conduct_hearing_receipts.delivered_on",
     "contract_overrides.effective_date",

@@ -20,10 +20,8 @@ part 'auth_username_controller_validate_username201_response.g.dart';
 @BuiltValue()
 abstract class AuthUsernameControllerValidateUsername201Response
     implements
-        Built<
-          AuthUsernameControllerValidateUsername201Response,
-          AuthUsernameControllerValidateUsername201ResponseBuilder
-        > {
+        Built<AuthUsernameControllerValidateUsername201Response,
+            AuthUsernameControllerValidateUsername201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AuthUsernameControllerValidateUsername201Response
 
   AuthUsernameControllerValidateUsername201Response._();
 
-  factory AuthUsernameControllerValidateUsername201Response([
-    void updates(AuthUsernameControllerValidateUsername201ResponseBuilder b),
-  ]) = _$AuthUsernameControllerValidateUsername201Response;
+  factory AuthUsernameControllerValidateUsername201Response(
+          [void updates(
+              AuthUsernameControllerValidateUsername201ResponseBuilder b)]) =
+      _$AuthUsernameControllerValidateUsername201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AuthUsernameControllerValidateUsername201ResponseBuilder b,
-  ) => b;
+          AuthUsernameControllerValidateUsername201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AuthUsernameControllerValidateUsername201Response>
-  get serializer =>
-      _$AuthUsernameControllerValidateUsername201ResponseSerializer();
+      get serializer =>
+          _$AuthUsernameControllerValidateUsername201ResponseSerializer();
 }
 
 class _$AuthUsernameControllerValidateUsername201ResponseSerializer
@@ -59,7 +58,7 @@ class _$AuthUsernameControllerValidateUsername201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AuthUsernameControllerValidateUsername201Response,
-    _$AuthUsernameControllerValidateUsername201Response,
+    _$AuthUsernameControllerValidateUsername201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AuthUsernameControllerValidateUsername201ResponseSerializer
     AuthUsernameControllerValidateUsername201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -131,9 +128,8 @@ class _$AuthUsernameControllerValidateUsername201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ApiDtoErrorsUsernameValidationResponseDto,
-            ),
+            specifiedType:
+                const FullType(ApiDtoErrorsUsernameValidationResponseDto),
           ) as ApiDtoErrorsUsernameValidationResponseDto;
           result.data.replace(valueDes);
           break;

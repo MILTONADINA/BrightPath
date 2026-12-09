@@ -29,9 +29,9 @@ abstract class TertiaryDeferralReasonView
 
   TertiaryDeferralReasonView._();
 
-  factory TertiaryDeferralReasonView([
-    void updates(TertiaryDeferralReasonViewBuilder b),
-  ]) = _$TertiaryDeferralReasonView;
+  factory TertiaryDeferralReasonView(
+          [void updates(TertiaryDeferralReasonViewBuilder b)]) =
+      _$TertiaryDeferralReasonView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryDeferralReasonViewBuilder b) => b;
@@ -46,7 +46,7 @@ class _$TertiaryDeferralReasonViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryDeferralReasonView,
-    _$TertiaryDeferralReasonView,
+    _$TertiaryDeferralReasonView
   ];
 
   @override
@@ -82,11 +82,9 @@ class _$TertiaryDeferralReasonViewSerializer
     TertiaryDeferralReasonView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

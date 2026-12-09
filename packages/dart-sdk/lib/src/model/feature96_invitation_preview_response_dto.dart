@@ -20,10 +20,8 @@ part 'feature96_invitation_preview_response_dto.g.dart';
 @BuiltValue()
 abstract class Feature96InvitationPreviewResponseDto
     implements
-        Built<
-          Feature96InvitationPreviewResponseDto,
-          Feature96InvitationPreviewResponseDtoBuilder
-        > {
+        Built<Feature96InvitationPreviewResponseDto,
+            Feature96InvitationPreviewResponseDtoBuilder> {
   @BuiltValueField(wireName: r'valid')
   bool get valid;
 
@@ -48,9 +46,9 @@ abstract class Feature96InvitationPreviewResponseDto
 
   Feature96InvitationPreviewResponseDto._();
 
-  factory Feature96InvitationPreviewResponseDto([
-    void updates(Feature96InvitationPreviewResponseDtoBuilder b),
-  ]) = _$Feature96InvitationPreviewResponseDto;
+  factory Feature96InvitationPreviewResponseDto(
+          [void updates(Feature96InvitationPreviewResponseDtoBuilder b)]) =
+      _$Feature96InvitationPreviewResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(Feature96InvitationPreviewResponseDtoBuilder b) => b;
@@ -65,7 +63,7 @@ class _$Feature96InvitationPreviewResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     Feature96InvitationPreviewResponseDto,
-    _$Feature96InvitationPreviewResponseDto,
+    _$Feature96InvitationPreviewResponseDto
   ];
 
   @override
@@ -124,11 +122,9 @@ class _$Feature96InvitationPreviewResponseDtoSerializer
     Feature96InvitationPreviewResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -29,6 +29,7 @@ const WIRE = Buffer.from(
   'utf8',
 );
 const RAW_PREFIXES = [
+  '/api/v1/integrations/sandbox/attendance',
   '/api/v1/payments/providers/op-g36/callbacks',
   '/api/v1/integrations/callbacks/op-g36',
   '/api/v1/internal/communication/provider-callback/sandbox',

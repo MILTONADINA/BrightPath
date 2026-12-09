@@ -20,10 +20,8 @@ part 'bff_mfa_challenge_controller_challenge200_response.g.dart';
 @BuiltValue()
 abstract class BffMfaChallengeControllerChallenge200Response
     implements
-        Built<
-          BffMfaChallengeControllerChallenge200Response,
-          BffMfaChallengeControllerChallenge200ResponseBuilder
-        > {
+        Built<BffMfaChallengeControllerChallenge200Response,
+            BffMfaChallengeControllerChallenge200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class BffMfaChallengeControllerChallenge200Response
 
   BffMfaChallengeControllerChallenge200Response._();
 
-  factory BffMfaChallengeControllerChallenge200Response([
-    void updates(BffMfaChallengeControllerChallenge200ResponseBuilder b),
-  ]) = _$BffMfaChallengeControllerChallenge200Response;
+  factory BffMfaChallengeControllerChallenge200Response(
+          [void updates(
+              BffMfaChallengeControllerChallenge200ResponseBuilder b)]) =
+      _$BffMfaChallengeControllerChallenge200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    BffMfaChallengeControllerChallenge200ResponseBuilder b,
-  ) => b;
+          BffMfaChallengeControllerChallenge200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<BffMfaChallengeControllerChallenge200Response>
-  get serializer => _$BffMfaChallengeControllerChallenge200ResponseSerializer();
+      get serializer =>
+          _$BffMfaChallengeControllerChallenge200ResponseSerializer();
 }
 
 class _$BffMfaChallengeControllerChallenge200ResponseSerializer
@@ -58,7 +58,7 @@ class _$BffMfaChallengeControllerChallenge200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     BffMfaChallengeControllerChallenge200Response,
-    _$BffMfaChallengeControllerChallenge200Response,
+    _$BffMfaChallengeControllerChallenge200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$BffMfaChallengeControllerChallenge200ResponseSerializer
     BffMfaChallengeControllerChallenge200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

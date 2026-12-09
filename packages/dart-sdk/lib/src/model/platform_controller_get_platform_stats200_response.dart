@@ -20,10 +20,8 @@ part 'platform_controller_get_platform_stats200_response.g.dart';
 @BuiltValue()
 abstract class PlatformControllerGetPlatformStats200Response
     implements
-        Built<
-          PlatformControllerGetPlatformStats200Response,
-          PlatformControllerGetPlatformStats200ResponseBuilder
-        > {
+        Built<PlatformControllerGetPlatformStats200Response,
+            PlatformControllerGetPlatformStats200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class PlatformControllerGetPlatformStats200Response
 
   PlatformControllerGetPlatformStats200Response._();
 
-  factory PlatformControllerGetPlatformStats200Response([
-    void updates(PlatformControllerGetPlatformStats200ResponseBuilder b),
-  ]) = _$PlatformControllerGetPlatformStats200Response;
+  factory PlatformControllerGetPlatformStats200Response(
+          [void updates(
+              PlatformControllerGetPlatformStats200ResponseBuilder b)]) =
+      _$PlatformControllerGetPlatformStats200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    PlatformControllerGetPlatformStats200ResponseBuilder b,
-  ) => b;
+          PlatformControllerGetPlatformStats200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PlatformControllerGetPlatformStats200Response>
-  get serializer => _$PlatformControllerGetPlatformStats200ResponseSerializer();
+      get serializer =>
+          _$PlatformControllerGetPlatformStats200ResponseSerializer();
 }
 
 class _$PlatformControllerGetPlatformStats200ResponseSerializer
@@ -58,7 +58,7 @@ class _$PlatformControllerGetPlatformStats200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     PlatformControllerGetPlatformStats200Response,
-    _$PlatformControllerGetPlatformStats200Response,
+    _$PlatformControllerGetPlatformStats200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$PlatformControllerGetPlatformStats200ResponseSerializer
     PlatformControllerGetPlatformStats200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

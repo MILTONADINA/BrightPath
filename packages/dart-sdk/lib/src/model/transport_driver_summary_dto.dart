@@ -41,9 +41,9 @@ abstract class TransportDriverSummaryDto
 
   TransportDriverSummaryDto._();
 
-  factory TransportDriverSummaryDto([
-    void updates(TransportDriverSummaryDtoBuilder b),
-  ]) = _$TransportDriverSummaryDto;
+  factory TransportDriverSummaryDto(
+          [void updates(TransportDriverSummaryDtoBuilder b)]) =
+      _$TransportDriverSummaryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TransportDriverSummaryDtoBuilder b) => b;
@@ -58,7 +58,7 @@ class _$TransportDriverSummaryDtoSerializer
   @override
   final Iterable<Type> types = const [
     TransportDriverSummaryDto,
-    _$TransportDriverSummaryDto,
+    _$TransportDriverSummaryDto
   ];
 
   @override
@@ -109,11 +109,9 @@ class _$TransportDriverSummaryDtoSerializer
     TransportDriverSummaryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

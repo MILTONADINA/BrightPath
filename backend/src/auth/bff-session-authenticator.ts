@@ -1,9 +1,19 @@
 import { UnauthorizedException } from '@nestjs/common';
 import type { BffSessionStore } from './bff-session.store';
 import type { SupabaseStrategy } from './supabase.strategy';
+import type { Request } from 'express';
+
+type Principal = Awaited<
+  ReturnType<SupabaseStrategy['validateProviderAccessToken']>
+>;
+type SessionBinding = { sessionId: string; generation: number };
 
 /** The BFF session each principal this authenticator returned was loaded from. */
-const bffSessions = new WeakMap<object, string>();
+const bffSessions = new WeakMap<object, SessionBinding>();
+
+export function bffSessionBindingOf(principal: object): SessionBinding | null {
+  return bffSessions.get(principal) ?? null;
+}
 
 /**
  * The caller's own BFF session id, only for a principal produced by an actual
@@ -11,7 +21,7 @@ const bffSessions = new WeakMap<object, string>();
  */
 export function bffSessionIdOf(principal: unknown): string | null {
   return typeof principal === 'object' && principal !== null
-    ? (bffSessions.get(principal) ?? null)
+    ? (bffSessions.get(principal)?.sessionId ?? null)
     : null;
 }
 
@@ -23,9 +33,14 @@ export class BffSessionAuthenticator {
       SupabaseStrategy,
       'validateProviderAccessToken'
     >,
+    private readonly elevation?: (
+      principal: Principal,
+      sessionId: string,
+      request?: Request,
+    ) => Promise<Principal>,
   ) {}
 
-  async authenticate(handle: string) {
+  async authenticate(handle: string, request?: Request): Promise<Principal> {
     const material = await this.store.load(handle);
     const principal = await this.strategy.validateProviderAccessToken(
       material.credentials.accessToken,
@@ -40,6 +55,9 @@ export class BffSessionAuthenticator {
     }
     // Account validation is asynchronous. Recheck durable session authority
     // before returning; logout/rotation during that work must invalidate it.
+    const effective = this.elevation
+      ? await this.elevation(principal, material.binding.sessionId, request)
+      : principal;
     const current = await this.store.load(handle);
     if (
       current.binding.sessionId !== material.binding.sessionId ||
@@ -52,7 +70,10 @@ export class BffSessionAuthenticator {
     }
     // This is a backend principal, not a browser response projection.
     // Subsequent role/subscription/MFA/resource guards are not bypassed here.
-    bffSessions.set(principal, current.binding.sessionId);
-    return principal;
+    bffSessions.set(effective, {
+      sessionId: current.binding.sessionId,
+      generation: current.binding.generation,
+    });
+    return effective;
   }
 }

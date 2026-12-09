@@ -23,9 +23,7 @@ test('performance workflow isolates collection and runs fail-closed assertions',
   const workflow = await readFile(resolve(repoRoot, '.github/workflows/performance.yml'), 'utf8');
   // INV-SEC-084: third-party actions are pinned to a commit SHA with the tag
   // in a trailing comment, so the collection action is recognised in that form.
-  const actionIndex = workflow.search(
-    /uses: treosh\/lighthouse-ci-action@[0-9a-f]{40} # v12\b/,
-  );
+  const actionIndex = workflow.search(/uses: treosh\/lighthouse-ci-action@[0-9a-f]{40} # v12\b/);
   const enforcementIndex = workflow.indexOf('node scripts/run-lighthouse-assertions.mjs');
   const functionalCheckIndex = workflow.indexOf('node scripts/check-preview.mjs');
 
@@ -164,10 +162,7 @@ test('browser error monitoring is off: no Sentry SDK, replay or tracing payloads
   // apps/portal/src/lib/monitoring/sentry.ts was deleted with the Sentry SDK.
   // The telemetry-off guard now owns the "no SDK" rule (@sentry/browser and
   // @sentry/react are forbidden package imports), so assert that guard is wired.
-  assert.equal(
-    existsSync(resolve(repoRoot, 'apps/portal/src/lib/monitoring/sentry.ts')),
-    false,
-  );
+  assert.equal(existsSync(resolve(repoRoot, 'apps/portal/src/lib/monitoring/sentry.ts')), false);
   const telemetryOff = await readFile(
     resolve(repoRoot, 'apps/portal/src/tests/security/telemetry-off.test.ts'),
     'utf8'
@@ -179,14 +174,17 @@ test('browser error monitoring is off: no Sentry SDK, replay or tracing payloads
 
 test('web fonts do not block the pre-rendered first paint', async () => {
   const html = await readFile(resolve(repoRoot, 'apps/portal/index.html'), 'utf8');
-  const launcher = await readFile(
-    resolve(repoRoot, 'apps/portal/src/pages/Index.tsx'),
-    'utf8'
-  );
+  const launcher = await readFile(resolve(repoRoot, 'apps/portal/src/pages/Index.tsx'), 'utf8');
 
-  assert.match(html, /id="bp-font-stylesheet"[\s\S]*?media="print"/);
-  assert.doesNotMatch(html, /Fraunces[^"\n]*,500/);
-  assert.match(html, /<script src="\/load-fonts\.js" defer><\/script>/);
+  // The first-school portal ships no web font at all: the shell and the app paint with the
+  // system font stack, so no font request (remote stylesheet, preconnect, deferred loader or
+  // @font-face download) can delay or repaint the pre-rendered first paint.
+  const shell = await readFile(resolve(repoRoot, 'apps/portal/public/shell.css'), 'utf8');
+  assert.doesNotMatch(html, /fonts\.(?:googleapis|gstatic)\.com/);
+  assert.doesNotMatch(html, /load-fonts\.js|bp-font-stylesheet|@font-face|Fraunces/);
+  assert.match(html, /<link rel="stylesheet" href="\/shell\.css" \/>/);
+  assert.doesNotMatch(shell, /@font-face|@import|url\(|Fraunces/);
+  assert.match(shell, /font-family:[^;]*-apple-system[^;]*sans-serif/);
   assert.match(html, /<script type="module" async src="\/src\/main\.tsx"><\/script>/);
   assert.doesNotMatch(
     launcher,
@@ -259,7 +257,7 @@ test('assertion runner fails before spawning LHCI when collection produced no re
             return { status: 0 };
           },
         }),
-      /collection produced no lhr-<timestamp>\.json result files/,
+      /collection produced no lhr-<timestamp>\.json result files/
     );
     assert.equal(spawnCalls, 0, 'assertions must not run without an LHR');
   } finally {

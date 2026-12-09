@@ -16,10 +16,8 @@ part 'institution_model_appointment_end_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelAppointmentEndDto
     implements
-        Built<
-          InstitutionModelAppointmentEndDto,
-          InstitutionModelAppointmentEndDtoBuilder
-        > {
+        Built<InstitutionModelAppointmentEndDto,
+            InstitutionModelAppointmentEndDtoBuilder> {
   /// Client intent id (idempotency).
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -29,9 +27,9 @@ abstract class InstitutionModelAppointmentEndDto
 
   InstitutionModelAppointmentEndDto._();
 
-  factory InstitutionModelAppointmentEndDto([
-    void updates(InstitutionModelAppointmentEndDtoBuilder b),
-  ]) = _$InstitutionModelAppointmentEndDto;
+  factory InstitutionModelAppointmentEndDto(
+          [void updates(InstitutionModelAppointmentEndDtoBuilder b)]) =
+      _$InstitutionModelAppointmentEndDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelAppointmentEndDtoBuilder b) => b;
@@ -46,7 +44,7 @@ class _$InstitutionModelAppointmentEndDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelAppointmentEndDto,
-    _$InstitutionModelAppointmentEndDto,
+    _$InstitutionModelAppointmentEndDto
   ];
 
   @override
@@ -75,11 +73,9 @@ class _$InstitutionModelAppointmentEndDtoSerializer
     InstitutionModelAppointmentEndDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

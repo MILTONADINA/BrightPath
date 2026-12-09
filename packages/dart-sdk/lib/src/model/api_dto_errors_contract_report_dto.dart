@@ -21,10 +21,8 @@ part 'api_dto_errors_contract_report_dto.g.dart';
 @BuiltValue()
 abstract class ApiDtoErrorsContractReportDto
     implements
-        Built<
-          ApiDtoErrorsContractReportDto,
-          ApiDtoErrorsContractReportDtoBuilder
-        > {
+        Built<ApiDtoErrorsContractReportDto,
+            ApiDtoErrorsContractReportDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<ApiDtoErrorsContractRowDto> get items;
 
@@ -45,9 +43,9 @@ abstract class ApiDtoErrorsContractReportDto
 
   ApiDtoErrorsContractReportDto._();
 
-  factory ApiDtoErrorsContractReportDto([
-    void updates(ApiDtoErrorsContractReportDtoBuilder b),
-  ]) = _$ApiDtoErrorsContractReportDto;
+  factory ApiDtoErrorsContractReportDto(
+          [void updates(ApiDtoErrorsContractReportDtoBuilder b)]) =
+      _$ApiDtoErrorsContractReportDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApiDtoErrorsContractReportDtoBuilder b) => b;
@@ -62,7 +60,7 @@ class _$ApiDtoErrorsContractReportDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiDtoErrorsContractReportDto,
-    _$ApiDtoErrorsContractReportDto,
+    _$ApiDtoErrorsContractReportDto
   ];
 
   @override
@@ -76,9 +74,8 @@ class _$ApiDtoErrorsContractReportDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ApiDtoErrorsContractRowDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(ApiDtoErrorsContractRowDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -110,11 +107,9 @@ class _$ApiDtoErrorsContractReportDtoSerializer
     ApiDtoErrorsContractReportDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -132,9 +127,8 @@ class _$ApiDtoErrorsContractReportDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ApiDtoErrorsContractRowDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ApiDtoErrorsContractRowDto)]),
           ) as BuiltList<ApiDtoErrorsContractRowDto>;
           result.items.replace(valueDes);
           break;

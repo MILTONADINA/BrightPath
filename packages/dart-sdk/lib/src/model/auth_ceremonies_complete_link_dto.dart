@@ -17,10 +17,8 @@ part 'auth_ceremonies_complete_link_dto.g.dart';
 @BuiltValue()
 abstract class AuthCeremoniesCompleteLinkDto
     implements
-        Built<
-          AuthCeremoniesCompleteLinkDto,
-          AuthCeremoniesCompleteLinkDtoBuilder
-        > {
+        Built<AuthCeremoniesCompleteLinkDto,
+            AuthCeremoniesCompleteLinkDtoBuilder> {
   /// Single-use link token from the mailbox
   @BuiltValueField(wireName: r'token')
   String get token;
@@ -34,9 +32,9 @@ abstract class AuthCeremoniesCompleteLinkDto
 
   AuthCeremoniesCompleteLinkDto._();
 
-  factory AuthCeremoniesCompleteLinkDto([
-    void updates(AuthCeremoniesCompleteLinkDtoBuilder b),
-  ]) = _$AuthCeremoniesCompleteLinkDto;
+  factory AuthCeremoniesCompleteLinkDto(
+          [void updates(AuthCeremoniesCompleteLinkDtoBuilder b)]) =
+      _$AuthCeremoniesCompleteLinkDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AuthCeremoniesCompleteLinkDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$AuthCeremoniesCompleteLinkDtoSerializer
   @override
   final Iterable<Type> types = const [
     AuthCeremoniesCompleteLinkDto,
-    _$AuthCeremoniesCompleteLinkDto,
+    _$AuthCeremoniesCompleteLinkDto
   ];
 
   @override
@@ -85,11 +83,9 @@ class _$AuthCeremoniesCompleteLinkDtoSerializer
     AuthCeremoniesCompleteLinkDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -46,9 +46,9 @@ abstract class PrivacyAppendCorrectionDto
 
   PrivacyAppendCorrectionDto._();
 
-  factory PrivacyAppendCorrectionDto([
-    void updates(PrivacyAppendCorrectionDtoBuilder b),
-  ]) = _$PrivacyAppendCorrectionDto;
+  factory PrivacyAppendCorrectionDto(
+          [void updates(PrivacyAppendCorrectionDtoBuilder b)]) =
+      _$PrivacyAppendCorrectionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyAppendCorrectionDtoBuilder b) => b;
@@ -63,7 +63,7 @@ class _$PrivacyAppendCorrectionDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyAppendCorrectionDto,
-    _$PrivacyAppendCorrectionDto,
+    _$PrivacyAppendCorrectionDto
   ];
 
   @override
@@ -103,9 +103,8 @@ class _$PrivacyAppendCorrectionDtoSerializer
       yield r'propagation';
       yield serializers.serialize(
         object.propagation,
-        specifiedType: const FullType(BuiltList, [
-          FullType(PrivacyCorrectionPropagationDto),
-        ]),
+        specifiedType: const FullType(
+            BuiltList, [FullType(PrivacyCorrectionPropagationDto)]),
       );
     }
   }
@@ -116,11 +115,9 @@ class _$PrivacyAppendCorrectionDtoSerializer
     PrivacyAppendCorrectionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -145,9 +142,8 @@ class _$PrivacyAppendCorrectionDtoSerializer
         case r'fact_domain':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PrivacyAppendCorrectionDtoFactDomainEnum,
-            ),
+            specifiedType:
+                const FullType(PrivacyAppendCorrectionDtoFactDomainEnum),
           ) as PrivacyAppendCorrectionDtoFactDomainEnum;
           result.factDomain = valueDes;
           break;
@@ -175,9 +171,8 @@ class _$PrivacyAppendCorrectionDtoSerializer
         case r'propagation':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PrivacyCorrectionPropagationDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PrivacyCorrectionPropagationDto)]),
           ) as BuiltList<PrivacyCorrectionPropagationDto>;
           result.propagation.replace(valueDes);
           break;

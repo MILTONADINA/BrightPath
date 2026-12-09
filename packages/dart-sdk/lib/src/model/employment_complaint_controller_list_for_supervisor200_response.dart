@@ -20,10 +20,8 @@ part 'employment_complaint_controller_list_for_supervisor200_response.g.dart';
 @BuiltValue()
 abstract class EmploymentComplaintControllerListForSupervisor200Response
     implements
-        Built<
-          EmploymentComplaintControllerListForSupervisor200Response,
-          EmploymentComplaintControllerListForSupervisor200ResponseBuilder
-        > {
+        Built<EmploymentComplaintControllerListForSupervisor200Response,
+            EmploymentComplaintControllerListForSupervisor200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,31 @@ abstract class EmploymentComplaintControllerListForSupervisor200Response
 
   EmploymentComplaintControllerListForSupervisor200Response._();
 
-  factory EmploymentComplaintControllerListForSupervisor200Response([
-    void updates(
-      EmploymentComplaintControllerListForSupervisor200ResponseBuilder b,
-    ),
-  ]) = _$EmploymentComplaintControllerListForSupervisor200Response;
+  factory EmploymentComplaintControllerListForSupervisor200Response(
+          [void updates(
+              EmploymentComplaintControllerListForSupervisor200ResponseBuilder
+                  b)]) =
+      _$EmploymentComplaintControllerListForSupervisor200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    EmploymentComplaintControllerListForSupervisor200ResponseBuilder b,
-  ) => b;
+          EmploymentComplaintControllerListForSupervisor200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<EmploymentComplaintControllerListForSupervisor200Response>
-  get serializer =>
-      _$EmploymentComplaintControllerListForSupervisor200ResponseSerializer();
+      get serializer =>
+          _$EmploymentComplaintControllerListForSupervisor200ResponseSerializer();
 }
 
 class _$EmploymentComplaintControllerListForSupervisor200ResponseSerializer
     implements
         PrimitiveSerializer<
-          EmploymentComplaintControllerListForSupervisor200Response
-        > {
+            EmploymentComplaintControllerListForSupervisor200Response> {
   @override
   final Iterable<Type> types = const [
     EmploymentComplaintControllerListForSupervisor200Response,
-    _$EmploymentComplaintControllerListForSupervisor200Response,
+    _$EmploymentComplaintControllerListForSupervisor200Response
   ];
 
   @override
@@ -107,11 +104,9 @@ class _$EmploymentComplaintControllerListForSupervisor200ResponseSerializer
     EmploymentComplaintControllerListForSupervisor200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +115,7 @@ class _$EmploymentComplaintControllerListForSupervisor200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required EmploymentComplaintControllerListForSupervisor200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +132,8 @@ class _$EmploymentComplaintControllerListForSupervisor200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              EmploymentComplaintSupervisorPageView,
-            ),
+            specifiedType:
+                const FullType(EmploymentComplaintSupervisorPageView),
           ) as EmploymentComplaintSupervisorPageView;
           result.data.replace(valueDes);
           break;

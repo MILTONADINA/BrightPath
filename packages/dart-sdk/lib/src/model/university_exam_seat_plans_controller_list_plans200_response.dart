@@ -21,10 +21,8 @@ part 'university_exam_seat_plans_controller_list_plans200_response.g.dart';
 @BuiltValue()
 abstract class UniversityExamSeatPlansControllerListPlans200Response
     implements
-        Built<
-          UniversityExamSeatPlansControllerListPlans200Response,
-          UniversityExamSeatPlansControllerListPlans200ResponseBuilder
-        > {
+        Built<UniversityExamSeatPlansControllerListPlans200Response,
+            UniversityExamSeatPlansControllerListPlans200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,32 +37,30 @@ abstract class UniversityExamSeatPlansControllerListPlans200Response
 
   UniversityExamSeatPlansControllerListPlans200Response._();
 
-  factory UniversityExamSeatPlansControllerListPlans200Response([
-    void updates(
-      UniversityExamSeatPlansControllerListPlans200ResponseBuilder b,
-    ),
-  ]) = _$UniversityExamSeatPlansControllerListPlans200Response;
+  factory UniversityExamSeatPlansControllerListPlans200Response(
+      [void updates(
+          UniversityExamSeatPlansControllerListPlans200ResponseBuilder
+              b)]) = _$UniversityExamSeatPlansControllerListPlans200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityExamSeatPlansControllerListPlans200ResponseBuilder b,
-  ) => b;
+          UniversityExamSeatPlansControllerListPlans200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<UniversityExamSeatPlansControllerListPlans200Response>
-  get serializer =>
-      _$UniversityExamSeatPlansControllerListPlans200ResponseSerializer();
+      get serializer =>
+          _$UniversityExamSeatPlansControllerListPlans200ResponseSerializer();
 }
 
 class _$UniversityExamSeatPlansControllerListPlans200ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityExamSeatPlansControllerListPlans200Response
-        > {
+            UniversityExamSeatPlansControllerListPlans200Response> {
   @override
   final Iterable<Type> types = const [
     UniversityExamSeatPlansControllerListPlans200Response,
-    _$UniversityExamSeatPlansControllerListPlans200Response,
+    _$UniversityExamSeatPlansControllerListPlans200Response
   ];
 
   @override
@@ -84,9 +80,8 @@ class _$UniversityExamSeatPlansControllerListPlans200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(UniversityExamSeatPlanView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(UniversityExamSeatPlanView)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -110,11 +105,9 @@ class _$UniversityExamSeatPlansControllerListPlans200ResponseSerializer
     UniversityExamSeatPlansControllerListPlans200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,7 +116,7 @@ class _$UniversityExamSeatPlansControllerListPlans200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityExamSeatPlansControllerListPlans200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -140,9 +133,8 @@ class _$UniversityExamSeatPlansControllerListPlans200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(UniversityExamSeatPlanView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(UniversityExamSeatPlanView)]),
           ) as BuiltList<UniversityExamSeatPlanView>;
           result.data.replace(valueDes);
           break;

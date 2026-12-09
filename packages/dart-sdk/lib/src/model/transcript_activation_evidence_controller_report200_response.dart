@@ -20,10 +20,8 @@ part 'transcript_activation_evidence_controller_report200_response.g.dart';
 @BuiltValue()
 abstract class TranscriptActivationEvidenceControllerReport200Response
     implements
-        Built<
-          TranscriptActivationEvidenceControllerReport200Response,
-          TranscriptActivationEvidenceControllerReport200ResponseBuilder
-        > {
+        Built<TranscriptActivationEvidenceControllerReport200Response,
+            TranscriptActivationEvidenceControllerReport200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class TranscriptActivationEvidenceControllerReport200Response
 
   TranscriptActivationEvidenceControllerReport200Response._();
 
-  factory TranscriptActivationEvidenceControllerReport200Response([
-    void updates(
-      TranscriptActivationEvidenceControllerReport200ResponseBuilder b,
-    ),
-  ]) = _$TranscriptActivationEvidenceControllerReport200Response;
+  factory TranscriptActivationEvidenceControllerReport200Response(
+      [void updates(
+          TranscriptActivationEvidenceControllerReport200ResponseBuilder
+              b)]) = _$TranscriptActivationEvidenceControllerReport200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TranscriptActivationEvidenceControllerReport200ResponseBuilder b,
-  ) => b;
+          TranscriptActivationEvidenceControllerReport200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TranscriptActivationEvidenceControllerReport200Response>
-  get serializer =>
-      _$TranscriptActivationEvidenceControllerReport200ResponseSerializer();
+      get serializer =>
+          _$TranscriptActivationEvidenceControllerReport200ResponseSerializer();
 }
 
 class _$TranscriptActivationEvidenceControllerReport200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TranscriptActivationEvidenceControllerReport200Response
-        > {
+            TranscriptActivationEvidenceControllerReport200Response> {
   @override
   final Iterable<Type> types = const [
     TranscriptActivationEvidenceControllerReport200Response,
-    _$TranscriptActivationEvidenceControllerReport200Response,
+    _$TranscriptActivationEvidenceControllerReport200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$TranscriptActivationEvidenceControllerReport200ResponseSerializer
     TranscriptActivationEvidenceControllerReport200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$TranscriptActivationEvidenceControllerReport200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TranscriptActivationEvidenceControllerReport200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

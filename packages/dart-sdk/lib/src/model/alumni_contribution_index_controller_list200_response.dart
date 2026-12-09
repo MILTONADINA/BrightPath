@@ -20,10 +20,8 @@ part 'alumni_contribution_index_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class AlumniContributionIndexControllerList200Response
     implements
-        Built<
-          AlumniContributionIndexControllerList200Response,
-          AlumniContributionIndexControllerList200ResponseBuilder
-        > {
+        Built<AlumniContributionIndexControllerList200Response,
+            AlumniContributionIndexControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AlumniContributionIndexControllerList200Response
 
   AlumniContributionIndexControllerList200Response._();
 
-  factory AlumniContributionIndexControllerList200Response([
-    void updates(AlumniContributionIndexControllerList200ResponseBuilder b),
-  ]) = _$AlumniContributionIndexControllerList200Response;
+  factory AlumniContributionIndexControllerList200Response(
+          [void updates(
+              AlumniContributionIndexControllerList200ResponseBuilder b)]) =
+      _$AlumniContributionIndexControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniContributionIndexControllerList200ResponseBuilder b,
-  ) => b;
+          AlumniContributionIndexControllerList200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniContributionIndexControllerList200Response>
-  get serializer =>
-      _$AlumniContributionIndexControllerList200ResponseSerializer();
+      get serializer =>
+          _$AlumniContributionIndexControllerList200ResponseSerializer();
 }
 
 class _$AlumniContributionIndexControllerList200ResponseSerializer
@@ -59,7 +58,7 @@ class _$AlumniContributionIndexControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AlumniContributionIndexControllerList200Response,
-    _$AlumniContributionIndexControllerList200Response,
+    _$AlumniContributionIndexControllerList200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AlumniContributionIndexControllerList200ResponseSerializer
     AlumniContributionIndexControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

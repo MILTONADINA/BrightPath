@@ -28,10 +28,8 @@ part 'learner_membership_decision_dto.g.dart';
 @BuiltValue()
 abstract class LearnerMembershipDecisionDto
     implements
-        Built<
-          LearnerMembershipDecisionDto,
-          LearnerMembershipDecisionDtoBuilder
-        > {
+        Built<LearnerMembershipDecisionDto,
+            LearnerMembershipDecisionDtoBuilder> {
   @BuiltValueField(wireName: r'kind')
   LearnerMembershipDecisionDtoKindEnum get kind;
   // enum kindEnum {  promote,  repeat,  graduate,  };
@@ -81,9 +79,9 @@ abstract class LearnerMembershipDecisionDto
 
   LearnerMembershipDecisionDto._();
 
-  factory LearnerMembershipDecisionDto([
-    void updates(LearnerMembershipDecisionDtoBuilder b),
-  ]) = _$LearnerMembershipDecisionDto;
+  factory LearnerMembershipDecisionDto(
+          [void updates(LearnerMembershipDecisionDtoBuilder b)]) =
+      _$LearnerMembershipDecisionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LearnerMembershipDecisionDtoBuilder b) => b;
@@ -98,7 +96,7 @@ class _$LearnerMembershipDecisionDtoSerializer
   @override
   final Iterable<Type> types = const [
     LearnerMembershipDecisionDto,
-    _$LearnerMembershipDecisionDto,
+    _$LearnerMembershipDecisionDto
   ];
 
   @override
@@ -179,11 +177,9 @@ class _$LearnerMembershipDecisionDtoSerializer
     LearnerMembershipDecisionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -271,9 +267,8 @@ class _$LearnerMembershipDecisionDtoSerializer
         case r'apply_mode':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LearnerMembershipDecisionDtoApplyModeEnum,
-            ),
+            specifiedType:
+                const FullType(LearnerMembershipDecisionDtoApplyModeEnum),
           ) as LearnerMembershipDecisionDtoApplyModeEnum;
           result.applyMode = valueDes;
           break;

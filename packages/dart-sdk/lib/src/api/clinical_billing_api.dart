@@ -33,7 +33,7 @@ class ClinicalBillingApi {
   /// Returns a [Future] containing a [Response] with a [ClinicalBillingControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ClinicalBillingControllerCreate201Response>>
-  clinicalBillingControllerCreate({
+      clinicalBillingControllerCreate({
     required CreateClinicalObligationDto createClinicalObligationDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -45,10 +45,16 @@ class ClinicalBillingApi {
     final _path = r'/api/v1/clinical/obligations';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -60,13 +66,14 @@ class ClinicalBillingApi {
 
     try {
       const _type = FullType(CreateClinicalObligationDto);
-      _bodyData = _serializers.serialize(
-        createClinicalObligationDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(createClinicalObligationDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -90,9 +97,8 @@ class ClinicalBillingApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ClinicalBillingControllerCreate201Response,
-              ),
+              specifiedType:
+                  const FullType(ClinicalBillingControllerCreate201Response),
             ) as ClinicalBillingControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(

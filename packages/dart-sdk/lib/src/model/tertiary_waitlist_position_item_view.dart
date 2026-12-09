@@ -22,10 +22,8 @@ part 'tertiary_waitlist_position_item_view.g.dart';
 @BuiltValue()
 abstract class TertiaryWaitlistPositionItemView
     implements
-        Built<
-          TertiaryWaitlistPositionItemView,
-          TertiaryWaitlistPositionItemViewBuilder
-        > {
+        Built<TertiaryWaitlistPositionItemView,
+            TertiaryWaitlistPositionItemViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -50,9 +48,9 @@ abstract class TertiaryWaitlistPositionItemView
 
   TertiaryWaitlistPositionItemView._();
 
-  factory TertiaryWaitlistPositionItemView([
-    void updates(TertiaryWaitlistPositionItemViewBuilder b),
-  ]) = _$TertiaryWaitlistPositionItemView;
+  factory TertiaryWaitlistPositionItemView(
+          [void updates(TertiaryWaitlistPositionItemViewBuilder b)]) =
+      _$TertiaryWaitlistPositionItemView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryWaitlistPositionItemViewBuilder b) => b;
@@ -67,7 +65,7 @@ class _$TertiaryWaitlistPositionItemViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryWaitlistPositionItemView,
-    _$TertiaryWaitlistPositionItemView,
+    _$TertiaryWaitlistPositionItemView
   ];
 
   @override
@@ -123,11 +121,9 @@ class _$TertiaryWaitlistPositionItemViewSerializer
     TertiaryWaitlistPositionItemView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

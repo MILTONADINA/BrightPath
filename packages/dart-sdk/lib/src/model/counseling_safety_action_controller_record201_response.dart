@@ -20,10 +20,8 @@ part 'counseling_safety_action_controller_record201_response.g.dart';
 @BuiltValue()
 abstract class CounselingSafetyActionControllerRecord201Response
     implements
-        Built<
-          CounselingSafetyActionControllerRecord201Response,
-          CounselingSafetyActionControllerRecord201ResponseBuilder
-        > {
+        Built<CounselingSafetyActionControllerRecord201Response,
+            CounselingSafetyActionControllerRecord201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class CounselingSafetyActionControllerRecord201Response
 
   CounselingSafetyActionControllerRecord201Response._();
 
-  factory CounselingSafetyActionControllerRecord201Response([
-    void updates(CounselingSafetyActionControllerRecord201ResponseBuilder b),
-  ]) = _$CounselingSafetyActionControllerRecord201Response;
+  factory CounselingSafetyActionControllerRecord201Response(
+          [void updates(
+              CounselingSafetyActionControllerRecord201ResponseBuilder b)]) =
+      _$CounselingSafetyActionControllerRecord201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    CounselingSafetyActionControllerRecord201ResponseBuilder b,
-  ) => b;
+          CounselingSafetyActionControllerRecord201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<CounselingSafetyActionControllerRecord201Response>
-  get serializer =>
-      _$CounselingSafetyActionControllerRecord201ResponseSerializer();
+      get serializer =>
+          _$CounselingSafetyActionControllerRecord201ResponseSerializer();
 }
 
 class _$CounselingSafetyActionControllerRecord201ResponseSerializer
@@ -59,7 +58,7 @@ class _$CounselingSafetyActionControllerRecord201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     CounselingSafetyActionControllerRecord201Response,
-    _$CounselingSafetyActionControllerRecord201Response,
+    _$CounselingSafetyActionControllerRecord201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$CounselingSafetyActionControllerRecord201ResponseSerializer
     CounselingSafetyActionControllerRecord201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -20,10 +20,8 @@ part 'health_admin_checks_controller_check_integrations200_response.g.dart';
 @BuiltValue()
 abstract class HealthAdminChecksControllerCheckIntegrations200Response
     implements
-        Built<
-          HealthAdminChecksControllerCheckIntegrations200Response,
-          HealthAdminChecksControllerCheckIntegrations200ResponseBuilder
-        > {
+        Built<HealthAdminChecksControllerCheckIntegrations200Response,
+            HealthAdminChecksControllerCheckIntegrations200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class HealthAdminChecksControllerCheckIntegrations200Response
 
   HealthAdminChecksControllerCheckIntegrations200Response._();
 
-  factory HealthAdminChecksControllerCheckIntegrations200Response([
-    void updates(
-      HealthAdminChecksControllerCheckIntegrations200ResponseBuilder b,
-    ),
-  ]) = _$HealthAdminChecksControllerCheckIntegrations200Response;
+  factory HealthAdminChecksControllerCheckIntegrations200Response(
+      [void updates(
+          HealthAdminChecksControllerCheckIntegrations200ResponseBuilder
+              b)]) = _$HealthAdminChecksControllerCheckIntegrations200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    HealthAdminChecksControllerCheckIntegrations200ResponseBuilder b,
-  ) => b;
+          HealthAdminChecksControllerCheckIntegrations200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<HealthAdminChecksControllerCheckIntegrations200Response>
-  get serializer =>
-      _$HealthAdminChecksControllerCheckIntegrations200ResponseSerializer();
+      get serializer =>
+          _$HealthAdminChecksControllerCheckIntegrations200ResponseSerializer();
 }
 
 class _$HealthAdminChecksControllerCheckIntegrations200ResponseSerializer
     implements
         PrimitiveSerializer<
-          HealthAdminChecksControllerCheckIntegrations200Response
-        > {
+            HealthAdminChecksControllerCheckIntegrations200Response> {
   @override
   final Iterable<Type> types = const [
     HealthAdminChecksControllerCheckIntegrations200Response,
-    _$HealthAdminChecksControllerCheckIntegrations200Response,
+    _$HealthAdminChecksControllerCheckIntegrations200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$HealthAdminChecksControllerCheckIntegrations200ResponseSerializer
     HealthAdminChecksControllerCheckIntegrations200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$HealthAdminChecksControllerCheckIntegrations200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required HealthAdminChecksControllerCheckIntegrations200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

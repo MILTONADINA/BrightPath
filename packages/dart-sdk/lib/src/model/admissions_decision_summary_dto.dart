@@ -19,10 +19,8 @@ part 'admissions_decision_summary_dto.g.dart';
 @BuiltValue()
 abstract class AdmissionsDecisionSummaryDto
     implements
-        Built<
-          AdmissionsDecisionSummaryDto,
-          AdmissionsDecisionSummaryDtoBuilder
-        > {
+        Built<AdmissionsDecisionSummaryDto,
+            AdmissionsDecisionSummaryDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -40,9 +38,9 @@ abstract class AdmissionsDecisionSummaryDto
 
   AdmissionsDecisionSummaryDto._();
 
-  factory AdmissionsDecisionSummaryDto([
-    void updates(AdmissionsDecisionSummaryDtoBuilder b),
-  ]) = _$AdmissionsDecisionSummaryDto;
+  factory AdmissionsDecisionSummaryDto(
+          [void updates(AdmissionsDecisionSummaryDtoBuilder b)]) =
+      _$AdmissionsDecisionSummaryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsDecisionSummaryDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$AdmissionsDecisionSummaryDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsDecisionSummaryDto,
-    _$AdmissionsDecisionSummaryDto,
+    _$AdmissionsDecisionSummaryDto
   ];
 
   @override
@@ -101,11 +99,9 @@ class _$AdmissionsDecisionSummaryDtoSerializer
     AdmissionsDecisionSummaryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

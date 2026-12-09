@@ -41,6 +41,7 @@ import {
 } from './export-lifecycle.helper';
 import { loadGradeExportRows } from './export-grades-query.helper';
 import { setDownloadHeaders } from '../common/security-content/download-headers.helper';
+import { LegacyGradesExportQueryDto } from './dto/legacy-grades-export-query.dto';
 
 @ApiTags('Export')
 @ApiBearerAuth('supabase-jwt')
@@ -79,8 +80,7 @@ export class ExportGradesController {
   })
   async exportGrades(
     @Param('format') format: 'csv' | 'excel' | 'pdf',
-    @Query('studentId') studentId: string,
-    @Query('termId') termId: string,
+    @Query() query: LegacyGradesExportQueryDto,
     @Req() req: AuthenticatedRequest & ExportLifecycleCarrier,
     @Res() res: Response,
   ) {
@@ -88,6 +88,7 @@ export class ExportGradesController {
     // isolation are enforced in the query itself.
     const tenantId = requireTenantId(req.user.tenant_id);
     const grant = requireExportLifecycle(req, 'grades');
+    const { studentId, termId } = query;
     // uuid columns: reject a malformed token with a 400 instead of a 22P02 500.
     if (studentId && !isUUID(studentId)) {
       throw new BadRequestException('Invalid studentId');

@@ -58,6 +58,8 @@ describe('admin create binds the profile email to the auth identity (INV-TENANCY
           matches(auth, where) ? clone(auth) : null,
         ),
       },
+      // INV-SEC-109: the provider confirmed the account's address.
+      $queryRaw: jest.fn(async () => [{ email: auth.email }]),
       user_invitations_v2: {
         // Pending invitation exists, so the email check is what is under test.
         findFirst: jest.fn(async () => ({ id: 'inv-1' })),

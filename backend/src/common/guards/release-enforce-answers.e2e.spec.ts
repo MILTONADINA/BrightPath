@@ -354,9 +354,10 @@ describe('O-53-4 release gate answers on the routes warn-only staging served (BP
     const guards = (
       source.match(/provide: APP_GUARD, useClass: \w+/g) ?? []
     ).map((provider) => provider.replace(/^.*useClass: /, ''));
-    expect(guards.slice(0, 3)).toEqual([
+    expect(guards.slice(0, 4)).toEqual([
       'ReleasePreGateThrottlerGuard',
       'ReleaseAdmissionGuard',
+      'MachineCredentialBoundaryGuard',
       'ReleaseOperationGuard',
     ]);
   });

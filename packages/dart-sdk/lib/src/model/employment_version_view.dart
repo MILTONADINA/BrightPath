@@ -83,9 +83,8 @@ abstract class EmploymentVersionView
 
   EmploymentVersionView._();
 
-  factory EmploymentVersionView([
-    void updates(EmploymentVersionViewBuilder b),
-  ]) = _$EmploymentVersionView;
+  factory EmploymentVersionView(
+      [void updates(EmploymentVersionViewBuilder b)]) = _$EmploymentVersionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentVersionViewBuilder b) => b;
@@ -100,7 +99,7 @@ class _$EmploymentVersionViewSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentVersionView,
-    _$EmploymentVersionView,
+    _$EmploymentVersionView
   ];
 
   @override
@@ -207,11 +206,9 @@ class _$EmploymentVersionViewSerializer
     EmploymentVersionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -20,10 +20,8 @@ part 'ops_signals_controller_approve201_response.g.dart';
 @BuiltValue()
 abstract class OpsSignalsControllerApprove201Response
     implements
-        Built<
-          OpsSignalsControllerApprove201Response,
-          OpsSignalsControllerApprove201ResponseBuilder
-        > {
+        Built<OpsSignalsControllerApprove201Response,
+            OpsSignalsControllerApprove201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class OpsSignalsControllerApprove201Response
 
   OpsSignalsControllerApprove201Response._();
 
-  factory OpsSignalsControllerApprove201Response([
-    void updates(OpsSignalsControllerApprove201ResponseBuilder b),
-  ]) = _$OpsSignalsControllerApprove201Response;
+  factory OpsSignalsControllerApprove201Response(
+          [void updates(OpsSignalsControllerApprove201ResponseBuilder b)]) =
+      _$OpsSignalsControllerApprove201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(OpsSignalsControllerApprove201ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$OpsSignalsControllerApprove201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     OpsSignalsControllerApprove201Response,
-    _$OpsSignalsControllerApprove201Response,
+    _$OpsSignalsControllerApprove201Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$OpsSignalsControllerApprove201ResponseSerializer
     OpsSignalsControllerApprove201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -63,11 +63,12 @@ const MIGRATIONS = join(__dirname, '..', '..', '..', 'supabase', 'migrations');
 const SCHEMA = [
   '20261110124409_42_session_elevations',
   '20261120150000_42_session_elevations_platform_scope',
-  '20261208160000_42_session_elevations_release_control_purpose',
-  '20261208170000_42_session_elevations_release_control_binding',
-  '20261208160100_30_access_grants_release_owner_role',
+  '20261209042939_bff_session_authority_snapshot',
+  '20261209110000_42_session_elevations_release_control_purpose',
+  '20261209110200_42_session_elevations_release_control_binding',
+  '20261209110100_30_access_grants_release_owner_role',
   '20261118120000_30_platform_grant_revocations',
-  '20261208170100_30_release_owner_grant_revocation',
+  '20261209110300_30_release_owner_grant_revocation',
 ];
 const NIL = '00000000-0000-0000-0000-000000000000';
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));

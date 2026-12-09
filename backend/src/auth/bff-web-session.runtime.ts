@@ -46,7 +46,10 @@ export function createBffWebSessionRuntime(
   config: BffConfig,
   env: Env,
   db: Pick<PrismaService, '$queryRaw'>,
-  strategy: Pick<SupabaseStrategy, 'validateProviderAccessToken'>,
+  strategy: Pick<
+    SupabaseStrategy,
+    'validateProviderAccessToken' | 'applyBrowserSupportElevation'
+  >,
 ): BffWebSessionRuntime | null {
   if (!config.enabled) return null;
   if (!config.lifetime || !config.keys) {
@@ -94,7 +97,14 @@ export function createBffWebSessionRuntime(
       ),
   );
   const store = new BffSessionStore(db, crypto);
-  const authenticator = new BffSessionAuthenticator(store, strategy);
+  const authenticator = new BffSessionAuthenticator(
+    store,
+    strategy,
+    (principal, id, request) =>
+      request
+        ? strategy.applyBrowserSupportElevation(principal, id, request)
+        : Promise.resolve(principal),
+  );
   const idleMs = lifetime.idleSeconds * 1000;
   const lifecycle = new BffSessionLifecycle(
     db,

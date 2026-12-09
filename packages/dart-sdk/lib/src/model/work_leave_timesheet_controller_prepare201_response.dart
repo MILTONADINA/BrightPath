@@ -20,10 +20,8 @@ part 'work_leave_timesheet_controller_prepare201_response.g.dart';
 @BuiltValue()
 abstract class WorkLeaveTimesheetControllerPrepare201Response
     implements
-        Built<
-          WorkLeaveTimesheetControllerPrepare201Response,
-          WorkLeaveTimesheetControllerPrepare201ResponseBuilder
-        > {
+        Built<WorkLeaveTimesheetControllerPrepare201Response,
+            WorkLeaveTimesheetControllerPrepare201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class WorkLeaveTimesheetControllerPrepare201Response
 
   WorkLeaveTimesheetControllerPrepare201Response._();
 
-  factory WorkLeaveTimesheetControllerPrepare201Response([
-    void updates(WorkLeaveTimesheetControllerPrepare201ResponseBuilder b),
-  ]) = _$WorkLeaveTimesheetControllerPrepare201Response;
+  factory WorkLeaveTimesheetControllerPrepare201Response(
+          [void updates(
+              WorkLeaveTimesheetControllerPrepare201ResponseBuilder b)]) =
+      _$WorkLeaveTimesheetControllerPrepare201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    WorkLeaveTimesheetControllerPrepare201ResponseBuilder b,
-  ) => b;
+          WorkLeaveTimesheetControllerPrepare201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<WorkLeaveTimesheetControllerPrepare201Response>
-  get serializer =>
-      _$WorkLeaveTimesheetControllerPrepare201ResponseSerializer();
+      get serializer =>
+          _$WorkLeaveTimesheetControllerPrepare201ResponseSerializer();
 }
 
 class _$WorkLeaveTimesheetControllerPrepare201ResponseSerializer
@@ -59,7 +58,7 @@ class _$WorkLeaveTimesheetControllerPrepare201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeaveTimesheetControllerPrepare201Response,
-    _$WorkLeaveTimesheetControllerPrepare201Response,
+    _$WorkLeaveTimesheetControllerPrepare201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$WorkLeaveTimesheetControllerPrepare201ResponseSerializer
     WorkLeaveTimesheetControllerPrepare201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -131,9 +128,8 @@ class _$WorkLeaveTimesheetControllerPrepare201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              StaffWorkLeaveTimesheetPreparedResponseDto,
-            ),
+            specifiedType:
+                const FullType(StaffWorkLeaveTimesheetPreparedResponseDto),
           ) as StaffWorkLeaveTimesheetPreparedResponseDto;
           result.data.replace(valueDes);
           break;

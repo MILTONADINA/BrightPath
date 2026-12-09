@@ -20,10 +20,8 @@ part 'tvet_placement_outcome_controller_record201_response.g.dart';
 @BuiltValue()
 abstract class TvetPlacementOutcomeControllerRecord201Response
     implements
-        Built<
-          TvetPlacementOutcomeControllerRecord201Response,
-          TvetPlacementOutcomeControllerRecord201ResponseBuilder
-        > {
+        Built<TvetPlacementOutcomeControllerRecord201Response,
+            TvetPlacementOutcomeControllerRecord201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class TvetPlacementOutcomeControllerRecord201Response
 
   TvetPlacementOutcomeControllerRecord201Response._();
 
-  factory TvetPlacementOutcomeControllerRecord201Response([
-    void updates(TvetPlacementOutcomeControllerRecord201ResponseBuilder b),
-  ]) = _$TvetPlacementOutcomeControllerRecord201Response;
+  factory TvetPlacementOutcomeControllerRecord201Response(
+          [void updates(
+              TvetPlacementOutcomeControllerRecord201ResponseBuilder b)]) =
+      _$TvetPlacementOutcomeControllerRecord201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TvetPlacementOutcomeControllerRecord201ResponseBuilder b,
-  ) => b;
+          TvetPlacementOutcomeControllerRecord201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TvetPlacementOutcomeControllerRecord201Response>
-  get serializer =>
-      _$TvetPlacementOutcomeControllerRecord201ResponseSerializer();
+      get serializer =>
+          _$TvetPlacementOutcomeControllerRecord201ResponseSerializer();
 }
 
 class _$TvetPlacementOutcomeControllerRecord201ResponseSerializer
@@ -59,7 +58,7 @@ class _$TvetPlacementOutcomeControllerRecord201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TvetPlacementOutcomeControllerRecord201Response,
-    _$TvetPlacementOutcomeControllerRecord201Response,
+    _$TvetPlacementOutcomeControllerRecord201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$TvetPlacementOutcomeControllerRecord201ResponseSerializer
     TvetPlacementOutcomeControllerRecord201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -131,9 +128,8 @@ class _$TvetPlacementOutcomeControllerRecord201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TvetPlacementOutcomeRecordResponseDto,
-            ),
+            specifiedType:
+                const FullType(TvetPlacementOutcomeRecordResponseDto),
           ) as TvetPlacementOutcomeRecordResponseDto;
           result.data.replace(valueDes);
           break;

@@ -62,9 +62,9 @@ abstract class PrincipalCustomRoleView
 
   PrincipalCustomRoleView._();
 
-  factory PrincipalCustomRoleView([
-    void updates(PrincipalCustomRoleViewBuilder b),
-  ]) = _$PrincipalCustomRoleView;
+  factory PrincipalCustomRoleView(
+          [void updates(PrincipalCustomRoleViewBuilder b)]) =
+      _$PrincipalCustomRoleView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrincipalCustomRoleViewBuilder b) => b;
@@ -79,7 +79,7 @@ class _$PrincipalCustomRoleViewSerializer
   @override
   final Iterable<Type> types = const [
     PrincipalCustomRoleView,
-    _$PrincipalCustomRoleView,
+    _$PrincipalCustomRoleView
   ];
 
   @override
@@ -113,9 +113,8 @@ class _$PrincipalCustomRoleViewSerializer
     yield r'components';
     yield serializers.serialize(
       object.components,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PrincipalCustomRoleComponentView),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(PrincipalCustomRoleComponentView)]),
     );
     yield r'operations';
     yield serializers.serialize(
@@ -155,11 +154,9 @@ class _$PrincipalCustomRoleViewSerializer
     PrincipalCustomRoleView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -205,9 +202,8 @@ class _$PrincipalCustomRoleViewSerializer
         case r'components':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PrincipalCustomRoleComponentView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PrincipalCustomRoleComponentView)]),
           ) as BuiltList<PrincipalCustomRoleComponentView>;
           result.components.replace(valueDes);
           break;

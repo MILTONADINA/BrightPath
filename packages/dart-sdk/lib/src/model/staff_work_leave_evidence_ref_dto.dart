@@ -17,10 +17,8 @@ part 'staff_work_leave_evidence_ref_dto.g.dart';
 @BuiltValue()
 abstract class StaffWorkLeaveEvidenceRefDto
     implements
-        Built<
-          StaffWorkLeaveEvidenceRefDto,
-          StaffWorkLeaveEvidenceRefDtoBuilder
-        > {
+        Built<StaffWorkLeaveEvidenceRefDto,
+            StaffWorkLeaveEvidenceRefDtoBuilder> {
   @BuiltValueField(wireName: r'category')
   String get category;
 
@@ -32,9 +30,9 @@ abstract class StaffWorkLeaveEvidenceRefDto
 
   StaffWorkLeaveEvidenceRefDto._();
 
-  factory StaffWorkLeaveEvidenceRefDto([
-    void updates(StaffWorkLeaveEvidenceRefDtoBuilder b),
-  ]) = _$StaffWorkLeaveEvidenceRefDto;
+  factory StaffWorkLeaveEvidenceRefDto(
+          [void updates(StaffWorkLeaveEvidenceRefDtoBuilder b)]) =
+      _$StaffWorkLeaveEvidenceRefDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffWorkLeaveEvidenceRefDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$StaffWorkLeaveEvidenceRefDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffWorkLeaveEvidenceRefDto,
-    _$StaffWorkLeaveEvidenceRefDto,
+    _$StaffWorkLeaveEvidenceRefDto
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$StaffWorkLeaveEvidenceRefDtoSerializer
     StaffWorkLeaveEvidenceRefDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

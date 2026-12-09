@@ -163,6 +163,10 @@ function rowTables(store: object): Array<{ rows: Row[] }> {
 
 export function gap2World(now: Date = new Date()) {
   const base = grantStoreFake();
+  // SEC-059: authenticated subjects also need real-shaped provider session ids.
+  const providerSessions = new Map<string, string>(
+    INVITEES.map((invitee) => [invitee.id, randomUUID()]),
+  );
   seedOperator(base);
   for (const invitee of INVITEES) {
     // A fresh account made by the setup ceremony: no tenant, no school yet.
@@ -232,7 +236,23 @@ export function gap2World(now: Date = new Date()) {
     grade_current_projections: table(grades.projections, []),
     grade_versions: table(grades.grades, []),
     // Boot clock read and the session-elevation read (no elevation row).
-    $queryRaw: jest.fn(() => Promise.resolve([{ now: new Date() }])),
+    // AUTH-004: the accept transaction also reads the provider-confirmed
+    // address of the subject (auth.users, email_confirmed_at IS NOT NULL);
+    // every invitee here was made by the setup ceremony, which confirms it.
+    $queryRaw: jest.fn((sql: { sql?: string; values?: unknown[] }) => {
+      if (sql?.sql?.includes('auth.sessions')) {
+        const live = [...providerSessions].some(
+          ([userId, sessionId]) =>
+            sql.values?.includes(userId) && sql.values?.includes(sessionId),
+        );
+        return Promise.resolve(live ? [{ not_after: null }] : []);
+      }
+      if (sql?.sql?.includes('auth.users')) {
+        const who = INVITEES.find((i) => sql.values?.includes(i.id));
+        return Promise.resolve(who ? [{ email: who.email }] : []);
+      }
+      return Promise.resolve([{ now: new Date() }]);
+    }),
   };
   // Like Prisma, a throw inside the callback rolls every table back.
   store.$transaction = jest.fn(async (fn: (tx: unknown) => unknown) => {
@@ -295,7 +315,11 @@ export function gap2World(now: Date = new Date()) {
     return accepted;
   }
 
-  return { db: store, onboardAll };
+  return {
+    db: store,
+    onboardAll,
+    providerSessionId: (userId: string) => providerSessions.get(userId) ?? null,
+  };
 }
 
 export type Gap2World = ReturnType<typeof gap2World>;

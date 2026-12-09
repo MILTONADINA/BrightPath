@@ -2,15 +2,20 @@ import { randomBytes } from 'node:crypto';
 import { test, expect, credentialsOf } from './auth.fixture';
 import { declareListAJourney } from './list-a-gate';
 import { expectAuthenticatedView } from './authenticated-view';
-import { expectBffSessionContract, readSessionRoles, SESSION_COOKIE, submitSignInForm, watchProviderCalls } from './list-a-recovery-helpers';
+import {
+  expectBffSessionContract,
+  readSessionRoles,
+  SESSION_COOKIE,
+  submitSignInForm,
+  watchProviderCalls,
+} from './list-a-recovery-helpers';
 import type { BrowserContext, Page, Response } from '@playwright/test';
+import { observeSignIn, waitForSignInLanding } from './sign-in-readiness';
 
 /**
  * FIRST_SCHOOL_PORTAL_V1 list A rows 5, 7 and 8 (FIRST_SCHOOL_PORTAL_V1.md:91, :93, :94): password sign-in through
  * the BFF, the BFF session it creates, and the single-owner refresh of that session. Real portal, real BFF, real
- * provider behind it; the principal is seed.sh's teacher (password-only: the teacher label is outside the
- * MFA-required population, auth-principals.ts SIGN_IN_CHALLENGE_PRINCIPALS), so the sign-in is the password
- * ceremony alone.
+ * provider behind it; the principal is seed.sh's teacher, whose seed has no enrolled factor.
  *
  * Specs:
  *  - BP-IDENTITY-PASSWORD-001, feature 05 FR-002: authenticate through the provider password ceremony; unknown and
@@ -49,9 +54,12 @@ async function signInRefusal(page: Page): Promise<string> {
 
 /** Submits the sign-in form and returns the BFF login answer. */
 async function signIn(page: Page, email: string, password: string): Promise<Response> {
-  const answered = page.waitForResponse((r) => r.request().method() === 'POST' && pathOf(r) === LOGIN_PATH, {
-    timeout: 30_000,
-  });
+  const answered = page.waitForResponse(
+    (r) => r.request().method() === 'POST' && pathOf(r) === LOGIN_PATH,
+    {
+      timeout: 30_000,
+    }
+  );
   await submitSignInForm(page, email, password);
   return answered;
 }
@@ -61,7 +69,9 @@ async function signIn(page: Page, email: string, password: string): Promise<Resp
  * principal's `role` there is the provider's session role, not a school role; the school role is read from
  * GET /auth/roles (readSessionRoles).
  */
-async function sessionStatus(page: Page): Promise<{ status: number; principal: boolean; tenantBound: boolean; tokenFields: boolean }> {
+async function sessionStatus(
+  page: Page
+): Promise<{ status: number; principal: boolean; tenantBound: boolean; tokenFields: boolean }> {
   return page.evaluate(async () => {
     const response = await fetch('/api/v1/auth/web-session/status', { credentials: 'same-origin' });
     const text = await response.text();
@@ -76,7 +86,12 @@ async function sessionStatus(page: Page): Promise<{ status: number; principal: b
     } catch {
       principal = false;
     }
-    return { status: response.status, principal, tenantBound, tokenFields: /access_token|refresh_token|provider_token/i.test(text) };
+    return {
+      status: response.status,
+      principal,
+      tenantBound,
+      tokenFields: /access_token|refresh_token|provider_token/i.test(text),
+    };
   });
 }
 
@@ -84,57 +99,92 @@ const sessionCookieValue = async (context: BrowserContext) =>
   (await context.cookies()).find((cookie) => cookie.name === SESSION_COOKIE)?.value ?? null;
 
 declareListAJourney('password sign-in, BFF session creation and refresh', ['teacher'], {}, () =>
-  test.describe.serial('list A session journeys: password sign-in, session creation and refresh', () => {
+  test.describe
+    .serial('list A session journeys: password sign-in, session creation and refresh', () => {
     let context: BrowserContext | null = null;
     let page: Page | null = null;
     let providerCalls: string[] = [];
+    let unknownText = '';
+    let unknownStatus = 0;
+    let diagnostic: ReturnType<typeof observeSignIn> | undefined;
     const live = (): Page => {
       if (!page) throw new Error('the sign-in journey opened no session');
       return page;
     };
 
     test.afterAll(async () => {
+      await diagnostic?.stop();
       await context?.close();
     });
 
-    test('BP-IDENTITY-PASSWORD-001: an unknown address and a wrong password get the same identity-opaque refusal and no session; the teacher password then signs in through the BFF only', async ({
+    test('BP-IDENTITY-PASSWORD-001: an unknown address gets an identity-opaque refusal and no session', async ({
       browser,
       baseURL,
     }) => {
-      const teacher = credentialsOf('teacher');
       context = await browser.newContext({ baseURL });
       page = await context.newPage();
       providerCalls = watchProviderCalls(page);
+      diagnostic = observeSignIn(page, 'teacher-session');
 
       const unknown = await signIn(page, UNKNOWN_EMAIL, WRONG_PASSWORD);
       expect(unknown.status()).toBe(401);
-      const unknownText = await signInRefusal(page);
-      expect(await sessionCookieValue(context), 'a refused sign-in sets no session cookie').toBeNull();
+      unknownStatus = unknown.status();
+      unknownText = await signInRefusal(page);
+      expect(
+        await sessionCookieValue(context),
+        'a refused sign-in sets no session cookie'
+      ).toBeNull();
+    });
 
-      const rejected = await signIn(page, teacher.email, WRONG_PASSWORD);
-      expect(rejected.status()).toBe(unknown.status());
-      expect(await signInRefusal(page)).toBe(unknownText);
+    test('BP-IDENTITY-PASSWORD-001: a wrong password gets the same refusal and no session', async () => {
+      const current = live();
+      const rejected = await signIn(current, credentialsOf('teacher').email, WRONG_PASSWORD);
+      expect(rejected.status()).toBe(unknownStatus);
+      expect(await signInRefusal(current)).toBe(unknownText);
       expect(unknownText).not.toMatch(/not found|no account|does not exist|disabled|locked/i);
-      expect(await sessionCookieValue(context)).toBeNull();
-      expect(new URL(page.url()).pathname).toMatch(/^\/auth/);
+      expect(await sessionCookieValue(current.context())).toBeNull();
+      expect(new URL(current.url()).pathname).toMatch(/^\/auth/);
+    });
 
-      const accepted = await signIn(page, teacher.email, teacher.password);
+    test('BP-IDENTITY-PASSWORD-001: the teacher password signs in through the BFF only', async () => {
+      const teacher = credentialsOf('teacher');
+      const accepted = await signIn(live(), teacher.email, teacher.password);
       expect(accepted.status()).toBe(200);
-      expect(/access_token|refresh_token|provider_token/i.test(await accepted.text()), 'no provider token in the login answer').toBe(false);
-      await page.waitForURL((url) => !url.pathname.startsWith('/auth'), { timeout: 30_000 });
+      expect(
+        /access_token|refresh_token|provider_token/i.test(await accepted.text()),
+        'no provider token in the login answer'
+      ).toBe(false);
+      diagnostic?.stage('password-accepted');
       expect(providerCalls, 'the portal must never call the identity provider').toEqual([]);
+    });
+
+    test('BP-IDENTITY-PASSWORD-001: the accepted password reaches the signed-in shell', async () => {
+      expect(await waitForSignInLanding(live())).toBe('landed');
+      diagnostic?.stage('landed');
+      await expect(
+        live()
+          .getByRole('button', { name: /notification/i })
+          .first()
+      ).toBeVisible();
+      diagnostic?.stage('shell-ready');
+      expect(providerCalls).toEqual([]);
     });
 
     test('BP-SESSION-CREATE-001: the sign-in created one BFF session: an opaque Secure HttpOnly __Host- cookie with no Domain, no provider token in the browser or the login answer, and it reads back with the teacher role on a protected screen', async () => {
       const current = live();
       const cookie = (await current.context().cookies()).find((c) => c.name === SESSION_COOKIE);
       expect(cookie, 'the session cookie').toBeDefined();
-      expect(cookie?.domain.startsWith('.'), 'a __Host- cookie carries no Domain attribute').toBe(false);
+      expect(cookie?.domain.startsWith('.'), 'a __Host- cookie carries no Domain attribute').toBe(
+        false
+      );
       await expectBffSessionContract(current, [credentialsOf('teacher').password]);
 
       const status = await sessionStatus(current);
       expect(status.status).toBe(200);
-      expect(status.principal && status.tenantBound, 'the session names the principal and its tenant').toBe(true);
+      expect(
+        status.principal && status.tenantBound,
+        'the session names the principal and its tenant'
+      ).toBe(true);
       expect(status.tokenFields, 'the status answer carries no provider token').toBe(false);
       const roles = await readSessionRoles(current);
       expect(roles.status).toBe(200);
@@ -170,22 +220,32 @@ declareListAJourney('password sign-in, BFF session creation and refresh', ['teac
             body: JSON.stringify({ error: { code: 'UNAUTHORIZED', message: 'Unauthorized' } }),
           });
         },
-        { times: 1 },
+        { times: 1 }
       );
       const refreshes: number[] = [];
       current.on('response', (r) => {
-        if (r.request().method() === 'POST' && pathOf(r) === REFRESH_PATH) refreshes.push(r.status());
+        if (r.request().method() === 'POST' && pathOf(r) === REFRESH_PATH)
+          refreshes.push(r.status());
       });
-      const refreshed = current.waitForResponse((r) => r.request().method() === 'POST' && pathOf(r) === REFRESH_PATH, {
-        timeout: 30_000,
-      });
-      const retried = current.waitForResponse((r) => pathOf(r) === CONFIG_READ && r.status() === 200, { timeout: 30_000 });
+      const refreshed = current.waitForResponse(
+        (r) => r.request().method() === 'POST' && pathOf(r) === REFRESH_PATH,
+        {
+          timeout: 30_000,
+        }
+      );
+      const retried = current.waitForResponse(
+        (r) => pathOf(r) === CONFIG_READ && r.status() === 200,
+        { timeout: 30_000 }
+      );
       await current.goto('/teacher/home', { waitUntil: 'domcontentloaded' });
 
       const refresh = await refreshed;
       expect(injected, 'exactly one read was answered 401').toBe(1);
       expect(refresh.status()).toBe(200);
-      expect(/access_token|refresh_token|provider_token/i.test(await refresh.text()), 'no provider token in the refresh answer').toBe(false);
+      expect(
+        /access_token|refresh_token|provider_token/i.test(await refresh.text()),
+        'no provider token in the refresh answer'
+      ).toBe(false);
       await retried;
       await expectAuthenticatedView(current, '/teacher/home', /./);
       expect(refreshes, 'one single-flight refresh').toEqual([200]);
@@ -209,7 +269,9 @@ declareListAJourney('password sign-in, BFF session creation and refresh', ['teac
         if (stale && before) await replay.addCookies([{ ...stale, value: before }]);
         const replayPage = await replay.newPage();
         await replayPage.goto('/auth', { waitUntil: 'domcontentloaded' });
-        expect((await sessionStatus(replayPage)).status, 'the pre-rotation handle is refused').toBe(401);
+        expect((await sessionStatus(replayPage)).status, 'the pre-rotation handle is refused').toBe(
+          401
+        );
       } finally {
         await replay.close();
       }

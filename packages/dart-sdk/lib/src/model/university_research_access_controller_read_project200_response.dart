@@ -20,10 +20,8 @@ part 'university_research_access_controller_read_project200_response.g.dart';
 @BuiltValue()
 abstract class UniversityResearchAccessControllerReadProject200Response
     implements
-        Built<
-          UniversityResearchAccessControllerReadProject200Response,
-          UniversityResearchAccessControllerReadProject200ResponseBuilder
-        > {
+        Built<UniversityResearchAccessControllerReadProject200Response,
+            UniversityResearchAccessControllerReadProject200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class UniversityResearchAccessControllerReadProject200Response
 
   UniversityResearchAccessControllerReadProject200Response._();
 
-  factory UniversityResearchAccessControllerReadProject200Response([
-    void updates(
-      UniversityResearchAccessControllerReadProject200ResponseBuilder b,
-    ),
-  ]) = _$UniversityResearchAccessControllerReadProject200Response;
+  factory UniversityResearchAccessControllerReadProject200Response(
+      [void updates(
+          UniversityResearchAccessControllerReadProject200ResponseBuilder
+              b)]) = _$UniversityResearchAccessControllerReadProject200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityResearchAccessControllerReadProject200ResponseBuilder b,
-  ) => b;
+          UniversityResearchAccessControllerReadProject200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<UniversityResearchAccessControllerReadProject200Response>
-  get serializer =>
-      _$UniversityResearchAccessControllerReadProject200ResponseSerializer();
+      get serializer =>
+          _$UniversityResearchAccessControllerReadProject200ResponseSerializer();
 }
 
 class _$UniversityResearchAccessControllerReadProject200ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityResearchAccessControllerReadProject200Response
-        > {
+            UniversityResearchAccessControllerReadProject200Response> {
   @override
   final Iterable<Type> types = const [
     UniversityResearchAccessControllerReadProject200Response,
-    _$UniversityResearchAccessControllerReadProject200Response,
+    _$UniversityResearchAccessControllerReadProject200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$UniversityResearchAccessControllerReadProject200ResponseSerializer
     UniversityResearchAccessControllerReadProject200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$UniversityResearchAccessControllerReadProject200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityResearchAccessControllerReadProject200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

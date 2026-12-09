@@ -63,7 +63,7 @@ class _$UpdateUserAccountDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateUserAccountDto,
-    _$UpdateUserAccountDto,
+    _$UpdateUserAccountDto
   ];
 
   @override
@@ -122,11 +122,9 @@ class _$UpdateUserAccountDtoSerializer
     UpdateUserAccountDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -15,19 +15,17 @@ part 'withdraw_recruitment_application_dto.g.dart';
 @BuiltValue()
 abstract class WithdrawRecruitmentApplicationDto
     implements
-        Built<
-          WithdrawRecruitmentApplicationDto,
-          WithdrawRecruitmentApplicationDtoBuilder
-        > {
+        Built<WithdrawRecruitmentApplicationDto,
+            WithdrawRecruitmentApplicationDtoBuilder> {
   /// Client intent id; a replay returns the same withdrawal.
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
   WithdrawRecruitmentApplicationDto._();
 
-  factory WithdrawRecruitmentApplicationDto([
-    void updates(WithdrawRecruitmentApplicationDtoBuilder b),
-  ]) = _$WithdrawRecruitmentApplicationDto;
+  factory WithdrawRecruitmentApplicationDto(
+          [void updates(WithdrawRecruitmentApplicationDtoBuilder b)]) =
+      _$WithdrawRecruitmentApplicationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WithdrawRecruitmentApplicationDtoBuilder b) => b;
@@ -42,7 +40,7 @@ class _$WithdrawRecruitmentApplicationDtoSerializer
   @override
   final Iterable<Type> types = const [
     WithdrawRecruitmentApplicationDto,
-    _$WithdrawRecruitmentApplicationDto,
+    _$WithdrawRecruitmentApplicationDto
   ];
 
   @override
@@ -66,11 +64,9 @@ class _$WithdrawRecruitmentApplicationDtoSerializer
     WithdrawRecruitmentApplicationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

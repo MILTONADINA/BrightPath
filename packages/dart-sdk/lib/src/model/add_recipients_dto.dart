@@ -68,11 +68,9 @@ class _$AddRecipientsDtoSerializer
     AddRecipientsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -97,9 +95,8 @@ class _$AddRecipientsDtoSerializer
         case r'recipients':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RecipientItemDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(RecipientItemDto)]),
           ) as BuiltList<RecipientItemDto>;
           result.recipients.replace(valueDes);
           break;

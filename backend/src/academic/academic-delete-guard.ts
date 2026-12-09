@@ -1,4 +1,5 @@
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   AcademicTransaction,
@@ -230,9 +231,14 @@ export function deleteGradeLevelSafely(
   prisma: PrismaService,
   id: string,
   tenantId: string,
+  scopeWhere: Prisma.grade_levelsWhereInput = {},
 ) {
   return runAcademicSerialized(prisma, async (tx) => {
     await lockAcademicParent(tx, 'grade_levels', id, tenantId);
+    const where = { ...scopeWhere, id, tenant_id: tenantId };
+    if (!(await tx.grade_levels.findFirst({ where, select: { id: true } }))) {
+      throw new NotFoundException('Grade level not found');
+    }
     await assertNoLiveCascadeChildren(
       tx,
       'grade_levels',
@@ -241,7 +247,7 @@ export function deleteGradeLevelSafely(
       tenantId,
       'grade level',
     );
-    return tx.grade_levels.deleteMany({ where: { id, tenant_id: tenantId } });
+    return tx.grade_levels.deleteMany({ where });
   });
 }
 

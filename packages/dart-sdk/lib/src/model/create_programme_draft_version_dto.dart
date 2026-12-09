@@ -23,10 +23,8 @@ part 'create_programme_draft_version_dto.g.dart';
 @BuiltValue()
 abstract class CreateProgrammeDraftVersionDto
     implements
-        Built<
-          CreateProgrammeDraftVersionDto,
-          CreateProgrammeDraftVersionDtoBuilder
-        > {
+        Built<CreateProgrammeDraftVersionDto,
+            CreateProgrammeDraftVersionDtoBuilder> {
   /// Idempotency key for this draft intent
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -60,9 +58,9 @@ abstract class CreateProgrammeDraftVersionDto
 
   CreateProgrammeDraftVersionDto._();
 
-  factory CreateProgrammeDraftVersionDto([
-    void updates(CreateProgrammeDraftVersionDtoBuilder b),
-  ]) = _$CreateProgrammeDraftVersionDto;
+  factory CreateProgrammeDraftVersionDto(
+          [void updates(CreateProgrammeDraftVersionDtoBuilder b)]) =
+      _$CreateProgrammeDraftVersionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateProgrammeDraftVersionDtoBuilder b) => b;
@@ -77,7 +75,7 @@ class _$CreateProgrammeDraftVersionDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateProgrammeDraftVersionDto,
-    _$CreateProgrammeDraftVersionDto,
+    _$CreateProgrammeDraftVersionDto
   ];
 
   @override
@@ -142,11 +140,9 @@ class _$CreateProgrammeDraftVersionDtoSerializer
     CreateProgrammeDraftVersionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

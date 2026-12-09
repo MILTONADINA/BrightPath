@@ -65,7 +65,7 @@ class _$IctDeviceRegisterDtoSerializer
   @override
   final Iterable<Type> types = const [
     IctDeviceRegisterDto,
-    _$IctDeviceRegisterDto,
+    _$IctDeviceRegisterDto
   ];
 
   @override
@@ -123,11 +123,9 @@ class _$IctDeviceRegisterDtoSerializer
     IctDeviceRegisterDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

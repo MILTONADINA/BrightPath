@@ -16,10 +16,8 @@ part 'alumni_event_check_in_correction_dto.g.dart';
 @BuiltValue()
 abstract class AlumniEventCheckInCorrectionDto
     implements
-        Built<
-          AlumniEventCheckInCorrectionDto,
-          AlumniEventCheckInCorrectionDtoBuilder
-        > {
+        Built<AlumniEventCheckInCorrectionDto,
+            AlumniEventCheckInCorrectionDtoBuilder> {
   /// Stable operation identity
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -29,9 +27,9 @@ abstract class AlumniEventCheckInCorrectionDto
 
   AlumniEventCheckInCorrectionDto._();
 
-  factory AlumniEventCheckInCorrectionDto([
-    void updates(AlumniEventCheckInCorrectionDtoBuilder b),
-  ]) = _$AlumniEventCheckInCorrectionDto;
+  factory AlumniEventCheckInCorrectionDto(
+          [void updates(AlumniEventCheckInCorrectionDtoBuilder b)]) =
+      _$AlumniEventCheckInCorrectionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniEventCheckInCorrectionDtoBuilder b) => b;
@@ -46,7 +44,7 @@ class _$AlumniEventCheckInCorrectionDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniEventCheckInCorrectionDto,
-    _$AlumniEventCheckInCorrectionDto,
+    _$AlumniEventCheckInCorrectionDto
   ];
 
   @override
@@ -75,11 +73,9 @@ class _$AlumniEventCheckInCorrectionDtoSerializer
     AlumniEventCheckInCorrectionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

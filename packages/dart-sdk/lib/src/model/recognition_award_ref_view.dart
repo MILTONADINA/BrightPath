@@ -24,9 +24,9 @@ abstract class RecognitionAwardRefView
 
   RecognitionAwardRefView._();
 
-  factory RecognitionAwardRefView([
-    void updates(RecognitionAwardRefViewBuilder b),
-  ]) = _$RecognitionAwardRefView;
+  factory RecognitionAwardRefView(
+          [void updates(RecognitionAwardRefViewBuilder b)]) =
+      _$RecognitionAwardRefView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecognitionAwardRefViewBuilder b) => b;
@@ -41,7 +41,7 @@ class _$RecognitionAwardRefViewSerializer
   @override
   final Iterable<Type> types = const [
     RecognitionAwardRefView,
-    _$RecognitionAwardRefView,
+    _$RecognitionAwardRefView
   ];
 
   @override
@@ -70,11 +70,9 @@ class _$RecognitionAwardRefViewSerializer
     RecognitionAwardRefView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

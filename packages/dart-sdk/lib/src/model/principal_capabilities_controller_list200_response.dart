@@ -20,10 +20,8 @@ part 'principal_capabilities_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class PrincipalCapabilitiesControllerList200Response
     implements
-        Built<
-          PrincipalCapabilitiesControllerList200Response,
-          PrincipalCapabilitiesControllerList200ResponseBuilder
-        > {
+        Built<PrincipalCapabilitiesControllerList200Response,
+            PrincipalCapabilitiesControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class PrincipalCapabilitiesControllerList200Response
 
   PrincipalCapabilitiesControllerList200Response._();
 
-  factory PrincipalCapabilitiesControllerList200Response([
-    void updates(PrincipalCapabilitiesControllerList200ResponseBuilder b),
-  ]) = _$PrincipalCapabilitiesControllerList200Response;
+  factory PrincipalCapabilitiesControllerList200Response(
+          [void updates(
+              PrincipalCapabilitiesControllerList200ResponseBuilder b)]) =
+      _$PrincipalCapabilitiesControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    PrincipalCapabilitiesControllerList200ResponseBuilder b,
-  ) => b;
+          PrincipalCapabilitiesControllerList200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PrincipalCapabilitiesControllerList200Response>
-  get serializer =>
-      _$PrincipalCapabilitiesControllerList200ResponseSerializer();
+      get serializer =>
+          _$PrincipalCapabilitiesControllerList200ResponseSerializer();
 }
 
 class _$PrincipalCapabilitiesControllerList200ResponseSerializer
@@ -59,7 +58,7 @@ class _$PrincipalCapabilitiesControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     PrincipalCapabilitiesControllerList200Response,
-    _$PrincipalCapabilitiesControllerList200Response,
+    _$PrincipalCapabilitiesControllerList200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$PrincipalCapabilitiesControllerList200ResponseSerializer
     PrincipalCapabilitiesControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

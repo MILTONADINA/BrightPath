@@ -528,7 +528,7 @@ function smokeInstalledConsumers(root, rootLeaves, pnpmVersions, failures) {
     const Ajv = AjvModule.default ?? AjvModule;
     assert.equal(new Ajv().validate({ type: 'string' }, 'tenant'), true);
 
-    const protobuf = loadPnpmPackage(root, 'protobufjs', '7.6.5');
+    const protobuf = loadPnpmPackage(root, 'protobufjs', '7.6.6');
     const protobufRoot = protobuf.Root.fromJSON({
       nested: { Tenant: { fields: { id: { id: 1, type: 'string' } } } },
     });

@@ -382,7 +382,11 @@ Independent of 1-8. Cf. `docs/deployment/DOMAIN_SETUP.md`:
    - `app.<domain>` → Vercel (portal)
    - `api.<domain>` → Vercel (backend)
 3. Update `FRONTEND_URL` on the Vercel backend to the new portal URL.
-4. Update `VITE_API_URL` on Vercel portal/marketing projects to the new API URL.
+4. Export deployment-day `BACKEND_ORIGIN` in the portal deployment shell,
+   regenerate routing and deploy with `--local-config` per
+   `docs/deployment/DEPLOYMENT_GUIDE.md` section 5.2. Browser calls stay relative
+   `/api/v1`. Run section 5.4; stop promotion if the same-origin JSON check fails.
+   Marketing has a separate `NEXT_PUBLIC_API_URL` setting (section 6.2).
 5. Keep Flutter on platform TLS, set an HTTPS `API_BASE_URL`, verify the public
    chain/hostname/expiry on supported real devices, and run
    `node scripts/check-flutter-transport-trust.mjs`. Do not add pins without an

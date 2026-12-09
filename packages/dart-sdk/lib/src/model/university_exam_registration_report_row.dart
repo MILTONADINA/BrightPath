@@ -17,10 +17,8 @@ part 'university_exam_registration_report_row.g.dart';
 @BuiltValue()
 abstract class UniversityExamRegistrationReportRow
     implements
-        Built<
-          UniversityExamRegistrationReportRow,
-          UniversityExamRegistrationReportRowBuilder
-        > {
+        Built<UniversityExamRegistrationReportRow,
+            UniversityExamRegistrationReportRowBuilder> {
   @BuiltValueField(wireName: r'status')
   String get status;
 
@@ -29,9 +27,9 @@ abstract class UniversityExamRegistrationReportRow
 
   UniversityExamRegistrationReportRow._();
 
-  factory UniversityExamRegistrationReportRow([
-    void updates(UniversityExamRegistrationReportRowBuilder b),
-  ]) = _$UniversityExamRegistrationReportRow;
+  factory UniversityExamRegistrationReportRow(
+          [void updates(UniversityExamRegistrationReportRowBuilder b)]) =
+      _$UniversityExamRegistrationReportRow;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityExamRegistrationReportRowBuilder b) => b;
@@ -46,7 +44,7 @@ class _$UniversityExamRegistrationReportRowSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamRegistrationReportRow,
-    _$UniversityExamRegistrationReportRow,
+    _$UniversityExamRegistrationReportRow
   ];
 
   @override
@@ -75,11 +73,9 @@ class _$UniversityExamRegistrationReportRowSerializer
     UniversityExamRegistrationReportRow object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

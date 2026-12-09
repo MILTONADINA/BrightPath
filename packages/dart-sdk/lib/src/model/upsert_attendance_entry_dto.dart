@@ -49,9 +49,9 @@ abstract class UpsertAttendanceEntryDto
 
   UpsertAttendanceEntryDto._();
 
-  factory UpsertAttendanceEntryDto([
-    void updates(UpsertAttendanceEntryDtoBuilder b),
-  ]) = _$UpsertAttendanceEntryDto;
+  factory UpsertAttendanceEntryDto(
+          [void updates(UpsertAttendanceEntryDtoBuilder b)]) =
+      _$UpsertAttendanceEntryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpsertAttendanceEntryDtoBuilder b) => b;
@@ -66,7 +66,7 @@ class _$UpsertAttendanceEntryDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpsertAttendanceEntryDto,
-    _$UpsertAttendanceEntryDto,
+    _$UpsertAttendanceEntryDto
   ];
 
   @override
@@ -121,11 +121,9 @@ class _$UpsertAttendanceEntryDtoSerializer
     UpsertAttendanceEntryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

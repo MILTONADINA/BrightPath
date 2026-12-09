@@ -22,10 +22,8 @@ part 'asset_journey_disposal_correction_dto.g.dart';
 @BuiltValue()
 abstract class AssetJourneyDisposalCorrectionDto
     implements
-        Built<
-          AssetJourneyDisposalCorrectionDto,
-          AssetJourneyDisposalCorrectionDtoBuilder
-        > {
+        Built<AssetJourneyDisposalCorrectionDto,
+            AssetJourneyDisposalCorrectionDtoBuilder> {
   /// School-leaf organization id
   @BuiltValueField(wireName: r'organizationId')
   String get organizationId;
@@ -52,9 +50,9 @@ abstract class AssetJourneyDisposalCorrectionDto
 
   AssetJourneyDisposalCorrectionDto._();
 
-  factory AssetJourneyDisposalCorrectionDto([
-    void updates(AssetJourneyDisposalCorrectionDtoBuilder b),
-  ]) = _$AssetJourneyDisposalCorrectionDto;
+  factory AssetJourneyDisposalCorrectionDto(
+          [void updates(AssetJourneyDisposalCorrectionDtoBuilder b)]) =
+      _$AssetJourneyDisposalCorrectionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyDisposalCorrectionDtoBuilder b) => b;
@@ -69,7 +67,7 @@ class _$AssetJourneyDisposalCorrectionDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyDisposalCorrectionDto,
-    _$AssetJourneyDisposalCorrectionDto,
+    _$AssetJourneyDisposalCorrectionDto
   ];
 
   @override
@@ -94,9 +92,8 @@ class _$AssetJourneyDisposalCorrectionDtoSerializer
       yield r'classification';
       yield serializers.serialize(
         object.classification,
-        specifiedType: const FullType(
-          AssetJourneyDisposalCorrectionDtoClassificationEnum,
-        ),
+        specifiedType:
+            const FullType(AssetJourneyDisposalCorrectionDtoClassificationEnum),
       );
     }
     if (object.valueAmount != null) {
@@ -131,11 +128,9 @@ class _$AssetJourneyDisposalCorrectionDtoSerializer
     AssetJourneyDisposalCorrectionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -168,8 +163,7 @@ class _$AssetJourneyDisposalCorrectionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AssetJourneyDisposalCorrectionDtoClassificationEnum,
-            ),
+                AssetJourneyDisposalCorrectionDtoClassificationEnum),
           ) as AssetJourneyDisposalCorrectionDtoClassificationEnum;
           result.classification = valueDes;
           break;
@@ -245,15 +239,15 @@ class AssetJourneyDisposalCorrectionDtoClassificationEnum extends EnumClass {
       _$assetJourneyDisposalCorrectionDtoClassificationEnum_DESTRUCTION;
 
   static Serializer<AssetJourneyDisposalCorrectionDtoClassificationEnum>
-  get serializer =>
-      _$assetJourneyDisposalCorrectionDtoClassificationEnumSerializer;
+      get serializer =>
+          _$assetJourneyDisposalCorrectionDtoClassificationEnumSerializer;
 
   const AssetJourneyDisposalCorrectionDtoClassificationEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AssetJourneyDisposalCorrectionDtoClassificationEnum>
-  get values => _$assetJourneyDisposalCorrectionDtoClassificationEnumValues;
+      get values => _$assetJourneyDisposalCorrectionDtoClassificationEnumValues;
   static AssetJourneyDisposalCorrectionDtoClassificationEnum valueOf(
-    String name,
-  ) => _$assetJourneyDisposalCorrectionDtoClassificationEnumValueOf(name);
+          String name) =>
+      _$assetJourneyDisposalCorrectionDtoClassificationEnumValueOf(name);
 }

@@ -24,10 +24,8 @@ part 'identity_learner_relationship_dto.g.dart';
 @BuiltValue()
 abstract class IdentityLearnerRelationshipDto
     implements
-        Built<
-          IdentityLearnerRelationshipDto,
-          IdentityLearnerRelationshipDtoBuilder
-        > {
+        Built<IdentityLearnerRelationshipDto,
+            IdentityLearnerRelationshipDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -59,9 +57,9 @@ abstract class IdentityLearnerRelationshipDto
 
   IdentityLearnerRelationshipDto._();
 
-  factory IdentityLearnerRelationshipDto([
-    void updates(IdentityLearnerRelationshipDtoBuilder b),
-  ]) = _$IdentityLearnerRelationshipDto;
+  factory IdentityLearnerRelationshipDto(
+          [void updates(IdentityLearnerRelationshipDtoBuilder b)]) =
+      _$IdentityLearnerRelationshipDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IdentityLearnerRelationshipDtoBuilder b) => b;
@@ -76,7 +74,7 @@ class _$IdentityLearnerRelationshipDtoSerializer
   @override
   final Iterable<Type> types = const [
     IdentityLearnerRelationshipDto,
-    _$IdentityLearnerRelationshipDto,
+    _$IdentityLearnerRelationshipDto
   ];
 
   @override
@@ -100,9 +98,8 @@ class _$IdentityLearnerRelationshipDtoSerializer
     yield r'party_type';
     yield serializers.serialize(
       object.partyType,
-      specifiedType: const FullType(
-        IdentityLearnerRelationshipDtoPartyTypeEnum,
-      ),
+      specifiedType:
+          const FullType(IdentityLearnerRelationshipDtoPartyTypeEnum),
     );
     yield r'party_id';
     yield serializers.serialize(
@@ -144,11 +141,9 @@ class _$IdentityLearnerRelationshipDtoSerializer
     IdentityLearnerRelationshipDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -180,9 +175,8 @@ class _$IdentityLearnerRelationshipDtoSerializer
         case r'party_type':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              IdentityLearnerRelationshipDtoPartyTypeEnum,
-            ),
+            specifiedType:
+                const FullType(IdentityLearnerRelationshipDtoPartyTypeEnum),
           ) as IdentityLearnerRelationshipDtoPartyTypeEnum;
           result.partyType = valueDes;
           break;
@@ -196,9 +190,8 @@ class _$IdentityLearnerRelationshipDtoSerializer
         case r'purpose':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              IdentityLearnerRelationshipDtoPurposeEnum,
-            ),
+            specifiedType:
+                const FullType(IdentityLearnerRelationshipDtoPurposeEnum),
           ) as IdentityLearnerRelationshipDtoPurposeEnum;
           result.purpose = valueDes;
           break;
@@ -269,10 +262,10 @@ class IdentityLearnerRelationshipDtoPartyTypeEnum extends EnumClass {
       _$identityLearnerRelationshipDtoPartyTypeEnum_principal;
 
   static Serializer<IdentityLearnerRelationshipDtoPartyTypeEnum>
-  get serializer => _$identityLearnerRelationshipDtoPartyTypeEnumSerializer;
+      get serializer => _$identityLearnerRelationshipDtoPartyTypeEnumSerializer;
 
   const IdentityLearnerRelationshipDtoPartyTypeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<IdentityLearnerRelationshipDtoPartyTypeEnum> get values =>
       _$identityLearnerRelationshipDtoPartyTypeEnumValues;

@@ -193,9 +193,8 @@ class _$FileResponseDtoSerializer
       yield r'lifecycleState';
       yield serializers.serialize(
         object.lifecycleState,
-        specifiedType: const FullType.nullable(
-          FileResponseDtoLifecycleStateEnum,
-        ),
+        specifiedType:
+            const FullType.nullable(FileResponseDtoLifecycleStateEnum),
       );
     }
     if (object.entityType != null) {
@@ -239,11 +238,9 @@ class _$FileResponseDtoSerializer
     FileResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -340,9 +337,8 @@ class _$FileResponseDtoSerializer
         case r'lifecycleState':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              FileResponseDtoLifecycleStateEnum,
-            ),
+            specifiedType:
+                const FullType.nullable(FileResponseDtoLifecycleStateEnum),
           ) as FileResponseDtoLifecycleStateEnum?;
           if (valueDes == null) continue;
           result.lifecycleState = valueDes;

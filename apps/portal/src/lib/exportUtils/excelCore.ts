@@ -1,4 +1,5 @@
 import { format } from "date-fns";
+import { downloadSpreadsheet } from '@/lib/exports/portal-export';
 import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 import { cohortExportsBuildEnabled } from "@/lib/cohort-exports/flag";
 import {
@@ -68,16 +69,6 @@ export async function exportToExcel<T extends Record<string, unknown>>(
 
   // Download
   const buffer = await workbook.xlsx.writeBuffer();
-  const blob = new Blob([buffer], {
-    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fullFileName;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  downloadSpreadsheet(buffer, fullFileName);
   return true;
 }

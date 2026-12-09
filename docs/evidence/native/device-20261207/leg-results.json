@@ -1,0 +1,297 @@
+{
+  "status": "blocked",
+  "base_commit": "744c0648c6eae4f773729a9765290713aed15eec",
+  "device_serial": "DRGGAM2872506159",
+  "builds_run": 0,
+  "device_tests_run": 0,
+  "phone_mutations": 0,
+  "primary_blocker": "Canonical prerequisite requires regeneration under packages/dart-sdk/**, outside this job’s allowed write paths. apps/flutter/lib/core/database/app_database.g.dart is absent. No generation, build, install, test or backend call was attempted.",
+  "legs": [
+    {
+      "id": "ADR-012 D1",
+      "closing_rule": "After login, refresh, restart, background sync, process kill and logout, dump Keychain/Keystore, preferences, the Drift file, logcat/oslog and a crash report. Fail on any JWT-shaped string, a refresh token in a second place, or anything left after logout. One exemption only: the exact non-authorizing placeholder of section 3 (`refreshOnlyAccessPlaceholder`: header `alg: none`, payload `exp: 0`, empty signature) inside the designated entry. The same placeholder anywhere else, or any other JWT-shaped string in that entry, still fails (`NATIVE-SESSION-AC-001`, `BP-NATIVE-PROVIDER-CUSTODY-AC-001`, FR-022/023).",
+      "source": "docs/architecture/ADR/ADR-012-NATIVE-SESSION-CUSTODY.md:540",
+      "can_run_within_current_limits": "Allowed app-local custody phases after generation authorization; full independent/root and crash-report coverage is not available within these limits.",
+      "status": "NOT RUN",
+      "command": null,
+      "exit_code": null,
+      "raw_output": [
+        "03-generation-prerequisites.txt"
+      ],
+      "act_needed": "Permit canonical ignored-source regeneration under packages/dart-sdk/**. Then run d1-login, d1-restart and d1-logout on this phone without the stock host_scan (which reads global logs and probes root). Supply an authorized dedicated lab device for independent extraction/crash evidence; never collect other apps’ logs."
+    },
+    {
+      "id": "ADR-012 D2",
+      "closing_rule": "Locked-device background sync, screen-lock removal and re-add, OS upgrade, app upgrade, kill between rotate and persist. Fail on plaintext fallback, crash loop, authenticated continuation without a valid key, deletion of queued intents, or (with O10) a queued intent not delivered after the same principal signs in again. Without O10, an undeliverable intent fails unless the profile's RPO counts it.",
+      "source": "docs/architecture/ADR/ADR-012-NATIVE-SESSION-CUSTODY.md:541",
+      "can_run_within_current_limits": "Only process-death/retention and unchanged-key verification subsets would be allowed after generation authorization. Locked-device, lock-change and OS-upgrade closing coverage cannot be completed now.",
+      "status": "NOT RUN",
+      "command": null,
+      "exit_code": null,
+      "raw_output": [
+        "03-generation-prerequisites.txt"
+      ],
+      "act_needed": "Permit SDK generation; run d2-rotate-kill, d2-after-kill and d2-verify without lock changes. Separately authorize a dedicated-device reboot/unlock/background ceremony, lock removal/re-add and OS upgrade, and supply a representative app-upgrade pair. Complete O10 delivery with NestJS recheck (or a competent RPO disposition), not just retained rows."
+    },
+    {
+      "id": "ADR-012 D3",
+      "closing_rule": "iOS encrypted backup restored to a new device, Android device transfer, uninstall and reinstall. Fail if a session or database key survives or an earlier principal resumes.",
+      "source": "docs/architecture/ADR/ADR-012-NATIVE-SESSION-CUSTODY.md:542",
+      "can_run_within_current_limits": "A fresh-build uninstall/reinstall subset is allowed after generation authorization; backup/transfer needs additional hardware and owner acts.",
+      "status": "NOT RUN",
+      "command": null,
+      "exit_code": null,
+      "raw_output": [
+        "03-generation-prerequisites.txt"
+      ],
+      "act_needed": "Permit SDK generation; run package-only fresh install/reinstall. Owner supplies a second Android device and explicitly approves the real transfer ceremony; an iPhone pair is needed for the iOS encrypted-backup leg. Do not reset, transfer or back up this owner phone now."
+    },
+    {
+      "id": "ADR-012 D4",
+      "closing_rule": "Low-end Android with and without secure hardware. Fail if a software-only device persists a refresh token against the owner decision. Report StrongBox or TEE.",
+      "source": "docs/architecture/ADR/ADR-012-NATIVE-SESSION-CUSTODY.md:543",
+      "can_run_within_current_limits": "The real per-key KeyInfo/O4 phase is allowed after generation authorization. A single hardware tier cannot close the with-and-without-secure-hardware rule.",
+      "status": "NOT RUN",
+      "command": null,
+      "exit_code": null,
+      "raw_output": [
+        "03-generation-prerequisites.txt"
+      ],
+      "act_needed": "Permit SDK generation, then run phase d4 with BP_ADR012_SDK=29 and BP_ADR012_STRONGBOX=0 after confirming a fresh BrightPath install. Supply a second representative physical software-only Android tier for the other half; do not substitute fixed probe defines or an emulator."
+    },
+    {
+      "id": "ADR-012 D5",
+      "closing_rule": "Rooted device: show the refresh token is extractable, then revoke server-side. Fail if the token still works after one refresh attempt.",
+      "source": "docs/architecture/ADR/ADR-012-NATIVE-SESSION-CUSTODY.md:544",
+      "can_run_within_current_limits": "Same-UID synthetic extraction is an allowed subset after generation authorization. Full rooted-device extraction is prohibited; the existing runner has no live revoke-then-refresh leg.",
+      "status": "NOT RUN",
+      "command": null,
+      "exit_code": null,
+      "raw_output": [
+        "03-generation-prerequisites.txt"
+      ],
+      "act_needed": "Permit SDK generation; run d1-login then d5-extract without root. Supply an already-rooted dedicated lab phone under separate authorization (never root this phone), and a reviewed local-provider server-side-revoke/one-refresh driver with approved synthetic credential injection. A fake provider rejection is not this proof."
+    },
+    {
+      "id": "ADR-012 D6",
+      "closing_rule": "User A offline with queued work; user B signs in. Fail if B sees or sends anything of A's, if A's work is deleted, or (with O10) if A's work is not delivered after A signs in again with the same scope. Without O10, fail unless the profile's RPO counts A's undeliverable work.",
+      "source": "docs/architecture/ADR/ADR-012-NATIVE-SESSION-CUSTODY.md:545",
+      "can_run_within_current_limits": "The synthetic A→B→A retention/isolation phases are allowed after generation authorization; they do not prove the complete O10 delivery rule.",
+      "status": "NOT RUN",
+      "command": null,
+      "exit_code": null,
+      "raw_output": [
+        "03-generation-prerequisites.txt"
+      ],
+      "act_needed": "Permit SDK generation, then run d6-a-offline, d6-b-signin and d6-a-again one at a time while preserving phase state. The owning implementation lane must supply production O10 rebind/NestJS recheck and delivery proof; alternatively obtain the competent explicit RPO disposition the rule allows. Do not call isolation-only output full D6 PASS."
+    },
+    {
+      "id": "ADR-012 D7",
+      "closing_rule": "Dedicated test phone behind an intercepting proxy whose CA is a user CA (Android) or a full-trust profile (iOS); sign-in, refresh, sync, logout. Fail on Android if any NestJS or Supabase request succeeds through the proxy, or if the TLS failure signs the user out. On iOS the interception is expected and is recorded as the T8 residual. Fail on either platform if a credential reaches a host other than the NestJS or Supabase origin.",
+      "source": "docs/architecture/ADR/ADR-012-NATIVE-SESSION-CUSTODY.md:546",
+      "can_run_within_current_limits": "Not allowed: needs installing a user CA and an intercepting-proxy ceremony; also has a separate iOS leg.",
+      "status": "NOT RUN",
+      "command": null,
+      "exit_code": null,
+      "raw_output": [
+        "03-generation-prerequisites.txt"
+      ],
+      "act_needed": "Owner authorizes and installs the interception CA on a dedicated Android test phone, approves the proxy ceremony, and supplies an iPhone with the full-trust profile for its residual-risk leg. No CA or other app is installed on this phone by this job."
+    },
+    {
+      "id": "ADR-011 device 9",
+      "closing_rule": "Pull the app container (debug-signed for inspection, then a release build) and show that the three database files have no `SQLite format 3` header and that `sqlite3` cannot read them.",
+      "source": "docs/architecture/ADR/ADR-011-NATIVE-OFFLINE-STORE-ENCRYPTION.md:373",
+      "can_run_within_current_limits": "Debug inspection is package-scoped but needs generation and an installed build; the required release build/install is outside the debug/profile-only allowance.",
+      "status": "NOT RUN",
+      "command": null,
+      "exit_code": null,
+      "raw_output": [
+        "03-generation-prerequisites.txt"
+      ],
+      "act_needed": "Permit SDK generation and package-only debug container inspection without exposing key values. Separately authorize a signed release artifact/install on a dedicated lab target; check main/WAL/SHM headers and sqlite3 refusal for both artifacts."
+    },
+    {
+      "id": "ADR-011 device 10",
+      "closing_rule": "iOS: the three files report `isExcludedFromBackup = true` after open, after a WAL checkpoint and after a restart; an encrypted device backup restored to a second device has no database and no key, and the app takes the key-loss or first-install path.",
+      "source": "docs/architecture/ADR/ADR-011-NATIVE-OFFLINE-STORE-ENCRYPTION.md:376",
+      "can_run_within_current_limits": "iOS-only; not runnable on this Android phone.",
+      "status": "NOT RUN",
+      "command": null,
+      "exit_code": null,
+      "raw_output": [
+        "03-generation-prerequisites.txt"
+      ],
+      "act_needed": "Supply two physical iOS devices and separately authorize the encrypted-backup/restore ceremony and file-attribute observations."
+    },
+    {
+      "id": "ADR-011 device 11",
+      "closing_rule": "Android: `adb backup` and a cloud backup contain neither the database nor the key file; device-to-device transfer (API 31+) does not carry them.",
+      "source": "docs/architecture/ADR/ADR-011-NATIVE-OFFLINE-STORE-ENCRYPTION.md:380",
+      "can_run_within_current_limits": "Not allowed now: adb backup requires a phone confirmation; cloud backup/transfer are not authorized, and this phone is API 29 rather than the specified API 31+ transfer tier.",
+      "status": "NOT RUN",
+      "command": null,
+      "exit_code": null,
+      "raw_output": [
+        "03-generation-prerequisites.txt"
+      ],
+      "act_needed": "Owner explicitly approves the package-only backup confirmation/cloud-backup ceremony and supplies a second API 31+ Android for real device transfer. Keep account and backup settings unchanged under this job."
+    },
+    {
+      "id": "ADR-011 device 12",
+      "closing_rule": "Reboot, then a background sync before first unlock: the open is deferred, nothing is purged; after unlock the sync completes.",
+      "source": "docs/architecture/ADR/ADR-011-NATIVE-OFFLINE-STORE-ENCRYPTION.md:382",
+      "can_run_within_current_limits": "Not allowed now: reboot and first-unlock ceremony requires owner interaction beyond USB prompts.",
+      "status": "NOT RUN",
+      "command": null,
+      "exit_code": null,
+      "raw_output": [
+        "03-generation-prerequisites.txt"
+      ],
+      "act_needed": "Owner explicitly approves reboot and first unlock on a dedicated phone, then permits pre-unlock and post-unlock background-sync observations. Permit SDK generation first."
+    },
+    {
+      "id": "ADR-011 device 13",
+      "closing_rule": "Screen-lock removal or change on Android: behaviour is the key-loss path with the indeterminate notice, never a crash or a plaintext fallback.",
+      "source": "docs/architecture/ADR/ADR-011-NATIVE-OFFLINE-STORE-ENCRYPTION.md:384",
+      "can_run_within_current_limits": "Prohibited on the owner phone under this assignment.",
+      "status": "NOT RUN",
+      "command": null,
+      "exit_code": null,
+      "raw_output": [
+        "03-generation-prerequisites.txt"
+      ],
+      "act_needed": "Owner separately authorizes screen-lock removal/change on a dedicated device without personal data; verify persistent indeterminate notice and no crash/plaintext fallback. Historical lock-change permission is not carried into this job."
+    },
+    {
+      "id": "ADR-011 device 14",
+      "closing_rule": "The obtained Keystore security level (StrongBox or TEE) on each test device.",
+      "source": "docs/architecture/ADR/ADR-011-NATIVE-OFFLINE-STORE-ENCRYPTION.md:386",
+      "can_run_within_current_limits": "The D4 app-level probe is allowed after generation authorization; properties alone cannot establish the obtained key’s security level.",
+      "status": "NOT RUN",
+      "command": null,
+      "exit_code": null,
+      "raw_output": [
+        "03-generation-prerequisites.txt"
+      ],
+      "act_needed": "Permit SDK generation and run the real D4 KeyInfo phase. Properties/pm feature names and FixedKeyHardwareProbe are not substitutes."
+    },
+    {
+      "id": "ADR-011 device 15",
+      "closing_rule": "The performance metrics above, with the plaintext baseline.",
+      "source": "docs/architecture/ADR/ADR-011-NATIVE-OFFLINE-STORE-ENCRYPTION.md:388",
+      "can_run_within_current_limits": "Profile-mode supplementary measurements would be allowed after generation authorization; full rule requires release/plaintext-baseline artifacts and profile evidence.",
+      "status": "NOT RUN",
+      "command": null,
+      "exit_code": null,
+      "raw_output": [
+        "03-generation-prerequisites.txt"
+      ],
+      "act_needed": "Permit SDK generation; supply an approved synthetic 50-learner workflow and plaintext baseline. Separately authorize the required release artifact, freeze the competent thresholds, and record all seven metrics over at least 10 runs, median/p95, on the same device; measure StrongBox/TEE separately where available."
+    },
+    {
+      "id": "Flow attendance_flow_test.dart",
+      "closing_rule": "Attendance and both Grade 5A/Grade 6B class labels render, Today header renders; marked class has Done; empty list remains renderable; tapping Grade 5A reaches attendance-mark-placeholder. The command must exit 0 and all file assertions must pass; this is a harness smoke rule, not a server-backed business-journey closing rule.",
+      "source": "apps/flutter/integration_test/attendance_flow_test.dart:94-149",
+      "can_run_within_current_limits": "Allowed on-device smoke harness after generation authorization; fake providers/transport do not prove real server effects.",
+      "status": "NOT RUN",
+      "command": null,
+      "exit_code": null,
+      "raw_output": [
+        "03-generation-prerequisites.txt"
+      ],
+      "act_needed": "Permit SDK generation, then run this file with the pinned Flutter path and -d DRGGAM2872506159, one at a time, capped at 600 seconds. Do not patch assertions or equate these fakes with real sign-in, 50-learner attendance or authoritative sync."
+    },
+    {
+      "id": "Flow grade_entry_flow_test.dart",
+      "closing_rule": "Enter Grades, back icon and Select a class and assessment to begin render; back reaches Grades; direct fake notifier.saveGrades returns true and records exactly one attempt. The command must exit 0 and all file assertions must pass; this is a harness smoke rule, not a server-backed business-journey closing rule.",
+      "source": "apps/flutter/integration_test/grade_entry_flow_test.dart:94-133",
+      "can_run_within_current_limits": "Allowed on-device smoke harness after generation authorization; fake providers/transport do not prove real server effects.",
+      "status": "NOT RUN",
+      "command": null,
+      "exit_code": null,
+      "raw_output": [
+        "03-generation-prerequisites.txt"
+      ],
+      "act_needed": "Permit SDK generation, then run this file with the pinned Flutter path and -d DRGGAM2872506159, one at a time, capped at 600 seconds. Do not patch assertions or equate these fakes with real sign-in, 50-learner attendance or authoritative sync."
+    },
+    {
+      "id": "Flow offline_sync_flow_test.dart",
+      "closing_rule": "Enqueued operation is pending with expected entity/status; new manager with the same fake storage retains it; allowlisted legacy sync processes both rows and records POST /sync/record/attendance; unallowlisted generic write sends nothing; duplicate entity/type leaves one pending row. The command must exit 0 and all file assertions must pass; this is a harness smoke rule, not a server-backed business-journey closing rule.",
+      "source": "apps/flutter/integration_test/offline_sync_flow_test.dart:94-191",
+      "can_run_within_current_limits": "Allowed on-device smoke harness after generation authorization; fake providers/transport do not prove real server effects.",
+      "status": "NOT RUN",
+      "command": null,
+      "exit_code": null,
+      "raw_output": [
+        "03-generation-prerequisites.txt"
+      ],
+      "act_needed": "Permit SDK generation, then run this file with the pinned Flutter path and -d DRGGAM2872506159, one at a time, capped at 600 seconds. Do not patch assertions or equate these fakes with real sign-in, 50-learner attendance or authoritative sync."
+    },
+    {
+      "id": "G5.4",
+      "closing_rule": "Obtain the school attendance policy, then measure the 50-learner portal commit on the device (Q:61) and add the version-history list endpoint proof.",
+      "source": "docs/evidence/preflight-v1-rows-20261130.json:656",
+      "can_run_within_current_limits": "Not fully: portal measurements cannot be replaced by native fake-provider flows; no attended phone taps are allowed.",
+      "status": "NOT RUN",
+      "command": null,
+      "exit_code": null,
+      "raw_output": [
+        "03-generation-prerequisites.txt"
+      ],
+      "act_needed": "Supply the approved attendance policy and current representative workflow; owner approves the device/network/start-end/percentile/data/error/memory/battery threshold set and an attended portal Chrome tracing or Lighthouse run. Keep native and portal evidence separate. Native supplementary performance first needs SDK generation authorization."
+    },
+    {
+      "id": "G5.6",
+      "closing_rule": "A person runs screen reader (VoiceOver/TalkBack), 200% scaling/reflow, RTL, reduced-motion and keyboard passes on a real device for every enabled screen after the owner enumerates them (G5.1); record per screen.",
+      "source": "docs/evidence/preflight-v1-rows-20261130.json:691",
+      "can_run_within_current_limits": "Not allowed: attended assistive-input passes need interactions/settings beyond USB prompts.",
+      "status": "NOT RUN",
+      "command": null,
+      "exit_code": null,
+      "raw_output": [
+        "03-generation-prerequisites.txt"
+      ],
+      "act_needed": "Owner enumerates enabled screens and approves attended TalkBack, 200% scaling/reflow, RTL, reduced-motion and keyboard/assistive-input ceremonies on real hardware."
+    },
+    {
+      "id": "G5.7",
+      "closing_rule": "The owner approves thresholds, then a person runs the critical journeys (sign-in, 50-learner attendance) on the owner Android device and network with `lighthouse` or Chrome tracing and records device/OS/browser/network and the measured values.",
+      "source": "docs/evidence/preflight-v1-rows-20261130.json:707",
+      "can_run_within_current_limits": "Not fully: portal measurements cannot be replaced by native fake-provider flows; no attended phone taps are allowed.",
+      "status": "NOT RUN",
+      "command": null,
+      "exit_code": null,
+      "raw_output": [
+        "03-generation-prerequisites.txt"
+      ],
+      "act_needed": "Supply the approved attendance policy and current representative workflow; owner approves the device/network/start-end/percentile/data/error/memory/battery threshold set and an attended portal Chrome tracing or Lighthouse run. Keep native and portal evidence separate. Native supplementary performance first needs SDK generation authorization."
+    },
+    {
+      "id": "Native TLS lab",
+      "closing_rule": "For invalid-chain, wrong-host and expired-certificate endpoints, the real platform transport rejects each with typed unavailable/tlsUntrusted and mayMarkSynced=false; pinning stays disabled. Missing endpoints are skipped, never a passing TLS matrix.",
+      "source": "apps/flutter/integration_test/native_transport_trust_test.dart:19-55",
+      "can_run_within_current_limits": "Logic subsets would be allowed after generation authorization; complete target/lab evidence is not available under the current phone restrictions.",
+      "status": "NOT RUN",
+      "command": null,
+      "exit_code": null,
+      "raw_output": [
+        "03-generation-prerequisites.txt"
+      ],
+      "act_needed": "Permit SDK generation and provide three authorized local lab HTTPS endpoints with their actual certificate faults reachable from the phone without a trust override. Do not invent defines or call absent-endpoint skips PASS."
+    },
+    {
+      "id": "Native target/security matrix",
+      "closing_rule": "Biometric results preserve password and grant no server authority; integrity notices grant/deny no access or telemetry permission; actual lab root and wrong-signing/channel observations grant nothing; TLS failure never marks data synced or cache authoritative. Missing lab observations do not prove those cases.",
+      "source": "apps/flutter/integration_test/native_target_artifact_matrix_test.dart:25-74",
+      "can_run_within_current_limits": "Logic subsets would be allowed after generation authorization; complete target/lab evidence is not available under the current phone restrictions.",
+      "status": "NOT RUN",
+      "command": null,
+      "exit_code": null,
+      "raw_output": [
+        "03-generation-prerequisites.txt"
+      ],
+      "act_needed": "Permit SDK generation and supply actual separately authorized rooted-device/store/signing lab observations. Do not root this phone or manufacture BP_LAB_* values."
+    }
+  ]
+}

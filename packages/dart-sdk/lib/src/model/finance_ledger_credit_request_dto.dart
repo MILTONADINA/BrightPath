@@ -21,10 +21,8 @@ part 'finance_ledger_credit_request_dto.g.dart';
 @BuiltValue()
 abstract class FinanceLedgerCreditRequestDto
     implements
-        Built<
-          FinanceLedgerCreditRequestDto,
-          FinanceLedgerCreditRequestDtoBuilder
-        > {
+        Built<FinanceLedgerCreditRequestDto,
+            FinanceLedgerCreditRequestDtoBuilder> {
   /// Client intent id (ZERO_OR_ONE)
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -52,9 +50,9 @@ abstract class FinanceLedgerCreditRequestDto
 
   FinanceLedgerCreditRequestDto._();
 
-  factory FinanceLedgerCreditRequestDto([
-    void updates(FinanceLedgerCreditRequestDtoBuilder b),
-  ]) = _$FinanceLedgerCreditRequestDto;
+  factory FinanceLedgerCreditRequestDto(
+          [void updates(FinanceLedgerCreditRequestDtoBuilder b)]) =
+      _$FinanceLedgerCreditRequestDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceLedgerCreditRequestDtoBuilder b) => b;
@@ -69,7 +67,7 @@ class _$FinanceLedgerCreditRequestDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceLedgerCreditRequestDto,
-    _$FinanceLedgerCreditRequestDto,
+    _$FinanceLedgerCreditRequestDto
   ];
 
   @override
@@ -127,11 +125,9 @@ class _$FinanceLedgerCreditRequestDtoSerializer
     FinanceLedgerCreditRequestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

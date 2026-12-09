@@ -49,6 +49,7 @@ function recordingClient(handlers: Handlers) {
     {
       get(_target, model) {
         if (typeof model !== 'string' || model === 'then') return undefined;
+        if (model === '$executeRaw') return () => Promise.resolve(1);
         if (model === '$transaction') {
           return (work: unknown) =>
             typeof work === 'function'
@@ -81,12 +82,17 @@ function authorityWrites(writes: string[]) {
 
 const employmentHandlers = (): Handlers => ({
   profiles: {
-    findUnique: () => ({
-      tenant_id: T1,
-      organization_id: SCHOOL_A,
-      school_id: SCHOOL_A,
-    }),
-    upsert: () => ({
+    findUnique: (input) => {
+      const { where } = input as { where: { id: string } };
+      return where.id === 'hired-1'
+        ? null
+        : {
+            tenant_id: T1,
+            organization_id: SCHOOL_A,
+            school_id: SCHOOL_A,
+          };
+    },
+    create: () => ({
       id: 'hired-1',
       tenant_id: T1,
       full_name: 'Grace Wanjiru',
@@ -101,6 +107,7 @@ const employmentHandlers = (): Handlers => ({
   tenants: { findUnique: () => ({ timezone: 'Africa/Nairobi' }) },
   staff: { create: () => ({ id: 'staff-1' }), findFirst: () => null },
   security_audit_events: {
+    findMany: () => [],
     create: () => ({}),
     findFirst: () => null,
     updateMany: () => ({ count: 1 }),
@@ -121,10 +128,41 @@ function inviteSupabase() {
   return {
     auth: {
       admin: {
-        inviteUserByEmail: jest.fn().mockResolvedValue({
-          data: { user: { id: 'hired-1' } },
-          error: null,
-        }),
+        createUser: jest.fn(
+          async ({
+            email,
+            user_metadata,
+          }: {
+            email: string;
+            user_metadata: Record<string, unknown>;
+          }) => ({
+            data: {
+              user: {
+                id: 'hired-1',
+                email,
+                created_at: new Date().toISOString(),
+                user_metadata,
+              },
+            },
+            error: null,
+          }),
+        ),
+        inviteUserByEmail: jest.fn(
+          async (
+            email: string,
+            options: { data: Record<string, unknown> },
+          ) => ({
+            data: {
+              user: {
+                id: 'hired-1',
+                email,
+                created_at: new Date().toISOString(),
+                user_metadata: options.data,
+              },
+            },
+            error: null,
+          }),
+        ),
         listUsers: jest.fn().mockResolvedValue({
           data: { users: [], nextPage: null },
           error: null,
@@ -175,8 +213,8 @@ describe('FR-013 hiring creates no roles, grants or sessions', () => {
     // FR-004 (feature 17): the hire audit fact commits on the same transaction.
     expect(writes.sort()).toEqual([
       'audit_logs.create',
-      'profiles.upsert',
-      'public_users.upsert',
+      'profiles.create',
+      'public_users.create',
       'staff.create',
     ]);
     // The hire records that no grant was created; FR-004 keeps the requested

@@ -17,10 +17,8 @@ part 'timetable_utilization_total_dto.g.dart';
 @BuiltValue()
 abstract class TimetableUtilizationTotalDto
     implements
-        Built<
-          TimetableUtilizationTotalDto,
-          TimetableUtilizationTotalDtoBuilder
-        > {
+        Built<TimetableUtilizationTotalDto,
+            TimetableUtilizationTotalDtoBuilder> {
   @BuiltValueField(wireName: r'resource_kind')
   String get resourceKind;
 
@@ -32,9 +30,9 @@ abstract class TimetableUtilizationTotalDto
 
   TimetableUtilizationTotalDto._();
 
-  factory TimetableUtilizationTotalDto([
-    void updates(TimetableUtilizationTotalDtoBuilder b),
-  ]) = _$TimetableUtilizationTotalDto;
+  factory TimetableUtilizationTotalDto(
+          [void updates(TimetableUtilizationTotalDtoBuilder b)]) =
+      _$TimetableUtilizationTotalDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableUtilizationTotalDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$TimetableUtilizationTotalDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableUtilizationTotalDto,
-    _$TimetableUtilizationTotalDto,
+    _$TimetableUtilizationTotalDto
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$TimetableUtilizationTotalDtoSerializer
     TimetableUtilizationTotalDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

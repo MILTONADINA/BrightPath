@@ -11,7 +11,7 @@ import 'package:brightpath/features/security/providers/round_providers.dart';
 import 'package:brightpath/features/security/screens/round_detail_screen.dart';
 import 'package:brightpath/features/security/widgets/manual_procedure_panel.dart';
 import 'package:brightpath/features/security/widgets/provenance_chips.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

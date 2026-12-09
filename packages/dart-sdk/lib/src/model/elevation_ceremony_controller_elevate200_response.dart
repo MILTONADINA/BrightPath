@@ -20,10 +20,8 @@ part 'elevation_ceremony_controller_elevate200_response.g.dart';
 @BuiltValue()
 abstract class ElevationCeremonyControllerElevate200Response
     implements
-        Built<
-          ElevationCeremonyControllerElevate200Response,
-          ElevationCeremonyControllerElevate200ResponseBuilder
-        > {
+        Built<ElevationCeremonyControllerElevate200Response,
+            ElevationCeremonyControllerElevate200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class ElevationCeremonyControllerElevate200Response
 
   ElevationCeremonyControllerElevate200Response._();
 
-  factory ElevationCeremonyControllerElevate200Response([
-    void updates(ElevationCeremonyControllerElevate200ResponseBuilder b),
-  ]) = _$ElevationCeremonyControllerElevate200Response;
+  factory ElevationCeremonyControllerElevate200Response(
+          [void updates(
+              ElevationCeremonyControllerElevate200ResponseBuilder b)]) =
+      _$ElevationCeremonyControllerElevate200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ElevationCeremonyControllerElevate200ResponseBuilder b,
-  ) => b;
+          ElevationCeremonyControllerElevate200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ElevationCeremonyControllerElevate200Response>
-  get serializer => _$ElevationCeremonyControllerElevate200ResponseSerializer();
+      get serializer =>
+          _$ElevationCeremonyControllerElevate200ResponseSerializer();
 }
 
 class _$ElevationCeremonyControllerElevate200ResponseSerializer
@@ -58,7 +58,7 @@ class _$ElevationCeremonyControllerElevate200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ElevationCeremonyControllerElevate200Response,
-    _$ElevationCeremonyControllerElevate200Response,
+    _$ElevationCeremonyControllerElevate200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$ElevationCeremonyControllerElevate200ResponseSerializer
     ElevationCeremonyControllerElevate200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -16,10 +16,8 @@ part 'withdraw_subject_combination_dto.g.dart';
 @BuiltValue()
 abstract class WithdrawSubjectCombinationDto
     implements
-        Built<
-          WithdrawSubjectCombinationDto,
-          WithdrawSubjectCombinationDtoBuilder
-        > {
+        Built<WithdrawSubjectCombinationDto,
+            WithdrawSubjectCombinationDtoBuilder> {
   /// Registration identifier
   @BuiltValueField(wireName: r'registration_id')
   String get registrationId;
@@ -30,9 +28,9 @@ abstract class WithdrawSubjectCombinationDto
 
   WithdrawSubjectCombinationDto._();
 
-  factory WithdrawSubjectCombinationDto([
-    void updates(WithdrawSubjectCombinationDtoBuilder b),
-  ]) = _$WithdrawSubjectCombinationDto;
+  factory WithdrawSubjectCombinationDto(
+          [void updates(WithdrawSubjectCombinationDtoBuilder b)]) =
+      _$WithdrawSubjectCombinationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WithdrawSubjectCombinationDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$WithdrawSubjectCombinationDtoSerializer
   @override
   final Iterable<Type> types = const [
     WithdrawSubjectCombinationDto,
-    _$WithdrawSubjectCombinationDto,
+    _$WithdrawSubjectCombinationDto
   ];
 
   @override
@@ -78,11 +76,9 @@ class _$WithdrawSubjectCombinationDtoSerializer
     WithdrawSubjectCombinationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

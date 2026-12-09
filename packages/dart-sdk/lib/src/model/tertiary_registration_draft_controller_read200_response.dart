@@ -20,10 +20,8 @@ part 'tertiary_registration_draft_controller_read200_response.g.dart';
 @BuiltValue()
 abstract class TertiaryRegistrationDraftControllerRead200Response
     implements
-        Built<
-          TertiaryRegistrationDraftControllerRead200Response,
-          TertiaryRegistrationDraftControllerRead200ResponseBuilder
-        > {
+        Built<TertiaryRegistrationDraftControllerRead200Response,
+            TertiaryRegistrationDraftControllerRead200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class TertiaryRegistrationDraftControllerRead200Response
 
   TertiaryRegistrationDraftControllerRead200Response._();
 
-  factory TertiaryRegistrationDraftControllerRead200Response([
-    void updates(TertiaryRegistrationDraftControllerRead200ResponseBuilder b),
-  ]) = _$TertiaryRegistrationDraftControllerRead200Response;
+  factory TertiaryRegistrationDraftControllerRead200Response(
+          [void updates(
+              TertiaryRegistrationDraftControllerRead200ResponseBuilder b)]) =
+      _$TertiaryRegistrationDraftControllerRead200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryRegistrationDraftControllerRead200ResponseBuilder b,
-  ) => b;
+          TertiaryRegistrationDraftControllerRead200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryRegistrationDraftControllerRead200Response>
-  get serializer =>
-      _$TertiaryRegistrationDraftControllerRead200ResponseSerializer();
+      get serializer =>
+          _$TertiaryRegistrationDraftControllerRead200ResponseSerializer();
 }
 
 class _$TertiaryRegistrationDraftControllerRead200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TertiaryRegistrationDraftControllerRead200Response
-        > {
+            TertiaryRegistrationDraftControllerRead200Response> {
   @override
   final Iterable<Type> types = const [
     TertiaryRegistrationDraftControllerRead200Response,
-    _$TertiaryRegistrationDraftControllerRead200Response,
+    _$TertiaryRegistrationDraftControllerRead200Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$TertiaryRegistrationDraftControllerRead200ResponseSerializer
     TertiaryRegistrationDraftControllerRead200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -133,9 +129,8 @@ class _$TertiaryRegistrationDraftControllerRead200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityTertiaryRegistrationDraftView,
-            ),
+            specifiedType:
+                const FullType(UniversityTertiaryRegistrationDraftView),
           ) as UniversityTertiaryRegistrationDraftView;
           result.data.replace(valueDes);
           break;

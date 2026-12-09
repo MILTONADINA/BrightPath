@@ -16,7 +16,7 @@ const ROW = {
   description: null,
   file_name: 'p.pdf',
   file_url:
-    'http://127.0.0.1:54321/storage/v1/object/public/uploads/t1/documents/abc-p.pdf',
+    'http://127.0.0.1:54321/storage/v1/object/public/file-promoted/t1/documents/abc-p.pdf',
   file_size: BigInt(2048),
   file_type: 'application/pdf',
   category: 'administrative',
@@ -281,7 +281,9 @@ describe('DocumentsManagerService', () => {
       expect(result.url).not.toContain('/object/public/');
       expect(result.url).toBe('http://127.0.0.1:54321/signed?token=xyz');
       // Signed from the bucket + object path derived from the stored URL, 1h TTL.
-      expect(supabase.getClient().storage.from).toHaveBeenCalledWith('uploads');
+      expect(supabase.getClient().storage.from).toHaveBeenCalledWith(
+        'file-promoted',
+      );
       // Feature 79: requested as an attachment under the safe name.
       expect(createSignedUrl).toHaveBeenCalledWith(
         't1/documents/abc-p.pdf',

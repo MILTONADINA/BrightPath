@@ -20,10 +20,8 @@ part 'platform_admin_controller_get_transfer_requests200_response.g.dart';
 @BuiltValue()
 abstract class PlatformAdminControllerGetTransferRequests200Response
     implements
-        Built<
-          PlatformAdminControllerGetTransferRequests200Response,
-          PlatformAdminControllerGetTransferRequests200ResponseBuilder
-        > {
+        Built<PlatformAdminControllerGetTransferRequests200Response,
+            PlatformAdminControllerGetTransferRequests200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class PlatformAdminControllerGetTransferRequests200Response
 
   PlatformAdminControllerGetTransferRequests200Response._();
 
-  factory PlatformAdminControllerGetTransferRequests200Response([
-    void updates(
-      PlatformAdminControllerGetTransferRequests200ResponseBuilder b,
-    ),
-  ]) = _$PlatformAdminControllerGetTransferRequests200Response;
+  factory PlatformAdminControllerGetTransferRequests200Response(
+      [void updates(
+          PlatformAdminControllerGetTransferRequests200ResponseBuilder
+              b)]) = _$PlatformAdminControllerGetTransferRequests200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    PlatformAdminControllerGetTransferRequests200ResponseBuilder b,
-  ) => b;
+          PlatformAdminControllerGetTransferRequests200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PlatformAdminControllerGetTransferRequests200Response>
-  get serializer =>
-      _$PlatformAdminControllerGetTransferRequests200ResponseSerializer();
+      get serializer =>
+          _$PlatformAdminControllerGetTransferRequests200ResponseSerializer();
 }
 
 class _$PlatformAdminControllerGetTransferRequests200ResponseSerializer
     implements
         PrimitiveSerializer<
-          PlatformAdminControllerGetTransferRequests200Response
-        > {
+            PlatformAdminControllerGetTransferRequests200Response> {
   @override
   final Iterable<Type> types = const [
     PlatformAdminControllerGetTransferRequests200Response,
-    _$PlatformAdminControllerGetTransferRequests200Response,
+    _$PlatformAdminControllerGetTransferRequests200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$PlatformAdminControllerGetTransferRequests200ResponseSerializer
     PlatformAdminControllerGetTransferRequests200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$PlatformAdminControllerGetTransferRequests200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required PlatformAdminControllerGetTransferRequests200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +131,8 @@ class _$PlatformAdminControllerGetTransferRequests200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PlatformTransferRequestPageResponseDto,
-            ),
+            specifiedType:
+                const FullType(PlatformTransferRequestPageResponseDto),
           ) as PlatformTransferRequestPageResponseDto;
           result.data.replace(valueDes);
           break;

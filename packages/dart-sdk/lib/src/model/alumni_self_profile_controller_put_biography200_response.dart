@@ -20,10 +20,8 @@ part 'alumni_self_profile_controller_put_biography200_response.g.dart';
 @BuiltValue()
 abstract class AlumniSelfProfileControllerPutBiography200Response
     implements
-        Built<
-          AlumniSelfProfileControllerPutBiography200Response,
-          AlumniSelfProfileControllerPutBiography200ResponseBuilder
-        > {
+        Built<AlumniSelfProfileControllerPutBiography200Response,
+            AlumniSelfProfileControllerPutBiography200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class AlumniSelfProfileControllerPutBiography200Response
 
   AlumniSelfProfileControllerPutBiography200Response._();
 
-  factory AlumniSelfProfileControllerPutBiography200Response([
-    void updates(AlumniSelfProfileControllerPutBiography200ResponseBuilder b),
-  ]) = _$AlumniSelfProfileControllerPutBiography200Response;
+  factory AlumniSelfProfileControllerPutBiography200Response(
+          [void updates(
+              AlumniSelfProfileControllerPutBiography200ResponseBuilder b)]) =
+      _$AlumniSelfProfileControllerPutBiography200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniSelfProfileControllerPutBiography200ResponseBuilder b,
-  ) => b;
+          AlumniSelfProfileControllerPutBiography200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniSelfProfileControllerPutBiography200Response>
-  get serializer =>
-      _$AlumniSelfProfileControllerPutBiography200ResponseSerializer();
+      get serializer =>
+          _$AlumniSelfProfileControllerPutBiography200ResponseSerializer();
 }
 
 class _$AlumniSelfProfileControllerPutBiography200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AlumniSelfProfileControllerPutBiography200Response
-        > {
+            AlumniSelfProfileControllerPutBiography200Response> {
   @override
   final Iterable<Type> types = const [
     AlumniSelfProfileControllerPutBiography200Response,
-    _$AlumniSelfProfileControllerPutBiography200Response,
+    _$AlumniSelfProfileControllerPutBiography200Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$AlumniSelfProfileControllerPutBiography200ResponseSerializer
     AlumniSelfProfileControllerPutBiography200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

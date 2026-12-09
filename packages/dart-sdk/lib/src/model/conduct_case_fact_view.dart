@@ -56,7 +56,7 @@ class _$ConductCaseFactViewSerializer
   @override
   final Iterable<Type> types = const [
     ConductCaseFactView,
-    _$ConductCaseFactView,
+    _$ConductCaseFactView
   ];
 
   @override
@@ -105,11 +105,9 @@ class _$ConductCaseFactViewSerializer
     ConductCaseFactView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

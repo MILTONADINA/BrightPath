@@ -2,6 +2,11 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import {
+  readGenerationRows,
+  snapshotFromRows,
+  type AuthoritySnapshot,
+} from '../tenancy-lifecycle/authority-generation.helper';
 import type { FinanceAdjustmentsPrincipal } from '../finance-adjustments/finance-adjustments-admission.guard';
 import {
   FinanceAdjustmentsRecordSettlementDto,
@@ -35,6 +40,7 @@ import {
 /** Server-derived caller: the JWT principal only, never a body or query field. */
 export interface LegacySettlementCaller {
   user?: { sub?: string; tenant_id?: string };
+  authoritySnapshot?: AuthoritySnapshot;
 }
 
 /**
@@ -99,6 +105,8 @@ export class LegacySettlementDelegationService {
     const actorId = caller.user?.sub;
     if (!tenantId || !actorId) throw forbidden();
     const principal = await this.resolvePrincipal(tenantId, actorId);
+    if (caller.authoritySnapshot)
+      principal.authoritySnapshot = caller.authoritySnapshot;
     const kind = settlementKindForMethod(input.paymentMethod);
     const reference = ledgerReference(input.reference);
     const { studentId, currency, obligationId } =
@@ -144,6 +152,11 @@ export class LegacySettlementDelegationService {
     actorId: string,
   ): Promise<FinanceAdjustmentsPrincipal> {
     const operationId = 'finance.settlement.record_manual';
+    const authoritySnapshot = snapshotFromRows(
+      tenantId,
+      actorId,
+      await readGenerationRows(this.prisma, tenantId, actorId),
+    );
     const grants = await schoolCapabilityGrants(this.prisma, {
       tenantId,
       principalId: actorId,
@@ -160,7 +173,13 @@ export class LegacySettlementDelegationService {
       );
       throw forbidden();
     }
-    return { tenantId, organizationId: leaves[0], actorId, operationId };
+    return {
+      tenantId,
+      organizationId: leaves[0],
+      actorId,
+      operationId,
+      authoritySnapshot,
+    };
   }
 }
 

@@ -48,9 +48,8 @@ abstract class CreateFeeStructureDto
 
   CreateFeeStructureDto._();
 
-  factory CreateFeeStructureDto([
-    void updates(CreateFeeStructureDtoBuilder b),
-  ]) = _$CreateFeeStructureDto;
+  factory CreateFeeStructureDto(
+      [void updates(CreateFeeStructureDtoBuilder b)]) = _$CreateFeeStructureDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateFeeStructureDtoBuilder b) => b;
@@ -65,7 +64,7 @@ class _$CreateFeeStructureDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateFeeStructureDto,
-    _$CreateFeeStructureDto,
+    _$CreateFeeStructureDto
   ];
 
   @override
@@ -132,11 +131,9 @@ class _$CreateFeeStructureDtoSerializer
     CreateFeeStructureDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

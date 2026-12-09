@@ -1,6 +1,6 @@
 // G3.5 / SECURITY_SPEC 1.2: the pre-gate budget must not let a client rotate
 // host bits inside its IPv6 /64 (or an IPv4-mapped form) to evade the bound.
-import type { ExecutionContext } from '@nestjs/common';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { ThrottlerException, type ThrottlerStorage } from '@nestjs/throttler';
 import { ReleasePreGateThrottlerGuard } from './release-pregate-throttler.guard';
 
@@ -14,25 +14,30 @@ function storage(): ThrottlerStorage {
         totalHits: n,
         timeToExpire: 60,
         isBlocked: n > limit,
-        timeToBlockExpire: 0,
+        timeToBlockExpire: n > limit ? 60 : 0,
       });
     },
   };
 }
 
-function ctx(ip: string): ExecutionContext {
+function ctx(ip: string, setHeader: jest.Mock): ExecutionContextHost {
   const req = { method: 'GET', path: '/widgets', ip };
-  return {
-    getType: () => 'http',
-    switchToHttp: () => ({ getRequest: () => req }),
-  } as ExecutionContext;
+  return new ExecutionContextHost([req, { setHeader }]);
 }
 
 async function admitted(g: ReleasePreGateThrottlerGuard, ip: string) {
+  const setHeader = jest.fn();
   try {
-    return await g.canActivate(ctx(ip));
+    return await g.canActivate(ctx(ip, setHeader));
   } catch (e) {
-    if (e instanceof ThrottlerException) return false;
+    if (e instanceof ThrottlerException) {
+      expect(e.getStatus()).toBe(429);
+      expect(setHeader).toHaveBeenCalledWith(
+        'Retry-After',
+        expect.stringMatching(/^[1-9]\d*$/),
+      );
+      return false;
+    }
     throw e;
   }
 }

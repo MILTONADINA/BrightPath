@@ -35,7 +35,7 @@ class ClinicalReferralsApi {
   /// Returns a [Future] containing a [Response] with a [ClinicalReferralControllerIssue201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ClinicalReferralControllerIssue201Response>>
-  clinicalReferralControllerIssue({
+      clinicalReferralControllerIssue({
     required IssueClinicalReferralDto issueClinicalReferralDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -47,10 +47,16 @@ class ClinicalReferralsApi {
     final _path = r'/api/v1/clinical/referrals';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -62,13 +68,14 @@ class ClinicalReferralsApi {
 
     try {
       const _type = FullType(IssueClinicalReferralDto);
-      _bodyData = _serializers.serialize(
-        issueClinicalReferralDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(issueClinicalReferralDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -92,9 +99,8 @@ class ClinicalReferralsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ClinicalReferralControllerIssue201Response,
-              ),
+              specifiedType:
+                  const FullType(ClinicalReferralControllerIssue201Response),
             ) as ClinicalReferralControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -134,7 +140,7 @@ class ClinicalReferralsApi {
   /// Returns a [Future] containing a [Response] with a [ClinicalReferralControllerIssue201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ClinicalReferralControllerIssue201Response>>
-  clinicalReferralControllerUpdate({
+      clinicalReferralControllerUpdate({
     required String referralId,
     required UpdateClinicalReferralDto updateClinicalReferralDto,
     CancelToken? cancelToken,
@@ -145,21 +151,21 @@ class ClinicalReferralsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/clinical/referrals/{referral_id}'.replaceAll(
-      '{'
-      r'referral_id'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        referralId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'referral_id' '}',
+        encodeQueryParameter(_serializers, referralId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -171,13 +177,14 @@ class ClinicalReferralsApi {
 
     try {
       const _type = FullType(UpdateClinicalReferralDto);
-      _bodyData = _serializers.serialize(
-        updateClinicalReferralDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(updateClinicalReferralDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -201,9 +208,8 @@ class ClinicalReferralsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ClinicalReferralControllerIssue201Response,
-              ),
+              specifiedType:
+                  const FullType(ClinicalReferralControllerIssue201Response),
             ) as ClinicalReferralControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(

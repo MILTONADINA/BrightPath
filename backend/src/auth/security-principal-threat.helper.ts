@@ -25,6 +25,11 @@ import type { Request } from 'express';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { SUPPORT_ELEVATION_MAX_MINUTES } from '../common/graph-security-principal-threat-policy-helper';
+import {
+  supportElevationStartedEvent,
+  type SupportElevationAlertDelivery,
+  type SupportElevationAlertResult,
+} from './support-elevation-alert.port';
 
 /** Env var that may LOWER (never raise) the 60-minute support ceiling. */
 export const SUPPORT_ELEVATION_MAX_MINUTES_ENV =
@@ -84,22 +89,28 @@ export function assertSupportElevationNotExpired(
 }
 
 /**
- * FR-011 start alert. Bounded event name, no tenant/user labels in the signal
- * name; the opaque session id lets the on-call owner find the audit row.
+ * FR-011 / P05-N19-ALERT-001 start signal. Logging is only pending delivery.
+ * A bound delivery seam requires a persisted matching receiver receipt; the
+ * dormant service has no production binding. No target/reason/learner payload.
  */
-export function emitSupportElevationStartedAlert(
+export async function emitSupportElevationStartedAlert(
   logger: Pick<Logger, 'warn'>,
   sessionId: string | undefined,
   expiresAt: Date,
-): void {
+  delivery?: SupportElevationAlertDelivery,
+): Promise<SupportElevationAlertResult> {
+  const event = supportElevationStartedEvent(sessionId, expiresAt);
   logger.warn(
     JSON.stringify({
       event: 'support_elevation.started',
       alert: true,
-      session: sessionId ?? null,
-      expires_at: expiresAt.toISOString(),
+      session: event?.session ?? null,
+      expires_at: event?.expires_at ?? null,
     }),
   );
+  if (!event) return { status: 'pending', eventId: null };
+  if (delivery) return delivery.deliver(event);
+  return { status: 'pending', eventId: `${event.event}:${event.session}` };
 }
 
 /** FR-007: the typed step-up denial (403, machine-readable REAUTH_REQUIRED). */

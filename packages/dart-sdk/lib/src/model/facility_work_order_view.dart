@@ -75,9 +75,8 @@ abstract class FacilityWorkOrderView
 
   FacilityWorkOrderView._();
 
-  factory FacilityWorkOrderView([
-    void updates(FacilityWorkOrderViewBuilder b),
-  ]) = _$FacilityWorkOrderView;
+  factory FacilityWorkOrderView(
+      [void updates(FacilityWorkOrderViewBuilder b)]) = _$FacilityWorkOrderView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FacilityWorkOrderViewBuilder b) => b;
@@ -92,7 +91,7 @@ class _$FacilityWorkOrderViewSerializer
   @override
   final Iterable<Type> types = const [
     FacilityWorkOrderView,
-    _$FacilityWorkOrderView,
+    _$FacilityWorkOrderView
   ];
 
   @override
@@ -193,11 +192,9 @@ class _$FacilityWorkOrderViewSerializer
     FacilityWorkOrderView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

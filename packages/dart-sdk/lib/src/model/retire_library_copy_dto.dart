@@ -42,7 +42,7 @@ class _$RetireLibraryCopyDtoSerializer
   @override
   final Iterable<Type> types = const [
     RetireLibraryCopyDto,
-    _$RetireLibraryCopyDto,
+    _$RetireLibraryCopyDto
   ];
 
   @override
@@ -71,11 +71,9 @@ class _$RetireLibraryCopyDtoSerializer
     RetireLibraryCopyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

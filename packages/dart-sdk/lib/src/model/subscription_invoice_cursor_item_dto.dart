@@ -25,10 +25,8 @@ part 'subscription_invoice_cursor_item_dto.g.dart';
 @BuiltValue()
 abstract class SubscriptionInvoiceCursorItemDto
     implements
-        Built<
-          SubscriptionInvoiceCursorItemDto,
-          SubscriptionInvoiceCursorItemDtoBuilder
-        > {
+        Built<SubscriptionInvoiceCursorItemDto,
+            SubscriptionInvoiceCursorItemDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -64,9 +62,9 @@ abstract class SubscriptionInvoiceCursorItemDto
 
   SubscriptionInvoiceCursorItemDto._();
 
-  factory SubscriptionInvoiceCursorItemDto([
-    void updates(SubscriptionInvoiceCursorItemDtoBuilder b),
-  ]) = _$SubscriptionInvoiceCursorItemDto;
+  factory SubscriptionInvoiceCursorItemDto(
+          [void updates(SubscriptionInvoiceCursorItemDtoBuilder b)]) =
+      _$SubscriptionInvoiceCursorItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SubscriptionInvoiceCursorItemDtoBuilder b) => b;
@@ -81,7 +79,7 @@ class _$SubscriptionInvoiceCursorItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     SubscriptionInvoiceCursorItemDto,
-    _$SubscriptionInvoiceCursorItemDto,
+    _$SubscriptionInvoiceCursorItemDto
   ];
 
   @override
@@ -165,11 +163,9 @@ class _$SubscriptionInvoiceCursorItemDtoSerializer
     SubscriptionInvoiceCursorItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

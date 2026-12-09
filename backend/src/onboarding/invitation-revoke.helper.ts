@@ -5,6 +5,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import {
   organizationRecordScopeWhere,
   resolveActorRoleRows,
+  roleRowsAuthorizingCapabilities,
   scopeFromRoleRows,
   type UserRoleScopeReader,
 } from '../common/organization-scope.helper';
@@ -58,7 +59,14 @@ export async function loadRevocableInvitation(
     where: {
       id: invitationId,
       tenant_id: actor.tenantId,
-      ...organizationRecordScopeWhere(scopeFromRoleRows(rows)),
+      ...organizationRecordScopeWhere(
+        scopeFromRoleRows(
+          roleRowsAuthorizingCapabilities(
+            rows,
+            INVITATION_REVOKE_AUTHORIZING_ROLES,
+          ),
+        ),
+      ),
     },
     select: {
       id: true,

@@ -20,10 +20,8 @@ part 'university_research_deadline_state_view.g.dart';
 @BuiltValue()
 abstract class UniversityResearchDeadlineStateView
     implements
-        Built<
-          UniversityResearchDeadlineStateView,
-          UniversityResearchDeadlineStateViewBuilder
-        > {
+        Built<UniversityResearchDeadlineStateView,
+            UniversityResearchDeadlineStateViewBuilder> {
   @BuiltValueField(wireName: r'interval_id')
   String get intervalId;
 
@@ -40,9 +38,9 @@ abstract class UniversityResearchDeadlineStateView
 
   UniversityResearchDeadlineStateView._();
 
-  factory UniversityResearchDeadlineStateView([
-    void updates(UniversityResearchDeadlineStateViewBuilder b),
-  ]) = _$UniversityResearchDeadlineStateView;
+  factory UniversityResearchDeadlineStateView(
+          [void updates(UniversityResearchDeadlineStateViewBuilder b)]) =
+      _$UniversityResearchDeadlineStateView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityResearchDeadlineStateViewBuilder b) => b;
@@ -57,7 +55,7 @@ class _$UniversityResearchDeadlineStateViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityResearchDeadlineStateView,
-    _$UniversityResearchDeadlineStateView,
+    _$UniversityResearchDeadlineStateView
   ];
 
   @override
@@ -84,8 +82,7 @@ class _$UniversityResearchDeadlineStateViewSerializer
         : serializers.serialize(
             object.state,
             specifiedType: const FullType.nullable(
-              UniversityResearchDeadlineStateViewStateEnum,
-            ),
+                UniversityResearchDeadlineStateViewStateEnum),
           );
     yield r'rule_review_required';
     yield serializers.serialize(
@@ -100,11 +97,9 @@ class _$UniversityResearchDeadlineStateViewSerializer
     UniversityResearchDeadlineStateView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -137,8 +132,7 @@ class _$UniversityResearchDeadlineStateViewSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              UniversityResearchDeadlineStateViewStateEnum,
-            ),
+                UniversityResearchDeadlineStateViewStateEnum),
           ) as UniversityResearchDeadlineStateViewStateEnum?;
           if (valueDes == null) continue;
           result.state = valueDes;
@@ -196,10 +190,11 @@ class UniversityResearchDeadlineStateViewStateEnum extends EnumClass {
       _$universityResearchDeadlineStateViewStateEnum_afterDeadline;
 
   static Serializer<UniversityResearchDeadlineStateViewStateEnum>
-  get serializer => _$universityResearchDeadlineStateViewStateEnumSerializer;
+      get serializer =>
+          _$universityResearchDeadlineStateViewStateEnumSerializer;
 
   const UniversityResearchDeadlineStateViewStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UniversityResearchDeadlineStateViewStateEnum> get values =>
       _$universityResearchDeadlineStateViewStateEnumValues;

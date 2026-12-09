@@ -20,10 +20,8 @@ part 'audit_verify_controller_verify200_response.g.dart';
 @BuiltValue()
 abstract class AuditVerifyControllerVerify200Response
     implements
-        Built<
-          AuditVerifyControllerVerify200Response,
-          AuditVerifyControllerVerify200ResponseBuilder
-        > {
+        Built<AuditVerifyControllerVerify200Response,
+            AuditVerifyControllerVerify200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class AuditVerifyControllerVerify200Response
 
   AuditVerifyControllerVerify200Response._();
 
-  factory AuditVerifyControllerVerify200Response([
-    void updates(AuditVerifyControllerVerify200ResponseBuilder b),
-  ]) = _$AuditVerifyControllerVerify200Response;
+  factory AuditVerifyControllerVerify200Response(
+          [void updates(AuditVerifyControllerVerify200ResponseBuilder b)]) =
+      _$AuditVerifyControllerVerify200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AuditVerifyControllerVerify200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$AuditVerifyControllerVerify200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AuditVerifyControllerVerify200Response,
-    _$AuditVerifyControllerVerify200Response,
+    _$AuditVerifyControllerVerify200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$AuditVerifyControllerVerify200ResponseSerializer
     AuditVerifyControllerVerify200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

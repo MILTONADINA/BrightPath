@@ -23,10 +23,8 @@ part 'timetable_student_projection_dto.g.dart';
 @BuiltValue()
 abstract class TimetableStudentProjectionDto
     implements
-        Built<
-          TimetableStudentProjectionDto,
-          TimetableStudentProjectionDtoBuilder
-        > {
+        Built<TimetableStudentProjectionDto,
+            TimetableStudentProjectionDtoBuilder> {
   @BuiltValueField(wireName: r'allocation_model')
   String get allocationModel;
 
@@ -44,9 +42,9 @@ abstract class TimetableStudentProjectionDto
 
   TimetableStudentProjectionDto._();
 
-  factory TimetableStudentProjectionDto([
-    void updates(TimetableStudentProjectionDtoBuilder b),
-  ]) = _$TimetableStudentProjectionDto;
+  factory TimetableStudentProjectionDto(
+          [void updates(TimetableStudentProjectionDtoBuilder b)]) =
+      _$TimetableStudentProjectionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableStudentProjectionDtoBuilder b) => b;
@@ -61,7 +59,7 @@ class _$TimetableStudentProjectionDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableStudentProjectionDto,
-    _$TimetableStudentProjectionDto,
+    _$TimetableStudentProjectionDto
   ];
 
   @override
@@ -90,16 +88,14 @@ class _$TimetableStudentProjectionDtoSerializer
     yield r'version_conflicts';
     yield serializers.serialize(
       object.versionConflicts,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TimetableProjectionConflictDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(TimetableProjectionConflictDto)]),
     );
     yield r'slots';
     yield serializers.serialize(
       object.slots,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TimetableProjectionSlotDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(TimetableProjectionSlotDto)]),
     );
   }
 
@@ -109,11 +105,9 @@ class _$TimetableStudentProjectionDtoSerializer
     TimetableStudentProjectionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -152,18 +146,16 @@ class _$TimetableStudentProjectionDtoSerializer
         case r'version_conflicts':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TimetableProjectionConflictDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TimetableProjectionConflictDto)]),
           ) as BuiltList<TimetableProjectionConflictDto>;
           result.versionConflicts.replace(valueDes);
           break;
         case r'slots':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TimetableProjectionSlotDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TimetableProjectionSlotDto)]),
           ) as BuiltList<TimetableProjectionSlotDto>;
           result.slots.replace(valueDes);
           break;

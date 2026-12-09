@@ -20,10 +20,8 @@ part 'payroll_documents_controller_list_mine200_response.g.dart';
 @BuiltValue()
 abstract class PayrollDocumentsControllerListMine200Response
     implements
-        Built<
-          PayrollDocumentsControllerListMine200Response,
-          PayrollDocumentsControllerListMine200ResponseBuilder
-        > {
+        Built<PayrollDocumentsControllerListMine200Response,
+            PayrollDocumentsControllerListMine200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class PayrollDocumentsControllerListMine200Response
 
   PayrollDocumentsControllerListMine200Response._();
 
-  factory PayrollDocumentsControllerListMine200Response([
-    void updates(PayrollDocumentsControllerListMine200ResponseBuilder b),
-  ]) = _$PayrollDocumentsControllerListMine200Response;
+  factory PayrollDocumentsControllerListMine200Response(
+          [void updates(
+              PayrollDocumentsControllerListMine200ResponseBuilder b)]) =
+      _$PayrollDocumentsControllerListMine200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    PayrollDocumentsControllerListMine200ResponseBuilder b,
-  ) => b;
+          PayrollDocumentsControllerListMine200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PayrollDocumentsControllerListMine200Response>
-  get serializer => _$PayrollDocumentsControllerListMine200ResponseSerializer();
+      get serializer =>
+          _$PayrollDocumentsControllerListMine200ResponseSerializer();
 }
 
 class _$PayrollDocumentsControllerListMine200ResponseSerializer
@@ -58,7 +58,7 @@ class _$PayrollDocumentsControllerListMine200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     PayrollDocumentsControllerListMine200Response,
-    _$PayrollDocumentsControllerListMine200Response,
+    _$PayrollDocumentsControllerListMine200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$PayrollDocumentsControllerListMine200ResponseSerializer
     PayrollDocumentsControllerListMine200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -19,10 +19,8 @@ part 'work_leave_assessment_response_dto.g.dart';
 @BuiltValue()
 abstract class WorkLeaveAssessmentResponseDto
     implements
-        Built<
-          WorkLeaveAssessmentResponseDto,
-          WorkLeaveAssessmentResponseDtoBuilder
-        > {
+        Built<WorkLeaveAssessmentResponseDto,
+            WorkLeaveAssessmentResponseDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -38,9 +36,9 @@ abstract class WorkLeaveAssessmentResponseDto
 
   WorkLeaveAssessmentResponseDto._();
 
-  factory WorkLeaveAssessmentResponseDto([
-    void updates(WorkLeaveAssessmentResponseDtoBuilder b),
-  ]) = _$WorkLeaveAssessmentResponseDto;
+  factory WorkLeaveAssessmentResponseDto(
+          [void updates(WorkLeaveAssessmentResponseDtoBuilder b)]) =
+      _$WorkLeaveAssessmentResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WorkLeaveAssessmentResponseDtoBuilder b) => b;
@@ -55,7 +53,7 @@ class _$WorkLeaveAssessmentResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeaveAssessmentResponseDto,
-    _$WorkLeaveAssessmentResponseDto,
+    _$WorkLeaveAssessmentResponseDto
   ];
 
   @override
@@ -94,11 +92,9 @@ class _$WorkLeaveAssessmentResponseDtoSerializer
     WorkLeaveAssessmentResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -130,9 +126,8 @@ class _$WorkLeaveAssessmentResponseDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              WorkLeaveAssessmentResponseDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(WorkLeaveAssessmentResponseDtoKindEnum),
           ) as WorkLeaveAssessmentResponseDtoKindEnum;
           result.kind = valueDes;
           break;

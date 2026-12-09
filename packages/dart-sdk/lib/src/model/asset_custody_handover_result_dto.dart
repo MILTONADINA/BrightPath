@@ -17,10 +17,8 @@ part 'asset_custody_handover_result_dto.g.dart';
 @BuiltValue()
 abstract class AssetCustodyHandoverResultDto
     implements
-        Built<
-          AssetCustodyHandoverResultDto,
-          AssetCustodyHandoverResultDtoBuilder
-        > {
+        Built<AssetCustodyHandoverResultDto,
+            AssetCustodyHandoverResultDtoBuilder> {
   @BuiltValueField(wireName: r'handover')
   AssetCustodyHandoverRowDto get handover;
 
@@ -30,9 +28,9 @@ abstract class AssetCustodyHandoverResultDto
 
   AssetCustodyHandoverResultDto._();
 
-  factory AssetCustodyHandoverResultDto([
-    void updates(AssetCustodyHandoverResultDtoBuilder b),
-  ]) = _$AssetCustodyHandoverResultDto;
+  factory AssetCustodyHandoverResultDto(
+          [void updates(AssetCustodyHandoverResultDtoBuilder b)]) =
+      _$AssetCustodyHandoverResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetCustodyHandoverResultDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$AssetCustodyHandoverResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetCustodyHandoverResultDto,
-    _$AssetCustodyHandoverResultDto,
+    _$AssetCustodyHandoverResultDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$AssetCustodyHandoverResultDtoSerializer
     AssetCustodyHandoverResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

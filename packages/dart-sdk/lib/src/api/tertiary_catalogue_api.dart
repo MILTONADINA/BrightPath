@@ -37,7 +37,7 @@ class TertiaryCatalogueApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryCataloguePublicationControllerPublish200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryCataloguePublicationControllerPublish200Response>>
-  tertiaryCataloguePublicationControllerPublish({
+      tertiaryCataloguePublicationControllerPublish({
     required PublishCatalogueClosureDto publishCatalogueClosureDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -49,10 +49,16 @@ class TertiaryCatalogueApi {
     final _path = r'/api/v1/tertiary/catalogue-publications';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -64,13 +70,14 @@ class TertiaryCatalogueApi {
 
     try {
       const _type = FullType(PublishCatalogueClosureDto);
-      _bodyData = _serializers.serialize(
-        publishCatalogueClosureDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(publishCatalogueClosureDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -95,8 +102,7 @@ class TertiaryCatalogueApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryCataloguePublicationControllerPublish200Response,
-              ),
+                  TertiaryCataloguePublicationControllerPublish200Response),
             ) as TertiaryCataloguePublicationControllerPublish200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -135,7 +141,7 @@ class TertiaryCatalogueApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryCourseDraftControllerCreateVersion200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryCourseDraftControllerCreateVersion200Response>>
-  tertiaryCourseDraftControllerCreateVersion({
+      tertiaryCourseDraftControllerCreateVersion({
     required CreateCourseDraftVersionDto createCourseDraftVersionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -147,10 +153,16 @@ class TertiaryCatalogueApi {
     final _path = r'/api/v1/tertiary/course-drafts/versions';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -162,13 +174,14 @@ class TertiaryCatalogueApi {
 
     try {
       const _type = FullType(CreateCourseDraftVersionDto);
-      _bodyData = _serializers.serialize(
-        createCourseDraftVersionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(createCourseDraftVersionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -193,8 +206,7 @@ class TertiaryCatalogueApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryCourseDraftControllerCreateVersion200Response,
-              ),
+                  TertiaryCourseDraftControllerCreateVersion200Response),
             ) as TertiaryCourseDraftControllerCreateVersion200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -233,7 +245,7 @@ class TertiaryCatalogueApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryProgrammeDraftControllerCreateVersion200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryProgrammeDraftControllerCreateVersion200Response>>
-  tertiaryProgrammeDraftControllerCreateVersion({
+      tertiaryProgrammeDraftControllerCreateVersion({
     required CreateProgrammeDraftVersionDto createProgrammeDraftVersionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -245,10 +257,16 @@ class TertiaryCatalogueApi {
     final _path = r'/api/v1/tertiary/programme-drafts/versions';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -260,13 +278,14 @@ class TertiaryCatalogueApi {
 
     try {
       const _type = FullType(CreateProgrammeDraftVersionDto);
-      _bodyData = _serializers.serialize(
-        createProgrammeDraftVersionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(createProgrammeDraftVersionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -291,8 +310,7 @@ class TertiaryCatalogueApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryProgrammeDraftControllerCreateVersion200Response,
-              ),
+                  TertiaryProgrammeDraftControllerCreateVersion200Response),
             ) as TertiaryProgrammeDraftControllerCreateVersion200Response;
     } catch (error, stackTrace) {
       throw DioException(

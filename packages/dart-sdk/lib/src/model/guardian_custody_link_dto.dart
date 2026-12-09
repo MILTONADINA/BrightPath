@@ -29,9 +29,9 @@ abstract class GuardianCustodyLinkDto
 
   GuardianCustodyLinkDto._();
 
-  factory GuardianCustodyLinkDto([
-    void updates(GuardianCustodyLinkDtoBuilder b),
-  ]) = _$GuardianCustodyLinkDto;
+  factory GuardianCustodyLinkDto(
+          [void updates(GuardianCustodyLinkDtoBuilder b)]) =
+      _$GuardianCustodyLinkDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(GuardianCustodyLinkDtoBuilder b) => b;
@@ -46,7 +46,7 @@ class _$GuardianCustodyLinkDtoSerializer
   @override
   final Iterable<Type> types = const [
     GuardianCustodyLinkDto,
-    _$GuardianCustodyLinkDto,
+    _$GuardianCustodyLinkDto
   ];
 
   @override
@@ -80,11 +80,9 @@ class _$GuardianCustodyLinkDtoSerializer
     GuardianCustodyLinkDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

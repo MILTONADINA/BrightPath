@@ -22,6 +22,8 @@ import {
   type GenerationStampedHint,
 } from './authority-generation.helper';
 import { resolveBoundaryPrincipal } from './lifecycle-boundary.helper';
+import { bffSessionIdOf } from '../auth/bff-session-authenticator';
+import { assertBffSessionAuthorityCurrent } from './bff-session-authority.helper';
 
 export const CURRENT_AUTHORITY_KEY = 'tenancy_lifecycle_current_authority';
 
@@ -65,7 +67,9 @@ export const TENANT_GENERATION_CACHE_KEYS = (tenantId: string): string[] => [
  * most two rows; never cached, no staleness window):
  *
  * - a server-attached hint stamped with another generation is denied;
- * - a committed generation that differs from the one this instance last
+ * - a BFF session's immutable creation snapshot must equal committed authority;
+ *   the instance fence only invalidates caches for this channel;
+ * - a bearer generation that differs from the one this instance last
  *   admitted against is denied once and the instance caches are refreshed,
  *   so a warm instance with a positive cache never admits new work after a
  *   revocation committed on another instance;
@@ -136,7 +140,11 @@ export class AuthorityGenerationGuard implements CanActivate {
         )
       : await this.readUnmarked(tenantId, userId, hint);
 
-    if ((await this.fence.observe(committed)) === 'advanced') {
+    const sessionId = bffSessionIdOf(request.user);
+    if (sessionId)
+      await assertBffSessionAuthorityCurrent(this.prisma, sessionId, committed);
+    const observed = await this.fence.observe(committed);
+    if (!sessionId && observed === 'advanced') {
       countAuthorityMetric(
         'revocation_denied_total',
         'instance_generation_advanced',

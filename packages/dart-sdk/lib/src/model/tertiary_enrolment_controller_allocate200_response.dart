@@ -20,10 +20,8 @@ part 'tertiary_enrolment_controller_allocate200_response.g.dart';
 @BuiltValue()
 abstract class TertiaryEnrolmentControllerAllocate200Response
     implements
-        Built<
-          TertiaryEnrolmentControllerAllocate200Response,
-          TertiaryEnrolmentControllerAllocate200ResponseBuilder
-        > {
+        Built<TertiaryEnrolmentControllerAllocate200Response,
+            TertiaryEnrolmentControllerAllocate200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class TertiaryEnrolmentControllerAllocate200Response
 
   TertiaryEnrolmentControllerAllocate200Response._();
 
-  factory TertiaryEnrolmentControllerAllocate200Response([
-    void updates(TertiaryEnrolmentControllerAllocate200ResponseBuilder b),
-  ]) = _$TertiaryEnrolmentControllerAllocate200Response;
+  factory TertiaryEnrolmentControllerAllocate200Response(
+          [void updates(
+              TertiaryEnrolmentControllerAllocate200ResponseBuilder b)]) =
+      _$TertiaryEnrolmentControllerAllocate200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryEnrolmentControllerAllocate200ResponseBuilder b,
-  ) => b;
+          TertiaryEnrolmentControllerAllocate200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryEnrolmentControllerAllocate200Response>
-  get serializer =>
-      _$TertiaryEnrolmentControllerAllocate200ResponseSerializer();
+      get serializer =>
+          _$TertiaryEnrolmentControllerAllocate200ResponseSerializer();
 }
 
 class _$TertiaryEnrolmentControllerAllocate200ResponseSerializer
@@ -59,7 +58,7 @@ class _$TertiaryEnrolmentControllerAllocate200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryEnrolmentControllerAllocate200Response,
-    _$TertiaryEnrolmentControllerAllocate200Response,
+    _$TertiaryEnrolmentControllerAllocate200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$TertiaryEnrolmentControllerAllocate200ResponseSerializer
     TertiaryEnrolmentControllerAllocate200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

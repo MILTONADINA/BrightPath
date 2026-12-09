@@ -17,10 +17,8 @@ part 'web_ceremony_mfa_verify_result_dto.g.dart';
 @BuiltValue()
 abstract class WebCeremonyMfaVerifyResultDto
     implements
-        Built<
-          WebCeremonyMfaVerifyResultDto,
-          WebCeremonyMfaVerifyResultDtoBuilder
-        > {
+        Built<WebCeremonyMfaVerifyResultDto,
+            WebCeremonyMfaVerifyResultDtoBuilder> {
   @BuiltValueField(wireName: r'status')
   WebCeremonyMfaVerifyResultDtoStatusEnum get status;
   // enum statusEnum {  ACTIVATED,  REPLACED,  };
@@ -31,9 +29,9 @@ abstract class WebCeremonyMfaVerifyResultDto
 
   WebCeremonyMfaVerifyResultDto._();
 
-  factory WebCeremonyMfaVerifyResultDto([
-    void updates(WebCeremonyMfaVerifyResultDtoBuilder b),
-  ]) = _$WebCeremonyMfaVerifyResultDto;
+  factory WebCeremonyMfaVerifyResultDto(
+          [void updates(WebCeremonyMfaVerifyResultDtoBuilder b)]) =
+      _$WebCeremonyMfaVerifyResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WebCeremonyMfaVerifyResultDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$WebCeremonyMfaVerifyResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     WebCeremonyMfaVerifyResultDto,
-    _$WebCeremonyMfaVerifyResultDto,
+    _$WebCeremonyMfaVerifyResultDto
   ];
 
   @override
@@ -77,11 +75,9 @@ class _$WebCeremonyMfaVerifyResultDtoSerializer
     WebCeremonyMfaVerifyResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -99,9 +95,8 @@ class _$WebCeremonyMfaVerifyResultDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              WebCeremonyMfaVerifyResultDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(WebCeremonyMfaVerifyResultDtoStatusEnum),
           ) as WebCeremonyMfaVerifyResultDtoStatusEnum;
           result.status = valueDes;
           break;

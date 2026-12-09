@@ -8,6 +8,7 @@ import {
   paymentPlanOrganizationSql,
 } from './finance-organization-scope.helper';
 import { lockAndAssertInvoiceRelations } from './finance-exact-relation-guard.helper';
+import { chargeableBalance } from './finance-chargeable-balance.helper';
 
 /**
  * Resolve the invoice a payment plan will settle, or null when the plan is a
@@ -60,6 +61,7 @@ export async function resolvePlanInvoiceId(
       status: true,
       total_amount: true,
       amount_paid: true,
+      students: { select: { organization_id: true } },
     },
   });
   if (!invoice) {
@@ -84,9 +86,13 @@ export async function resolvePlanInvoiceId(
     );
   }
 
-  const obligation = new Prisma.Decimal(invoice.total_amount ?? 0);
-  const paid = new Prisma.Decimal(invoice.amount_paid ?? 0);
-  const outstanding = obligation.minus(paid);
+  const outstanding = await chargeableBalance(tx, {
+    tenantId,
+    invoiceId: invoice.id,
+    organizationId: invoice.students?.organization_id,
+    totalAmount: invoice.total_amount,
+    amountPaid: invoice.amount_paid,
+  });
   const requested = new Prisma.Decimal(planTotal);
   // The invoice row lock serializes plan creation with every ordinary payment
   // writer, but the invoice scalar alone does not reserve future installments.

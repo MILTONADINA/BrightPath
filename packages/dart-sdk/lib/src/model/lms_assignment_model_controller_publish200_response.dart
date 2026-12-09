@@ -20,10 +20,8 @@ part 'lms_assignment_model_controller_publish200_response.g.dart';
 @BuiltValue()
 abstract class LmsAssignmentModelControllerPublish200Response
     implements
-        Built<
-          LmsAssignmentModelControllerPublish200Response,
-          LmsAssignmentModelControllerPublish200ResponseBuilder
-        > {
+        Built<LmsAssignmentModelControllerPublish200Response,
+            LmsAssignmentModelControllerPublish200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class LmsAssignmentModelControllerPublish200Response
 
   LmsAssignmentModelControllerPublish200Response._();
 
-  factory LmsAssignmentModelControllerPublish200Response([
-    void updates(LmsAssignmentModelControllerPublish200ResponseBuilder b),
-  ]) = _$LmsAssignmentModelControllerPublish200Response;
+  factory LmsAssignmentModelControllerPublish200Response(
+          [void updates(
+              LmsAssignmentModelControllerPublish200ResponseBuilder b)]) =
+      _$LmsAssignmentModelControllerPublish200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LmsAssignmentModelControllerPublish200ResponseBuilder b,
-  ) => b;
+          LmsAssignmentModelControllerPublish200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LmsAssignmentModelControllerPublish200Response>
-  get serializer =>
-      _$LmsAssignmentModelControllerPublish200ResponseSerializer();
+      get serializer =>
+          _$LmsAssignmentModelControllerPublish200ResponseSerializer();
 }
 
 class _$LmsAssignmentModelControllerPublish200ResponseSerializer
@@ -59,7 +58,7 @@ class _$LmsAssignmentModelControllerPublish200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LmsAssignmentModelControllerPublish200Response,
-    _$LmsAssignmentModelControllerPublish200Response,
+    _$LmsAssignmentModelControllerPublish200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$LmsAssignmentModelControllerPublish200ResponseSerializer
     LmsAssignmentModelControllerPublish200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

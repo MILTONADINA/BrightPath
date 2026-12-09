@@ -23,13 +23,13 @@ part 'comm_dispatch_recipient_state_dto.g.dart';
 /// * [reason] - Registered reason code
 /// * [notBefore]
 /// * [updatedAt]
+/// * [costMinor] - Verified operation cost in exact integer minor units; null when unknown
+/// * [currency] - ISO 4217 currency of cost_minor; null when the cost is unverified
 @BuiltValue()
 abstract class CommDispatchRecipientStateDto
     implements
-        Built<
-          CommDispatchRecipientStateDto,
-          CommDispatchRecipientStateDtoBuilder
-        > {
+        Built<CommDispatchRecipientStateDto,
+            CommDispatchRecipientStateDtoBuilder> {
   /// The one provider operation for this recipient and channel
   @BuiltValueField(wireName: r'operation_ref')
   String get operationRef;
@@ -70,11 +70,19 @@ abstract class CommDispatchRecipientStateDto
   @BuiltValueField(wireName: r'updated_at')
   DateTime get updatedAt;
 
+  /// Verified operation cost in exact integer minor units; null when unknown
+  @BuiltValueField(wireName: r'cost_minor')
+  String? get costMinor;
+
+  /// ISO 4217 currency of cost_minor; null when the cost is unverified
+  @BuiltValueField(wireName: r'currency')
+  String? get currency;
+
   CommDispatchRecipientStateDto._();
 
-  factory CommDispatchRecipientStateDto([
-    void updates(CommDispatchRecipientStateDtoBuilder b),
-  ]) = _$CommDispatchRecipientStateDto;
+  factory CommDispatchRecipientStateDto(
+          [void updates(CommDispatchRecipientStateDtoBuilder b)]) =
+      _$CommDispatchRecipientStateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommDispatchRecipientStateDtoBuilder b) => b;
@@ -89,7 +97,7 @@ class _$CommDispatchRecipientStateDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommDispatchRecipientStateDto,
-    _$CommDispatchRecipientStateDto,
+    _$CommDispatchRecipientStateDto
   ];
 
   @override
@@ -165,6 +173,20 @@ class _$CommDispatchRecipientStateDtoSerializer
       object.updatedAt,
       specifiedType: const FullType(DateTime),
     );
+    yield r'cost_minor';
+    yield object.costMinor == null
+        ? null
+        : serializers.serialize(
+            object.costMinor,
+            specifiedType: const FullType.nullable(String),
+          );
+    yield r'currency';
+    yield object.currency == null
+        ? null
+        : serializers.serialize(
+            object.currency,
+            specifiedType: const FullType.nullable(String),
+          );
   }
 
   @override
@@ -173,11 +195,9 @@ class _$CommDispatchRecipientStateDtoSerializer
     CommDispatchRecipientStateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -216,9 +236,8 @@ class _$CommDispatchRecipientStateDtoSerializer
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CommDispatchRecipientStateDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(CommDispatchRecipientStateDtoOutcomeEnum),
           ) as CommDispatchRecipientStateDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
@@ -275,6 +294,22 @@ class _$CommDispatchRecipientStateDtoSerializer
             specifiedType: const FullType(DateTime),
           ) as DateTime;
           result.updatedAt = valueDes;
+          break;
+        case r'cost_minor':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.costMinor = valueDes;
+          break;
+        case r'currency':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.currency = valueDes;
           break;
         default:
           unhandled.add(key);

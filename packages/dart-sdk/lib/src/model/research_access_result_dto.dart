@@ -36,9 +36,9 @@ abstract class ResearchAccessResultDto
 
   ResearchAccessResultDto._();
 
-  factory ResearchAccessResultDto([
-    void updates(ResearchAccessResultDtoBuilder b),
-  ]) = _$ResearchAccessResultDto;
+  factory ResearchAccessResultDto(
+          [void updates(ResearchAccessResultDtoBuilder b)]) =
+      _$ResearchAccessResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ResearchAccessResultDtoBuilder b) => b;
@@ -53,7 +53,7 @@ class _$ResearchAccessResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     ResearchAccessResultDto,
-    _$ResearchAccessResultDto,
+    _$ResearchAccessResultDto
   ];
 
   @override
@@ -92,11 +92,9 @@ class _$ResearchAccessResultDtoSerializer
     ResearchAccessResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -135,9 +133,8 @@ class _$ResearchAccessResultDtoSerializer
         case r'relationship':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ResearchAccessResultDtoRelationshipEnum,
-            ),
+            specifiedType:
+                const FullType(ResearchAccessResultDtoRelationshipEnum),
           ) as ResearchAccessResultDtoRelationshipEnum;
           result.relationship = valueDes;
           break;

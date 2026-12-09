@@ -33,7 +33,10 @@ import {
   withoutSubmittedValues,
 } from '../ux/ux-error-recovery.helper';
 import { fallbackCodeForStatus } from './side-state-code.helper';
+import { logRefusal } from './refusal-log.helper';
 import { isExplicitDevelopmentOrTest } from '../runtime-environment';
+import { requestMachineClass } from '../machine-route.helper';
+import { answerMachineRefusal } from '../machine-refusal.helper';
 import {
   resolveApiReplayException,
   withholdResendInstruction,
@@ -64,6 +67,20 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();
+    if (
+      requestMachineClass(request) &&
+      raw instanceof HttpException &&
+      raw.getStatus() < 500 &&
+      raw.getStatus() !== 409 &&
+      raw.getStatus() !== 429
+    ) {
+      // Status class only; no credentials, payload, path or private identifiers.
+      const correlationId = answerMachineRefusal(response);
+      this.logger.warn(
+        `machine_request_refused correlation_id=${correlationId}`,
+      );
+      return;
+    }
     // BPB-API-REPLAY FR-010: a declared replay route never answers a possible
     // effect with a generic gateway failure or a resend instruction.
     // SCALE-5 (INV-SCALE-004): a saturated pool sheds with 503 + Retry-After
@@ -222,6 +239,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
       message = 'An unexpected error occurred. Please try again later.';
       details = null;
     }
+
+    // AE-U2: guard-stage refusals never reach an interceptor; log them here.
+    logRefusal(this.logger, request, status, code);
 
     // Forward 5xx (unexpected) errors to Sentry for alerting.
     // `status` is narrowed to an HttpStatus enum value by the assignments

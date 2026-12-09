@@ -21,9 +21,9 @@ abstract class FullPlatformCoveragePageDto
 
   FullPlatformCoveragePageDto._();
 
-  factory FullPlatformCoveragePageDto([
-    void updates(FullPlatformCoveragePageDtoBuilder b),
-  ]) = _$FullPlatformCoveragePageDto;
+  factory FullPlatformCoveragePageDto(
+          [void updates(FullPlatformCoveragePageDtoBuilder b)]) =
+      _$FullPlatformCoveragePageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FullPlatformCoveragePageDtoBuilder b) => b;
@@ -38,7 +38,7 @@ class _$FullPlatformCoveragePageDtoSerializer
   @override
   final Iterable<Type> types = const [
     FullPlatformCoveragePageDto,
-    _$FullPlatformCoveragePageDto,
+    _$FullPlatformCoveragePageDto
   ];
 
   @override
@@ -64,11 +64,9 @@ class _$FullPlatformCoveragePageDtoSerializer
     FullPlatformCoveragePageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

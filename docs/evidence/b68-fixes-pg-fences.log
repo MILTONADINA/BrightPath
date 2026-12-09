@@ -1,0 +1,90 @@
+PG_FENCES_SOURCE b93cf6ca80a65cafde60da7494d8dcc3b5755ef7
+PG_FENCES_DOCKER 29.10.1
+PG_FENCES_IMAGE sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+PG_FENCES_INPUT backend/src/tenancy-lifecycle/pg-effect-fence.postgres.integration.spec.ts sha256=d8e364b9fc3816be83fd55e5a13891c67cc4ead6e817f5e1ee0f476f0aa150f7
+PG_FENCES_INPUT backend/src/tenancy-lifecycle/testing/pg-effect-fence.fixture.ts sha256=cf9f8b7df3f39c35cf121acb199ca566b89d397a15c2c7dc19d858c992883f9f
+PG_FENCES_INPUT backend/src/finance-adjustments/finance-settlements.service.ts sha256=1a96a13f1bf5420870e8f9a5ecbb11343b354ee5899274051a33f895975e6e54
+PG_FENCES_INPUT backend/src/finance-adjustments/finance-adjustments-admission.guard.ts sha256=9fe05306f57f282b9e0573e439ef6cd61284741129739d43a06c4585e0fd88d0
+PG_FENCES_INPUT backend/src/finance-adjustments/finance-effect-fence-helper.ts sha256=69b2b69dfbaa67c1e37381c27003a1356420810255e2278fefcfd0758e70b6f0
+PG_FENCES_OWNED_CONTAINER name=bp-job-pg-fences-87d5808221c14bcf884b824ebdcc5ad1 id=a4f2abc72f3d7102a99f255bcc5087daebcd74a5e5b95eaabc36f201f8131fce
+PG_FENCES_SCHEMA migrations=714 bootstrap=r124_finance_postgres_writer_bootstrap.sql chain_sha256=5bcd7dc1e986a831bb6184157571c5df6147e4ca05e794d10d1fde4f07e089f5 replay_exit=0
+[32m[Nest] 67749  - [39m12/09/2026, 2:11:20 AM [32m    LOG[39m [38;5;3m[AuthorityGenerationMetrics] [39m[32m{"metric":"authority_generation_bump_total","value":1}[39m
+[33m[Nest] 67749  - [39m12/09/2026, 2:11:20 AM [33m   WARN[39m [38;5;3m[FinanceEffectFence] [39m[33m{"event":"finance.effect.denied","operationId":"finance.settlement.record_manual","code":"TENANT.RESTRICTED"}[39m
+[32m[Nest] 67749  - [39m12/09/2026, 2:11:20 AM [32m    LOG[39m [38;5;3m[AuthorityGenerationMetrics] [39m[32m{"metric":"authority_generation_bump_total","value":1}[39m
+[32m[Nest] 67749  - [39m12/09/2026, 2:11:20 AM [32m    LOG[39m [38;5;3m[AuthorityGenerationMetrics] [39m[32m{"metric":"revocation_denied_total","value":1,"reason_class":"instance_generation_advanced"}[39m
+[33m[Nest] 67749  - [39m12/09/2026, 2:11:20 AM [33m   WARN[39m [38;5;3m[FinanceEffectFence] [39m[33m{"event":"finance.effect.denied","operationId":"finance.settlement.record_manual","code":"AUTHORITY.GENERATION.STALE"}[39m
+[33m[Nest] 67749  - [39m12/09/2026, 2:11:20 AM [33m   WARN[39m [38;5;3m[FinanceAdjustmentsDenial] [39m[33m{"event":"finance.access.denied","operationId":"finance.settlement.record_manual","reason":"capability_missing"}[39m
+[33m[Nest] 67749  - [39m12/09/2026, 2:11:20 AM [33m   WARN[39m [38;5;3m[FinanceEffectFence] [39m[33m{"event":"finance.effect.denied","operationId":"finance.settlement.record_manual","code":"FINANCE.CAPABILITY.DENIED"}[39m
+[33m[Nest] 67749  - [39m12/09/2026, 2:11:20 AM [33m   WARN[39m [38;5;3m[FinanceEffectFence] [39m[33m{"event":"finance.effect.denied","operationId":"finance.settlement.record_manual","code":"AUTHORITY.GENERATION.STALE"}[39m
+[32m[Nest] 67749  - [39m12/09/2026, 2:11:20 AM [32m    LOG[39m [38;5;3m[AuthorityGenerationMetrics] [39m[32m{"metric":"authority_generation_bump_total","value":1}[39m
+[33m[Nest] 67749  - [39m12/09/2026, 2:11:20 AM [33m   WARN[39m [38;5;3m[FinanceEffectFence] [39m[33m{"event":"finance.effect.denied","operationId":"finance.settlement.record_manual","code":"AUTHORITY.GENERATION.STALE"}[39m
+[32m[Nest] 67749  - [39m12/09/2026, 2:11:21 AM [32m    LOG[39m [38;5;3m[AuthorityGenerationMetrics] [39m[32m{"metric":"authority_generation_bump_total","value":1}[39m
+[32m[Nest] 67749  - [39m12/09/2026, 2:11:21 AM [32m    LOG[39m [38;5;3m[AuthorityGenerationMetrics] [39m[32m{"metric":"authority_generation_bump_total","value":1}[39m
+[32m[Nest] 67749  - [39m12/09/2026, 2:11:23 AM [32m    LOG[39m [38;5;3m[AuthorityGenerationMetrics] [39m[32m{"metric":"authority_generation_bump_total","value":1}[39m
+  console.log
+    PG_FENCES_CONNECTIONS effect_pid=89 control_pid=88 version=170012
+
+      at Object.<anonymous> (src/tenancy-lifecycle/pg-effect-fence.postgres.integration.spec.ts:141:11)
+
+  console.log
+    PG_FENCES_RACE tenant_restriction {"outcome":"rejected","settlements":0,"collectionFacts":0,"audits":0}
+
+      at src/tenancy-lifecycle/pg-effect-fence.postgres.integration.spec.ts:242:13
+
+  console.log
+    PG_FENCES_RACE principal_revocation {"outcome":"rejected","settlements":0,"collectionFacts":0,"audits":0}
+
+      at src/tenancy-lifecycle/pg-effect-fence.postgres.integration.spec.ts:242:13
+
+  console.log
+    PG_FENCES_RACE grant_revocation {"outcome":"rejected","settlements":0,"collectionFacts":0,"audits":0}
+
+      at src/tenancy-lifecycle/pg-effect-fence.postgres.integration.spec.ts:242:13
+
+  console.log
+    PG_FENCES_LOCK tenant_restriction blocked_until_transaction_end=true generation_zero=true
+
+      at src/tenancy-lifecycle/pg-effect-fence.postgres.integration.spec.ts:397:15
+
+  console.log
+    PG_FENCES_LOCK principal_revocation blocked_until_transaction_end=true generation_zero=true
+
+      at src/tenancy-lifecycle/pg-effect-fence.postgres.integration.spec.ts:397:15
+
+  console.log
+    PG_FENCES_LOCK grant_revocation blocked_until_transaction_end=true generation_zero=true
+
+      at src/tenancy-lifecycle/pg-effect-fence.postgres.integration.spec.ts:397:15
+
+  console.log
+    PG_FENCES_LOCK grant_status_transition blocked_until_transaction_end=true generation_zero=true
+
+      at src/tenancy-lifecycle/pg-effect-fence.postgres.integration.spec.ts:397:15
+
+  console.log
+    PG_FENCES_PRESERVATION committed_fact=durable ordinary_read=denied retained_reconciliation=NOT_PROVEN
+
+      at Object.<anonymous> (src/tenancy-lifecycle/pg-effect-fence.postgres.integration.spec.ts:437:11)
+
+PASS src/tenancy-lifecycle/pg-effect-fence.postgres.integration.spec.ts (13.592 s)
+  ✓ active legitimate caller commits exactly one settlement, collection fact and audit; same-intent replay is not new work (269 ms)
+  ✓ tenant_restriction committed between authorization and effect refuses the already-admitted new settlement (117 ms)
+  ✓ principal_revocation committed between authorization and effect refuses the already-admitted new settlement (86 ms)
+  ✓ grant_revocation committed between authorization and effect refuses the already-admitted new settlement (107 ms)
+  ✓ an admitted principal without its authority snapshot cannot commit new money (65 ms)
+  ✓ generation-zero admission commits and then replays without a generation insertion gap (61 ms)
+  ✓ a first principal-generation insertion after generation-zero admission refuses the effect (136 ms)
+  ✓ the production fence holds tenant_restriction until its enclosing transaction ends, including generation-zero subjects (462 ms)
+  ✓ the production fence holds principal_revocation until its enclosing transaction ends, including generation-zero subjects (443 ms)
+  ✓ the production fence holds grant_revocation until its enclosing transaction ends, including generation-zero subjects (623 ms)
+  ✓ the production fence holds grant_status_transition until its enclosing transaction ends, including generation-zero subjects (673 ms)
+  ✓ a committed fact remains durable under restriction, but its ordinary read is not a retained reconciliation path (221 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       12 passed, 12 total
+Snapshots:   0 total
+Time:        14.132 s
+Ran all test suites within paths "src/tenancy-lifecycle/pg-effect-fence.postgres.integration.spec.ts".
+Test results written to: test-results/pg-fences-sec038-jest.json
+PG_FENCES_RESULT exit=0 passed=12 failed=0 total=12 skipped=0 todo=0
+PG_FENCES_CLEANUP name=bp-job-pg-fences-87d5808221c14bcf884b824ebdcc5ad1 removed=true exit=0

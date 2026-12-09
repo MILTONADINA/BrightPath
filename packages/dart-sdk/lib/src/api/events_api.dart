@@ -49,10 +49,16 @@ class EventsApi {
     final _path = r'/api/v1/events';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -61,17 +67,11 @@ class EventsApi {
 
     final _queryParameters = <String, dynamic>{
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -141,21 +141,21 @@ class EventsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/events/{eventId}/reminders'.replaceAll(
-      '{'
-      r'eventId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        eventId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'eventId' '}',
+        encodeQueryParameter(_serializers, eventId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -167,13 +167,14 @@ class EventsApi {
 
     try {
       const _type = FullType(CreateEventReminderDto);
-      _bodyData = _serializers.serialize(
-        createEventReminderDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createEventReminderDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -216,21 +217,21 @@ class EventsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/events/reminders/{reminderId}'.replaceAll(
-      '{'
-      r'reminderId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        reminderId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'reminderId' '}',
+        encodeQueryParameter(_serializers, reminderId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -274,21 +275,21 @@ class EventsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/events/attendees/{attendeeId}'.replaceAll(
-      '{'
-      r'attendeeId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        attendeeId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'attendeeId' '}',
+        encodeQueryParameter(_serializers, attendeeId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -300,13 +301,14 @@ class EventsApi {
 
     try {
       const _type = FullType(UpdateEventAttendeeDto);
-      _bodyData = _serializers.serialize(
-        updateEventAttendeeDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updateEventAttendeeDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -351,21 +353,21 @@ class EventsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/events/{eventId}/rsvp'.replaceAll(
-      '{'
-      r'eventId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        eventId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'eventId' '}',
+        encodeQueryParameter(_serializers, eventId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -380,7 +382,10 @@ class EventsApi {
       _bodyData = _serializers.serialize(rsvpEventDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,

@@ -34,9 +34,9 @@ abstract class PlatformStatsResponseDto
 
   PlatformStatsResponseDto._();
 
-  factory PlatformStatsResponseDto([
-    void updates(PlatformStatsResponseDtoBuilder b),
-  ]) = _$PlatformStatsResponseDto;
+  factory PlatformStatsResponseDto(
+          [void updates(PlatformStatsResponseDtoBuilder b)]) =
+      _$PlatformStatsResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PlatformStatsResponseDtoBuilder b) => b;
@@ -51,7 +51,7 @@ class _$PlatformStatsResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PlatformStatsResponseDto,
-    _$PlatformStatsResponseDto,
+    _$PlatformStatsResponseDto
   ];
 
   @override
@@ -90,11 +90,9 @@ class _$PlatformStatsResponseDtoSerializer
     PlatformStatsResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

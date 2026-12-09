@@ -28,10 +28,8 @@ part 'privacy_rights_export_manifest_dto.g.dart';
 @BuiltValue()
 abstract class PrivacyRightsExportManifestDto
     implements
-        Built<
-          PrivacyRightsExportManifestDto,
-          PrivacyRightsExportManifestDtoBuilder
-        > {
+        Built<PrivacyRightsExportManifestDto,
+            PrivacyRightsExportManifestDtoBuilder> {
   @BuiltValueField(wireName: r'export_id')
   String get exportId;
 
@@ -69,9 +67,9 @@ abstract class PrivacyRightsExportManifestDto
 
   PrivacyRightsExportManifestDto._();
 
-  factory PrivacyRightsExportManifestDto([
-    void updates(PrivacyRightsExportManifestDtoBuilder b),
-  ]) = _$PrivacyRightsExportManifestDto;
+  factory PrivacyRightsExportManifestDto(
+          [void updates(PrivacyRightsExportManifestDtoBuilder b)]) =
+      _$PrivacyRightsExportManifestDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyRightsExportManifestDtoBuilder b) => b;
@@ -86,7 +84,7 @@ class _$PrivacyRightsExportManifestDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyRightsExportManifestDto,
-    _$PrivacyRightsExportManifestDto,
+    _$PrivacyRightsExportManifestDto
   ];
 
   @override
@@ -125,16 +123,14 @@ class _$PrivacyRightsExportManifestDtoSerializer
     yield r'withheld';
     yield serializers.serialize(
       object.withheld,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PrivacyRightsExportWithheldDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(PrivacyRightsExportWithheldDto)]),
     );
     yield r'copies';
     yield serializers.serialize(
       object.copies,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PrivacyRightsExportCopyDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(PrivacyRightsExportCopyDto)]),
     );
     yield r'appeal_path';
     yield serializers.serialize(
@@ -164,11 +160,9 @@ class _$PrivacyRightsExportManifestDtoSerializer
     PrivacyRightsExportManifestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -221,18 +215,16 @@ class _$PrivacyRightsExportManifestDtoSerializer
         case r'withheld':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PrivacyRightsExportWithheldDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PrivacyRightsExportWithheldDto)]),
           ) as BuiltList<PrivacyRightsExportWithheldDto>;
           result.withheld.replace(valueDes);
           break;
         case r'copies':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PrivacyRightsExportCopyDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PrivacyRightsExportCopyDto)]),
           ) as BuiltList<PrivacyRightsExportCopyDto>;
           result.copies.replace(valueDes);
           break;
@@ -246,9 +238,8 @@ class _$PrivacyRightsExportManifestDtoSerializer
         case r'delivery':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PrivacyRightsExportManifestDtoDeliveryEnum,
-            ),
+            specifiedType:
+                const FullType(PrivacyRightsExportManifestDtoDeliveryEnum),
           ) as PrivacyRightsExportManifestDtoDeliveryEnum;
           result.delivery = valueDes;
           break;
@@ -298,11 +289,11 @@ class _$PrivacyRightsExportManifestDtoSerializer
 class PrivacyRightsExportManifestDtoDeliveryEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'MANUAL_THROUGH_SCHOOL')
   static const PrivacyRightsExportManifestDtoDeliveryEnum
-  MANUAL_THROUGH_SCHOOL =
+      MANUAL_THROUGH_SCHOOL =
       _$privacyRightsExportManifestDtoDeliveryEnum_MANUAL_THROUGH_SCHOOL;
 
   static Serializer<PrivacyRightsExportManifestDtoDeliveryEnum>
-  get serializer => _$privacyRightsExportManifestDtoDeliveryEnumSerializer;
+      get serializer => _$privacyRightsExportManifestDtoDeliveryEnumSerializer;
 
   const PrivacyRightsExportManifestDtoDeliveryEnum._(String name) : super(name);
 

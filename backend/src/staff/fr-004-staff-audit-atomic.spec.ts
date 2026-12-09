@@ -49,8 +49,9 @@ function expectOpaque(payload: unknown) {
 describe('FR-004 staff audit facts are atomic and opaque', () => {
   it('writes the hire audit on the creating transaction without personal data', async () => {
     const tx = {
-      profiles: { upsert: jest.fn().mockResolvedValue({}) },
-      public_users: { upsert: jest.fn().mockResolvedValue({}) },
+      security_audit_events: { findMany: jest.fn().mockResolvedValue([]) },
+      profiles: { create: jest.fn().mockResolvedValue({}) },
+      public_users: { create: jest.fn().mockResolvedValue({}) },
       staff: { create: jest.fn().mockResolvedValue({ id: 'staff-1' }) },
       audit_logs: { create: jest.fn().mockResolvedValue({}) },
     };

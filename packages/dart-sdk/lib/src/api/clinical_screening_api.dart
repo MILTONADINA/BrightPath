@@ -36,7 +36,7 @@ class ClinicalScreeningApi {
   /// Returns a [Future] containing a [Response] with a [ClinicalScreeningControllerRecord201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ClinicalScreeningControllerRecord201Response>>
-  clinicalScreeningControllerCorrect({
+      clinicalScreeningControllerCorrect({
     required String observationGroupId,
     required CorrectScreeningObservationDto correctScreeningObservationDto,
     CancelToken? cancelToken,
@@ -46,23 +46,25 @@ class ClinicalScreeningApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/api/v1/clinical/screening-observations/{observation_group_id}/corrections'
-        .replaceAll(
-          '{'
-          r'observation_group_id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            observationGroupId,
-            const FullType(String),
-          ).toString(),
-        );
+    final _path =
+        r'/api/v1/clinical/screening-observations/{observation_group_id}/corrections'
+            .replaceAll(
+                '{' r'observation_group_id' '}',
+                encodeQueryParameter(_serializers, observationGroupId,
+                        const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -74,13 +76,14 @@ class ClinicalScreeningApi {
 
     try {
       const _type = FullType(CorrectScreeningObservationDto);
-      _bodyData = _serializers.serialize(
-        correctScreeningObservationDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(correctScreeningObservationDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -104,9 +107,8 @@ class ClinicalScreeningApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ClinicalScreeningControllerRecord201Response,
-              ),
+              specifiedType:
+                  const FullType(ClinicalScreeningControllerRecord201Response),
             ) as ClinicalScreeningControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -145,7 +147,7 @@ class ClinicalScreeningApi {
   /// Returns a [Future] containing a [Response] with a [ClinicalScreeningControllerRecord201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ClinicalScreeningControllerRecord201Response>>
-  clinicalScreeningControllerRecord({
+      clinicalScreeningControllerRecord({
     required RecordScreeningObservationDto recordScreeningObservationDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -157,10 +159,16 @@ class ClinicalScreeningApi {
     final _path = r'/api/v1/clinical/screening-observations';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -172,13 +180,14 @@ class ClinicalScreeningApi {
 
     try {
       const _type = FullType(RecordScreeningObservationDto);
-      _bodyData = _serializers.serialize(
-        recordScreeningObservationDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(recordScreeningObservationDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -202,9 +211,8 @@ class ClinicalScreeningApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ClinicalScreeningControllerRecord201Response,
-              ),
+              specifiedType:
+                  const FullType(ClinicalScreeningControllerRecord201Response),
             ) as ClinicalScreeningControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(

@@ -68,9 +68,8 @@ abstract class EmploymentFindingView
 
   EmploymentFindingView._();
 
-  factory EmploymentFindingView([
-    void updates(EmploymentFindingViewBuilder b),
-  ]) = _$EmploymentFindingView;
+  factory EmploymentFindingView(
+      [void updates(EmploymentFindingViewBuilder b)]) = _$EmploymentFindingView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentFindingViewBuilder b) => b;
@@ -85,7 +84,7 @@ class _$EmploymentFindingViewSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentFindingView,
-    _$EmploymentFindingView,
+    _$EmploymentFindingView
   ];
 
   @override
@@ -173,11 +172,9 @@ class _$EmploymentFindingViewSerializer
     EmploymentFindingView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

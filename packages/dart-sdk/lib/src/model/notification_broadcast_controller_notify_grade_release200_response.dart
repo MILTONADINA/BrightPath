@@ -20,10 +20,8 @@ part 'notification_broadcast_controller_notify_grade_release200_response.g.dart'
 @BuiltValue()
 abstract class NotificationBroadcastControllerNotifyGradeRelease200Response
     implements
-        Built<
-          NotificationBroadcastControllerNotifyGradeRelease200Response,
-          NotificationBroadcastControllerNotifyGradeRelease200ResponseBuilder
-        > {
+        Built<NotificationBroadcastControllerNotifyGradeRelease200Response,
+            NotificationBroadcastControllerNotifyGradeRelease200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class NotificationBroadcastControllerNotifyGradeRelease200Response
 
   NotificationBroadcastControllerNotifyGradeRelease200Response._();
 
-  factory NotificationBroadcastControllerNotifyGradeRelease200Response([
-    void updates(
-      NotificationBroadcastControllerNotifyGradeRelease200ResponseBuilder b,
-    ),
-  ]) = _$NotificationBroadcastControllerNotifyGradeRelease200Response;
+  factory NotificationBroadcastControllerNotifyGradeRelease200Response(
+          [void updates(
+              NotificationBroadcastControllerNotifyGradeRelease200ResponseBuilder
+                  b)]) =
+      _$NotificationBroadcastControllerNotifyGradeRelease200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    NotificationBroadcastControllerNotifyGradeRelease200ResponseBuilder b,
-  ) => b;
+          NotificationBroadcastControllerNotifyGradeRelease200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    NotificationBroadcastControllerNotifyGradeRelease200Response
-  >
-  get serializer =>
-      _$NotificationBroadcastControllerNotifyGradeRelease200ResponseSerializer();
+          NotificationBroadcastControllerNotifyGradeRelease200Response>
+      get serializer =>
+          _$NotificationBroadcastControllerNotifyGradeRelease200ResponseSerializer();
 }
 
 class _$NotificationBroadcastControllerNotifyGradeRelease200ResponseSerializer
     implements
         PrimitiveSerializer<
-          NotificationBroadcastControllerNotifyGradeRelease200Response
-        > {
+            NotificationBroadcastControllerNotifyGradeRelease200Response> {
   @override
   final Iterable<Type> types = const [
     NotificationBroadcastControllerNotifyGradeRelease200Response,
-    _$NotificationBroadcastControllerNotifyGradeRelease200Response,
+    _$NotificationBroadcastControllerNotifyGradeRelease200Response
   ];
 
   @override
@@ -86,8 +83,7 @@ class _$NotificationBroadcastControllerNotifyGradeRelease200ResponseSerializer
     yield serializers.serialize(
       object.data,
       specifiedType: const FullType(
-        NotificationBroadcastControllerNotifyGradeRelease200ResponseData,
-      ),
+          NotificationBroadcastControllerNotifyGradeRelease200ResponseData),
     );
     if (object.message != null) {
       yield r'message';
@@ -111,11 +107,9 @@ class _$NotificationBroadcastControllerNotifyGradeRelease200ResponseSerializer
     NotificationBroadcastControllerNotifyGradeRelease200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -124,7 +118,7 @@ class _$NotificationBroadcastControllerNotifyGradeRelease200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required NotificationBroadcastControllerNotifyGradeRelease200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -142,8 +136,7 @@ class _$NotificationBroadcastControllerNotifyGradeRelease200ResponseSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              NotificationBroadcastControllerNotifyGradeRelease200ResponseData,
-            ),
+                NotificationBroadcastControllerNotifyGradeRelease200ResponseData),
           ) as NotificationBroadcastControllerNotifyGradeRelease200ResponseData;
           result.data.replace(valueDes);
           break;

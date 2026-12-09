@@ -22,10 +22,8 @@ part 'alumni_outcomes_initiate_wire_dto.g.dart';
 @BuiltValue()
 abstract class AlumniOutcomesInitiateWireDto
     implements
-        Built<
-          AlumniOutcomesInitiateWireDto,
-          AlumniOutcomesInitiateWireDtoBuilder
-        > {
+        Built<AlumniOutcomesInitiateWireDto,
+            AlumniOutcomesInitiateWireDtoBuilder> {
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
 
@@ -55,9 +53,9 @@ abstract class AlumniOutcomesInitiateWireDto
 
   AlumniOutcomesInitiateWireDto._();
 
-  factory AlumniOutcomesInitiateWireDto([
-    void updates(AlumniOutcomesInitiateWireDtoBuilder b),
-  ]) = _$AlumniOutcomesInitiateWireDto;
+  factory AlumniOutcomesInitiateWireDto(
+          [void updates(AlumniOutcomesInitiateWireDtoBuilder b)]) =
+      _$AlumniOutcomesInitiateWireDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniOutcomesInitiateWireDtoBuilder b) => b;
@@ -72,7 +70,7 @@ class _$AlumniOutcomesInitiateWireDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniOutcomesInitiateWireDto,
-    _$AlumniOutcomesInitiateWireDto,
+    _$AlumniOutcomesInitiateWireDto
   ];
 
   @override
@@ -128,11 +126,9 @@ class _$AlumniOutcomesInitiateWireDtoSerializer
     AlumniOutcomesInitiateWireDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

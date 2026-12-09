@@ -34,6 +34,12 @@ export interface FeaturePhoneProviderVerdict {
 
 export interface FeaturePhoneProviderAdapter {
   readonly provider: string;
+  /** Verify the exact capped wire bytes before parsing or semantic validation. */
+  authenticate(input: {
+    provider: string;
+    headers: Record<string, string | string[] | undefined>;
+    rawBody: Buffer;
+  }): Promise<boolean>;
   verify(input: FeaturePhoneWebhookInput): Promise<FeaturePhoneProviderVerdict>;
 }
 

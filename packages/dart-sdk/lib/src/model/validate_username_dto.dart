@@ -42,7 +42,7 @@ class _$ValidateUsernameDtoSerializer
   @override
   final Iterable<Type> types = const [
     ValidateUsernameDto,
-    _$ValidateUsernameDto,
+    _$ValidateUsernameDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$ValidateUsernameDtoSerializer
     ValidateUsernameDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

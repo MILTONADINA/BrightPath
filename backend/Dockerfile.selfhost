@@ -4,13 +4,13 @@
 # No secrets are copied or baked in; configuration arrives via the environment
 # at `docker run` time (DATABASE_URL, CRON_SECRET, etc.).
 #
-# Base image pinned to an exact patch tag: node 24.22.1, upstream release 2026-10-20 (nodejs.org release index),
-# at least 2 weeks before the pin. The tag has linux/arm64 and linux/amd64 manifests (docker manifest inspect).
-# Bump deliberately.
+# Pin the official Node 24 index digest consistently. Newer 24.22.2/24.22.3
+# retain the inherited findings; 24.23.0 lacks Alpine OS scan coverage in the
+# bound advisory snapshot. See docs/evidence/defense-f02-image-pins-20261207.md.
 
 # Install the full dependency tree once. `prisma/` and `prisma.config.ts` are
 # copied before `npm ci` so the postinstall `prisma generate` finds the schema.
-FROM node:24.22.1-alpine AS deps
+FROM node:24.22.1-alpine@sha256:06d7adf3e0ef61a13f1d28682726366f97a15aa1888c934d3ecec86c33918b53 AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY prisma ./prisma
@@ -27,14 +27,14 @@ RUN npx prisma generate
 RUN NODE_OPTIONS=--max-old-space-size=8192 npm run build
 
 # Production-only tree; its postinstall regenerates the Prisma client for it.
-FROM node:24.22.1-alpine AS prod-deps
+FROM node:24.22.1-alpine@sha256:06d7adf3e0ef61a13f1d28682726366f97a15aa1888c934d3ecec86c33918b53 AS prod-deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY prisma ./prisma
 COPY prisma.config.ts ./
 RUN npm ci --omit=dev
 
-FROM node:24.22.1-alpine AS runtime
+FROM node:24.22.1-alpine@sha256:06d7adf3e0ef61a13f1d28682726366f97a15aa1888c934d3ecec86c33918b53 AS runtime
 WORKDIR /app
 # Runtime heap below the compose mem_limit (3g): the default ~1.5 GB heap OOMs at boot
 # on the full schema's Prisma client. docker-compose.yml relies on this value.

@@ -20,10 +20,8 @@ part 'tvet_logbook_evidence_controller_attach_evidence201_response.g.dart';
 @BuiltValue()
 abstract class TvetLogbookEvidenceControllerAttachEvidence201Response
     implements
-        Built<
-          TvetLogbookEvidenceControllerAttachEvidence201Response,
-          TvetLogbookEvidenceControllerAttachEvidence201ResponseBuilder
-        > {
+        Built<TvetLogbookEvidenceControllerAttachEvidence201Response,
+            TvetLogbookEvidenceControllerAttachEvidence201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class TvetLogbookEvidenceControllerAttachEvidence201Response
 
   TvetLogbookEvidenceControllerAttachEvidence201Response._();
 
-  factory TvetLogbookEvidenceControllerAttachEvidence201Response([
-    void updates(
-      TvetLogbookEvidenceControllerAttachEvidence201ResponseBuilder b,
-    ),
-  ]) = _$TvetLogbookEvidenceControllerAttachEvidence201Response;
+  factory TvetLogbookEvidenceControllerAttachEvidence201Response(
+      [void updates(
+          TvetLogbookEvidenceControllerAttachEvidence201ResponseBuilder
+              b)]) = _$TvetLogbookEvidenceControllerAttachEvidence201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TvetLogbookEvidenceControllerAttachEvidence201ResponseBuilder b,
-  ) => b;
+          TvetLogbookEvidenceControllerAttachEvidence201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TvetLogbookEvidenceControllerAttachEvidence201Response>
-  get serializer =>
-      _$TvetLogbookEvidenceControllerAttachEvidence201ResponseSerializer();
+      get serializer =>
+          _$TvetLogbookEvidenceControllerAttachEvidence201ResponseSerializer();
 }
 
 class _$TvetLogbookEvidenceControllerAttachEvidence201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TvetLogbookEvidenceControllerAttachEvidence201Response
-        > {
+            TvetLogbookEvidenceControllerAttachEvidence201Response> {
   @override
   final Iterable<Type> types = const [
     TvetLogbookEvidenceControllerAttachEvidence201Response,
-    _$TvetLogbookEvidenceControllerAttachEvidence201Response,
+    _$TvetLogbookEvidenceControllerAttachEvidence201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$TvetLogbookEvidenceControllerAttachEvidence201ResponseSerializer
     TvetLogbookEvidenceControllerAttachEvidence201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$TvetLogbookEvidenceControllerAttachEvidence201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TvetLogbookEvidenceControllerAttachEvidence201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +131,8 @@ class _$TvetLogbookEvidenceControllerAttachEvidence201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TvetLogbookEvidenceAttachmentResponseDto,
-            ),
+            specifiedType:
+                const FullType(TvetLogbookEvidenceAttachmentResponseDto),
           ) as TvetLogbookEvidenceAttachmentResponseDto;
           result.data.replace(valueDes);
           break;

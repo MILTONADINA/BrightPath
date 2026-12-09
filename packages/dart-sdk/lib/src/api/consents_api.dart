@@ -41,7 +41,7 @@ class ConsentsApi {
   /// Returns a [Future] containing a [Response] with a [ConsentScopeControllerCheck200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ConsentScopeControllerCheck200Response>>
-  consentScopeControllerCheck({
+      consentScopeControllerCheck({
     required ConsentScopeCheckDto consentScopeCheckDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -53,10 +53,16 @@ class ConsentsApi {
     final _path = r'/api/v1/consents/scoped/check';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -68,13 +74,14 @@ class ConsentsApi {
 
     try {
       const _type = FullType(ConsentScopeCheckDto);
-      _bodyData = _serializers.serialize(
-        consentScopeCheckDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(consentScopeCheckDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -98,9 +105,8 @@ class ConsentsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ConsentScopeControllerCheck200Response,
-              ),
+              specifiedType:
+                  const FullType(ConsentScopeControllerCheck200Response),
             ) as ConsentScopeControllerCheck200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -140,7 +146,7 @@ class ConsentsApi {
   /// Returns a [Future] containing a [Response] with a [ConsentScopeControllerGrant201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ConsentScopeControllerGrant201Response>>
-  consentScopeControllerGrant({
+      consentScopeControllerGrant({
     required String idempotencyKey,
     required ConsentScopeGrantDto consentScopeGrantDto,
     CancelToken? cancelToken,
@@ -159,7 +165,11 @@ class ConsentsApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -171,13 +181,14 @@ class ConsentsApi {
 
     try {
       const _type = FullType(ConsentScopeGrantDto);
-      _bodyData = _serializers.serialize(
-        consentScopeGrantDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(consentScopeGrantDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -201,9 +212,8 @@ class ConsentsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ConsentScopeControllerGrant201Response,
-              ),
+              specifiedType:
+                  const FullType(ConsentScopeControllerGrant201Response),
             ) as ConsentScopeControllerGrant201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -244,7 +254,7 @@ class ConsentsApi {
   /// Returns a [Future] containing a [Response] with a [ConsentScopeControllerGrant201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ConsentScopeControllerGrant201Response>>
-  consentScopeControllerWithdraw({
+      consentScopeControllerWithdraw({
     required String id,
     required String idempotencyKey,
     required ConsentScopeWithdrawDto consentScopeWithdrawDto,
@@ -256,11 +266,9 @@ class ConsentsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/consents/scoped/{id}/withdraw'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -269,7 +277,11 @@ class ConsentsApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -281,13 +293,14 @@ class ConsentsApi {
 
     try {
       const _type = FullType(ConsentScopeWithdrawDto);
-      _bodyData = _serializers.serialize(
-        consentScopeWithdrawDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(consentScopeWithdrawDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -311,9 +324,8 @@ class ConsentsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ConsentScopeControllerGrant201Response,
-              ),
+              specifiedType:
+                  const FullType(ConsentScopeControllerGrant201Response),
             ) as ConsentScopeControllerGrant201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -363,10 +375,16 @@ class ConsentsApi {
     final _path = r'/api/v1/consents/batch-check';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -378,13 +396,14 @@ class ConsentsApi {
 
     try {
       const _type = FullType(BatchCheckConsentsDto);
-      _bodyData = _serializers.serialize(
-        batchCheckConsentsDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(batchCheckConsentsDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -429,10 +448,16 @@ class ConsentsApi {
     final _path = r'/api/v1/consents/check';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -481,10 +506,16 @@ class ConsentsApi {
     final _path = r'/api/v1/consents';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -499,7 +530,10 @@ class ConsentsApi {
       _bodyData = _serializers.serialize(grantConsentDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -544,10 +578,16 @@ class ConsentsApi {
     final _path = r'/api/v1/consents/revoke';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -559,13 +599,14 @@ class ConsentsApi {
 
     try {
       const _type = FullType(RevokeConsentDto);
-      _bodyData = _serializers.serialize(
-        revokeConsentDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(revokeConsentDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -608,10 +649,16 @@ class ConsentsApi {
     final _path = r'/api/v1/consents/history';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -655,10 +702,16 @@ class ConsentsApi {
     final _path = r'/api/v1/consents/history';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -670,13 +723,14 @@ class ConsentsApi {
 
     try {
       const _type = FullType(RecordUserConsentsDto);
-      _bodyData = _serializers.serialize(
-        recordUserConsentsDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(recordUserConsentsDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,

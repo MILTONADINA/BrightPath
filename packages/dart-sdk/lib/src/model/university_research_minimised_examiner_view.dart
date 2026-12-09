@@ -17,10 +17,8 @@ part 'university_research_minimised_examiner_view.g.dart';
 @BuiltValue()
 abstract class UniversityResearchMinimisedExaminerView
     implements
-        Built<
-          UniversityResearchMinimisedExaminerView,
-          UniversityResearchMinimisedExaminerViewBuilder
-        > {
+        Built<UniversityResearchMinimisedExaminerView,
+            UniversityResearchMinimisedExaminerViewBuilder> {
   /// First 8 characters of the id
   @BuiltValueField(wireName: r'examinerRef')
   String get examinerRef;
@@ -31,9 +29,9 @@ abstract class UniversityResearchMinimisedExaminerView
 
   UniversityResearchMinimisedExaminerView._();
 
-  factory UniversityResearchMinimisedExaminerView([
-    void updates(UniversityResearchMinimisedExaminerViewBuilder b),
-  ]) = _$UniversityResearchMinimisedExaminerView;
+  factory UniversityResearchMinimisedExaminerView(
+          [void updates(UniversityResearchMinimisedExaminerViewBuilder b)]) =
+      _$UniversityResearchMinimisedExaminerView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityResearchMinimisedExaminerViewBuilder b) => b;
@@ -48,7 +46,7 @@ class _$UniversityResearchMinimisedExaminerViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityResearchMinimisedExaminerView,
-    _$UniversityResearchMinimisedExaminerView,
+    _$UniversityResearchMinimisedExaminerView
   ];
 
   @override
@@ -67,9 +65,8 @@ class _$UniversityResearchMinimisedExaminerViewSerializer
     yield r'purpose';
     yield serializers.serialize(
       object.purpose,
-      specifiedType: const FullType(
-        UniversityResearchMinimisedExaminerViewPurposeEnum,
-      ),
+      specifiedType:
+          const FullType(UniversityResearchMinimisedExaminerViewPurposeEnum),
     );
   }
 
@@ -79,11 +76,9 @@ class _$UniversityResearchMinimisedExaminerViewSerializer
     UniversityResearchMinimisedExaminerView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -109,8 +104,7 @@ class _$UniversityResearchMinimisedExaminerViewSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              UniversityResearchMinimisedExaminerViewPurposeEnum,
-            ),
+                UniversityResearchMinimisedExaminerViewPurposeEnum),
           ) as UniversityResearchMinimisedExaminerViewPurposeEnum;
           result.purpose = valueDes;
           break;
@@ -149,15 +143,15 @@ class UniversityResearchMinimisedExaminerViewPurposeEnum extends EnumClass {
       _$universityResearchMinimisedExaminerViewPurposeEnum_examination;
 
   static Serializer<UniversityResearchMinimisedExaminerViewPurposeEnum>
-  get serializer =>
-      _$universityResearchMinimisedExaminerViewPurposeEnumSerializer;
+      get serializer =>
+          _$universityResearchMinimisedExaminerViewPurposeEnumSerializer;
 
   const UniversityResearchMinimisedExaminerViewPurposeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UniversityResearchMinimisedExaminerViewPurposeEnum>
-  get values => _$universityResearchMinimisedExaminerViewPurposeEnumValues;
+      get values => _$universityResearchMinimisedExaminerViewPurposeEnumValues;
   static UniversityResearchMinimisedExaminerViewPurposeEnum valueOf(
-    String name,
-  ) => _$universityResearchMinimisedExaminerViewPurposeEnumValueOf(name);
+          String name) =>
+      _$universityResearchMinimisedExaminerViewPurposeEnumValueOf(name);
 }

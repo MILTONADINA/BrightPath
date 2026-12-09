@@ -314,7 +314,7 @@ export type ReleaseOwnerRevokeOutcome =
  * (platform_grant_revocations; the grant row is never rewritten), end the
  * target's platform elevations and write the control-plane audit fact. The
  * database guard repeats the self, revoker and last-owner checks under the
- * same lock (20261208170100_30_release_owner_grant_revocation.sql).
+ * same lock (20261209110300_30_release_owner_grant_revocation.sql).
  */
 export async function revokeReleaseOwnerGrant(
   prisma: PlatformGrantRoot,

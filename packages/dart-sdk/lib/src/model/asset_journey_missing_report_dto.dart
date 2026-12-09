@@ -19,10 +19,8 @@ part 'asset_journey_missing_report_dto.g.dart';
 @BuiltValue()
 abstract class AssetJourneyMissingReportDto
     implements
-        Built<
-          AssetJourneyMissingReportDto,
-          AssetJourneyMissingReportDtoBuilder
-        > {
+        Built<AssetJourneyMissingReportDto,
+            AssetJourneyMissingReportDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<AssetJourneyMissingRowDto> get data;
 
@@ -31,9 +29,9 @@ abstract class AssetJourneyMissingReportDto
 
   AssetJourneyMissingReportDto._();
 
-  factory AssetJourneyMissingReportDto([
-    void updates(AssetJourneyMissingReportDtoBuilder b),
-  ]) = _$AssetJourneyMissingReportDto;
+  factory AssetJourneyMissingReportDto(
+          [void updates(AssetJourneyMissingReportDtoBuilder b)]) =
+      _$AssetJourneyMissingReportDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyMissingReportDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$AssetJourneyMissingReportDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyMissingReportDto,
-    _$AssetJourneyMissingReportDto,
+    _$AssetJourneyMissingReportDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$AssetJourneyMissingReportDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AssetJourneyMissingRowDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AssetJourneyMissingRowDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$AssetJourneyMissingReportDtoSerializer
     AssetJourneyMissingReportDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$AssetJourneyMissingReportDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AssetJourneyMissingRowDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AssetJourneyMissingRowDto)]),
           ) as BuiltList<AssetJourneyMissingRowDto>;
           result.data.replace(valueDes);
           break;

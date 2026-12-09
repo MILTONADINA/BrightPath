@@ -271,6 +271,13 @@ least-privileged authorized actor can contain/correct/reconcile it, required
 rights and safety access are not stranded, and a revoked principal cannot use
 those exceptional paths.
 
+For tenant-scoped BFF sessions, this criterion also proves both halves of
+`INV-SEC-166`: a session opened before an authority-generation change remains
+refused, while a new sign-in after the last change reaches factor discovery and
+an otherwise authorized read on the first attempt. Refresh or step-up cannot
+rebase an old session, and an older per-principal instance cache cannot make a
+fresh session stale.
+
 `BP-AUTHORITY-AC-002` — Tests use two tenants and, for a network profile, at
 least two sibling school leaves. A single-school production cohort may not stand
 in for cross-school or cross-tenant isolation evidence. Human, callback and
@@ -897,7 +904,7 @@ perform another transition implicitly.
 | `BP-ACCOUNT-AGE-TRANSITION-001` | Move a learner from minor/guardian-mediated to the jurisdiction-approved adult authority model at an effective time | `BP-ACCOUNT-AGE-TRANSITION-AC-001`: disputed age, custody restrictions, existing consents/relationships, notice, data access and correction preserve lawful history without silently retaining or removing guardian authority |
 | `BP-INVITATION-ISSUE-001` | Issue one hashed, high-entropy, purpose/scope-bound pending invitation within the inviter's current delegation ceiling | `BP-INVITATION-ISSUE-AC-001`: duplicate contact, concurrent issue, privilege escalation, separation-of-duty conflict, quota and delivery failure do not create an active account/grant or expose whether another identity exists |
 | `BP-INVITATION-ACCEPT-001` | Bind one enabled identity ceremony to one still-current pending invitation | `BP-INVITATION-ACCEPT-AC-001`: expiry, revocation, replay, wrong browser/subject/tenant, concurrent acceptance and narrowed inviter authority produce one generic refusal or one principal/grant—never both or a widened grant |
-| `BP-INVITATION-REVOKE-001` | Revoke one unused invitation without altering an independently active principal | `BP-INVITATION-REVOKE-AC-001`: revoke/accept races have one ordered outcome, delivered stale links cannot succeed, and audit/notice reveals no unnecessary identity data |
+| `BP-INVITATION-REVOKE-001` | Revoke one unused invitation without altering an independently active principal | `BP-INVITATION-REVOKE-AC-001`: revoke/accept races have one ordered outcome, delivered stale links cannot succeed, and audit/notice reveals no unnecessary identity data; revoke and reissue re-check current scope and delegation before stored-intent replay or conflict (feature 96 FR-011, `INV-CONC-066`, CTO-IDEMPOTENCY-REJECT-001) |
 | `BP-GRANT-ISSUE-001` | Issue one effective-dated role/capability/resource grant no wider than the grantor's delegation authority | `BP-GRANT-ISSUE-AC-001`: self-escalation, sibling-school scope, conflicting duty, stale grantor and concurrent duplicate are denied before an active grant appears |
 | `BP-GRANT-NARROW-001` | Narrow one live grant at a defined boundary while retaining its history | `BP-GRANT-NARROW-AC-001`: requests, caches, exports, downloads, queued work and events crossing the effective boundary observe the narrower scope; initiated external effects enter restricted reconciliation |
 | `BP-GRANT-REVOKE-001` | Revoke one live grant without deleting the principal or unrelated grants | `BP-GRANT-REVOKE-AC-001`: direct invocation, stale token, offline replay, job/event/file paths and reinstatement races satisfy `BP-REVOCATION-001` |

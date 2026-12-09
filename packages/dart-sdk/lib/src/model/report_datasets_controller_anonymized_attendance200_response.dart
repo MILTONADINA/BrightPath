@@ -20,10 +20,8 @@ part 'report_datasets_controller_anonymized_attendance200_response.g.dart';
 @BuiltValue()
 abstract class ReportDatasetsControllerAnonymizedAttendance200Response
     implements
-        Built<
-          ReportDatasetsControllerAnonymizedAttendance200Response,
-          ReportDatasetsControllerAnonymizedAttendance200ResponseBuilder
-        > {
+        Built<ReportDatasetsControllerAnonymizedAttendance200Response,
+            ReportDatasetsControllerAnonymizedAttendance200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class ReportDatasetsControllerAnonymizedAttendance200Response
 
   ReportDatasetsControllerAnonymizedAttendance200Response._();
 
-  factory ReportDatasetsControllerAnonymizedAttendance200Response([
-    void updates(
-      ReportDatasetsControllerAnonymizedAttendance200ResponseBuilder b,
-    ),
-  ]) = _$ReportDatasetsControllerAnonymizedAttendance200Response;
+  factory ReportDatasetsControllerAnonymizedAttendance200Response(
+      [void updates(
+          ReportDatasetsControllerAnonymizedAttendance200ResponseBuilder
+              b)]) = _$ReportDatasetsControllerAnonymizedAttendance200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ReportDatasetsControllerAnonymizedAttendance200ResponseBuilder b,
-  ) => b;
+          ReportDatasetsControllerAnonymizedAttendance200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ReportDatasetsControllerAnonymizedAttendance200Response>
-  get serializer =>
-      _$ReportDatasetsControllerAnonymizedAttendance200ResponseSerializer();
+      get serializer =>
+          _$ReportDatasetsControllerAnonymizedAttendance200ResponseSerializer();
 }
 
 class _$ReportDatasetsControllerAnonymizedAttendance200ResponseSerializer
     implements
         PrimitiveSerializer<
-          ReportDatasetsControllerAnonymizedAttendance200Response
-        > {
+            ReportDatasetsControllerAnonymizedAttendance200Response> {
   @override
   final Iterable<Type> types = const [
     ReportDatasetsControllerAnonymizedAttendance200Response,
-    _$ReportDatasetsControllerAnonymizedAttendance200Response,
+    _$ReportDatasetsControllerAnonymizedAttendance200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$ReportDatasetsControllerAnonymizedAttendance200ResponseSerializer
     ReportDatasetsControllerAnonymizedAttendance200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$ReportDatasetsControllerAnonymizedAttendance200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required ReportDatasetsControllerAnonymizedAttendance200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

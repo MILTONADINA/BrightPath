@@ -20,10 +20,8 @@ part 'locale_policy_subject_controller_create201_response.g.dart';
 @BuiltValue()
 abstract class LocalePolicySubjectControllerCreate201Response
     implements
-        Built<
-          LocalePolicySubjectControllerCreate201Response,
-          LocalePolicySubjectControllerCreate201ResponseBuilder
-        > {
+        Built<LocalePolicySubjectControllerCreate201Response,
+            LocalePolicySubjectControllerCreate201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class LocalePolicySubjectControllerCreate201Response
 
   LocalePolicySubjectControllerCreate201Response._();
 
-  factory LocalePolicySubjectControllerCreate201Response([
-    void updates(LocalePolicySubjectControllerCreate201ResponseBuilder b),
-  ]) = _$LocalePolicySubjectControllerCreate201Response;
+  factory LocalePolicySubjectControllerCreate201Response(
+          [void updates(
+              LocalePolicySubjectControllerCreate201ResponseBuilder b)]) =
+      _$LocalePolicySubjectControllerCreate201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LocalePolicySubjectControllerCreate201ResponseBuilder b,
-  ) => b;
+          LocalePolicySubjectControllerCreate201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LocalePolicySubjectControllerCreate201Response>
-  get serializer =>
-      _$LocalePolicySubjectControllerCreate201ResponseSerializer();
+      get serializer =>
+          _$LocalePolicySubjectControllerCreate201ResponseSerializer();
 }
 
 class _$LocalePolicySubjectControllerCreate201ResponseSerializer
@@ -59,7 +58,7 @@ class _$LocalePolicySubjectControllerCreate201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LocalePolicySubjectControllerCreate201Response,
-    _$LocalePolicySubjectControllerCreate201Response,
+    _$LocalePolicySubjectControllerCreate201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$LocalePolicySubjectControllerCreate201ResponseSerializer
     LocalePolicySubjectControllerCreate201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

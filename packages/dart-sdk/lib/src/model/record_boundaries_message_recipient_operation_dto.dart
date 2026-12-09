@@ -25,10 +25,8 @@ part 'record_boundaries_message_recipient_operation_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundariesMessageRecipientOperationDto
     implements
-        Built<
-          RecordBoundariesMessageRecipientOperationDto,
-          RecordBoundariesMessageRecipientOperationDtoBuilder
-        > {
+        Built<RecordBoundariesMessageRecipientOperationDto,
+            RecordBoundariesMessageRecipientOperationDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -41,17 +39,17 @@ abstract class RecordBoundariesMessageRecipientOperationDto
 
   @BuiltValueField(wireName: r'authorization_outcome')
   RecordBoundariesMessageRecipientOperationDtoAuthorizationOutcomeEnum
-  get authorizationOutcome;
+      get authorizationOutcome;
   // enum authorizationOutcomeEnum {  authorized,  };
 
   @BuiltValueField(wireName: r'dispatch_state')
   RecordBoundariesMessageRecipientOperationDtoDispatchStateEnum
-  get dispatchState;
+      get dispatchState;
   // enum dispatchStateEnum {  pending,  claimed,  dispatched,  withheld,  };
 
   @BuiltValueField(wireName: r'withheld_reason')
   RecordBoundariesMessageRecipientOperationDtoWithheldReasonEnum?
-  get withheldReason;
+      get withheldReason;
   // enum withheldReasonEnum {  relationship_revoked,  sender_authority_revoked,  };
 
   @BuiltValueField(wireName: r'dispatched_at')
@@ -59,7 +57,7 @@ abstract class RecordBoundariesMessageRecipientOperationDto
 
   @BuiltValueField(wireName: r'provider_state')
   RecordBoundariesMessageRecipientOperationDtoProviderStateEnum
-  get providerState;
+      get providerState;
   // enum providerStateEnum {  not_requested,  accepted,  delivered,  failed,  indeterminate,  };
 
   @BuiltValueField(wireName: r'read_state')
@@ -71,18 +69,20 @@ abstract class RecordBoundariesMessageRecipientOperationDto
 
   RecordBoundariesMessageRecipientOperationDto._();
 
-  factory RecordBoundariesMessageRecipientOperationDto([
-    void updates(RecordBoundariesMessageRecipientOperationDtoBuilder b),
-  ]) = _$RecordBoundariesMessageRecipientOperationDto;
+  factory RecordBoundariesMessageRecipientOperationDto(
+          [void updates(
+              RecordBoundariesMessageRecipientOperationDtoBuilder b)]) =
+      _$RecordBoundariesMessageRecipientOperationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RecordBoundariesMessageRecipientOperationDtoBuilder b,
-  ) => b;
+          RecordBoundariesMessageRecipientOperationDtoBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RecordBoundariesMessageRecipientOperationDto>
-  get serializer => _$RecordBoundariesMessageRecipientOperationDtoSerializer();
+      get serializer =>
+          _$RecordBoundariesMessageRecipientOperationDtoSerializer();
 }
 
 class _$RecordBoundariesMessageRecipientOperationDtoSerializer
@@ -91,7 +91,7 @@ class _$RecordBoundariesMessageRecipientOperationDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundariesMessageRecipientOperationDto,
-    _$RecordBoundariesMessageRecipientOperationDto,
+    _$RecordBoundariesMessageRecipientOperationDto
   ];
 
   @override
@@ -116,22 +116,19 @@ class _$RecordBoundariesMessageRecipientOperationDtoSerializer
     yield serializers.serialize(
       object.channel,
       specifiedType: const FullType(
-        RecordBoundariesMessageRecipientOperationDtoChannelEnum,
-      ),
+          RecordBoundariesMessageRecipientOperationDtoChannelEnum),
     );
     yield r'authorization_outcome';
     yield serializers.serialize(
       object.authorizationOutcome,
       specifiedType: const FullType(
-        RecordBoundariesMessageRecipientOperationDtoAuthorizationOutcomeEnum,
-      ),
+          RecordBoundariesMessageRecipientOperationDtoAuthorizationOutcomeEnum),
     );
     yield r'dispatch_state';
     yield serializers.serialize(
       object.dispatchState,
       specifiedType: const FullType(
-        RecordBoundariesMessageRecipientOperationDtoDispatchStateEnum,
-      ),
+          RecordBoundariesMessageRecipientOperationDtoDispatchStateEnum),
     );
     yield r'withheld_reason';
     yield object.withheldReason == null
@@ -139,8 +136,7 @@ class _$RecordBoundariesMessageRecipientOperationDtoSerializer
         : serializers.serialize(
             object.withheldReason,
             specifiedType: const FullType.nullable(
-              RecordBoundariesMessageRecipientOperationDtoWithheldReasonEnum,
-            ),
+                RecordBoundariesMessageRecipientOperationDtoWithheldReasonEnum),
           );
     yield r'dispatched_at';
     yield object.dispatchedAt == null
@@ -153,15 +149,13 @@ class _$RecordBoundariesMessageRecipientOperationDtoSerializer
     yield serializers.serialize(
       object.providerState,
       specifiedType: const FullType(
-        RecordBoundariesMessageRecipientOperationDtoProviderStateEnum,
-      ),
+          RecordBoundariesMessageRecipientOperationDtoProviderStateEnum),
     );
     yield r'read_state';
     yield serializers.serialize(
       object.readState,
       specifiedType: const FullType(
-        RecordBoundariesMessageRecipientOperationDtoReadStateEnum,
-      ),
+          RecordBoundariesMessageRecipientOperationDtoReadStateEnum),
     );
     yield r'read_at';
     yield object.readAt == null
@@ -178,11 +172,9 @@ class _$RecordBoundariesMessageRecipientOperationDtoSerializer
     RecordBoundariesMessageRecipientOperationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -215,8 +207,7 @@ class _$RecordBoundariesMessageRecipientOperationDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              RecordBoundariesMessageRecipientOperationDtoChannelEnum,
-            ),
+                RecordBoundariesMessageRecipientOperationDtoChannelEnum),
           ) as RecordBoundariesMessageRecipientOperationDtoChannelEnum;
           result.channel = valueDes;
           break;
@@ -224,8 +215,7 @@ class _$RecordBoundariesMessageRecipientOperationDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              RecordBoundariesMessageRecipientOperationDtoAuthorizationOutcomeEnum,
-            ),
+                RecordBoundariesMessageRecipientOperationDtoAuthorizationOutcomeEnum),
           ) as RecordBoundariesMessageRecipientOperationDtoAuthorizationOutcomeEnum;
           result.authorizationOutcome = valueDes;
           break;
@@ -233,8 +223,7 @@ class _$RecordBoundariesMessageRecipientOperationDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              RecordBoundariesMessageRecipientOperationDtoDispatchStateEnum,
-            ),
+                RecordBoundariesMessageRecipientOperationDtoDispatchStateEnum),
           ) as RecordBoundariesMessageRecipientOperationDtoDispatchStateEnum;
           result.dispatchState = valueDes;
           break;
@@ -242,8 +231,7 @@ class _$RecordBoundariesMessageRecipientOperationDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              RecordBoundariesMessageRecipientOperationDtoWithheldReasonEnum,
-            ),
+                RecordBoundariesMessageRecipientOperationDtoWithheldReasonEnum),
           ) as RecordBoundariesMessageRecipientOperationDtoWithheldReasonEnum?;
           if (valueDes == null) continue;
           result.withheldReason = valueDes;
@@ -260,8 +248,7 @@ class _$RecordBoundariesMessageRecipientOperationDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              RecordBoundariesMessageRecipientOperationDtoProviderStateEnum,
-            ),
+                RecordBoundariesMessageRecipientOperationDtoProviderStateEnum),
           ) as RecordBoundariesMessageRecipientOperationDtoProviderStateEnum;
           result.providerState = valueDes;
           break;
@@ -269,8 +256,7 @@ class _$RecordBoundariesMessageRecipientOperationDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              RecordBoundariesMessageRecipientOperationDtoReadStateEnum,
-            ),
+                RecordBoundariesMessageRecipientOperationDtoReadStateEnum),
           ) as RecordBoundariesMessageRecipientOperationDtoReadStateEnum;
           result.readState = valueDes;
           break;
@@ -318,183 +304,175 @@ class RecordBoundariesMessageRecipientOperationDtoChannelEnum
       _$recordBoundariesMessageRecipientOperationDtoChannelEnum_inApp;
 
   static Serializer<RecordBoundariesMessageRecipientOperationDtoChannelEnum>
-  get serializer =>
-      _$recordBoundariesMessageRecipientOperationDtoChannelEnumSerializer;
+      get serializer =>
+          _$recordBoundariesMessageRecipientOperationDtoChannelEnumSerializer;
 
   const RecordBoundariesMessageRecipientOperationDtoChannelEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecordBoundariesMessageRecipientOperationDtoChannelEnum>
-  get values => _$recordBoundariesMessageRecipientOperationDtoChannelEnumValues;
+      get values =>
+          _$recordBoundariesMessageRecipientOperationDtoChannelEnumValues;
   static RecordBoundariesMessageRecipientOperationDtoChannelEnum valueOf(
-    String name,
-  ) => _$recordBoundariesMessageRecipientOperationDtoChannelEnumValueOf(name);
+          String name) =>
+      _$recordBoundariesMessageRecipientOperationDtoChannelEnumValueOf(name);
 }
 
 class RecordBoundariesMessageRecipientOperationDtoAuthorizationOutcomeEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'authorized')
   static const RecordBoundariesMessageRecipientOperationDtoAuthorizationOutcomeEnum
-  authorized =
+      authorized =
       _$recordBoundariesMessageRecipientOperationDtoAuthorizationOutcomeEnum_authorized;
 
   static Serializer<
-    RecordBoundariesMessageRecipientOperationDtoAuthorizationOutcomeEnum
-  >
-  get serializer =>
-      _$recordBoundariesMessageRecipientOperationDtoAuthorizationOutcomeEnumSerializer;
+          RecordBoundariesMessageRecipientOperationDtoAuthorizationOutcomeEnum>
+      get serializer =>
+          _$recordBoundariesMessageRecipientOperationDtoAuthorizationOutcomeEnumSerializer;
 
   const RecordBoundariesMessageRecipientOperationDtoAuthorizationOutcomeEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<
-    RecordBoundariesMessageRecipientOperationDtoAuthorizationOutcomeEnum
-  >
-  get values =>
-      _$recordBoundariesMessageRecipientOperationDtoAuthorizationOutcomeEnumValues;
+          RecordBoundariesMessageRecipientOperationDtoAuthorizationOutcomeEnum>
+      get values =>
+          _$recordBoundariesMessageRecipientOperationDtoAuthorizationOutcomeEnumValues;
   static RecordBoundariesMessageRecipientOperationDtoAuthorizationOutcomeEnum
-  valueOf(String name) =>
-      _$recordBoundariesMessageRecipientOperationDtoAuthorizationOutcomeEnumValueOf(
-        name,
-      );
+      valueOf(String name) =>
+          _$recordBoundariesMessageRecipientOperationDtoAuthorizationOutcomeEnumValueOf(
+              name);
 }
 
 class RecordBoundariesMessageRecipientOperationDtoDispatchStateEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'pending')
   static const RecordBoundariesMessageRecipientOperationDtoDispatchStateEnum
-  pending =
+      pending =
       _$recordBoundariesMessageRecipientOperationDtoDispatchStateEnum_pending;
   @BuiltValueEnumConst(wireName: r'claimed')
   static const RecordBoundariesMessageRecipientOperationDtoDispatchStateEnum
-  claimed =
+      claimed =
       _$recordBoundariesMessageRecipientOperationDtoDispatchStateEnum_claimed;
   @BuiltValueEnumConst(wireName: r'dispatched')
   static const RecordBoundariesMessageRecipientOperationDtoDispatchStateEnum
-  dispatched =
+      dispatched =
       _$recordBoundariesMessageRecipientOperationDtoDispatchStateEnum_dispatched;
   @BuiltValueEnumConst(wireName: r'withheld')
   static const RecordBoundariesMessageRecipientOperationDtoDispatchStateEnum
-  withheld =
+      withheld =
       _$recordBoundariesMessageRecipientOperationDtoDispatchStateEnum_withheld;
 
   static Serializer<
-    RecordBoundariesMessageRecipientOperationDtoDispatchStateEnum
-  >
-  get serializer =>
-      _$recordBoundariesMessageRecipientOperationDtoDispatchStateEnumSerializer;
+          RecordBoundariesMessageRecipientOperationDtoDispatchStateEnum>
+      get serializer =>
+          _$recordBoundariesMessageRecipientOperationDtoDispatchStateEnumSerializer;
 
   const RecordBoundariesMessageRecipientOperationDtoDispatchStateEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<RecordBoundariesMessageRecipientOperationDtoDispatchStateEnum>
-  get values =>
-      _$recordBoundariesMessageRecipientOperationDtoDispatchStateEnumValues;
+      get values =>
+          _$recordBoundariesMessageRecipientOperationDtoDispatchStateEnumValues;
   static RecordBoundariesMessageRecipientOperationDtoDispatchStateEnum valueOf(
-    String name,
-  ) => _$recordBoundariesMessageRecipientOperationDtoDispatchStateEnumValueOf(
-    name,
-  );
+          String name) =>
+      _$recordBoundariesMessageRecipientOperationDtoDispatchStateEnumValueOf(
+          name);
 }
 
 class RecordBoundariesMessageRecipientOperationDtoWithheldReasonEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'relationship_revoked')
   static const RecordBoundariesMessageRecipientOperationDtoWithheldReasonEnum
-  relationshipRevoked =
+      relationshipRevoked =
       _$recordBoundariesMessageRecipientOperationDtoWithheldReasonEnum_relationshipRevoked;
   @BuiltValueEnumConst(wireName: r'sender_authority_revoked')
   static const RecordBoundariesMessageRecipientOperationDtoWithheldReasonEnum
-  senderAuthorityRevoked =
+      senderAuthorityRevoked =
       _$recordBoundariesMessageRecipientOperationDtoWithheldReasonEnum_senderAuthorityRevoked;
 
   static Serializer<
-    RecordBoundariesMessageRecipientOperationDtoWithheldReasonEnum
-  >
-  get serializer =>
-      _$recordBoundariesMessageRecipientOperationDtoWithheldReasonEnumSerializer;
+          RecordBoundariesMessageRecipientOperationDtoWithheldReasonEnum>
+      get serializer =>
+          _$recordBoundariesMessageRecipientOperationDtoWithheldReasonEnumSerializer;
 
   const RecordBoundariesMessageRecipientOperationDtoWithheldReasonEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<
-    RecordBoundariesMessageRecipientOperationDtoWithheldReasonEnum
-  >
-  get values =>
-      _$recordBoundariesMessageRecipientOperationDtoWithheldReasonEnumValues;
+          RecordBoundariesMessageRecipientOperationDtoWithheldReasonEnum>
+      get values =>
+          _$recordBoundariesMessageRecipientOperationDtoWithheldReasonEnumValues;
   static RecordBoundariesMessageRecipientOperationDtoWithheldReasonEnum valueOf(
-    String name,
-  ) => _$recordBoundariesMessageRecipientOperationDtoWithheldReasonEnumValueOf(
-    name,
-  );
+          String name) =>
+      _$recordBoundariesMessageRecipientOperationDtoWithheldReasonEnumValueOf(
+          name);
 }
 
 class RecordBoundariesMessageRecipientOperationDtoProviderStateEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'not_requested')
   static const RecordBoundariesMessageRecipientOperationDtoProviderStateEnum
-  notRequested =
+      notRequested =
       _$recordBoundariesMessageRecipientOperationDtoProviderStateEnum_notRequested;
   @BuiltValueEnumConst(wireName: r'accepted')
   static const RecordBoundariesMessageRecipientOperationDtoProviderStateEnum
-  accepted =
+      accepted =
       _$recordBoundariesMessageRecipientOperationDtoProviderStateEnum_accepted;
   @BuiltValueEnumConst(wireName: r'delivered')
   static const RecordBoundariesMessageRecipientOperationDtoProviderStateEnum
-  delivered =
+      delivered =
       _$recordBoundariesMessageRecipientOperationDtoProviderStateEnum_delivered;
   @BuiltValueEnumConst(wireName: r'failed')
   static const RecordBoundariesMessageRecipientOperationDtoProviderStateEnum
-  failed =
+      failed =
       _$recordBoundariesMessageRecipientOperationDtoProviderStateEnum_failed;
   @BuiltValueEnumConst(wireName: r'indeterminate')
   static const RecordBoundariesMessageRecipientOperationDtoProviderStateEnum
-  indeterminate =
+      indeterminate =
       _$recordBoundariesMessageRecipientOperationDtoProviderStateEnum_indeterminate;
 
   static Serializer<
-    RecordBoundariesMessageRecipientOperationDtoProviderStateEnum
-  >
-  get serializer =>
-      _$recordBoundariesMessageRecipientOperationDtoProviderStateEnumSerializer;
+          RecordBoundariesMessageRecipientOperationDtoProviderStateEnum>
+      get serializer =>
+          _$recordBoundariesMessageRecipientOperationDtoProviderStateEnumSerializer;
 
   const RecordBoundariesMessageRecipientOperationDtoProviderStateEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<RecordBoundariesMessageRecipientOperationDtoProviderStateEnum>
-  get values =>
-      _$recordBoundariesMessageRecipientOperationDtoProviderStateEnumValues;
+      get values =>
+          _$recordBoundariesMessageRecipientOperationDtoProviderStateEnumValues;
   static RecordBoundariesMessageRecipientOperationDtoProviderStateEnum valueOf(
-    String name,
-  ) => _$recordBoundariesMessageRecipientOperationDtoProviderStateEnumValueOf(
-    name,
-  );
+          String name) =>
+      _$recordBoundariesMessageRecipientOperationDtoProviderStateEnumValueOf(
+          name);
 }
 
 class RecordBoundariesMessageRecipientOperationDtoReadStateEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'unread')
   static const RecordBoundariesMessageRecipientOperationDtoReadStateEnum
-  unread = _$recordBoundariesMessageRecipientOperationDtoReadStateEnum_unread;
+      unread =
+      _$recordBoundariesMessageRecipientOperationDtoReadStateEnum_unread;
   @BuiltValueEnumConst(wireName: r'read')
   static const RecordBoundariesMessageRecipientOperationDtoReadStateEnum read =
       _$recordBoundariesMessageRecipientOperationDtoReadStateEnum_read;
 
   static Serializer<RecordBoundariesMessageRecipientOperationDtoReadStateEnum>
-  get serializer =>
-      _$recordBoundariesMessageRecipientOperationDtoReadStateEnumSerializer;
+      get serializer =>
+          _$recordBoundariesMessageRecipientOperationDtoReadStateEnumSerializer;
 
   const RecordBoundariesMessageRecipientOperationDtoReadStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecordBoundariesMessageRecipientOperationDtoReadStateEnum>
-  get values =>
-      _$recordBoundariesMessageRecipientOperationDtoReadStateEnumValues;
+      get values =>
+          _$recordBoundariesMessageRecipientOperationDtoReadStateEnumValues;
   static RecordBoundariesMessageRecipientOperationDtoReadStateEnum valueOf(
-    String name,
-  ) => _$recordBoundariesMessageRecipientOperationDtoReadStateEnumValueOf(name);
+          String name) =>
+      _$recordBoundariesMessageRecipientOperationDtoReadStateEnumValueOf(name);
 }

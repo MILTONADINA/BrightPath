@@ -19,10 +19,8 @@ part 'asset_journey_maintenance_report_dto.g.dart';
 @BuiltValue()
 abstract class AssetJourneyMaintenanceReportDto
     implements
-        Built<
-          AssetJourneyMaintenanceReportDto,
-          AssetJourneyMaintenanceReportDtoBuilder
-        > {
+        Built<AssetJourneyMaintenanceReportDto,
+            AssetJourneyMaintenanceReportDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<AssetJourneyOutOfServiceRowDto> get data;
 
@@ -31,9 +29,9 @@ abstract class AssetJourneyMaintenanceReportDto
 
   AssetJourneyMaintenanceReportDto._();
 
-  factory AssetJourneyMaintenanceReportDto([
-    void updates(AssetJourneyMaintenanceReportDtoBuilder b),
-  ]) = _$AssetJourneyMaintenanceReportDto;
+  factory AssetJourneyMaintenanceReportDto(
+          [void updates(AssetJourneyMaintenanceReportDtoBuilder b)]) =
+      _$AssetJourneyMaintenanceReportDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyMaintenanceReportDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$AssetJourneyMaintenanceReportDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyMaintenanceReportDto,
-    _$AssetJourneyMaintenanceReportDto,
+    _$AssetJourneyMaintenanceReportDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$AssetJourneyMaintenanceReportDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AssetJourneyOutOfServiceRowDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AssetJourneyOutOfServiceRowDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$AssetJourneyMaintenanceReportDtoSerializer
     AssetJourneyMaintenanceReportDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$AssetJourneyMaintenanceReportDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AssetJourneyOutOfServiceRowDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AssetJourneyOutOfServiceRowDto)]),
           ) as BuiltList<AssetJourneyOutOfServiceRowDto>;
           result.data.replace(valueDes);
           break;

@@ -21,10 +21,8 @@ part 'integrations_management_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class IntegrationsManagementControllerList200Response
     implements
-        Built<
-          IntegrationsManagementControllerList200Response,
-          IntegrationsManagementControllerList200ResponseBuilder
-        > {
+        Built<IntegrationsManagementControllerList200Response,
+            IntegrationsManagementControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,19 +37,20 @@ abstract class IntegrationsManagementControllerList200Response
 
   IntegrationsManagementControllerList200Response._();
 
-  factory IntegrationsManagementControllerList200Response([
-    void updates(IntegrationsManagementControllerList200ResponseBuilder b),
-  ]) = _$IntegrationsManagementControllerList200Response;
+  factory IntegrationsManagementControllerList200Response(
+          [void updates(
+              IntegrationsManagementControllerList200ResponseBuilder b)]) =
+      _$IntegrationsManagementControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    IntegrationsManagementControllerList200ResponseBuilder b,
-  ) => b;
+          IntegrationsManagementControllerList200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<IntegrationsManagementControllerList200Response>
-  get serializer =>
-      _$IntegrationsManagementControllerList200ResponseSerializer();
+      get serializer =>
+          _$IntegrationsManagementControllerList200ResponseSerializer();
 }
 
 class _$IntegrationsManagementControllerList200ResponseSerializer
@@ -60,7 +59,7 @@ class _$IntegrationsManagementControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     IntegrationsManagementControllerList200Response,
-    _$IntegrationsManagementControllerList200Response,
+    _$IntegrationsManagementControllerList200Response
   ];
 
   @override
@@ -79,9 +78,8 @@ class _$IntegrationsManagementControllerList200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ProviderCustodyIntegrationViewDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(ProviderCustodyIntegrationViewDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -105,11 +103,9 @@ class _$IntegrationsManagementControllerList200ResponseSerializer
     IntegrationsManagementControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,9 +130,8 @@ class _$IntegrationsManagementControllerList200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ProviderCustodyIntegrationViewDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ProviderCustodyIntegrationViewDto)]),
           ) as BuiltList<ProviderCustodyIntegrationViewDto>;
           result.data.replace(valueDes);
           break;

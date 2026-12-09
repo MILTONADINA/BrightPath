@@ -23,10 +23,8 @@ part 'full_platform_coverage_census_response_dto.g.dart';
 @BuiltValue()
 abstract class FullPlatformCoverageCensusResponseDto
     implements
-        Built<
-          FullPlatformCoverageCensusResponseDto,
-          FullPlatformCoverageCensusResponseDtoBuilder
-        > {
+        Built<FullPlatformCoverageCensusResponseDto,
+            FullPlatformCoverageCensusResponseDtoBuilder> {
   /// Full-platform completion gate. Separate from any release-profile result; a green pilot never closes it.
   @BuiltValueField(wireName: r'gate')
   FullPlatformCoverageCensusResponseDtoGateEnum get gate;
@@ -52,9 +50,9 @@ abstract class FullPlatformCoverageCensusResponseDto
 
   FullPlatformCoverageCensusResponseDto._();
 
-  factory FullPlatformCoverageCensusResponseDto([
-    void updates(FullPlatformCoverageCensusResponseDtoBuilder b),
-  ]) = _$FullPlatformCoverageCensusResponseDto;
+  factory FullPlatformCoverageCensusResponseDto(
+          [void updates(FullPlatformCoverageCensusResponseDtoBuilder b)]) =
+      _$FullPlatformCoverageCensusResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FullPlatformCoverageCensusResponseDtoBuilder b) => b;
@@ -69,7 +67,7 @@ class _$FullPlatformCoverageCensusResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     FullPlatformCoverageCensusResponseDto,
-    _$FullPlatformCoverageCensusResponseDto,
+    _$FullPlatformCoverageCensusResponseDto
   ];
 
   @override
@@ -83,9 +81,8 @@ class _$FullPlatformCoverageCensusResponseDtoSerializer
     yield r'gate';
     yield serializers.serialize(
       object.gate,
-      specifiedType: const FullType(
-        FullPlatformCoverageCensusResponseDtoGateEnum,
-      ),
+      specifiedType:
+          const FullType(FullPlatformCoverageCensusResponseDtoGateEnum),
     );
     yield r'counts';
     yield serializers.serialize(
@@ -120,11 +117,9 @@ class _$FullPlatformCoverageCensusResponseDtoSerializer
     FullPlatformCoverageCensusResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -142,9 +137,8 @@ class _$FullPlatformCoverageCensusResponseDtoSerializer
         case r'gate':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FullPlatformCoverageCensusResponseDtoGateEnum,
-            ),
+            specifiedType:
+                const FullType(FullPlatformCoverageCensusResponseDtoGateEnum),
           ) as FullPlatformCoverageCensusResponseDtoGateEnum;
           result.gate = valueDes;
           break;
@@ -224,10 +218,11 @@ class FullPlatformCoverageCensusResponseDtoGateEnum extends EnumClass {
       _$fullPlatformCoverageCensusResponseDtoGateEnum_CLOSED;
 
   static Serializer<FullPlatformCoverageCensusResponseDtoGateEnum>
-  get serializer => _$fullPlatformCoverageCensusResponseDtoGateEnumSerializer;
+      get serializer =>
+          _$fullPlatformCoverageCensusResponseDtoGateEnumSerializer;
 
   const FullPlatformCoverageCensusResponseDtoGateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<FullPlatformCoverageCensusResponseDtoGateEnum> get values =>
       _$fullPlatformCoverageCensusResponseDtoGateEnumValues;

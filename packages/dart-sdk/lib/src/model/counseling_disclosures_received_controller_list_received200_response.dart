@@ -20,10 +20,8 @@ part 'counseling_disclosures_received_controller_list_received200_response.g.dar
 @BuiltValue()
 abstract class CounselingDisclosuresReceivedControllerListReceived200Response
     implements
-        Built<
-          CounselingDisclosuresReceivedControllerListReceived200Response,
-          CounselingDisclosuresReceivedControllerListReceived200ResponseBuilder
-        > {
+        Built<CounselingDisclosuresReceivedControllerListReceived200Response,
+            CounselingDisclosuresReceivedControllerListReceived200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class CounselingDisclosuresReceivedControllerListReceived200Response
 
   CounselingDisclosuresReceivedControllerListReceived200Response._();
 
-  factory CounselingDisclosuresReceivedControllerListReceived200Response([
-    void updates(
-      CounselingDisclosuresReceivedControllerListReceived200ResponseBuilder b,
-    ),
-  ]) = _$CounselingDisclosuresReceivedControllerListReceived200Response;
+  factory CounselingDisclosuresReceivedControllerListReceived200Response(
+          [void updates(
+              CounselingDisclosuresReceivedControllerListReceived200ResponseBuilder
+                  b)]) =
+      _$CounselingDisclosuresReceivedControllerListReceived200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    CounselingDisclosuresReceivedControllerListReceived200ResponseBuilder b,
-  ) => b;
+          CounselingDisclosuresReceivedControllerListReceived200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    CounselingDisclosuresReceivedControllerListReceived200Response
-  >
-  get serializer =>
-      _$CounselingDisclosuresReceivedControllerListReceived200ResponseSerializer();
+          CounselingDisclosuresReceivedControllerListReceived200Response>
+      get serializer =>
+          _$CounselingDisclosuresReceivedControllerListReceived200ResponseSerializer();
 }
 
 class _$CounselingDisclosuresReceivedControllerListReceived200ResponseSerializer
     implements
         PrimitiveSerializer<
-          CounselingDisclosuresReceivedControllerListReceived200Response
-        > {
+            CounselingDisclosuresReceivedControllerListReceived200Response> {
   @override
   final Iterable<Type> types = const [
     CounselingDisclosuresReceivedControllerListReceived200Response,
-    _$CounselingDisclosuresReceivedControllerListReceived200Response,
+    _$CounselingDisclosuresReceivedControllerListReceived200Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$CounselingDisclosuresReceivedControllerListReceived200ResponseSerializer
     CounselingDisclosuresReceivedControllerListReceived200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$CounselingDisclosuresReceivedControllerListReceived200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required CounselingDisclosuresReceivedControllerListReceived200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

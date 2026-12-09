@@ -29,9 +29,9 @@ abstract class ParentConsentDecisionDto
 
   ParentConsentDecisionDto._();
 
-  factory ParentConsentDecisionDto([
-    void updates(ParentConsentDecisionDtoBuilder b),
-  ]) = _$ParentConsentDecisionDto;
+  factory ParentConsentDecisionDto(
+          [void updates(ParentConsentDecisionDtoBuilder b)]) =
+      _$ParentConsentDecisionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ParentConsentDecisionDtoBuilder b) => b;
@@ -46,7 +46,7 @@ class _$ParentConsentDecisionDtoSerializer
   @override
   final Iterable<Type> types = const [
     ParentConsentDecisionDto,
-    _$ParentConsentDecisionDto,
+    _$ParentConsentDecisionDto
   ];
 
   @override
@@ -80,11 +80,9 @@ class _$ParentConsentDecisionDtoSerializer
     ParentConsentDecisionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

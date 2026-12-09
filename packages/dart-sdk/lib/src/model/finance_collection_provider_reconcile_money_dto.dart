@@ -16,10 +16,8 @@ part 'finance_collection_provider_reconcile_money_dto.g.dart';
 @BuiltValue()
 abstract class FinanceCollectionProviderReconcileMoneyDto
     implements
-        Built<
-          FinanceCollectionProviderReconcileMoneyDto,
-          FinanceCollectionProviderReconcileMoneyDtoBuilder
-        > {
+        Built<FinanceCollectionProviderReconcileMoneyDto,
+            FinanceCollectionProviderReconcileMoneyDtoBuilder> {
   /// Exact decimal string
   @BuiltValueField(wireName: r'amount')
   String get amount;
@@ -30,9 +28,9 @@ abstract class FinanceCollectionProviderReconcileMoneyDto
 
   FinanceCollectionProviderReconcileMoneyDto._();
 
-  factory FinanceCollectionProviderReconcileMoneyDto([
-    void updates(FinanceCollectionProviderReconcileMoneyDtoBuilder b),
-  ]) = _$FinanceCollectionProviderReconcileMoneyDto;
+  factory FinanceCollectionProviderReconcileMoneyDto(
+          [void updates(FinanceCollectionProviderReconcileMoneyDtoBuilder b)]) =
+      _$FinanceCollectionProviderReconcileMoneyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceCollectionProviderReconcileMoneyDtoBuilder b) =>
@@ -40,7 +38,8 @@ abstract class FinanceCollectionProviderReconcileMoneyDto
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinanceCollectionProviderReconcileMoneyDto>
-  get serializer => _$FinanceCollectionProviderReconcileMoneyDtoSerializer();
+      get serializer =>
+          _$FinanceCollectionProviderReconcileMoneyDtoSerializer();
 }
 
 class _$FinanceCollectionProviderReconcileMoneyDtoSerializer
@@ -48,7 +47,7 @@ class _$FinanceCollectionProviderReconcileMoneyDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceCollectionProviderReconcileMoneyDto,
-    _$FinanceCollectionProviderReconcileMoneyDto,
+    _$FinanceCollectionProviderReconcileMoneyDto
   ];
 
   @override
@@ -77,11 +76,9 @@ class _$FinanceCollectionProviderReconcileMoneyDtoSerializer
     FinanceCollectionProviderReconcileMoneyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

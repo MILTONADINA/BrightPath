@@ -20,10 +20,8 @@ part 'asset_maintenance_controller_maintenance200_response.g.dart';
 @BuiltValue()
 abstract class AssetMaintenanceControllerMaintenance200Response
     implements
-        Built<
-          AssetMaintenanceControllerMaintenance200Response,
-          AssetMaintenanceControllerMaintenance200ResponseBuilder
-        > {
+        Built<AssetMaintenanceControllerMaintenance200Response,
+            AssetMaintenanceControllerMaintenance200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AssetMaintenanceControllerMaintenance200Response
 
   AssetMaintenanceControllerMaintenance200Response._();
 
-  factory AssetMaintenanceControllerMaintenance200Response([
-    void updates(AssetMaintenanceControllerMaintenance200ResponseBuilder b),
-  ]) = _$AssetMaintenanceControllerMaintenance200Response;
+  factory AssetMaintenanceControllerMaintenance200Response(
+          [void updates(
+              AssetMaintenanceControllerMaintenance200ResponseBuilder b)]) =
+      _$AssetMaintenanceControllerMaintenance200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AssetMaintenanceControllerMaintenance200ResponseBuilder b,
-  ) => b;
+          AssetMaintenanceControllerMaintenance200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AssetMaintenanceControllerMaintenance200Response>
-  get serializer =>
-      _$AssetMaintenanceControllerMaintenance200ResponseSerializer();
+      get serializer =>
+          _$AssetMaintenanceControllerMaintenance200ResponseSerializer();
 }
 
 class _$AssetMaintenanceControllerMaintenance200ResponseSerializer
@@ -59,7 +58,7 @@ class _$AssetMaintenanceControllerMaintenance200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AssetMaintenanceControllerMaintenance200Response,
-    _$AssetMaintenanceControllerMaintenance200Response,
+    _$AssetMaintenanceControllerMaintenance200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AssetMaintenanceControllerMaintenance200ResponseSerializer
     AssetMaintenanceControllerMaintenance200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

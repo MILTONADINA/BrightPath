@@ -17,10 +17,8 @@ part 'lms_assignment_journey_publication_view_dto.g.dart';
 @BuiltValue()
 abstract class LmsAssignmentJourneyPublicationViewDto
     implements
-        Built<
-          LmsAssignmentJourneyPublicationViewDto,
-          LmsAssignmentJourneyPublicationViewDtoBuilder
-        > {
+        Built<LmsAssignmentJourneyPublicationViewDto,
+            LmsAssignmentJourneyPublicationViewDtoBuilder> {
   @BuiltValueField(wireName: r'publicationId')
   String get publicationId;
 
@@ -33,9 +31,9 @@ abstract class LmsAssignmentJourneyPublicationViewDto
 
   LmsAssignmentJourneyPublicationViewDto._();
 
-  factory LmsAssignmentJourneyPublicationViewDto([
-    void updates(LmsAssignmentJourneyPublicationViewDtoBuilder b),
-  ]) = _$LmsAssignmentJourneyPublicationViewDto;
+  factory LmsAssignmentJourneyPublicationViewDto(
+          [void updates(LmsAssignmentJourneyPublicationViewDtoBuilder b)]) =
+      _$LmsAssignmentJourneyPublicationViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsAssignmentJourneyPublicationViewDtoBuilder b) => b;
@@ -50,7 +48,7 @@ class _$LmsAssignmentJourneyPublicationViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsAssignmentJourneyPublicationViewDto,
-    _$LmsAssignmentJourneyPublicationViewDto,
+    _$LmsAssignmentJourneyPublicationViewDto
   ];
 
   @override
@@ -84,11 +82,9 @@ class _$LmsAssignmentJourneyPublicationViewDtoSerializer
     LmsAssignmentJourneyPublicationViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

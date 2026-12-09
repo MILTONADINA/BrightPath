@@ -20,10 +20,8 @@ part 'employment_decision_controller_respond201_response.g.dart';
 @BuiltValue()
 abstract class EmploymentDecisionControllerRespond201Response
     implements
-        Built<
-          EmploymentDecisionControllerRespond201Response,
-          EmploymentDecisionControllerRespond201ResponseBuilder
-        > {
+        Built<EmploymentDecisionControllerRespond201Response,
+            EmploymentDecisionControllerRespond201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class EmploymentDecisionControllerRespond201Response
 
   EmploymentDecisionControllerRespond201Response._();
 
-  factory EmploymentDecisionControllerRespond201Response([
-    void updates(EmploymentDecisionControllerRespond201ResponseBuilder b),
-  ]) = _$EmploymentDecisionControllerRespond201Response;
+  factory EmploymentDecisionControllerRespond201Response(
+          [void updates(
+              EmploymentDecisionControllerRespond201ResponseBuilder b)]) =
+      _$EmploymentDecisionControllerRespond201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    EmploymentDecisionControllerRespond201ResponseBuilder b,
-  ) => b;
+          EmploymentDecisionControllerRespond201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<EmploymentDecisionControllerRespond201Response>
-  get serializer =>
-      _$EmploymentDecisionControllerRespond201ResponseSerializer();
+      get serializer =>
+          _$EmploymentDecisionControllerRespond201ResponseSerializer();
 }
 
 class _$EmploymentDecisionControllerRespond201ResponseSerializer
@@ -59,7 +58,7 @@ class _$EmploymentDecisionControllerRespond201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentDecisionControllerRespond201Response,
-    _$EmploymentDecisionControllerRespond201Response,
+    _$EmploymentDecisionControllerRespond201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$EmploymentDecisionControllerRespond201ResponseSerializer
     EmploymentDecisionControllerRespond201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

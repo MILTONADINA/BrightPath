@@ -42,9 +42,8 @@ abstract class CreateSupportGrantDto
 
   CreateSupportGrantDto._();
 
-  factory CreateSupportGrantDto([
-    void updates(CreateSupportGrantDtoBuilder b),
-  ]) = _$CreateSupportGrantDto;
+  factory CreateSupportGrantDto(
+      [void updates(CreateSupportGrantDtoBuilder b)]) = _$CreateSupportGrantDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateSupportGrantDtoBuilder b) => b;
@@ -59,7 +58,7 @@ class _$CreateSupportGrantDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateSupportGrantDto,
-    _$CreateSupportGrantDto,
+    _$CreateSupportGrantDto
   ];
 
   @override
@@ -103,11 +102,9 @@ class _$CreateSupportGrantDtoSerializer
     CreateSupportGrantDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

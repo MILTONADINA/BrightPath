@@ -109,6 +109,28 @@ describe('MfaPolicyGuard', () => {
     });
   });
 
+  it('SEC-064: provider aal2 and a TOTP amr claim alone never satisfy backend step-up', async () => {
+    await expect(
+      guard.canActivate(
+        ctx(
+          authedReq({
+            user: {
+              sub: 'user-1',
+              tenant_id: 'tenant-1',
+              sessionId: 'provider-session',
+              aal: 'aal2',
+              amr: [{ method: 'totp', timestamp: Date.now() / 1000 }],
+              app_metadata: { aal: 'aal2', mfa_verified: true },
+            },
+          }),
+        ),
+      ),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ code: 'MFA_REQUIRED' }),
+    });
+    expect(elevationReads()).toContainEqual(['user-1', 'provider-session']);
+  });
+
   it('allows a caller with a current proof for this exact session', async () => {
     prisma.$queryRaw.mockResolvedValue(elevation('f1'));
     await expect(

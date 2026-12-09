@@ -7,8 +7,14 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { UnauthorizedException } from '@nestjs/common';
 import { PendingMigrationException } from '../common/pending-schema.helper';
 import { releaseAuthorityUnavailable } from '../common/guards/preprincipal-unavailable.helper';
-import { BffSessionStore } from './bff-session.store';
+import { BffSessionStore, type BffIdentityScope } from './bff-session.store';
 import { BffSessionLifecycle } from './bff-session-lifecycle.helper';
+import { BffSessionAuthenticator } from './bff-session-authenticator';
+import { BffResponseLossProxy } from '../../test/support/bff-response-loss.spec-helper';
+import {
+  probeAfterProcessRestart,
+  startCreationProcess,
+} from '../../test/support/bff-restart-process.spec-helper';
 import {
   BffSessionCrypto,
   type BffCredentialBinding,
@@ -67,11 +73,13 @@ describePg(
     const user = randomUUID();
     const otherUser = randomUUID();
     const tenant = randomUUID();
+    const handleKey = randomBytes(32);
+    const encryptionKey = randomBytes(32);
     const crypto = new BffSessionCrypto('test1', [
       {
         id: 'test1',
-        handleKey: randomBytes(32),
-        encryptionKey: randomBytes(32),
+        handleKey,
+        encryptionKey,
       },
     ]);
     const tokens = {
@@ -90,6 +98,7 @@ describePg(
     let prismaB: PrismaClient;
     let storeA: BffSessionStore;
     let storeB: BffSessionStore;
+    let databaseUrl: URL;
 
     const future = (seconds = 600) => new Date(Date.now() + seconds * 1000);
     async function query<T extends QueryResultRow = QueryResultRow>(
@@ -275,7 +284,33 @@ describePg(
         resolve(migrationsDir, '20260906020000_durable_bff_sessions.sql'),
         'utf8',
       );
-      await owner.query(migration);
+      // Mutations affect only this randomly named disposable database. They
+      // never rewrite a migration or a production TypeScript file.
+      const mutants: Record<string, [string, string]> = {
+        'login-consumption': [
+          'AND consumed_at IS NULL AND expires_at',
+          'AND expires_at',
+        ],
+        'refresh-owner': [
+          "AND state = 'ACTIVE' AND principal_epoch = current_epoch",
+          "AND state IN ('ACTIVE','REFRESHING') AND principal_epoch = current_epoch",
+        ],
+        'historical-logout': [
+          'WHERE h.handle_hash = p_hash;',
+          'WHERE h.handle_hash = p_hash AND s.handle_hash = p_hash;',
+        ],
+        'login-epoch': ['AND epoch = current_epoch', 'AND epoch >= 0'],
+      };
+      const mutant = process.env.BFF_AUTH_EFFECTS_MUTATION;
+      let sql = migration;
+      if (mutant) {
+        const replacement = mutants[mutant];
+        if (!replacement || sql.split(replacement[0]).length !== 2)
+          throw new Error('Unknown or ambiguous BFF SQL mutation');
+        sql = sql.replace(...replacement);
+      }
+      await owner.query(sql);
+      databaseUrl = base;
       poolA = new Pool({
         connectionString: base.toString(),
         options: '-c role=service_role',
@@ -1006,6 +1041,320 @@ describePg(
       ]);
       expect(provider.refresh).toHaveBeenCalledTimes(1);
       expect(authenticator.authenticate).not.toHaveBeenCalled();
+    });
+
+    const policy = {
+      idleMs: 600000,
+      absoluteMs: 1200000,
+      loginAttemptMs: 30000,
+      refreshAttemptMs: 10000,
+    };
+    const scope: BffIdentityScope = {
+      userId: user,
+      tenantId: tenant,
+      scope: 'tenant',
+    };
+    const createStored = async (store = storeA, attempt?: string) =>
+      store.create(
+        attempt ?? (await store.beginLogin(user, future())),
+        scope,
+        tokens,
+        future(),
+        future(1200),
+      );
+    const events = async () =>
+      (
+        await owner.query(
+          'SELECT kind FROM public.bff_session_events ORDER BY created_at,id',
+        )
+      ).rows.map((row) => row.kind);
+    const rows = async () =>
+      (
+        await owner.query(
+          'SELECT state,generation,credential_envelope FROM public.bff_sessions',
+        )
+      ).rows;
+    const restart = (handle: string) =>
+      probeAfterProcessRestart({
+        url: databaseUrl.toString(),
+        handle,
+        handleKey: handleKey.toString('hex'),
+        encryptionKey: encryptionKey.toString('hex'),
+      });
+    async function loseResponse(
+      routine: string,
+      witness: () => Promise<void>,
+      work: (store: BffSessionStore, db: PrismaClient) => Promise<void>,
+    ) {
+      const proxy = new BffResponseLossProxy(Number(databaseUrl.port));
+      const url = await proxy.listen(databaseUrl);
+      const pool = new Pool({
+        connectionString: url.toString(),
+        options: '-c role=service_role',
+        max: 1,
+        connectionTimeoutMillis: 5000,
+      });
+      pool.on('error', () => undefined); // Expected peer reset; queries still reject.
+      const db = new PrismaClient({ adapter: new PrismaPg(pool) });
+      try {
+        expect(await db.$queryRaw`SELECT pg_backend_pid() AS pid`).not.toEqual(
+          (await owner.query('SELECT pg_backend_pid() AS pid')).rows,
+        );
+        proxy.arm(routine, witness);
+        await work(new BffSessionStore(db, crypto), db);
+        await proxy.loss;
+      } finally {
+        await db.$disconnect();
+        await pool.end();
+        await proxy.close();
+      }
+    }
+
+    it('BP-GLOBAL-AC-004 declared sign-in attempt has one session under real blocked concurrent creation', async () => {
+      const attempt = await begin();
+      let pending: ReturnType<typeof create> | undefined;
+      await first.query('BEGIN');
+      try {
+        const winner = await create(attempt);
+        expect(winner.ok).toBe(true);
+        pending = create(attempt, user, second);
+        await observeBlockedSecond();
+        await first.query('COMMIT');
+        expect((await pending).ok).toBe(false);
+        expect(await events()).toEqual(['CREATED']);
+        expect(await rows()).toHaveLength(1);
+        expect((await read(winner)).rowCount).toBe(1);
+      } finally {
+        await first.query('ROLLBACK');
+        await pending;
+      }
+    });
+
+    it('BP-GLOBAL-AC-004 distinct intentional sign-in attempts for the same identity remain distinct', async () => {
+      const attempts = [
+        await storeA.beginLogin(user, future()),
+        await storeB.beginLogin(user, future()),
+      ];
+      expect(attempts[0]).not.toBe(attempts[1]);
+      const sessions = await Promise.all([
+        createStored(storeA, attempts[0]),
+        createStored(storeB, attempts[1]),
+      ]);
+      expect(sessions[0].binding.sessionId).not.toBe(
+        sessions[1].binding.sessionId,
+      );
+      expect(await rows()).toHaveLength(2);
+      expect(await events()).toEqual(['CREATED', 'CREATED']);
+    });
+
+    it('BP-GLOBAL-AC-005 wire-lost login reservation commits no session and is never retried', async () => {
+      await loseResponse(
+        'bff_begin_login',
+        async () => {
+          expect(
+            (await owner.query('SELECT * FROM public.bff_login_attempts'))
+              .rowCount,
+          ).toBe(1);
+          expect(await rows()).toEqual([]);
+        },
+        async (store) => {
+          await expect(store.beginLogin(user, future())).rejects.toThrow(
+            releaseAuthorityUnavailable(),
+          );
+        },
+      );
+      expect(await rows()).toEqual([]);
+      expect(await events()).toEqual([]);
+      expect(
+        (await owner.query('SELECT * FROM public.bff_login_attempts')).rowCount,
+      ).toBe(1);
+    });
+
+    it('BP-GLOBAL-AC-004/005 wire-lost creation commits once, revokes undisclosed custody and refuses replay', async () => {
+      const attempt = await storeA.beginLogin(user, future());
+      let capturedHandle = '';
+      const capture = jest.spyOn(crypto, 'createHandle');
+      try {
+        await loseResponse(
+          'bff_create_session',
+          async () => {
+            expect(await rows()).toMatchObject([
+              { state: 'ACTIVE', generation: 0 },
+            ]);
+            expect(await events()).toEqual(['CREATED']);
+          },
+          async (store) => {
+            await expect(createStored(store, attempt)).rejects.toThrow(
+              releaseAuthorityUnavailable(),
+            );
+          },
+        );
+        capturedHandle = capture.mock.results[0].value.handle;
+      } finally {
+        capture.mockRestore();
+      }
+      expect(await rows()).toEqual([
+        { state: 'REVOKED', generation: 0, credential_envelope: null },
+      ]);
+      await restart(capturedHandle);
+      await expect(createStored(storeB, attempt)).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
+      expect(await events()).toEqual(['CREATED', 'REVOKED']);
+    });
+
+    it('BP-GLOBAL-AC-005 wire-lost refresh claim survives process restart without a second provider exchange', async () => {
+      const session = await createStored();
+      const provider = {
+        password: jest.fn(),
+        refresh: jest.fn().mockResolvedValue(tokens),
+      };
+      await loseResponse(
+        'bff_claim_refresh',
+        async () => {
+          expect(await rows()).toMatchObject([
+            { state: 'REFRESHING', generation: 0 },
+          ]);
+          expect(await events()).toEqual(['CREATED', 'REFRESH_CLAIMED']);
+        },
+        async (store, db) => {
+          const lifecycle = new BffSessionLifecycle(
+            db,
+            store,
+            provider,
+            { validateProviderAccessToken: jest.fn() },
+            { authenticate: jest.fn() },
+            policy,
+          );
+          await expect(lifecycle.refresh(session.handle)).rejects.toThrow(
+            releaseAuthorityUnavailable(),
+          );
+        },
+      );
+      expect(provider.refresh).not.toHaveBeenCalled();
+      await restart(session.handle);
+      expect(await events()).toEqual(['CREATED', 'REFRESH_CLAIMED']);
+    });
+
+    it('BP-GLOBAL-AC-005 wire-lost refresh finalization revokes generation one via historical handle after commit', async () => {
+      const session = await createStored();
+      const provider = {
+        password: jest.fn(),
+        refresh: jest.fn().mockResolvedValue(tokens),
+      };
+      await loseResponse(
+        'bff_finish_refresh',
+        async () => {
+          expect(await rows()).toMatchObject([
+            { state: 'ACTIVE', generation: 1 },
+          ]);
+          expect(await events()).toEqual([
+            'CREATED',
+            'REFRESH_CLAIMED',
+            'REFRESHED',
+          ]);
+        },
+        async (store, db) => {
+          const strategy = {
+            validateProviderAccessToken: jest
+              .fn()
+              .mockResolvedValue({ userId: user, tenant_id: tenant }),
+          };
+          const lifecycle = new BffSessionLifecycle(
+            db,
+            store,
+            provider,
+            strategy,
+            new BffSessionAuthenticator(store, strategy),
+            policy,
+          );
+          await expect(lifecycle.refresh(session.handle)).rejects.toThrow(
+            releaseAuthorityUnavailable(),
+          );
+        },
+      );
+      expect(await rows()).toEqual([
+        { state: 'REVOKED', generation: 1, credential_envelope: null },
+      ]);
+      expect(provider.refresh).toHaveBeenCalledTimes(1);
+      await restart(session.handle);
+      expect(await events()).toEqual([
+        'CREATED',
+        'REFRESH_CLAIMED',
+        'REFRESHED',
+        'REVOKED',
+      ]);
+    });
+
+    it('BP-GLOBAL-AC-004/005 wire-lost logout reconciles from another process without another REVOKED event', async () => {
+      const session = await createStored();
+      await loseResponse(
+        'bff_revoke_session',
+        async () => {
+          expect(await rows()).toEqual([
+            { state: 'REVOKED', generation: 0, credential_envelope: null },
+          ]);
+        },
+        async (store) => {
+          await expect(store.revoke(session.handle)).rejects.toThrow(
+            releaseAuthorityUnavailable(),
+          );
+        },
+      );
+      await restart(session.handle);
+      expect(await storeB.revoke(session.handle)).toBe(false);
+      expect(await events()).toEqual(['CREATED', 'REVOKED']);
+    });
+
+    it('BP-GLOBAL-AC-004/005 kills the writer after committed sign-in before its reply; a restarted writer refuses the same attempt', async () => {
+      const attempt = await storeA.beginLogin(user, future());
+      const proxy = new BffResponseLossProxy(Number(databaseUrl.port));
+      const url = await proxy.listen(databaseUrl);
+      const input = {
+        mode: 'create' as const,
+        url: url.toString(),
+        attempt,
+        userId: user,
+        tenantId: tenant,
+        handleKey: handleKey.toString('hex'),
+        encryptionKey: encryptionKey.toString('hex'),
+      };
+      let writer: ReturnType<typeof startCreationProcess> | undefined;
+      try {
+        proxy.arm('bff_create_session', async () => {
+          expect(await rows()).toMatchObject([
+            { state: 'ACTIVE', generation: 0 },
+          ]);
+          expect(await events()).toEqual(['CREATED']);
+          if (!writer) throw new Error('Writer was not started');
+          writer.crash();
+          expect(await writer.result).toEqual({
+            code: null,
+            signal: 'SIGKILL',
+            messages: [],
+          });
+        });
+        writer = startCreationProcess(input);
+        await proxy.loss;
+        const restarted = startCreationProcess({
+          ...input,
+          url: databaseUrl.toString(),
+        });
+        expect(restarted.pid).not.toBe(writer.pid);
+        expect(await restarted.result).toEqual({
+          code: 0,
+          signal: null,
+          messages: ['attempt-refused'],
+        });
+        expect(await rows()).toHaveLength(1);
+        expect(await events()).toEqual(['CREATED']);
+        console.log(
+          'PROCESS_CRASH_PROOF: writer killed after commit before reply; restarted writer refused the same attempt',
+        );
+      } finally {
+        await proxy.close();
+        await writer?.result;
+      }
     });
   },
 );

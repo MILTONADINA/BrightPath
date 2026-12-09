@@ -23,10 +23,8 @@ part 'asset_journey_disposal_approval_row_dto.g.dart';
 @BuiltValue()
 abstract class AssetJourneyDisposalApprovalRowDto
     implements
-        Built<
-          AssetJourneyDisposalApprovalRowDto,
-          AssetJourneyDisposalApprovalRowDtoBuilder
-        > {
+        Built<AssetJourneyDisposalApprovalRowDto,
+            AssetJourneyDisposalApprovalRowDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -56,9 +54,9 @@ abstract class AssetJourneyDisposalApprovalRowDto
 
   AssetJourneyDisposalApprovalRowDto._();
 
-  factory AssetJourneyDisposalApprovalRowDto([
-    void updates(AssetJourneyDisposalApprovalRowDtoBuilder b),
-  ]) = _$AssetJourneyDisposalApprovalRowDto;
+  factory AssetJourneyDisposalApprovalRowDto(
+          [void updates(AssetJourneyDisposalApprovalRowDtoBuilder b)]) =
+      _$AssetJourneyDisposalApprovalRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyDisposalApprovalRowDtoBuilder b) => b;
@@ -73,7 +71,7 @@ class _$AssetJourneyDisposalApprovalRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyDisposalApprovalRowDto,
-    _$AssetJourneyDisposalApprovalRowDto,
+    _$AssetJourneyDisposalApprovalRowDto
   ];
 
   @override
@@ -137,11 +135,9 @@ class _$AssetJourneyDisposalApprovalRowDtoSerializer
     AssetJourneyDisposalApprovalRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -15,6 +15,7 @@ import {
 } from './security-session-page.helper';
 import { fetchSecurityAuditLogPage } from './security-audit-log-page.helper';
 import { SecurityAuditLogPageQueryDto } from './dto/security-audit-log-query.dto';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 @Injectable()
 export class SecuritySessionsService {
@@ -142,8 +143,12 @@ export class SecuritySessionsService {
     return this.prisma.security_audit_events.create({ data });
   }
 
-  fetchAuditLogs(tenantId: string, query: SecurityAuditLogPageQueryDto = {}) {
-    return fetchSecurityAuditLogPage(this.prisma, tenantId, query);
+  fetchAuditLogs(
+    tenantId: string,
+    query: SecurityAuditLogPageQueryDto = {},
+    scope?: ActorOrganizationScope,
+  ) {
+    return fetchSecurityAuditLogPage(this.prisma, tenantId, query, scope);
   }
 
   // INV-TENANCY-001: login_attempts has no organization scope, so the caller's

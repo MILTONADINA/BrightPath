@@ -16,10 +16,8 @@ part 'institution_model_calendar_policy_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelCalendarPolicyDto
     implements
-        Built<
-          InstitutionModelCalendarPolicyDto,
-          InstitutionModelCalendarPolicyDtoBuilder
-        > {
+        Built<InstitutionModelCalendarPolicyDto,
+            InstitutionModelCalendarPolicyDtoBuilder> {
   /// Reference to the institution calendar definition.
   @BuiltValueField(wireName: r'calendar_ref')
   String? get calendarRef;
@@ -30,9 +28,9 @@ abstract class InstitutionModelCalendarPolicyDto
 
   InstitutionModelCalendarPolicyDto._();
 
-  factory InstitutionModelCalendarPolicyDto([
-    void updates(InstitutionModelCalendarPolicyDtoBuilder b),
-  ]) = _$InstitutionModelCalendarPolicyDto;
+  factory InstitutionModelCalendarPolicyDto(
+          [void updates(InstitutionModelCalendarPolicyDtoBuilder b)]) =
+      _$InstitutionModelCalendarPolicyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelCalendarPolicyDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$InstitutionModelCalendarPolicyDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelCalendarPolicyDto,
-    _$InstitutionModelCalendarPolicyDto,
+    _$InstitutionModelCalendarPolicyDto
   ];
 
   @override
@@ -80,11 +78,9 @@ class _$InstitutionModelCalendarPolicyDtoSerializer
     InstitutionModelCalendarPolicyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

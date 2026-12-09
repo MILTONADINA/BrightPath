@@ -15,18 +15,16 @@ part 'boarding_physical_state_counts_view.g.dart';
 @BuiltValue()
 abstract class BoardingPhysicalStateCountsView
     implements
-        Built<
-          BoardingPhysicalStateCountsView,
-          BoardingPhysicalStateCountsViewBuilder
-        > {
+        Built<BoardingPhysicalStateCountsView,
+            BoardingPhysicalStateCountsViewBuilder> {
   @BuiltValueField(wireName: r'NOT_RECORDED')
   int get NOT_RECORDED;
 
   BoardingPhysicalStateCountsView._();
 
-  factory BoardingPhysicalStateCountsView([
-    void updates(BoardingPhysicalStateCountsViewBuilder b),
-  ]) = _$BoardingPhysicalStateCountsView;
+  factory BoardingPhysicalStateCountsView(
+          [void updates(BoardingPhysicalStateCountsViewBuilder b)]) =
+      _$BoardingPhysicalStateCountsView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BoardingPhysicalStateCountsViewBuilder b) => b;
@@ -41,7 +39,7 @@ class _$BoardingPhysicalStateCountsViewSerializer
   @override
   final Iterable<Type> types = const [
     BoardingPhysicalStateCountsView,
-    _$BoardingPhysicalStateCountsView,
+    _$BoardingPhysicalStateCountsView
   ];
 
   @override
@@ -65,11 +63,9 @@ class _$BoardingPhysicalStateCountsViewSerializer
     BoardingPhysicalStateCountsView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

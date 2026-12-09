@@ -20,7 +20,7 @@ import { SessionElevationStore } from '../web-credentials/session-elevation.stor
 import { CeremonyBudgetStore } from './ceremony-budget.store';
 import { webCeremoniesRegistered } from './ceremony-config.helper';
 import type { CeremonyContextDeps } from './ceremony-context.helper';
-import { CeremonyLinkStore } from './ceremony-link.store';
+import { CeremonyLinkStore, linkIssueBudget } from './ceremony-link.store';
 import { loadWebCeremonyLimits } from './ceremony-limits.config';
 import {
   DisabledWebCeremonyProvider,
@@ -48,6 +48,9 @@ import {
   settleOwedProviderRevokes,
 } from '../provider-session-revoke-owed.helper';
 import { SessionCreationGate } from './session-creation.gate';
+import { PostgresThrottlerStorage } from '../../cache/postgres-throttler.storage';
+import { liftUnfamiliarCeilingForUser } from '../../common/session-custody/login-ceiling-lift.helper';
+import { providerInternalTransport } from '../provider-internal-transport.helper';
 
 /** Injection token. Null unless BFF_WEB_SESSION_ENABLED and BFF_CEREMONIES_ENABLED are both true. */
 export const WEB_CEREMONIES_RUNTIME = 'WEB_CEREMONIES_RUNTIME';
@@ -110,12 +113,14 @@ export function createWebCeremoniesRuntime(
           custody,
           validator,
           { serviceRoleKey, mail: mailer },
+          providerInternalTransport(env),
         )
       : new GoTrueMfaProvider(
           env.SUPABASE_URL ?? '',
           env.SUPABASE_ANON_KEY ?? '',
           custody,
           validator,
+          providerInternalTransport(env),
         );
   const origin = env.BFF_PORTAL_ORIGIN ?? '';
   const sessions = new BffSessionStore(prisma, crypto);
@@ -146,7 +151,11 @@ export function createWebCeremoniesRuntime(
     context: { policy: bff.policy, store: sessions, crypto },
     recovery: new RecoveryCeremony({
       db: prisma,
-      links: new CeremonyLinkStore(prisma, limits),
+      links: new CeremonyLinkStore(
+        prisma,
+        limits,
+        linkIssueBudget(prisma, env),
+      ),
       provider,
       sessions,
       revokeBearerSessions: (userId) => fenceCredentialChange(prisma, userId),
@@ -155,6 +164,12 @@ export function createWebCeremoniesRuntime(
       reconcileProviderSessions: (userId) =>
         settleOwedProviderRevokes(prisma, userId),
       signals,
+      afterRecovery: (userId) =>
+        liftUnfamiliarCeilingForUser(
+          prisma,
+          new PostgresThrottlerStorage(prisma),
+          userId,
+        ),
       origin,
     }),
     invitationSetup: new InvitationSetupCeremony({

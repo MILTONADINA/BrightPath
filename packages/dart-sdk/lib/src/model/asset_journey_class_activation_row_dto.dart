@@ -32,10 +32,8 @@ part 'asset_journey_class_activation_row_dto.g.dart';
 @BuiltValue()
 abstract class AssetJourneyClassActivationRowDto
     implements
-        Built<
-          AssetJourneyClassActivationRowDto,
-          AssetJourneyClassActivationRowDtoBuilder
-        > {
+        Built<AssetJourneyClassActivationRowDto,
+            AssetJourneyClassActivationRowDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -92,9 +90,9 @@ abstract class AssetJourneyClassActivationRowDto
 
   AssetJourneyClassActivationRowDto._();
 
-  factory AssetJourneyClassActivationRowDto([
-    void updates(AssetJourneyClassActivationRowDtoBuilder b),
-  ]) = _$AssetJourneyClassActivationRowDto;
+  factory AssetJourneyClassActivationRowDto(
+          [void updates(AssetJourneyClassActivationRowDtoBuilder b)]) =
+      _$AssetJourneyClassActivationRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyClassActivationRowDtoBuilder b) => b;
@@ -109,7 +107,7 @@ class _$AssetJourneyClassActivationRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyClassActivationRowDto,
-    _$AssetJourneyClassActivationRowDto,
+    _$AssetJourneyClassActivationRowDto
   ];
 
   @override
@@ -218,11 +216,9 @@ class _$AssetJourneyClassActivationRowDtoSerializer
     AssetJourneyClassActivationRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -80,17 +80,21 @@ class CounselingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/counseling/sessions/{id}/notes'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -102,13 +106,14 @@ class CounselingApi {
 
     try {
       const _type = FullType(AddSessionNoteDto);
-      _bodyData = _serializers.serialize(
-        addSessionNoteDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(addSessionNoteDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -153,17 +158,21 @@ class CounselingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/counseling/sessions/{id}/cancel'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -175,13 +184,14 @@ class CounselingApi {
 
     try {
       const _type = FullType(CounselingCancelSessionDto);
-      _bodyData = _serializers.serialize(
-        counselingCancelSessionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(counselingCancelSessionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -226,17 +236,21 @@ class CounselingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/counseling/sessions/{id}/complete'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -248,13 +262,14 @@ class CounselingApi {
 
     try {
       const _type = FullType(CompleteSessionDto);
-      _bodyData = _serializers.serialize(
-        completeSessionDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(completeSessionDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -299,17 +314,21 @@ class CounselingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/counseling/sessions/{id}/follow-up'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -324,7 +343,10 @@ class CounselingApi {
       _bodyData = _serializers.serialize(followUpDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -359,7 +381,7 @@ class CounselingApi {
   /// Returns a [Future] containing a [Response] with a [CounselingCaseNotesControllerAppendNote201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<CounselingCaseNotesControllerAppendNote201Response>>
-  counselingCaseNotesControllerAppendNote({
+      counselingCaseNotesControllerAppendNote({
     required String caseId,
     required CreateCaseNoteDto createCaseNoteDto,
     CancelToken? cancelToken,
@@ -370,21 +392,21 @@ class CounselingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/counseling/cases/{caseId}/notes'.replaceAll(
-      '{'
-      r'caseId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        caseId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'caseId' '}',
+        encodeQueryParameter(_serializers, caseId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -396,13 +418,14 @@ class CounselingApi {
 
     try {
       const _type = FullType(CreateCaseNoteDto);
-      _bodyData = _serializers.serialize(
-        createCaseNoteDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createCaseNoteDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -427,8 +450,7 @@ class CounselingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                CounselingCaseNotesControllerAppendNote201Response,
-              ),
+                  CounselingCaseNotesControllerAppendNote201Response),
             ) as CounselingCaseNotesControllerAppendNote201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -469,7 +491,7 @@ class CounselingApi {
   /// Returns a [Future] containing a [Response] with a [CounselingCaseNotesControllerListNotes200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<CounselingCaseNotesControllerListNotes200Response>>
-  counselingCaseNotesControllerListNotes({
+      counselingCaseNotesControllerListNotes({
     required String caseId,
     num? limit = 25,
     String? cursor,
@@ -481,21 +503,21 @@ class CounselingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/counseling/cases/{caseId}/notes'.replaceAll(
-      '{'
-      r'caseId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        caseId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'caseId' '}',
+        encodeQueryParameter(_serializers, caseId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -504,17 +526,11 @@ class CounselingApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -535,8 +551,7 @@ class CounselingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                CounselingCaseNotesControllerListNotes200Response,
-              ),
+                  CounselingCaseNotesControllerListNotes200Response),
             ) as CounselingCaseNotesControllerListNotes200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -575,7 +590,7 @@ class CounselingApi {
   /// Returns a [Future] containing a [Response] with a [CounselingCasesControllerOpenCase201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<CounselingCasesControllerOpenCase201Response>>
-  counselingCaseSummaryControllerReadSummary({
+      counselingCaseSummaryControllerReadSummary({
     required String caseId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -585,21 +600,21 @@ class CounselingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/counseling/cases/{caseId}'.replaceAll(
-      '{'
-      r'caseId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        caseId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'caseId' '}',
+        encodeQueryParameter(_serializers, caseId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -622,9 +637,8 @@ class CounselingApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                CounselingCasesControllerOpenCase201Response,
-              ),
+              specifiedType:
+                  const FullType(CounselingCasesControllerOpenCase201Response),
             ) as CounselingCasesControllerOpenCase201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -664,7 +678,7 @@ class CounselingApi {
   /// Returns a [Future] containing a [Response] with a [CounselingCasesControllerOpenCase201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<CounselingCasesControllerOpenCase201Response>>
-  counselingCasesControllerOpenCase({
+      counselingCasesControllerOpenCase({
     required String referralId,
     required OpenCaseDto openCaseDto,
     CancelToken? cancelToken,
@@ -675,21 +689,21 @@ class CounselingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/counseling/referrals/{referralId}/case'.replaceAll(
-      '{'
-      r'referralId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        referralId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'referralId' '}',
+        encodeQueryParameter(_serializers, referralId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -704,7 +718,10 @@ class CounselingApi {
       _bodyData = _serializers.serialize(openCaseDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -728,9 +745,8 @@ class CounselingApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                CounselingCasesControllerOpenCase201Response,
-              ),
+              specifiedType:
+                  const FullType(CounselingCasesControllerOpenCase201Response),
             ) as CounselingCasesControllerOpenCase201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -770,7 +786,7 @@ class CounselingApi {
   /// Returns a [Future] containing a [Response] with a [CounselingCasesControllerReassign201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<CounselingCasesControllerReassign201Response>>
-  counselingCasesControllerReassign({
+      counselingCasesControllerReassign({
     required String caseId,
     required ReassignCaseDto reassignCaseDto,
     CancelToken? cancelToken,
@@ -781,21 +797,21 @@ class CounselingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/counseling/cases/{caseId}/assignments'.replaceAll(
-      '{'
-      r'caseId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        caseId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'caseId' '}',
+        encodeQueryParameter(_serializers, caseId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -810,7 +826,10 @@ class CounselingApi {
       _bodyData = _serializers.serialize(reassignCaseDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -834,9 +853,8 @@ class CounselingApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                CounselingCasesControllerReassign201Response,
-              ),
+              specifiedType:
+                  const FullType(CounselingCasesControllerReassign201Response),
             ) as CounselingCasesControllerReassign201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -886,10 +904,16 @@ class CounselingApi {
     final _path = r'/api/v1/counseling/sessions';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -901,13 +925,14 @@ class CounselingApi {
 
     try {
       const _type = FullType(CounselingCreateSessionDto);
-      _bodyData = _serializers.serialize(
-        counselingCreateSessionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(counselingCreateSessionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -954,10 +979,16 @@ class CounselingApi {
     final _path = r'/api/v1/counseling/sessions';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -966,17 +997,11 @@ class CounselingApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1017,17 +1042,21 @@ class CounselingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/counseling/sessions/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1039,13 +1068,14 @@ class CounselingApi {
 
     try {
       const _type = FullType(CounselingUpdateSessionDto);
-      _bodyData = _serializers.serialize(
-        counselingUpdateSessionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(counselingUpdateSessionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1081,7 +1111,7 @@ class CounselingApi {
   /// Returns a [Future] containing a [Response] with a [CounselingDisclosuresControllerDecideDisclosure200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<CounselingDisclosuresControllerDecideDisclosure200Response>>
-  counselingDisclosuresControllerDecideDisclosure({
+      counselingDisclosuresControllerDecideDisclosure({
     required String caseId,
     required String disclosureId,
     required DecideDisclosureDto decideDisclosureDto,
@@ -1095,31 +1125,27 @@ class CounselingApi {
     final _path =
         r'/api/v1/counseling/cases/{caseId}/disclosures/{disclosureId}/decision'
             .replaceAll(
-              '{'
-              r'caseId'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                caseId,
-                const FullType(String),
-              ).toString(),
-            )
+                '{' r'caseId' '}',
+                encodeQueryParameter(
+                        _serializers, caseId, const FullType(String))
+                    .toString())
             .replaceAll(
-              '{'
-              r'disclosureId'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                disclosureId,
-                const FullType(String),
-              ).toString(),
-            );
+                '{' r'disclosureId' '}',
+                encodeQueryParameter(
+                        _serializers, disclosureId, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1131,13 +1157,14 @@ class CounselingApi {
 
     try {
       const _type = FullType(DecideDisclosureDto);
-      _bodyData = _serializers.serialize(
-        decideDisclosureDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(decideDisclosureDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1162,8 +1189,7 @@ class CounselingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                CounselingDisclosuresControllerDecideDisclosure200Response,
-              ),
+                  CounselingDisclosuresControllerDecideDisclosure200Response),
             ) as CounselingDisclosuresControllerDecideDisclosure200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1203,7 +1229,7 @@ class CounselingApi {
   /// Returns a [Future] containing a [Response] with a [CounselingDisclosuresControllerRequestDisclosure201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<CounselingDisclosuresControllerRequestDisclosure201Response>>
-  counselingDisclosuresControllerRequestDisclosure({
+      counselingDisclosuresControllerRequestDisclosure({
     required String caseId,
     required RequestDisclosureDto requestDisclosureDto,
     CancelToken? cancelToken,
@@ -1214,21 +1240,21 @@ class CounselingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/counseling/cases/{caseId}/disclosures'.replaceAll(
-      '{'
-      r'caseId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        caseId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'caseId' '}',
+        encodeQueryParameter(_serializers, caseId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1240,13 +1266,14 @@ class CounselingApi {
 
     try {
       const _type = FullType(RequestDisclosureDto);
-      _bodyData = _serializers.serialize(
-        requestDisclosureDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(requestDisclosureDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1271,8 +1298,7 @@ class CounselingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                CounselingDisclosuresControllerRequestDisclosure201Response,
-              ),
+                  CounselingDisclosuresControllerRequestDisclosure201Response),
             ) as CounselingDisclosuresControllerRequestDisclosure201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1285,8 +1311,7 @@ class CounselingApi {
     }
 
     return Response<
-      CounselingDisclosuresControllerRequestDisclosure201Response
-    >(
+        CounselingDisclosuresControllerRequestDisclosure201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -1314,9 +1339,9 @@ class CounselingApi {
   /// Returns a [Future] containing a [Response] with a [CounselingDisclosuresReceivedControllerListReceived200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<CounselingDisclosuresReceivedControllerListReceived200Response>
-  >
-  counselingDisclosuresReceivedControllerListReceived({
+          Response<
+              CounselingDisclosuresReceivedControllerListReceived200Response>>
+      counselingDisclosuresReceivedControllerListReceived({
     num? limit = 25,
     String? cursor,
     CancelToken? cancelToken,
@@ -1329,10 +1354,16 @@ class CounselingApi {
     final _path = r'/api/v1/counseling/disclosures/received';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1341,17 +1372,11 @@ class CounselingApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1364,7 +1389,7 @@ class CounselingApi {
     );
 
     CounselingDisclosuresReceivedControllerListReceived200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -1373,8 +1398,7 @@ class CounselingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                CounselingDisclosuresReceivedControllerListReceived200Response,
-              ),
+                  CounselingDisclosuresReceivedControllerListReceived200Response),
             ) as CounselingDisclosuresReceivedControllerListReceived200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1387,8 +1411,7 @@ class CounselingApi {
     }
 
     return Response<
-      CounselingDisclosuresReceivedControllerListReceived200Response
-    >(
+        CounselingDisclosuresReceivedControllerListReceived200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -1415,7 +1438,7 @@ class CounselingApi {
   /// Returns a [Future] containing a [Response] with a [CounselingPolicyControllerCreateDraft201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<CounselingPolicyControllerCreateDraft201Response>>
-  counselingPolicyControllerCreateDraft({
+      counselingPolicyControllerCreateDraft({
     required CounselingCreatePolicyDraftDto counselingCreatePolicyDraftDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1427,10 +1450,16 @@ class CounselingApi {
     final _path = r'/api/v1/counseling/policy-drafts';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1442,13 +1471,14 @@ class CounselingApi {
 
     try {
       const _type = FullType(CounselingCreatePolicyDraftDto);
-      _bodyData = _serializers.serialize(
-        counselingCreatePolicyDraftDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(counselingCreatePolicyDraftDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1473,8 +1503,7 @@ class CounselingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                CounselingPolicyControllerCreateDraft201Response,
-              ),
+                  CounselingPolicyControllerCreateDraft201Response),
             ) as CounselingPolicyControllerCreateDraft201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1514,7 +1543,7 @@ class CounselingApi {
   /// Returns a [Future] containing a [Response] with a [CounselingPolicyControllerPublishDraft201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<CounselingPolicyControllerPublishDraft201Response>>
-  counselingPolicyControllerPublishDraft({
+      counselingPolicyControllerPublishDraft({
     required String draftId,
     required PublishPolicyDraftDto publishPolicyDraftDto,
     CancelToken? cancelToken,
@@ -1526,21 +1555,21 @@ class CounselingApi {
   }) async {
     final _path = r'/api/v1/counseling/policy-drafts/{draftId}/publish'
         .replaceAll(
-          '{'
-          r'draftId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            draftId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'draftId' '}',
+            encodeQueryParameter(_serializers, draftId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1552,13 +1581,14 @@ class CounselingApi {
 
     try {
       const _type = FullType(PublishPolicyDraftDto);
-      _bodyData = _serializers.serialize(
-        publishPolicyDraftDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(publishPolicyDraftDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1583,8 +1613,7 @@ class CounselingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                CounselingPolicyControllerPublishDraft201Response,
-              ),
+                  CounselingPolicyControllerPublishDraft201Response),
             ) as CounselingPolicyControllerPublishDraft201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1636,21 +1665,21 @@ class CounselingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/counseling/students/{studentId}/history'.replaceAll(
-      '{'
-      r'studentId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        studentId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'studentId' '}',
+        encodeQueryParameter(_serializers, studentId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1659,17 +1688,11 @@ class CounselingApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1710,10 +1733,16 @@ class CounselingApi {
     final _path = r'/api/v1/counseling/statistics';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1723,10 +1752,7 @@ class CounselingApi {
     final _queryParameters = <String, dynamic>{
       if (counselorId != null)
         r'counselorId': encodeQueryParameter(
-          _serializers,
-          counselorId,
-          const FullType(String),
-        ),
+            _serializers, counselorId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1770,21 +1796,22 @@ class CounselingApi {
   }) async {
     final _path = r'/api/v1/counseling/counselors/{counselorId}/upcoming'
         .replaceAll(
-          '{'
-          r'counselorId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            counselorId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'counselorId' '}',
+            encodeQueryParameter(
+                    _serializers, counselorId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1793,17 +1820,11 @@ class CounselingApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1833,7 +1854,7 @@ class CounselingApi {
   /// Returns a [Future] containing a [Response] with a [CounselingReferralsControllerCreateReferral201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<CounselingReferralsControllerCreateReferral201Response>>
-  counselingReferralsControllerCreateReferral({
+      counselingReferralsControllerCreateReferral({
     required CreateReferralDto createReferralDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1845,10 +1866,16 @@ class CounselingApi {
     final _path = r'/api/v1/counseling/referrals';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1860,13 +1887,14 @@ class CounselingApi {
 
     try {
       const _type = FullType(CreateReferralDto);
-      _bodyData = _serializers.serialize(
-        createReferralDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createReferralDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1891,8 +1919,7 @@ class CounselingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                CounselingReferralsControllerCreateReferral201Response,
-              ),
+                  CounselingReferralsControllerCreateReferral201Response),
             ) as CounselingReferralsControllerCreateReferral201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1932,7 +1959,7 @@ class CounselingApi {
   /// Returns a [Future] containing a [Response] with a [CounselingReferralsControllerListMine200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<CounselingReferralsControllerListMine200Response>>
-  counselingReferralsControllerListMine({
+      counselingReferralsControllerListMine({
     num? limit = 25,
     String? cursor,
     CancelToken? cancelToken,
@@ -1945,10 +1972,16 @@ class CounselingApi {
     final _path = r'/api/v1/counseling/referrals/mine';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1957,17 +1990,11 @@ class CounselingApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1988,8 +2015,7 @@ class CounselingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                CounselingReferralsControllerListMine200Response,
-              ),
+                  CounselingReferralsControllerListMine200Response),
             ) as CounselingReferralsControllerListMine200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2030,7 +2056,7 @@ class CounselingApi {
   /// Returns a [Future] containing a [Response] with a [CounselingSafeguardingControllerListHolds200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<CounselingSafeguardingControllerListHolds200Response>>
-  counselingSafeguardingControllerListHolds({
+      counselingSafeguardingControllerListHolds({
     required String caseId,
     num? limit = 25,
     String? cursor,
@@ -2043,21 +2069,21 @@ class CounselingApi {
   }) async {
     final _path = r'/api/v1/counseling/cases/{caseId}/safeguarding-holds'
         .replaceAll(
-          '{'
-          r'caseId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            caseId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'caseId' '}',
+            encodeQueryParameter(_serializers, caseId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2066,17 +2092,11 @@ class CounselingApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2097,8 +2117,7 @@ class CounselingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                CounselingSafeguardingControllerListHolds200Response,
-              ),
+                  CounselingSafeguardingControllerListHolds200Response),
             ) as CounselingSafeguardingControllerListHolds200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2138,7 +2157,7 @@ class CounselingApi {
   /// Returns a [Future] containing a [Response] with a [CounselingSafeguardingControllerPlaceHold201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<CounselingSafeguardingControllerPlaceHold201Response>>
-  counselingSafeguardingControllerPlaceHold({
+      counselingSafeguardingControllerPlaceHold({
     required String caseId,
     required PlaceHoldDto placeHoldDto,
     CancelToken? cancelToken,
@@ -2150,21 +2169,21 @@ class CounselingApi {
   }) async {
     final _path = r'/api/v1/counseling/cases/{caseId}/safeguarding-holds'
         .replaceAll(
-          '{'
-          r'caseId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            caseId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'caseId' '}',
+            encodeQueryParameter(_serializers, caseId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2179,7 +2198,10 @@ class CounselingApi {
       _bodyData = _serializers.serialize(placeHoldDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2204,8 +2226,7 @@ class CounselingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                CounselingSafeguardingControllerPlaceHold201Response,
-              ),
+                  CounselingSafeguardingControllerPlaceHold201Response),
             ) as CounselingSafeguardingControllerPlaceHold201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2246,7 +2267,7 @@ class CounselingApi {
   /// Returns a [Future] containing a [Response] with a [CounselingSafeguardingControllerPlaceHold201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<CounselingSafeguardingControllerPlaceHold201Response>>
-  counselingSafeguardingControllerReleaseHold({
+      counselingSafeguardingControllerReleaseHold({
     required String caseId,
     required String holdId,
     required ReleaseHoldDto releaseHoldDto,
@@ -2260,31 +2281,27 @@ class CounselingApi {
     final _path =
         r'/api/v1/counseling/cases/{caseId}/safeguarding-holds/{holdId}/release'
             .replaceAll(
-              '{'
-              r'caseId'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                caseId,
-                const FullType(String),
-              ).toString(),
-            )
+                '{' r'caseId' '}',
+                encodeQueryParameter(
+                        _serializers, caseId, const FullType(String))
+                    .toString())
             .replaceAll(
-              '{'
-              r'holdId'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                holdId,
-                const FullType(String),
-              ).toString(),
-            );
+                '{' r'holdId' '}',
+                encodeQueryParameter(
+                        _serializers, holdId, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2299,7 +2316,10 @@ class CounselingApi {
       _bodyData = _serializers.serialize(releaseHoldDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2324,8 +2344,7 @@ class CounselingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                CounselingSafeguardingControllerPlaceHold201Response,
-              ),
+                  CounselingSafeguardingControllerPlaceHold201Response),
             ) as CounselingSafeguardingControllerPlaceHold201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2365,7 +2384,7 @@ class CounselingApi {
   /// Returns a [Future] containing a [Response] with a [CounselingSafetyActionControllerRecord201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<CounselingSafetyActionControllerRecord201Response>>
-  counselingSafetyActionControllerRecord({
+      counselingSafetyActionControllerRecord({
     required String caseId,
     required SafetyActionDto safetyActionDto,
     CancelToken? cancelToken,
@@ -2377,21 +2396,21 @@ class CounselingApi {
   }) async {
     final _path = r'/api/v1/counseling/cases/{caseId}/safety-actions'
         .replaceAll(
-          '{'
-          r'caseId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            caseId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'caseId' '}',
+            encodeQueryParameter(_serializers, caseId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2406,7 +2425,10 @@ class CounselingApi {
       _bodyData = _serializers.serialize(safetyActionDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2431,8 +2453,7 @@ class CounselingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                CounselingSafetyActionControllerRecord201Response,
-              ),
+                  CounselingSafetyActionControllerRecord201Response),
             ) as CounselingSafetyActionControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2472,7 +2493,7 @@ class CounselingApi {
   /// Returns a [Future] containing a [Response] with a [CounselingSupportPlanControllerShare201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<CounselingSupportPlanControllerShare201Response>>
-  counselingSupportPlanControllerShare({
+      counselingSupportPlanControllerShare({
     required String caseId,
     required ShareSupportActionDto shareSupportActionDto,
     CancelToken? cancelToken,
@@ -2484,21 +2505,21 @@ class CounselingApi {
   }) async {
     final _path = r'/api/v1/counseling/cases/{caseId}/support-plan/actions'
         .replaceAll(
-          '{'
-          r'caseId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            caseId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'caseId' '}',
+            encodeQueryParameter(_serializers, caseId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2510,13 +2531,14 @@ class CounselingApi {
 
     try {
       const _type = FullType(ShareSupportActionDto);
-      _bodyData = _serializers.serialize(
-        shareSupportActionDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(shareSupportActionDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2541,8 +2563,7 @@ class CounselingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                CounselingSupportPlanControllerShare201Response,
-              ),
+                  CounselingSupportPlanControllerShare201Response),
             ) as CounselingSupportPlanControllerShare201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2582,7 +2603,7 @@ class CounselingApi {
   /// Returns a [Future] containing a [Response] with a [CounselingSupportPlanControllerUpsertPlan200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<CounselingSupportPlanControllerUpsertPlan200Response>>
-  counselingSupportPlanControllerUpsertPlan({
+      counselingSupportPlanControllerUpsertPlan({
     required String caseId,
     required UpsertSupportPlanDto upsertSupportPlanDto,
     CancelToken? cancelToken,
@@ -2593,21 +2614,21 @@ class CounselingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/counseling/cases/{caseId}/support-plan'.replaceAll(
-      '{'
-      r'caseId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        caseId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'caseId' '}',
+        encodeQueryParameter(_serializers, caseId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PUT',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2619,13 +2640,14 @@ class CounselingApi {
 
     try {
       const _type = FullType(UpsertSupportPlanDto);
-      _bodyData = _serializers.serialize(
-        upsertSupportPlanDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(upsertSupportPlanDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2650,8 +2672,7 @@ class CounselingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                CounselingSupportPlanControllerUpsertPlan200Response,
-              ),
+                  CounselingSupportPlanControllerUpsertPlan200Response),
             ) as CounselingSupportPlanControllerUpsertPlan200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2700,33 +2721,30 @@ class CounselingApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/api/v1/counseling/cases/{caseId}/support-plan/actions/{actionId}/share'
-        .replaceAll(
-          '{'
-          r'caseId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            caseId,
-            const FullType(String),
-          ).toString(),
-        )
-        .replaceAll(
-          '{'
-          r'actionId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            actionId,
-            const FullType(String),
-          ).toString(),
-        );
+    final _path =
+        r'/api/v1/counseling/cases/{caseId}/support-plan/actions/{actionId}/share'
+            .replaceAll(
+                '{' r'caseId' '}',
+                encodeQueryParameter(
+                        _serializers, caseId, const FullType(String))
+                    .toString())
+            .replaceAll(
+                '{' r'actionId' '}',
+                encodeQueryParameter(
+                        _serializers, actionId, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2770,10 +2788,16 @@ class CounselingApi {
     final _path = r'/api/v1/counseling/welfare-records';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2785,13 +2809,14 @@ class CounselingApi {
 
     try {
       const _type = FullType(CreateWelfareRecordDto);
-      _bodyData = _serializers.serialize(
-        createWelfareRecordDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createWelfareRecordDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -2838,10 +2863,16 @@ class CounselingApi {
     final _path = r'/api/v1/counseling/welfare-records';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2850,17 +2881,11 @@ class CounselingApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2901,17 +2926,21 @@ class CounselingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/counseling/welfare-records/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2923,13 +2952,14 @@ class CounselingApi {
 
     try {
       const _type = FullType(UpdateWelfareRecordDto);
-      _bodyData = _serializers.serialize(
-        updateWelfareRecordDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updateWelfareRecordDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,

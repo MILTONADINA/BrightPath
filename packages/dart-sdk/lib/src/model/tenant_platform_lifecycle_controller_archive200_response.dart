@@ -20,10 +20,8 @@ part 'tenant_platform_lifecycle_controller_archive200_response.g.dart';
 @BuiltValue()
 abstract class TenantPlatformLifecycleControllerArchive200Response
     implements
-        Built<
-          TenantPlatformLifecycleControllerArchive200Response,
-          TenantPlatformLifecycleControllerArchive200ResponseBuilder
-        > {
+        Built<TenantPlatformLifecycleControllerArchive200Response,
+            TenantPlatformLifecycleControllerArchive200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class TenantPlatformLifecycleControllerArchive200Response
 
   TenantPlatformLifecycleControllerArchive200Response._();
 
-  factory TenantPlatformLifecycleControllerArchive200Response([
-    void updates(TenantPlatformLifecycleControllerArchive200ResponseBuilder b),
-  ]) = _$TenantPlatformLifecycleControllerArchive200Response;
+  factory TenantPlatformLifecycleControllerArchive200Response(
+          [void updates(
+              TenantPlatformLifecycleControllerArchive200ResponseBuilder b)]) =
+      _$TenantPlatformLifecycleControllerArchive200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TenantPlatformLifecycleControllerArchive200ResponseBuilder b,
-  ) => b;
+          TenantPlatformLifecycleControllerArchive200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TenantPlatformLifecycleControllerArchive200Response>
-  get serializer =>
-      _$TenantPlatformLifecycleControllerArchive200ResponseSerializer();
+      get serializer =>
+          _$TenantPlatformLifecycleControllerArchive200ResponseSerializer();
 }
 
 class _$TenantPlatformLifecycleControllerArchive200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TenantPlatformLifecycleControllerArchive200Response
-        > {
+            TenantPlatformLifecycleControllerArchive200Response> {
   @override
   final Iterable<Type> types = const [
     TenantPlatformLifecycleControllerArchive200Response,
-    _$TenantPlatformLifecycleControllerArchive200Response,
+    _$TenantPlatformLifecycleControllerArchive200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$TenantPlatformLifecycleControllerArchive200ResponseSerializer
     TenantPlatformLifecycleControllerArchive200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -11,6 +11,8 @@ const ID_SEPARATOR = ' › ';
 // Gate [32] clears live credentials and disables PWA generation. Pinning the
 // current per-file allocation makes a narrowed/substituted suite, an added
 // silent skip, or an omitted file fail even when aggregate output looks green.
+// b80a69716c moved selfhost-headers.spec.ts to gate [71]'s separate browser
+// config and 12-pass floor; it is not part of this default-discovery report.
 export const EXPECTED_E2E_FILE_OUTCOMES = Object.freeze({
   'academic.spec.ts': Object.freeze({ tests: 4, passed: 1, skipped: 3 }),
   'accessibility.spec.ts': Object.freeze({ tests: 5, passed: 5, skipped: 0 }),

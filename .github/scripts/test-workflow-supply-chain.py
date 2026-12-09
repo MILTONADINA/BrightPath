@@ -29,27 +29,6 @@ SHA_REF = re.compile(r"[0-9a-f]{40}")
 DOCKER_DIGEST = re.compile(r"docker://[^@\s]+@sha256:[0-9a-f]{64}")
 USES_LINE = re.compile(r"^\s*(?:-\s+)?uses:\s*(['\"]?)([^\s'\"#]+)\1\s*(#.*)?$")
 
-# Shrink-only. Each entry is a floating reference that an existing guard under
-# scripts/ still binds by its exact literal text (a required-step equality or a
-# fixture mutation), so pinning it here would break that guard. Remove an entry
-# in the same change that teaches the guard the SHA form; an entry that no
-# longer occurs exactly once fails.
-FLOATING_EXCEPTIONS = {
-    ("gate-integrity.yml", "actions/checkout@v4"): (
-        "scripts/check-governance-bootstrap-source.mjs requires required-job "
-        "step 0 to be exactly 'actions/checkout@v4'"
-    ),
-    ("gate-integrity.yml", "pnpm/action-setup@v6"): (
-        "scripts/check-governance-bootstrap-source.mjs requires step 1 to be "
-        "exactly 'pnpm/action-setup@v6' and "
-        "scripts/test-verification-workflow-guards.py mutates that literal line"
-    ),
-    ("gate-integrity.yml", "actions/setup-node@v7"): (
-        "scripts/check-governance-bootstrap-source.mjs requires step 2 to be "
-        "exactly 'actions/setup-node@v7'"
-    ),
-}
-
 RUBY_YAML_TO_JSON = (
     "require 'yaml'; require 'json'; "
     "puts JSON.generate(YAML.safe_load(STDIN.read, aliases: true))"
@@ -82,7 +61,7 @@ def collect_uses(workflow: dict) -> list[str]:
     return refs
 
 
-def pin_errors(name: str, source: str, workflow: dict, exceptions: dict) -> list[str]:
+def pin_errors(name: str, source: str, workflow: dict) -> list[str]:
     errors: list[str] = []
     for ref in collect_uses(workflow):
         if ref.startswith("./"):
@@ -94,8 +73,7 @@ def pin_errors(name: str, source: str, workflow: dict, exceptions: dict) -> list
         _, sep, version = ref.rpartition("@")
         if sep and SHA_REF.fullmatch(version):
             continue
-        if (name, ref) not in exceptions:
-            errors.append(f"{name}: action not pinned to a full commit SHA: {ref}")
+        errors.append(f"{name}: action not pinned to a full commit SHA: {ref}")
     for number, line in enumerate(source.splitlines(), 1):
         match = USES_LINE.match(line)
         if not match:
@@ -119,12 +97,12 @@ def permission_errors(name: str, workflow: dict) -> list[str]:
     return errors
 
 
-def workflow_errors(name: str, source: str, exceptions: dict) -> list[str]:
+def workflow_errors(name: str, source: str) -> list[str]:
     try:
         workflow = parse(source)
     except (ValueError, json.JSONDecodeError) as error:
         return [f"{name}: unparseable workflow: {error}"]
-    return pin_errors(name, source, workflow, exceptions) + permission_errors(name, workflow)
+    return pin_errors(name, source, workflow) + permission_errors(name, workflow)
 
 
 CANARY_SHA = "0" * 40
@@ -160,34 +138,30 @@ CANARY_SAFE = (
     + "      - uses: ./.github/actions/local\n"
     + "      - uses: docker://alpine@sha256:" + "a" * 64 + "\n"
 )
+GOVERNANCE_FLOATING_REFS = (
+    "actions/checkout@v4", "pnpm/action-setup@v6", "actions/setup-node@v7"
+)
 
 
 def main() -> int:
     failures: list[str] = []
+    # INV-SEC-084: the governance workflow must not retain its former exemptions.
+    for ref in GOVERNANCE_FLOATING_REFS:
+        source = CANARY_BASE + f"      - uses: {ref}\n"
+        if not workflow_errors("gate-integrity.yml", source):
+            failures.append(f"governance floating-reference canary accepted: {ref}")
     for label, source in CANARIES.items():
-        if not workflow_errors("canary.yml", source, {}):
+        if not workflow_errors("canary.yml", source):
             failures.append(f"canary accepted: {label}")
-    if workflow_errors("canary.yml", CANARY_SAFE, {}):
-        failures.append(f"safe canary rejected: {workflow_errors('canary.yml', CANARY_SAFE, {})}")
+    if workflow_errors("canary.yml", CANARY_SAFE):
+        failures.append(f"safe canary rejected: {workflow_errors('canary.yml', CANARY_SAFE)}")
 
     files = sorted(WORKFLOWS.glob("*.yml")) + sorted(WORKFLOWS.glob("*.yaml"))
     if not files:
         failures.append("no workflows found")
-    seen_exceptions: dict = {}
     for path in files:
         source = path.read_text(encoding="utf-8")
-        failures.extend(workflow_errors(path.name, source, FLOATING_EXCEPTIONS))
-        for (name, ref) in FLOATING_EXCEPTIONS:
-            if name == path.name:
-                seen_exceptions[(name, ref)] = sum(
-                    1 for u in collect_uses(parse(source)) if u == ref
-                )
-    for key in FLOATING_EXCEPTIONS:
-        if seen_exceptions.get(key, 0) != 1:
-            failures.append(
-                f"stale or widened floating exception {key}: "
-                f"{seen_exceptions.get(key, 0)} occurrences (expected exactly 1)"
-            )
+        failures.extend(workflow_errors(path.name, source))
 
     if failures:
         for failure in failures:
@@ -196,7 +170,7 @@ def main() -> int:
         return 1
     print(
         f"PASS: workflow supply-chain contract ({len(files)} workflows, "
-        f"{len(CANARIES)} hostile canaries rejected)"
+        f"{len(CANARIES) + len(GOVERNANCE_FLOATING_REFS)} hostile canaries rejected)"
     )
     return 0
 

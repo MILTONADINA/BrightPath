@@ -20,10 +20,8 @@ part 'finance_obligation_batch_controller_create201_response.g.dart';
 @BuiltValue()
 abstract class FinanceObligationBatchControllerCreate201Response
     implements
-        Built<
-          FinanceObligationBatchControllerCreate201Response,
-          FinanceObligationBatchControllerCreate201ResponseBuilder
-        > {
+        Built<FinanceObligationBatchControllerCreate201Response,
+            FinanceObligationBatchControllerCreate201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class FinanceObligationBatchControllerCreate201Response
 
   FinanceObligationBatchControllerCreate201Response._();
 
-  factory FinanceObligationBatchControllerCreate201Response([
-    void updates(FinanceObligationBatchControllerCreate201ResponseBuilder b),
-  ]) = _$FinanceObligationBatchControllerCreate201Response;
+  factory FinanceObligationBatchControllerCreate201Response(
+          [void updates(
+              FinanceObligationBatchControllerCreate201ResponseBuilder b)]) =
+      _$FinanceObligationBatchControllerCreate201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinanceObligationBatchControllerCreate201ResponseBuilder b,
-  ) => b;
+          FinanceObligationBatchControllerCreate201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinanceObligationBatchControllerCreate201Response>
-  get serializer =>
-      _$FinanceObligationBatchControllerCreate201ResponseSerializer();
+      get serializer =>
+          _$FinanceObligationBatchControllerCreate201ResponseSerializer();
 }
 
 class _$FinanceObligationBatchControllerCreate201ResponseSerializer
@@ -59,7 +58,7 @@ class _$FinanceObligationBatchControllerCreate201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     FinanceObligationBatchControllerCreate201Response,
-    _$FinanceObligationBatchControllerCreate201Response,
+    _$FinanceObligationBatchControllerCreate201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$FinanceObligationBatchControllerCreate201ResponseSerializer
     FinanceObligationBatchControllerCreate201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

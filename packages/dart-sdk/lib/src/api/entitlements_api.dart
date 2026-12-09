@@ -44,21 +44,21 @@ class EntitlementsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/entitlements/tenant/{tenantId}'.replaceAll(
-      '{'
-      r'tenantId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        tenantId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'tenantId' '}',
+        encodeQueryParameter(_serializers, tenantId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -100,10 +100,16 @@ class EntitlementsApi {
     final _path = r'/api/v1/entitlements';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -149,10 +155,16 @@ class EntitlementsApi {
     final _path = r'/api/v1/entitlements/quota/check';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -161,15 +173,9 @@ class EntitlementsApi {
 
     final _queryParameters = <String, dynamic>{
       r'counterKey': encodeQueryParameter(
-        _serializers,
-        counterKey,
-        const FullType(String),
-      ),
-      r'increment': encodeQueryParameter(
-        _serializers,
-        increment,
-        const FullType(String),
-      ),
+          _serializers, counterKey, const FullType(String)),
+      r'increment':
+          encodeQueryParameter(_serializers, increment, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -210,10 +216,16 @@ class EntitlementsApi {
     final _path = r'/api/v1/entitlements/quota/usage';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -222,10 +234,7 @@ class EntitlementsApi {
 
     final _queryParameters = <String, dynamic>{
       r'counterKey': encodeQueryParameter(
-        _serializers,
-        counterKey,
-        const FullType(String),
-      ),
+          _serializers, counterKey, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -266,10 +275,16 @@ class EntitlementsApi {
     final _path = r'/api/v1/entitlements/quota/increment';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -281,13 +296,14 @@ class EntitlementsApi {
 
     try {
       const _type = FullType(EntitlementsIncrementUsageDto);
-      _bodyData = _serializers.serialize(
-        entitlementsIncrementUsageDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(entitlementsIncrementUsageDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -332,10 +348,16 @@ class EntitlementsApi {
     final _path = r'/api/v1/entitlements/denial';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -347,13 +369,14 @@ class EntitlementsApi {
 
     try {
       const _type = FullType(LogEntitlementDenialDto);
-      _bodyData = _serializers.serialize(
-        logEntitlementDenialDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(logEntitlementDenialDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -396,10 +419,16 @@ class EntitlementsApi {
     final _path = r'/api/v1/entitlements/plans';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -441,21 +470,21 @@ class EntitlementsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/entitlements/plans/{planId}/features'.replaceAll(
-      '{'
-      r'planId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        planId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'planId' '}',
+        encodeQueryParameter(_serializers, planId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -487,7 +516,7 @@ class EntitlementsApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>>
-  entitlementsSubscriptionControllerGetTenantSubscription({
+      entitlementsSubscriptionControllerGetTenantSubscription({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -498,10 +527,16 @@ class EntitlementsApi {
     final _path = r'/api/v1/entitlements/subscription';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -533,7 +568,7 @@ class EntitlementsApi {
   /// Returns a [Future] containing a [Response] with a [TenantOffersControllerGetOffers200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TenantOffersControllerGetOffers200Response>>
-  tenantOffersControllerGetOffers({
+      tenantOffersControllerGetOffers({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -544,10 +579,16 @@ class EntitlementsApi {
     final _path = r'/api/v1/entitlements/offers';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -570,9 +611,8 @@ class EntitlementsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TenantOffersControllerGetOffers200Response,
-              ),
+              specifiedType:
+                  const FullType(TenantOffersControllerGetOffers200Response),
             ) as TenantOffersControllerGetOffers200Response;
     } catch (error, stackTrace) {
       throw DioException(

@@ -30,10 +30,8 @@ part 'onboarding_state_row_response_dto.g.dart';
 @BuiltValue()
 abstract class OnboardingStateRowResponseDto
     implements
-        Built<
-          OnboardingStateRowResponseDto,
-          OnboardingStateRowResponseDtoBuilder
-        > {
+        Built<OnboardingStateRowResponseDto,
+            OnboardingStateRowResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -78,9 +76,9 @@ abstract class OnboardingStateRowResponseDto
 
   OnboardingStateRowResponseDto._();
 
-  factory OnboardingStateRowResponseDto([
-    void updates(OnboardingStateRowResponseDtoBuilder b),
-  ]) = _$OnboardingStateRowResponseDto;
+  factory OnboardingStateRowResponseDto(
+          [void updates(OnboardingStateRowResponseDtoBuilder b)]) =
+      _$OnboardingStateRowResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(OnboardingStateRowResponseDtoBuilder b) => b;
@@ -95,7 +93,7 @@ class _$OnboardingStateRowResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     OnboardingStateRowResponseDto,
-    _$OnboardingStateRowResponseDto,
+    _$OnboardingStateRowResponseDto
   ];
 
   @override
@@ -159,10 +157,8 @@ class _$OnboardingStateRowResponseDtoSerializer
         ? null
         : serializers.serialize(
             object.metadata,
-            specifiedType: const FullType.nullable(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           );
     yield r'started_at';
     yield object.startedAt == null
@@ -197,9 +193,8 @@ class _$OnboardingStateRowResponseDtoSerializer
         ? null
         : serializers.serialize(
             object.skippedSteps,
-            specifiedType: const FullType.nullable(BuiltList, [
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltList, [FullType.nullable(JsonObject)]),
           );
   }
 
@@ -209,11 +204,9 @@ class _$OnboardingStateRowResponseDtoSerializer
     OnboardingStateRowResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -291,10 +284,8 @@ class _$OnboardingStateRowResponseDtoSerializer
         case r'metadata':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>?;
           if (valueDes == null) continue;
           result.metadata.replace(valueDes);
@@ -334,9 +325,8 @@ class _$OnboardingStateRowResponseDtoSerializer
         case r'skipped_steps':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(BuiltList, [
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltList, [FullType.nullable(JsonObject)]),
           ) as BuiltList<JsonObject?>?;
           if (valueDes == null) continue;
           result.skippedSteps.replace(valueDes);

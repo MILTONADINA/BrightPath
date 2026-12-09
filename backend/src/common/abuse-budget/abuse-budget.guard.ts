@@ -6,6 +6,10 @@ import {
   type ExecutionContext,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import {
+  recordCharge,
+  releaseCharges,
+} from '../session-custody/budget-ledger.helper';
 import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
 import { AbuseBudgetService } from './abuse-budget.service';
@@ -59,12 +63,23 @@ export class AbuseBudgetGuard implements CanActivate {
     if (!options?.operation) throw this.exceeded(context, 'unknown');
     const http = context.switchToHttp();
     const req = http.getRequest<BudgetedRequest>();
-    const verdict = await this.budgets.reserve(
-      budgetRequestFromHttp(req, options),
-      this.now(),
-    );
+    const budgetRequest = budgetRequestFromHttp(req, options);
+    const nowMs = this.now();
+    const verdict = await this.budgets.reserve(budgetRequest, nowMs);
     req.abuseBudget = verdict;
-    if (!verdict.allowed) throw this.exceeded(context, options.operation);
+    if (!verdict.allowed) {
+      // Hand back the wider login counters earlier guards charged for it.
+      await releaseCharges(req, 'pair');
+      throw this.exceeded(context, options.operation);
+    }
+    if (this.config.operations[options.operation]?.credentialBearing) {
+      // Credential-bearing: a request the handler then accepts spends nothing
+      // (CTO-LOGIN-BUDGET-001); the interceptor hands the reservation back.
+      recordCharge(req, {
+        rank: 'pair',
+        release: () => this.budgets.release(budgetRequest, nowMs),
+      });
+    }
     if (options.denyWhenSuppressed && verdict.suppressAmplification)
       throw this.exceeded(context, options.operation);
     return true;

@@ -67,9 +67,9 @@ abstract class ProviderPromptCreateDto
 
   ProviderPromptCreateDto._();
 
-  factory ProviderPromptCreateDto([
-    void updates(ProviderPromptCreateDtoBuilder b),
-  ]) = _$ProviderPromptCreateDto;
+  factory ProviderPromptCreateDto(
+          [void updates(ProviderPromptCreateDtoBuilder b)]) =
+      _$ProviderPromptCreateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderPromptCreateDtoBuilder b) => b;
@@ -84,7 +84,7 @@ class _$ProviderPromptCreateDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProviderPromptCreateDto,
-    _$ProviderPromptCreateDto,
+    _$ProviderPromptCreateDto
   ];
 
   @override
@@ -153,11 +153,9 @@ class _$ProviderPromptCreateDtoSerializer
     ProviderPromptCreateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -203,9 +201,8 @@ class _$ProviderPromptCreateDtoSerializer
         case r'environment':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ProviderPromptCreateDtoEnvironmentEnum,
-            ),
+            specifiedType:
+                const FullType(ProviderPromptCreateDtoEnvironmentEnum),
           ) as ProviderPromptCreateDtoEnvironmentEnum;
           result.environment = valueDes;
           break;

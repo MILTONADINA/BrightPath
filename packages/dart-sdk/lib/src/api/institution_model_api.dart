@@ -44,7 +44,7 @@ class InstitutionModelApi {
   /// Returns a [Future] containing a [Response] with a [InstitutionModelControllerOutcomeAccess200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<InstitutionModelControllerOutcomeAccess200Response>>
-  institutionModelControllerOutcomeAccess({
+      institutionModelControllerOutcomeAccess({
     required String outcome,
     required String organizationId,
     CancelToken? cancelToken,
@@ -56,28 +56,24 @@ class InstitutionModelApi {
   }) async {
     final _path = r'/api/v1/institution-model/outcomes/{outcome}/access'
         .replaceAll(
-          '{'
-          r'outcome'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            outcome,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'outcome' '}',
+            encodeQueryParameter(_serializers, outcome, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       validateStatus: validateStatus,
     );
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -98,8 +94,7 @@ class InstitutionModelApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                InstitutionModelControllerOutcomeAccess200Response,
-              ),
+                  InstitutionModelControllerOutcomeAccess200Response),
             ) as InstitutionModelControllerOutcomeAccess200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -138,7 +133,7 @@ class InstitutionModelApi {
   /// Returns a [Future] containing a [Response] with a [InstitutionModelControllerRecordApproval201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<InstitutionModelControllerRecordApproval201Response>>
-  institutionModelControllerRecordApproval({
+      institutionModelControllerRecordApproval({
     required RecordOutcomeApprovalDto recordOutcomeApprovalDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -150,8 +145,13 @@ class InstitutionModelApi {
     final _path = r'/api/v1/institution-model/outcome-approvals';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -160,13 +160,14 @@ class InstitutionModelApi {
 
     try {
       const _type = FullType(RecordOutcomeApprovalDto);
-      _bodyData = _serializers.serialize(
-        recordOutcomeApprovalDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(recordOutcomeApprovalDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -191,8 +192,7 @@ class InstitutionModelApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                InstitutionModelControllerRecordApproval201Response,
-              ),
+                  InstitutionModelControllerRecordApproval201Response),
             ) as InstitutionModelControllerRecordApproval201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -231,7 +231,7 @@ class InstitutionModelApi {
   /// Returns a [Future] containing a [Response] with a [InstitutionModelControllerRecordClaim201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<InstitutionModelControllerRecordClaim201Response>>
-  institutionModelControllerRecordClaim({
+      institutionModelControllerRecordClaim({
     required RecordSourceClaimDto recordSourceClaimDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -243,8 +243,13 @@ class InstitutionModelApi {
     final _path = r'/api/v1/institution-model/source-claims';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -253,13 +258,14 @@ class InstitutionModelApi {
 
     try {
       const _type = FullType(RecordSourceClaimDto);
-      _bodyData = _serializers.serialize(
-        recordSourceClaimDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(recordSourceClaimDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -284,8 +290,7 @@ class InstitutionModelApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                InstitutionModelControllerRecordClaim201Response,
-              ),
+                  InstitutionModelControllerRecordClaim201Response),
             ) as InstitutionModelControllerRecordClaim201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -326,7 +331,7 @@ class InstitutionModelApi {
   /// Returns a [Future] containing a [Response] with a [InstitutionModelControllerReplayClaims200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<InstitutionModelControllerReplayClaims200Response>>
-  institutionModelControllerReplayClaims({
+      institutionModelControllerReplayClaims({
     required String organizationId,
     num? limit = 50,
     num? page = 1,
@@ -340,23 +345,22 @@ class InstitutionModelApi {
     final _path = r'/api/v1/institution-model/source-claims/replay';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       validateStatus: validateStatus,
     );
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (page != null)
         r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
     };
@@ -379,8 +383,7 @@ class InstitutionModelApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                InstitutionModelControllerReplayClaims200Response,
-              ),
+                  InstitutionModelControllerReplayClaims200Response),
             ) as InstitutionModelControllerReplayClaims200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -420,7 +423,7 @@ class InstitutionModelApi {
   /// Returns a [Future] containing a [Response] with a [InstitutionModelMessagingControllerQueue201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<InstitutionModelMessagingControllerQueue201Response>>
-  institutionModelMessagingControllerDispatch({
+      institutionModelMessagingControllerDispatch({
     required String id,
     required DispatchThankYouDto dispatchThankYouDto,
     CancelToken? cancelToken,
@@ -432,19 +435,18 @@ class InstitutionModelApi {
   }) async {
     final _path = r'/api/v1/institution-model/thank-you-messages/{id}/dispatch'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -453,13 +455,14 @@ class InstitutionModelApi {
 
     try {
       const _type = FullType(DispatchThankYouDto);
-      _bodyData = _serializers.serialize(
-        dispatchThankYouDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(dispatchThankYouDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -484,8 +487,7 @@ class InstitutionModelApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                InstitutionModelMessagingControllerQueue201Response,
-              ),
+                  InstitutionModelMessagingControllerQueue201Response),
             ) as InstitutionModelMessagingControllerQueue201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -524,7 +526,7 @@ class InstitutionModelApi {
   /// Returns a [Future] containing a [Response] with a [InstitutionModelMessagingControllerQueue201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<InstitutionModelMessagingControllerQueue201Response>>
-  institutionModelMessagingControllerQueue({
+      institutionModelMessagingControllerQueue({
     required QueueThankYouDto queueThankYouDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -536,8 +538,13 @@ class InstitutionModelApi {
     final _path = r'/api/v1/institution-model/thank-you-messages';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -546,13 +553,14 @@ class InstitutionModelApi {
 
     try {
       const _type = FullType(QueueThankYouDto);
-      _bodyData = _serializers.serialize(
-        queueThankYouDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(queueThankYouDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -577,8 +585,7 @@ class InstitutionModelApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                InstitutionModelMessagingControllerQueue201Response,
-              ),
+                  InstitutionModelMessagingControllerQueue201Response),
             ) as InstitutionModelMessagingControllerQueue201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -617,7 +624,7 @@ class InstitutionModelApi {
   /// Returns a [Future] containing a [Response] with a [InstitutionModelMessagingControllerSetConsent201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<InstitutionModelMessagingControllerSetConsent201Response>>
-  institutionModelMessagingControllerSetConsent({
+      institutionModelMessagingControllerSetConsent({
     required SetMessageConsentDto setMessageConsentDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -629,8 +636,13 @@ class InstitutionModelApi {
     final _path = r'/api/v1/institution-model/message-consents';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -639,13 +651,14 @@ class InstitutionModelApi {
 
     try {
       const _type = FullType(SetMessageConsentDto);
-      _bodyData = _serializers.serialize(
-        setMessageConsentDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(setMessageConsentDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -670,8 +683,7 @@ class InstitutionModelApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                InstitutionModelMessagingControllerSetConsent201Response,
-              ),
+                  InstitutionModelMessagingControllerSetConsent201Response),
             ) as InstitutionModelMessagingControllerSetConsent201Response;
     } catch (error, stackTrace) {
       throw DioException(

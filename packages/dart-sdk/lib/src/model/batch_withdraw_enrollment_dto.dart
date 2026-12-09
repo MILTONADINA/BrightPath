@@ -28,9 +28,9 @@ abstract class BatchWithdrawEnrollmentDto
 
   BatchWithdrawEnrollmentDto._();
 
-  factory BatchWithdrawEnrollmentDto([
-    void updates(BatchWithdrawEnrollmentDtoBuilder b),
-  ]) = _$BatchWithdrawEnrollmentDto;
+  factory BatchWithdrawEnrollmentDto(
+          [void updates(BatchWithdrawEnrollmentDtoBuilder b)]) =
+      _$BatchWithdrawEnrollmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BatchWithdrawEnrollmentDtoBuilder b) => b;
@@ -45,7 +45,7 @@ class _$BatchWithdrawEnrollmentDtoSerializer
   @override
   final Iterable<Type> types = const [
     BatchWithdrawEnrollmentDto,
-    _$BatchWithdrawEnrollmentDto,
+    _$BatchWithdrawEnrollmentDto
   ];
 
   @override
@@ -74,11 +74,9 @@ class _$BatchWithdrawEnrollmentDtoSerializer
     BatchWithdrawEnrollmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

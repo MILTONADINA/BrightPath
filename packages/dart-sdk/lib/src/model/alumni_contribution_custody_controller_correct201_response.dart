@@ -20,10 +20,8 @@ part 'alumni_contribution_custody_controller_correct201_response.g.dart';
 @BuiltValue()
 abstract class AlumniContributionCustodyControllerCorrect201Response
     implements
-        Built<
-          AlumniContributionCustodyControllerCorrect201Response,
-          AlumniContributionCustodyControllerCorrect201ResponseBuilder
-        > {
+        Built<AlumniContributionCustodyControllerCorrect201Response,
+            AlumniContributionCustodyControllerCorrect201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class AlumniContributionCustodyControllerCorrect201Response
 
   AlumniContributionCustodyControllerCorrect201Response._();
 
-  factory AlumniContributionCustodyControllerCorrect201Response([
-    void updates(
-      AlumniContributionCustodyControllerCorrect201ResponseBuilder b,
-    ),
-  ]) = _$AlumniContributionCustodyControllerCorrect201Response;
+  factory AlumniContributionCustodyControllerCorrect201Response(
+      [void updates(
+          AlumniContributionCustodyControllerCorrect201ResponseBuilder
+              b)]) = _$AlumniContributionCustodyControllerCorrect201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniContributionCustodyControllerCorrect201ResponseBuilder b,
-  ) => b;
+          AlumniContributionCustodyControllerCorrect201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniContributionCustodyControllerCorrect201Response>
-  get serializer =>
-      _$AlumniContributionCustodyControllerCorrect201ResponseSerializer();
+      get serializer =>
+          _$AlumniContributionCustodyControllerCorrect201ResponseSerializer();
 }
 
 class _$AlumniContributionCustodyControllerCorrect201ResponseSerializer
     implements
         PrimitiveSerializer<
-          AlumniContributionCustodyControllerCorrect201Response
-        > {
+            AlumniContributionCustodyControllerCorrect201Response> {
   @override
   final Iterable<Type> types = const [
     AlumniContributionCustodyControllerCorrect201Response,
-    _$AlumniContributionCustodyControllerCorrect201Response,
+    _$AlumniContributionCustodyControllerCorrect201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$AlumniContributionCustodyControllerCorrect201ResponseSerializer
     AlumniContributionCustodyControllerCorrect201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$AlumniContributionCustodyControllerCorrect201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AlumniContributionCustodyControllerCorrect201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +131,8 @@ class _$AlumniContributionCustodyControllerCorrect201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniContributionCorrectionResponseDto,
-            ),
+            specifiedType:
+                const FullType(AlumniContributionCorrectionResponseDto),
           ) as AlumniContributionCorrectionResponseDto;
           result.data.replace(valueDes);
           break;

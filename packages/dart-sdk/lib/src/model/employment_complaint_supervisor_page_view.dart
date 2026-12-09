@@ -17,18 +17,16 @@ part 'employment_complaint_supervisor_page_view.g.dart';
 @BuiltValue()
 abstract class EmploymentComplaintSupervisorPageView
     implements
-        Built<
-          EmploymentComplaintSupervisorPageView,
-          EmploymentComplaintSupervisorPageViewBuilder
-        > {
+        Built<EmploymentComplaintSupervisorPageView,
+            EmploymentComplaintSupervisorPageViewBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<EmploymentComplaintSupervisorItemView> get items;
 
   EmploymentComplaintSupervisorPageView._();
 
-  factory EmploymentComplaintSupervisorPageView([
-    void updates(EmploymentComplaintSupervisorPageViewBuilder b),
-  ]) = _$EmploymentComplaintSupervisorPageView;
+  factory EmploymentComplaintSupervisorPageView(
+          [void updates(EmploymentComplaintSupervisorPageViewBuilder b)]) =
+      _$EmploymentComplaintSupervisorPageView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentComplaintSupervisorPageViewBuilder b) => b;
@@ -43,7 +41,7 @@ class _$EmploymentComplaintSupervisorPageViewSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentComplaintSupervisorPageView,
-    _$EmploymentComplaintSupervisorPageView,
+    _$EmploymentComplaintSupervisorPageView
   ];
 
   @override
@@ -57,9 +55,8 @@ class _$EmploymentComplaintSupervisorPageViewSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(EmploymentComplaintSupervisorItemView),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(EmploymentComplaintSupervisorItemView)]),
     );
   }
 
@@ -69,11 +66,9 @@ class _$EmploymentComplaintSupervisorPageViewSerializer
     EmploymentComplaintSupervisorPageView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -91,9 +86,8 @@ class _$EmploymentComplaintSupervisorPageViewSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(EmploymentComplaintSupervisorItemView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(EmploymentComplaintSupervisorItemView)]),
           ) as BuiltList<EmploymentComplaintSupervisorItemView>;
           result.items.replace(valueDes);
           break;

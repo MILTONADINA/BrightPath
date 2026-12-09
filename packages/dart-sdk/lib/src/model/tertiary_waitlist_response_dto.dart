@@ -41,9 +41,9 @@ abstract class TertiaryWaitlistResponseDto
 
   TertiaryWaitlistResponseDto._();
 
-  factory TertiaryWaitlistResponseDto([
-    void updates(TertiaryWaitlistResponseDtoBuilder b),
-  ]) = _$TertiaryWaitlistResponseDto;
+  factory TertiaryWaitlistResponseDto(
+          [void updates(TertiaryWaitlistResponseDtoBuilder b)]) =
+      _$TertiaryWaitlistResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryWaitlistResponseDtoBuilder b) => b;
@@ -58,7 +58,7 @@ class _$TertiaryWaitlistResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryWaitlistResponseDto,
-    _$TertiaryWaitlistResponseDto,
+    _$TertiaryWaitlistResponseDto
   ];
 
   @override
@@ -104,11 +104,9 @@ class _$TertiaryWaitlistResponseDtoSerializer
     TertiaryWaitlistResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -140,9 +138,8 @@ class _$TertiaryWaitlistResponseDtoSerializer
         case r'response':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryWaitlistResponseDtoResponseEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryWaitlistResponseDtoResponseEnum),
           ) as TertiaryWaitlistResponseDtoResponseEnum;
           result.response = valueDes;
           break;

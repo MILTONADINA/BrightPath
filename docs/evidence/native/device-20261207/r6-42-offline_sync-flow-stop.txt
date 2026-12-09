@@ -1,0 +1,5 @@
+COMMAND: adb -s DRGGAM2872506159 shell am force-stop school.brightpath.brightpath
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+OWNED_PID: 13655
+
+RESULT: r6-42-offline_sync-flow-stop exit_code=0 timed_out=false

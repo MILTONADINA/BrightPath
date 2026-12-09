@@ -48,9 +48,9 @@ abstract class SendConversationMessageDto
 
   SendConversationMessageDto._();
 
-  factory SendConversationMessageDto([
-    void updates(SendConversationMessageDtoBuilder b),
-  ]) = _$SendConversationMessageDto;
+  factory SendConversationMessageDto(
+          [void updates(SendConversationMessageDtoBuilder b)]) =
+      _$SendConversationMessageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SendConversationMessageDtoBuilder b) => b;
@@ -65,7 +65,7 @@ class _$SendConversationMessageDtoSerializer
   @override
   final Iterable<Type> types = const [
     SendConversationMessageDto,
-    _$SendConversationMessageDto,
+    _$SendConversationMessageDto
   ];
 
   @override
@@ -97,9 +97,8 @@ class _$SendConversationMessageDtoSerializer
       yield r'message_type';
       yield serializers.serialize(
         object.messageType,
-        specifiedType: const FullType(
-          SendConversationMessageDtoMessageTypeEnum,
-        ),
+        specifiedType:
+            const FullType(SendConversationMessageDtoMessageTypeEnum),
       );
     }
     if (object.attachmentUrl != null) {
@@ -124,11 +123,9 @@ class _$SendConversationMessageDtoSerializer
     SendConversationMessageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -167,9 +164,8 @@ class _$SendConversationMessageDtoSerializer
         case r'message_type':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SendConversationMessageDtoMessageTypeEnum,
-            ),
+            specifiedType:
+                const FullType(SendConversationMessageDtoMessageTypeEnum),
           ) as SendConversationMessageDtoMessageTypeEnum;
           result.messageType = valueDes;
           break;

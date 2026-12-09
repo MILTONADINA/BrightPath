@@ -18,10 +18,8 @@ part 'saas_lifecycle_standing_cancellation_dto.g.dart';
 @BuiltValue()
 abstract class SaasLifecycleStandingCancellationDto
     implements
-        Built<
-          SaasLifecycleStandingCancellationDto,
-          SaasLifecycleStandingCancellationDtoBuilder
-        > {
+        Built<SaasLifecycleStandingCancellationDto,
+            SaasLifecycleStandingCancellationDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -33,9 +31,9 @@ abstract class SaasLifecycleStandingCancellationDto
 
   SaasLifecycleStandingCancellationDto._();
 
-  factory SaasLifecycleStandingCancellationDto([
-    void updates(SaasLifecycleStandingCancellationDtoBuilder b),
-  ]) = _$SaasLifecycleStandingCancellationDto;
+  factory SaasLifecycleStandingCancellationDto(
+          [void updates(SaasLifecycleStandingCancellationDtoBuilder b)]) =
+      _$SaasLifecycleStandingCancellationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SaasLifecycleStandingCancellationDtoBuilder b) => b;
@@ -50,7 +48,7 @@ class _$SaasLifecycleStandingCancellationDtoSerializer
   @override
   final Iterable<Type> types = const [
     SaasLifecycleStandingCancellationDto,
-    _$SaasLifecycleStandingCancellationDto,
+    _$SaasLifecycleStandingCancellationDto
   ];
 
   @override
@@ -76,9 +74,8 @@ class _$SaasLifecycleStandingCancellationDtoSerializer
         ? null
         : serializers.serialize(
             object.billingConsequences,
-            specifiedType: const FullType.nullable(
-              SaasLifecycleBillingConsequencesDto,
-            ),
+            specifiedType:
+                const FullType.nullable(SaasLifecycleBillingConsequencesDto),
           );
   }
 
@@ -88,11 +85,9 @@ class _$SaasLifecycleStandingCancellationDtoSerializer
     SaasLifecycleStandingCancellationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -124,9 +119,8 @@ class _$SaasLifecycleStandingCancellationDtoSerializer
         case r'billing_consequences':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              SaasLifecycleBillingConsequencesDto,
-            ),
+            specifiedType:
+                const FullType.nullable(SaasLifecycleBillingConsequencesDto),
           ) as SaasLifecycleBillingConsequencesDto?;
           if (valueDes == null) continue;
           result.billingConsequences.replace(valueDes);

@@ -20,10 +20,8 @@ part 'university_appointments_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class UniversityAppointmentsControllerList200Response
     implements
-        Built<
-          UniversityAppointmentsControllerList200Response,
-          UniversityAppointmentsControllerList200ResponseBuilder
-        > {
+        Built<UniversityAppointmentsControllerList200Response,
+            UniversityAppointmentsControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class UniversityAppointmentsControllerList200Response
 
   UniversityAppointmentsControllerList200Response._();
 
-  factory UniversityAppointmentsControllerList200Response([
-    void updates(UniversityAppointmentsControllerList200ResponseBuilder b),
-  ]) = _$UniversityAppointmentsControllerList200Response;
+  factory UniversityAppointmentsControllerList200Response(
+          [void updates(
+              UniversityAppointmentsControllerList200ResponseBuilder b)]) =
+      _$UniversityAppointmentsControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityAppointmentsControllerList200ResponseBuilder b,
-  ) => b;
+          UniversityAppointmentsControllerList200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<UniversityAppointmentsControllerList200Response>
-  get serializer =>
-      _$UniversityAppointmentsControllerList200ResponseSerializer();
+      get serializer =>
+          _$UniversityAppointmentsControllerList200ResponseSerializer();
 }
 
 class _$UniversityAppointmentsControllerList200ResponseSerializer
@@ -59,7 +58,7 @@ class _$UniversityAppointmentsControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     UniversityAppointmentsControllerList200Response,
-    _$UniversityAppointmentsControllerList200Response,
+    _$UniversityAppointmentsControllerList200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$UniversityAppointmentsControllerList200ResponseSerializer
     UniversityAppointmentsControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

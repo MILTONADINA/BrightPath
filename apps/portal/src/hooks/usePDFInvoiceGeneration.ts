@@ -1,4 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
+import { downloadFile } from '@/lib/exports/portal-export';
 import * as reportsApi from "@/lib/api/reports";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
@@ -22,10 +23,7 @@ export function usePDFInvoiceGeneration() {
     onSuccess: (data) => {
       const href = data.url ?? data.pdfUrl;
       if (href) {
-        const a = document.createElement("a");
-        a.href = href;
-        a.download = `invoice-${data.invoiceId}.pdf`;
-        a.click();
+        void downloadFile(href, `invoice-${data.invoiceId}.pdf`);
       }
       toast.success("Invoice PDF downloaded");
     },

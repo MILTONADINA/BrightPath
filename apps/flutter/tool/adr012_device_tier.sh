@@ -16,12 +16,20 @@
 # reported as SKIPPED, never as passed.
 set -uo pipefail
 
+HERE="$(cd "$(dirname "$0")/.." && pwd)"
+# Network legs consume stdin only. No adb, install, trust or hosted-service
+# side effect occurs in these modes; the driver admits local origins only.
+case "${1:-}" in
+  d5-revoke) shift; exec python3 "$HERE/tool/adr012_network_driver.py" d5-revoke "$@" ;;
+  d7-audit) shift; exec python3 "$HERE/tool/adr012_network_driver.py" d7-audit "$@" ;;
+esac
+
 SERIAL="${1:?adb serial}"
 EV="${2:?evidence dir}"
 WHAT="${3:?d1|d2|d3|d4|d5|d6|all}"
 PKG="school.brightpath.brightpath"
-HERE="$(cd "$(dirname "$0")/.." && pwd)"
 mkdir -p "$EV"
+EV="$(cd "$EV" && pwd)"
 SUMMARY="$EV/SUMMARY.txt"
 ADB=(adb -s "$SERIAL")
 EXTRA_DEFINES=()
@@ -33,19 +41,15 @@ note() { echo "$*" | tee -a "$SUMMARY"; }
 FAILED_PHASES=""
 
 phase() {
-  local name="$1" log="$EV/phase-$1.log" rc
-  (cd "$HERE" && FLUTTER_SUPPRESS_ANALYTICS=true flutter test \
-    integration_test/adr012_device_custody_test.dart -d "$SERIAL" --no-uninstall \
-    --dart-define=BP_ADR012_PHASE="$name" \
-    --dart-define=SUPABASE_URL=https://bp-staging.localhost:18443 \
-    --dart-define=SUPABASE_ANON_KEY=device-tier-no-provider-key \
-    --dart-define=API_BASE_URL=https://bp-staging.localhost:18443/api/v1 \
-    ${EXTRA_DEFINES[@]+"${EXTRA_DEFINES[@]}"}) >"$log" 2>&1
-  rc=$?
-  note "phase $name rc=$rc :: $(grep -E 'All tests passed|Some tests failed|tests? failed|Error|Lost connection' "$log" | tail -1)"
+  local name="$1" log="$EV/phase-$1.log" phase_rc
+  python3 "$HERE/tool/adr012_network_driver.py" phase "$SERIAL" "$name" "$log" \
+    ${EXTRA_DEFINES[@]+"${EXTRA_DEFINES[@]}"} \
+    --timeout "${BP_ADR012_PHASE_TIMEOUT_SECONDS:-900}" | tee -a "$SUMMARY"
+  phase_rc=$?
+  note "phase $name rc=$phase_rc :: $(grep -E 'All tests passed|Some tests failed|tests? failed|Error|Lost connection' "$log" | tail -1)"
   grep -h 'ADR012-DEVICE' "$log" | sed 's/^/  /' | tee -a "$SUMMARY"
-  [ "$rc" -eq 0 ] || FAILED_PHASES="$FAILED_PHASES $name(rc=$rc)"
-  return $rc
+  [ "$phase_rc" -eq 0 ] || FAILED_PHASES="$FAILED_PHASES $name(rc=$phase_rc)"
+  return "$phase_rc"
 }
 
 kill_app() { "${ADB[@]}" shell am force-stop "$PKG"; note "host: am force-stop $PKG (process kill)"; }
@@ -66,7 +70,8 @@ as_root() {
 }
 
 host_scan() {
-  local label="$1" dir="$EV/pull-$1-$(date +%H%M%S)"
+  local label="$1" dir
+  dir="$EV/pull-$1-$(date +%H%M%S)"
   "${ADB[@]}" logcat -d >"$EV/logcat-$label.txt" 2>&1
   note "host scan $label: logcat jwt_shaped=$(grep -Eoc "$JWT_RE" "$EV/logcat-$label.txt") synthetic_refresh=$(grep -c bpdevrt "$EV/logcat-$label.txt")"
   "${ADB[@]}" shell dumpsys dropbox --print >"$EV/dropbox-$label.txt" 2>&1
@@ -107,14 +112,9 @@ d1() {
 d2() {
   note "== D2 key events fail closed"
   fresh
-  # The one phase that must NOT end cleanly: the app SIGKILLs itself mid-rotation. Its non-zero status is the
-  # expected result, so it is taken off the failure list; a zero status means the kill never happened.
-  if phase d2-rotate-kill; then
-    FAILED_PHASES="$FAILED_PHASES d2-rotate-kill(ended-cleanly-without-the-kill)"
-  else
-    FAILED_PHASES="${FAILED_PHASES% d2-rotate-kill(rc=*}"
-  fi
-  note "host: expected non-zero rc above (the app SIGKILLed itself between rotate and persist)"
+  # Acceptance needs both the exact pre-kill marker and a non-zero driver
+  # result. A compile failure, clean exit or host deadline is never the kill.
+  phase d2-rotate-kill || return "$?"
   phase d2-after-kill
   if [ "${BP_ADR012_LOCK_STEPS:-0}" = "1" ]; then
     # Only on a device with NO screen lock of its own (an emulator): these
@@ -151,7 +151,7 @@ d4() {
   local sdk sb
   sdk=$("${ADB[@]}" shell getprop ro.build.version.sdk | tr -d '\r')
   sb=$("${ADB[@]}" shell pm list features | grep -c strongbox_keystore)
-  EXTRA_DEFINES=(--dart-define=BP_ADR012_SDK="$sdk" --dart-define=BP_ADR012_STRONGBOX="$sb")
+  EXTRA_DEFINES=(BP_ADR012_SDK="$sdk" BP_ADR012_STRONGBOX="$sb")
   phase d4
   EXTRA_DEFINES=()
 }
@@ -168,7 +168,7 @@ d5() {
     note "host: root SKIPPED (device not rootable)"
   fi
   phase d5-extract
-  note "D5 revocation leg NOT RUN: needs a live provider session and server-side revoke"
+  note "D5 revocation leg NOT RUN by synthetic extraction: pipe an extracted LOCAL Auth session to this runner's d5-revoke --auth-origin <loopback-origin> mode; never use the in-process fake token as provider evidence"
 }
 
 d6() {

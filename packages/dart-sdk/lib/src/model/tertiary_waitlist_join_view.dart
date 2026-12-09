@@ -37,9 +37,9 @@ abstract class TertiaryWaitlistJoinView
 
   TertiaryWaitlistJoinView._();
 
-  factory TertiaryWaitlistJoinView([
-    void updates(TertiaryWaitlistJoinViewBuilder b),
-  ]) = _$TertiaryWaitlistJoinView;
+  factory TertiaryWaitlistJoinView(
+          [void updates(TertiaryWaitlistJoinViewBuilder b)]) =
+      _$TertiaryWaitlistJoinView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryWaitlistJoinViewBuilder b) => b;
@@ -54,7 +54,7 @@ class _$TertiaryWaitlistJoinViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryWaitlistJoinView,
-    _$TertiaryWaitlistJoinView,
+    _$TertiaryWaitlistJoinView
   ];
 
   @override
@@ -98,11 +98,9 @@ class _$TertiaryWaitlistJoinViewSerializer
     TertiaryWaitlistJoinView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

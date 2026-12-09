@@ -20,10 +20,8 @@ part 'alumni_mentorship_controller_review201_response.g.dart';
 @BuiltValue()
 abstract class AlumniMentorshipControllerReview201Response
     implements
-        Built<
-          AlumniMentorshipControllerReview201Response,
-          AlumniMentorshipControllerReview201ResponseBuilder
-        > {
+        Built<AlumniMentorshipControllerReview201Response,
+            AlumniMentorshipControllerReview201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,10 @@ abstract class AlumniMentorshipControllerReview201Response
 
   AlumniMentorshipControllerReview201Response._();
 
-  factory AlumniMentorshipControllerReview201Response([
-    void updates(AlumniMentorshipControllerReview201ResponseBuilder b),
-  ]) = _$AlumniMentorshipControllerReview201Response;
+  factory AlumniMentorshipControllerReview201Response(
+          [void updates(
+              AlumniMentorshipControllerReview201ResponseBuilder b)]) =
+      _$AlumniMentorshipControllerReview201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniMentorshipControllerReview201ResponseBuilder b) =>
@@ -48,7 +47,8 @@ abstract class AlumniMentorshipControllerReview201Response
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniMentorshipControllerReview201Response>
-  get serializer => _$AlumniMentorshipControllerReview201ResponseSerializer();
+      get serializer =>
+          _$AlumniMentorshipControllerReview201ResponseSerializer();
 }
 
 class _$AlumniMentorshipControllerReview201ResponseSerializer
@@ -57,7 +57,7 @@ class _$AlumniMentorshipControllerReview201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AlumniMentorshipControllerReview201Response,
-    _$AlumniMentorshipControllerReview201Response,
+    _$AlumniMentorshipControllerReview201Response
   ];
 
   @override
@@ -100,11 +100,9 @@ class _$AlumniMentorshipControllerReview201ResponseSerializer
     AlumniMentorshipControllerReview201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -129,9 +127,8 @@ class _$AlumniMentorshipControllerReview201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniMentorshipReviewResultResponseDto,
-            ),
+            specifiedType:
+                const FullType(AlumniMentorshipReviewResultResponseDto),
           ) as AlumniMentorshipReviewResultResponseDto;
           result.data.replace(valueDes);
           break;

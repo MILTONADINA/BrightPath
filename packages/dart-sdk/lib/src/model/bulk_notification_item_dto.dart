@@ -49,9 +49,9 @@ abstract class BulkNotificationItemDto
 
   BulkNotificationItemDto._();
 
-  factory BulkNotificationItemDto([
-    void updates(BulkNotificationItemDtoBuilder b),
-  ]) = _$BulkNotificationItemDto;
+  factory BulkNotificationItemDto(
+          [void updates(BulkNotificationItemDtoBuilder b)]) =
+      _$BulkNotificationItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BulkNotificationItemDtoBuilder b) =>
@@ -67,7 +67,7 @@ class _$BulkNotificationItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     BulkNotificationItemDto,
-    _$BulkNotificationItemDto,
+    _$BulkNotificationItemDto
   ];
 
   @override
@@ -120,11 +120,9 @@ class _$BulkNotificationItemDtoSerializer
     BulkNotificationItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

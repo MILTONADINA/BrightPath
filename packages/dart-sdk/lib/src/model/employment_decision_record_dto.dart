@@ -71,9 +71,9 @@ abstract class EmploymentDecisionRecordDto
 
   EmploymentDecisionRecordDto._();
 
-  factory EmploymentDecisionRecordDto([
-    void updates(EmploymentDecisionRecordDtoBuilder b),
-  ]) = _$EmploymentDecisionRecordDto;
+  factory EmploymentDecisionRecordDto(
+          [void updates(EmploymentDecisionRecordDtoBuilder b)]) =
+      _$EmploymentDecisionRecordDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentDecisionRecordDtoBuilder b) => b;
@@ -88,7 +88,7 @@ class _$EmploymentDecisionRecordDtoSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentDecisionRecordDto,
-    _$EmploymentDecisionRecordDto,
+    _$EmploymentDecisionRecordDto
   ];
 
   @override
@@ -117,9 +117,8 @@ class _$EmploymentDecisionRecordDtoSerializer
     yield r'decision_kind';
     yield serializers.serialize(
       object.decisionKind,
-      specifiedType: const FullType(
-        EmploymentDecisionRecordDtoDecisionKindEnum,
-      ),
+      specifiedType:
+          const FullType(EmploymentDecisionRecordDtoDecisionKindEnum),
     );
     yield r'complaint_id';
     yield object.complaintId == null
@@ -184,11 +183,9 @@ class _$EmploymentDecisionRecordDtoSerializer
     EmploymentDecisionRecordDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -227,9 +224,8 @@ class _$EmploymentDecisionRecordDtoSerializer
         case r'decision_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              EmploymentDecisionRecordDtoDecisionKindEnum,
-            ),
+            specifiedType:
+                const FullType(EmploymentDecisionRecordDtoDecisionKindEnum),
           ) as EmploymentDecisionRecordDtoDecisionKindEnum;
           result.decisionKind = valueDes;
           break;
@@ -342,10 +338,10 @@ class EmploymentDecisionRecordDtoDecisionKindEnum extends EnumClass {
       _$employmentDecisionRecordDtoDecisionKindEnum_redundancy;
 
   static Serializer<EmploymentDecisionRecordDtoDecisionKindEnum>
-  get serializer => _$employmentDecisionRecordDtoDecisionKindEnumSerializer;
+      get serializer => _$employmentDecisionRecordDtoDecisionKindEnumSerializer;
 
   const EmploymentDecisionRecordDtoDecisionKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<EmploymentDecisionRecordDtoDecisionKindEnum> get values =>
       _$employmentDecisionRecordDtoDecisionKindEnumValues;

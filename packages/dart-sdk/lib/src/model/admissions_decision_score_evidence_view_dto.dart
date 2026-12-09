@@ -19,10 +19,8 @@ part 'admissions_decision_score_evidence_view_dto.g.dart';
 @BuiltValue()
 abstract class AdmissionsDecisionScoreEvidenceViewDto
     implements
-        Built<
-          AdmissionsDecisionScoreEvidenceViewDto,
-          AdmissionsDecisionScoreEvidenceViewDtoBuilder
-        > {
+        Built<AdmissionsDecisionScoreEvidenceViewDto,
+            AdmissionsDecisionScoreEvidenceViewDtoBuilder> {
   @BuiltValueField(wireName: r'label')
   AdmissionsDecisionScoreEvidenceViewDtoLabelEnum get label;
   // enum labelEnum {  EVIDENCE_ONLY,  };
@@ -38,9 +36,9 @@ abstract class AdmissionsDecisionScoreEvidenceViewDto
 
   AdmissionsDecisionScoreEvidenceViewDto._();
 
-  factory AdmissionsDecisionScoreEvidenceViewDto([
-    void updates(AdmissionsDecisionScoreEvidenceViewDtoBuilder b),
-  ]) = _$AdmissionsDecisionScoreEvidenceViewDto;
+  factory AdmissionsDecisionScoreEvidenceViewDto(
+          [void updates(AdmissionsDecisionScoreEvidenceViewDtoBuilder b)]) =
+      _$AdmissionsDecisionScoreEvidenceViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsDecisionScoreEvidenceViewDtoBuilder b) => b;
@@ -55,7 +53,7 @@ class _$AdmissionsDecisionScoreEvidenceViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsDecisionScoreEvidenceViewDto,
-    _$AdmissionsDecisionScoreEvidenceViewDto,
+    _$AdmissionsDecisionScoreEvidenceViewDto
   ];
 
   @override
@@ -69,9 +67,8 @@ class _$AdmissionsDecisionScoreEvidenceViewDtoSerializer
     yield r'label';
     yield serializers.serialize(
       object.label,
-      specifiedType: const FullType(
-        AdmissionsDecisionScoreEvidenceViewDtoLabelEnum,
-      ),
+      specifiedType:
+          const FullType(AdmissionsDecisionScoreEvidenceViewDtoLabelEnum),
     );
     yield r'value';
     yield serializers.serialize(
@@ -96,11 +93,9 @@ class _$AdmissionsDecisionScoreEvidenceViewDtoSerializer
     AdmissionsDecisionScoreEvidenceViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -118,9 +113,8 @@ class _$AdmissionsDecisionScoreEvidenceViewDtoSerializer
         case r'label':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AdmissionsDecisionScoreEvidenceViewDtoLabelEnum,
-            ),
+            specifiedType:
+                const FullType(AdmissionsDecisionScoreEvidenceViewDtoLabelEnum),
           ) as AdmissionsDecisionScoreEvidenceViewDtoLabelEnum;
           result.label = valueDes;
           break;
@@ -180,10 +174,11 @@ class AdmissionsDecisionScoreEvidenceViewDtoLabelEnum extends EnumClass {
       _$admissionsDecisionScoreEvidenceViewDtoLabelEnum_EVIDENCE_ONLY;
 
   static Serializer<AdmissionsDecisionScoreEvidenceViewDtoLabelEnum>
-  get serializer => _$admissionsDecisionScoreEvidenceViewDtoLabelEnumSerializer;
+      get serializer =>
+          _$admissionsDecisionScoreEvidenceViewDtoLabelEnumSerializer;
 
   const AdmissionsDecisionScoreEvidenceViewDtoLabelEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AdmissionsDecisionScoreEvidenceViewDtoLabelEnum> get values =>
       _$admissionsDecisionScoreEvidenceViewDtoLabelEnumValues;

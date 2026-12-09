@@ -20,10 +20,8 @@ part 'profile_evidence_controller_admit_locale201_response.g.dart';
 @BuiltValue()
 abstract class ProfileEvidenceControllerAdmitLocale201Response
     implements
-        Built<
-          ProfileEvidenceControllerAdmitLocale201Response,
-          ProfileEvidenceControllerAdmitLocale201ResponseBuilder
-        > {
+        Built<ProfileEvidenceControllerAdmitLocale201Response,
+            ProfileEvidenceControllerAdmitLocale201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class ProfileEvidenceControllerAdmitLocale201Response
 
   ProfileEvidenceControllerAdmitLocale201Response._();
 
-  factory ProfileEvidenceControllerAdmitLocale201Response([
-    void updates(ProfileEvidenceControllerAdmitLocale201ResponseBuilder b),
-  ]) = _$ProfileEvidenceControllerAdmitLocale201Response;
+  factory ProfileEvidenceControllerAdmitLocale201Response(
+          [void updates(
+              ProfileEvidenceControllerAdmitLocale201ResponseBuilder b)]) =
+      _$ProfileEvidenceControllerAdmitLocale201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ProfileEvidenceControllerAdmitLocale201ResponseBuilder b,
-  ) => b;
+          ProfileEvidenceControllerAdmitLocale201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ProfileEvidenceControllerAdmitLocale201Response>
-  get serializer =>
-      _$ProfileEvidenceControllerAdmitLocale201ResponseSerializer();
+      get serializer =>
+          _$ProfileEvidenceControllerAdmitLocale201ResponseSerializer();
 }
 
 class _$ProfileEvidenceControllerAdmitLocale201ResponseSerializer
@@ -59,7 +58,7 @@ class _$ProfileEvidenceControllerAdmitLocale201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ProfileEvidenceControllerAdmitLocale201Response,
-    _$ProfileEvidenceControllerAdmitLocale201Response,
+    _$ProfileEvidenceControllerAdmitLocale201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$ProfileEvidenceControllerAdmitLocale201ResponseSerializer
     ProfileEvidenceControllerAdmitLocale201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

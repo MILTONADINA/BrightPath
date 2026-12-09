@@ -51,9 +51,9 @@ abstract class CreateCareerActivityDto
 
   CreateCareerActivityDto._();
 
-  factory CreateCareerActivityDto([
-    void updates(CreateCareerActivityDtoBuilder b),
-  ]) = _$CreateCareerActivityDto;
+  factory CreateCareerActivityDto(
+          [void updates(CreateCareerActivityDtoBuilder b)]) =
+      _$CreateCareerActivityDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateCareerActivityDtoBuilder b) => b;
@@ -68,7 +68,7 @@ class _$CreateCareerActivityDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateCareerActivityDto,
-    _$CreateCareerActivityDto,
+    _$CreateCareerActivityDto
   ];
 
   @override
@@ -134,11 +134,9 @@ class _$CreateCareerActivityDtoSerializer
     CreateCareerActivityDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -19,10 +19,8 @@ part 'learner_batch_class_section_option_dto.g.dart';
 @BuiltValue()
 abstract class LearnerBatchClassSectionOptionDto
     implements
-        Built<
-          LearnerBatchClassSectionOptionDto,
-          LearnerBatchClassSectionOptionDtoBuilder
-        > {
+        Built<LearnerBatchClassSectionOptionDto,
+            LearnerBatchClassSectionOptionDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -40,9 +38,9 @@ abstract class LearnerBatchClassSectionOptionDto
 
   LearnerBatchClassSectionOptionDto._();
 
-  factory LearnerBatchClassSectionOptionDto([
-    void updates(LearnerBatchClassSectionOptionDtoBuilder b),
-  ]) = _$LearnerBatchClassSectionOptionDto;
+  factory LearnerBatchClassSectionOptionDto(
+          [void updates(LearnerBatchClassSectionOptionDtoBuilder b)]) =
+      _$LearnerBatchClassSectionOptionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LearnerBatchClassSectionOptionDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$LearnerBatchClassSectionOptionDtoSerializer
   @override
   final Iterable<Type> types = const [
     LearnerBatchClassSectionOptionDto,
-    _$LearnerBatchClassSectionOptionDto,
+    _$LearnerBatchClassSectionOptionDto
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$LearnerBatchClassSectionOptionDtoSerializer
     LearnerBatchClassSectionOptionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

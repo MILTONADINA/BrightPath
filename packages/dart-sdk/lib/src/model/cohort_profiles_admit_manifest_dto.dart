@@ -19,10 +19,8 @@ part 'cohort_profiles_admit_manifest_dto.g.dart';
 @BuiltValue()
 abstract class CohortProfilesAdmitManifestDto
     implements
-        Built<
-          CohortProfilesAdmitManifestDto,
-          CohortProfilesAdmitManifestDtoBuilder
-        > {
+        Built<CohortProfilesAdmitManifestDto,
+            CohortProfilesAdmitManifestDtoBuilder> {
   /// Stable intent id; a replay with a different body is refused
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -36,9 +34,9 @@ abstract class CohortProfilesAdmitManifestDto
 
   CohortProfilesAdmitManifestDto._();
 
-  factory CohortProfilesAdmitManifestDto([
-    void updates(CohortProfilesAdmitManifestDtoBuilder b),
-  ]) = _$CohortProfilesAdmitManifestDto;
+  factory CohortProfilesAdmitManifestDto(
+          [void updates(CohortProfilesAdmitManifestDtoBuilder b)]) =
+      _$CohortProfilesAdmitManifestDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CohortProfilesAdmitManifestDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$CohortProfilesAdmitManifestDtoSerializer
   @override
   final Iterable<Type> types = const [
     CohortProfilesAdmitManifestDto,
-    _$CohortProfilesAdmitManifestDto,
+    _$CohortProfilesAdmitManifestDto
   ];
 
   @override
@@ -77,9 +75,8 @@ class _$CohortProfilesAdmitManifestDtoSerializer
     yield r'signatures';
     yield serializers.serialize(
       object.signatures,
-      specifiedType: const FullType(BuiltList, [
-        FullType(CohortProfilesSignatureDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(CohortProfilesSignatureDto)]),
     );
   }
 
@@ -89,11 +86,9 @@ class _$CohortProfilesAdmitManifestDtoSerializer
     CohortProfilesAdmitManifestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -125,9 +120,8 @@ class _$CohortProfilesAdmitManifestDtoSerializer
         case r'signatures':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CohortProfilesSignatureDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(CohortProfilesSignatureDto)]),
           ) as BuiltList<CohortProfilesSignatureDto>;
           result.signatures.replace(valueDes);
           break;

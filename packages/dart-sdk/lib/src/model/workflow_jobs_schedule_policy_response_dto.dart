@@ -36,10 +36,8 @@ part 'workflow_jobs_schedule_policy_response_dto.g.dart';
 @BuiltValue()
 abstract class WorkflowJobsSchedulePolicyResponseDto
     implements
-        Built<
-          WorkflowJobsSchedulePolicyResponseDto,
-          WorkflowJobsSchedulePolicyResponseDtoBuilder
-        > {
+        Built<WorkflowJobsSchedulePolicyResponseDto,
+            WorkflowJobsSchedulePolicyResponseDtoBuilder> {
   @BuiltValueField(wireName: r'policy_key')
   String get policyKey;
 
@@ -102,9 +100,9 @@ abstract class WorkflowJobsSchedulePolicyResponseDto
 
   WorkflowJobsSchedulePolicyResponseDto._();
 
-  factory WorkflowJobsSchedulePolicyResponseDto([
-    void updates(WorkflowJobsSchedulePolicyResponseDtoBuilder b),
-  ]) = _$WorkflowJobsSchedulePolicyResponseDto;
+  factory WorkflowJobsSchedulePolicyResponseDto(
+          [void updates(WorkflowJobsSchedulePolicyResponseDtoBuilder b)]) =
+      _$WorkflowJobsSchedulePolicyResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WorkflowJobsSchedulePolicyResponseDtoBuilder b) => b;
@@ -119,7 +117,7 @@ class _$WorkflowJobsSchedulePolicyResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     WorkflowJobsSchedulePolicyResponseDto,
-    _$WorkflowJobsSchedulePolicyResponseDto,
+    _$WorkflowJobsSchedulePolicyResponseDto
   ];
 
   @override
@@ -248,11 +246,9 @@ class _$WorkflowJobsSchedulePolicyResponseDtoSerializer
     WorkflowJobsSchedulePolicyResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

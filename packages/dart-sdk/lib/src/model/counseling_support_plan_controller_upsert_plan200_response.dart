@@ -20,10 +20,8 @@ part 'counseling_support_plan_controller_upsert_plan200_response.g.dart';
 @BuiltValue()
 abstract class CounselingSupportPlanControllerUpsertPlan200Response
     implements
-        Built<
-          CounselingSupportPlanControllerUpsertPlan200Response,
-          CounselingSupportPlanControllerUpsertPlan200ResponseBuilder
-        > {
+        Built<CounselingSupportPlanControllerUpsertPlan200Response,
+            CounselingSupportPlanControllerUpsertPlan200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class CounselingSupportPlanControllerUpsertPlan200Response
 
   CounselingSupportPlanControllerUpsertPlan200Response._();
 
-  factory CounselingSupportPlanControllerUpsertPlan200Response([
-    void updates(CounselingSupportPlanControllerUpsertPlan200ResponseBuilder b),
-  ]) = _$CounselingSupportPlanControllerUpsertPlan200Response;
+  factory CounselingSupportPlanControllerUpsertPlan200Response(
+          [void updates(
+              CounselingSupportPlanControllerUpsertPlan200ResponseBuilder b)]) =
+      _$CounselingSupportPlanControllerUpsertPlan200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    CounselingSupportPlanControllerUpsertPlan200ResponseBuilder b,
-  ) => b;
+          CounselingSupportPlanControllerUpsertPlan200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<CounselingSupportPlanControllerUpsertPlan200Response>
-  get serializer =>
-      _$CounselingSupportPlanControllerUpsertPlan200ResponseSerializer();
+      get serializer =>
+          _$CounselingSupportPlanControllerUpsertPlan200ResponseSerializer();
 }
 
 class _$CounselingSupportPlanControllerUpsertPlan200ResponseSerializer
     implements
         PrimitiveSerializer<
-          CounselingSupportPlanControllerUpsertPlan200Response
-        > {
+            CounselingSupportPlanControllerUpsertPlan200Response> {
   @override
   final Iterable<Type> types = const [
     CounselingSupportPlanControllerUpsertPlan200Response,
-    _$CounselingSupportPlanControllerUpsertPlan200Response,
+    _$CounselingSupportPlanControllerUpsertPlan200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$CounselingSupportPlanControllerUpsertPlan200ResponseSerializer
     CounselingSupportPlanControllerUpsertPlan200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

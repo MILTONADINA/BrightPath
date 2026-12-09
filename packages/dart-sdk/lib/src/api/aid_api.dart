@@ -44,11 +44,11 @@ class AidApi {
   /// Returns a [Future] containing a [Response] with a [AidControllerPublish201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AidControllerPublish201Response>>
-  aidAwardSponsorshipsControllerLink({
+      aidAwardSponsorshipsControllerLink({
     required String id,
     required String idempotencyKey,
     required FinanceAdjustmentsAidSponsorLinkDto
-    financeAdjustmentsAidSponsorLinkDto,
+        financeAdjustmentsAidSponsorLinkDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -57,11 +57,9 @@ class AidApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/aid/decisions/{id}/sponsorships'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -70,7 +68,11 @@ class AidApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -82,13 +84,14 @@ class AidApi {
 
     try {
       const _type = FullType(FinanceAdjustmentsAidSponsorLinkDto);
-      _bodyData = _serializers.serialize(
-        financeAdjustmentsAidSponsorLinkDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(financeAdjustmentsAidSponsorLinkDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -153,7 +156,7 @@ class AidApi {
   /// Returns a [Future] containing a [Response] with a [AidControllerPublish201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AidControllerPublish201Response>>
-  aidAwardSponsorshipsControllerRevoke({
+      aidAwardSponsorshipsControllerRevoke({
     required String id,
     required String idempotencyKey,
     required FinanceAdjustmentsIntentOnlyDto financeAdjustmentsIntentOnlyDto,
@@ -165,11 +168,9 @@ class AidApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/aid/sponsorships/{id}/revoke'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -178,7 +179,11 @@ class AidApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -190,13 +195,14 @@ class AidApi {
 
     try {
       const _type = FullType(FinanceAdjustmentsIntentOnlyDto);
-      _bodyData = _serializers.serialize(
-        financeAdjustmentsIntentOnlyDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(financeAdjustmentsIntentOnlyDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -278,7 +284,11 @@ class AidApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -290,13 +300,14 @@ class AidApi {
 
     try {
       const _type = FullType(FinanceAdjustmentsAidAppealDto);
-      _bodyData = _serializers.serialize(
-        financeAdjustmentsAidAppealDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(financeAdjustmentsAidAppealDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -362,7 +373,7 @@ class AidApi {
   Future<Response<AidControllerPublish201Response>> aidControllerApply({
     required String idempotencyKey,
     required FinanceAdjustmentsAidApplicationDto
-    financeAdjustmentsAidApplicationDto,
+        financeAdjustmentsAidApplicationDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -379,7 +390,11 @@ class AidApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -391,13 +406,14 @@ class AidApi {
 
     try {
       const _type = FullType(FinanceAdjustmentsAidApplicationDto);
-      _bodyData = _serializers.serialize(
-        financeAdjustmentsAidApplicationDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(financeAdjustmentsAidApplicationDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -479,7 +495,11 @@ class AidApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -491,13 +511,14 @@ class AidApi {
 
     try {
       const _type = FullType(FinanceAdjustmentsAidCreditDto);
-      _bodyData = _serializers.serialize(
-        financeAdjustmentsAidCreditDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(financeAdjustmentsAidCreditDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -579,7 +600,11 @@ class AidApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -591,13 +616,14 @@ class AidApi {
 
     try {
       const _type = FullType(FinanceAdjustmentsAidDecisionDto);
-      _bodyData = _serializers.serialize(
-        financeAdjustmentsAidDecisionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(financeAdjustmentsAidDecisionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -665,7 +691,7 @@ class AidApi {
     required String id,
     required String idempotencyKey,
     required FinanceAdjustmentsAidAppealDecisionDto
-    financeAdjustmentsAidAppealDecisionDto,
+        financeAdjustmentsAidAppealDecisionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -674,11 +700,9 @@ class AidApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/aid/appeals/{id}/decide'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -687,7 +711,11 @@ class AidApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -699,13 +727,14 @@ class AidApi {
 
     try {
       const _type = FullType(FinanceAdjustmentsAidAppealDecisionDto);
-      _bodyData = _serializers.serialize(
-        financeAdjustmentsAidAppealDecisionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(financeAdjustmentsAidAppealDecisionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -787,7 +816,11 @@ class AidApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -799,13 +832,14 @@ class AidApi {
 
     try {
       const _type = FullType(FinanceAdjustmentsAidPolicyDto);
-      _bodyData = _serializers.serialize(
-        financeAdjustmentsAidPolicyDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(financeAdjustmentsAidPolicyDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -870,7 +904,7 @@ class AidApi {
   /// Returns a [Future] containing a [Response] with a [AidSponsorCreditsControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AidSponsorCreditsControllerList200Response>>
-  aidSponsorCreditsControllerList({
+      aidSponsorCreditsControllerList({
     String? awardId,
     String? after,
     num? limit = 25,
@@ -884,10 +918,16 @@ class AidApi {
     final _path = r'/api/v1/aid/sponsor-credits';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -896,23 +936,14 @@ class AidApi {
 
     final _queryParameters = <String, dynamic>{
       if (awardId != null)
-        r'award_id': encodeQueryParameter(
-          _serializers,
-          awardId,
-          const FullType(String),
-        ),
+        r'award_id':
+            encodeQueryParameter(_serializers, awardId, const FullType(String)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -932,9 +963,8 @@ class AidApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                AidSponsorCreditsControllerList200Response,
-              ),
+              specifiedType:
+                  const FullType(AidSponsorCreditsControllerList200Response),
             ) as AidSponsorCreditsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(

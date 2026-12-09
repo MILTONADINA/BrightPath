@@ -16,10 +16,8 @@ part 'tertiary_progression_actions_view.g.dart';
 @BuiltValue()
 abstract class TertiaryProgressionActionsView
     implements
-        Built<
-          TertiaryProgressionActionsView,
-          TertiaryProgressionActionsViewBuilder
-        > {
+        Built<TertiaryProgressionActionsView,
+            TertiaryProgressionActionsViewBuilder> {
   @BuiltValueField(wireName: r'decide')
   bool get decide;
 
@@ -28,9 +26,9 @@ abstract class TertiaryProgressionActionsView
 
   TertiaryProgressionActionsView._();
 
-  factory TertiaryProgressionActionsView([
-    void updates(TertiaryProgressionActionsViewBuilder b),
-  ]) = _$TertiaryProgressionActionsView;
+  factory TertiaryProgressionActionsView(
+          [void updates(TertiaryProgressionActionsViewBuilder b)]) =
+      _$TertiaryProgressionActionsView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryProgressionActionsViewBuilder b) => b;
@@ -45,7 +43,7 @@ class _$TertiaryProgressionActionsViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryProgressionActionsView,
-    _$TertiaryProgressionActionsView,
+    _$TertiaryProgressionActionsView
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$TertiaryProgressionActionsViewSerializer
     TertiaryProgressionActionsView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

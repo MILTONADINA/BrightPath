@@ -15,19 +15,17 @@ part 'institution_model_version_publish_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelVersionPublishDto
     implements
-        Built<
-          InstitutionModelVersionPublishDto,
-          InstitutionModelVersionPublishDtoBuilder
-        > {
+        Built<InstitutionModelVersionPublishDto,
+            InstitutionModelVersionPublishDtoBuilder> {
   /// Client intent id (idempotency).
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
   InstitutionModelVersionPublishDto._();
 
-  factory InstitutionModelVersionPublishDto([
-    void updates(InstitutionModelVersionPublishDtoBuilder b),
-  ]) = _$InstitutionModelVersionPublishDto;
+  factory InstitutionModelVersionPublishDto(
+          [void updates(InstitutionModelVersionPublishDtoBuilder b)]) =
+      _$InstitutionModelVersionPublishDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelVersionPublishDtoBuilder b) => b;
@@ -42,7 +40,7 @@ class _$InstitutionModelVersionPublishDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelVersionPublishDto,
-    _$InstitutionModelVersionPublishDto,
+    _$InstitutionModelVersionPublishDto
   ];
 
   @override
@@ -66,11 +64,9 @@ class _$InstitutionModelVersionPublishDtoSerializer
     InstitutionModelVersionPublishDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

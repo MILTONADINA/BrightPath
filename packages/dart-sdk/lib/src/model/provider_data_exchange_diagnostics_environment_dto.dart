@@ -15,27 +15,27 @@ part 'provider_data_exchange_diagnostics_environment_dto.g.dart';
 @BuiltValue()
 abstract class ProviderDataExchangeDiagnosticsEnvironmentDto
     implements
-        Built<
-          ProviderDataExchangeDiagnosticsEnvironmentDto,
-          ProviderDataExchangeDiagnosticsEnvironmentDtoBuilder
-        > {
+        Built<ProviderDataExchangeDiagnosticsEnvironmentDto,
+            ProviderDataExchangeDiagnosticsEnvironmentDtoBuilder> {
   @BuiltValueField(wireName: r'environment')
   String get environment;
 
   ProviderDataExchangeDiagnosticsEnvironmentDto._();
 
-  factory ProviderDataExchangeDiagnosticsEnvironmentDto([
-    void updates(ProviderDataExchangeDiagnosticsEnvironmentDtoBuilder b),
-  ]) = _$ProviderDataExchangeDiagnosticsEnvironmentDto;
+  factory ProviderDataExchangeDiagnosticsEnvironmentDto(
+          [void updates(
+              ProviderDataExchangeDiagnosticsEnvironmentDtoBuilder b)]) =
+      _$ProviderDataExchangeDiagnosticsEnvironmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ProviderDataExchangeDiagnosticsEnvironmentDtoBuilder b,
-  ) => b;
+          ProviderDataExchangeDiagnosticsEnvironmentDtoBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ProviderDataExchangeDiagnosticsEnvironmentDto>
-  get serializer => _$ProviderDataExchangeDiagnosticsEnvironmentDtoSerializer();
+      get serializer =>
+          _$ProviderDataExchangeDiagnosticsEnvironmentDtoSerializer();
 }
 
 class _$ProviderDataExchangeDiagnosticsEnvironmentDtoSerializer
@@ -44,7 +44,7 @@ class _$ProviderDataExchangeDiagnosticsEnvironmentDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProviderDataExchangeDiagnosticsEnvironmentDto,
-    _$ProviderDataExchangeDiagnosticsEnvironmentDto,
+    _$ProviderDataExchangeDiagnosticsEnvironmentDto
   ];
 
   @override
@@ -68,11 +68,9 @@ class _$ProviderDataExchangeDiagnosticsEnvironmentDtoSerializer
     ProviderDataExchangeDiagnosticsEnvironmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

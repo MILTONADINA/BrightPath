@@ -24,16 +24,26 @@
 // Gate [6] (backend/operation-catalogue.json and release-catalogue checks) is
 // unchanged. No network, no secrets, no application code executed.
 //
-// Usage: node scripts/check-edge-control-plane-rows.mjs
+// `--selftest` (INV-VERIFY-001, gate [86] order rule) writes a table of
+// hostile allowlist/catalogue-entry files to a temp dir, loads them through the
+// real loaders, and requires each to fail with exactly its one defect (plus a
+// schema-broken allowlist the loader must refuse), while the clean cases pass.
+// It runs before the gate certifies the real tree.
+//
+// Usage:
+//   node scripts/check-edge-control-plane-rows.mjs --selftest
+//   node scripts/check-edge-control-plane-rows.mjs
 
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { compareIdentityDebt, compareScalarDebt } from './shrink-only-ratchet.mjs';
 import { enumerateOperations } from './generate-operation-catalogue.mjs';
 import { ENTRIES_RELATIVE_PATH, loadCatalogueEntries } from './check-release-catalogue.mjs';
+import { runGuardRemovalSelftest } from './revert-proof-fixture.mjs';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_ROOT = resolve(SCRIPT_DIR, '..');
@@ -46,7 +56,12 @@ const SURFACES = ['edge-function', 'control-plane'];
  * {ceiling, ids}; `baseAllowlist`: the merge-base allowlist {ceiling, ids}, or
  * null/undefined when none exists (the current list is then the ceiling).
  */
-export function checkEdgeControlPlaneRows(operations, rowBindings, allowlist, baseAllowlist = null) {
+export function checkEdgeControlPlaneRows(
+  operations,
+  rowBindings,
+  allowlist,
+  baseAllowlist = null
+) {
   const failures = [];
   // No base file: the current list is the ceiling (nothing can be newer than itself).
   if (baseAllowlist) {
@@ -92,7 +107,8 @@ export function loadAllowlist(path) {
 
 /** Allowlist at the merge base with origin/dev, or null when the file is absent there. */
 export function loadBaseAllowlist(root, baseRef = 'origin/dev') {
-  const git = (args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const git = (args) =>
+    execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   const mergeBase = git(['merge-base', baseRef, 'HEAD']).trim();
   try {
     git(['cat-file', '-e', `${mergeBase}:${ALLOWLIST_RELATIVE_PATH}`]);
@@ -106,33 +122,235 @@ export function loadBaseAllowlist(root, baseRef = 'origin/dev') {
   return doc;
 }
 
-export function main(root = DEFAULT_ROOT) {
+const SELFTEST_OPS = [
+  { id: 'edge:selftest-a', surface: 'edge-function' },
+  { id: 'edge:selftest-b', surface: 'edge-function' },
+  { id: 'control-plane:selftest.admit', surface: 'control-plane' },
+  { id: 'backend:GET /api/v1/selftest', surface: 'backend-http' },
+];
+const SELFTEST_ALL = ['edge:selftest-a', 'edge:selftest-b', 'control-plane:selftest.admit'];
+const allowDoc = (ids, ceiling = ids.length) => ({ schema: ALLOWLIST_SCHEMA, ceiling, ids });
+
+/**
+ * Each case: operations, row bindings (written as a catalogue-entries .ts file),
+ * allowlist and optional base allowlist (written as JSON), and the exact defect
+ * set expected (`[]` = must pass, `'LOAD'` = the loader must refuse the file).
+ */
+export const SELFTEST_CASES = [
+  {
+    name: 'clean: every operation allowlisted',
+    ops: SELFTEST_OPS,
+    rows: [],
+    allow: allowDoc(SELFTEST_ALL),
+    base: allowDoc(SELFTEST_ALL),
+    expect: [],
+  },
+  {
+    name: 'clean: a row instead of an allowlist entry, shrunk below base',
+    ops: SELFTEST_OPS,
+    rows: ['edge:selftest-a'],
+    allow: allowDoc(SELFTEST_ALL.slice(1)),
+    base: allowDoc(SELFTEST_ALL),
+    expect: [],
+  },
+  {
+    name: 'clean: no allowlist at the merge base',
+    ops: SELFTEST_OPS,
+    rows: [],
+    allow: allowDoc(SELFTEST_ALL),
+    base: null,
+    expect: [],
+  },
+  {
+    name: 'hostile: Edge Function with no row and no entry',
+    ops: [...SELFTEST_OPS, { id: 'edge:selftest-new', surface: 'edge-function' }],
+    rows: [],
+    allow: allowDoc(SELFTEST_ALL),
+    base: allowDoc(SELFTEST_ALL),
+    expect: ['NO_ROW'],
+  },
+  {
+    name: 'hostile: control-plane op with no row and no entry',
+    ops: [...SELFTEST_OPS, { id: 'control-plane:selftest.new', surface: 'control-plane' }],
+    rows: [],
+    allow: allowDoc(SELFTEST_ALL),
+    base: allowDoc(SELFTEST_ALL),
+    expect: ['NO_ROW'],
+  },
+  {
+    name: 'hostile: entry for a removed operation',
+    ops: SELFTEST_OPS,
+    rows: [],
+    allow: allowDoc([...SELFTEST_ALL, 'edge:selftest-gone']),
+    base: null,
+    expect: ['STALE'],
+  },
+  {
+    name: 'hostile: allowlisted operation already has a row',
+    ops: SELFTEST_OPS,
+    rows: ['edge:selftest-a'],
+    allow: allowDoc(SELFTEST_ALL),
+    base: allowDoc(SELFTEST_ALL),
+    expect: ['ROW_EXISTS'],
+  },
+  {
+    name: 'hostile: repeated allowlist id',
+    ops: SELFTEST_OPS,
+    rows: [],
+    allow: allowDoc([...SELFTEST_ALL, 'edge:selftest-a']),
+    base: null,
+    expect: ['DUPLICATE'],
+  },
+  {
+    name: 'hostile: allowlist longer than its ceiling',
+    ops: SELFTEST_OPS,
+    rows: [],
+    allow: allowDoc(SELFTEST_ALL, 2),
+    base: null,
+    expect: ['GROWN'],
+  },
+  {
+    name: 'hostile: non-integer ceiling',
+    ops: SELFTEST_OPS,
+    rows: [],
+    allow: allowDoc(SELFTEST_ALL, '3'),
+    base: null,
+    expect: ['GROWN'],
+  },
+  {
+    name: 'hostile: id absent from the base allowlist',
+    ops: SELFTEST_OPS,
+    rows: ['edge:selftest-b'],
+    allow: allowDoc(['edge:selftest-a', 'control-plane:selftest.admit'], 3),
+    base: allowDoc(['edge:selftest-b', 'control-plane:selftest.admit'], 3),
+    expect: ['GROWN_VS_BASE'],
+  },
+  {
+    name: 'hostile: ceiling raised above the base',
+    ops: SELFTEST_OPS,
+    rows: [],
+    allow: allowDoc(SELFTEST_ALL, 4),
+    base: allowDoc(SELFTEST_ALL, 3),
+    expect: ['CEILING_RAISED'],
+  },
+  {
+    name: 'hostile: empty Edge Function walk',
+    ops: SELFTEST_OPS.filter((op) => op.surface !== 'edge-function'),
+    rows: [],
+    allow: allowDoc(['control-plane:selftest.admit']),
+    base: null,
+    expect: ['EMPTY_WALK'],
+  },
+  {
+    name: 'hostile: empty control-plane walk',
+    ops: SELFTEST_OPS.filter((op) => op.surface !== 'control-plane'),
+    rows: [],
+    allow: allowDoc(['edge:selftest-a', 'edge:selftest-b']),
+    base: null,
+    expect: ['EMPTY_WALK'],
+  },
+  {
+    name: 'hostile: allowlist with a foreign schema',
+    ops: SELFTEST_OPS,
+    rows: [],
+    allow: { ...allowDoc(SELFTEST_ALL), schema: 'other.v1' },
+    base: null,
+    expect: 'LOAD',
+  },
+];
+
+function classifySelftestCase(dir, index, testCase) {
+  const allowPath = join(dir, `allow-${index}.json`);
+  const basePath = join(dir, `base-${index}.json`);
+  const entriesPath = join(dir, `entries-${index}.ts`);
+  writeFileSync(allowPath, JSON.stringify(testCase.allow));
+  if (testCase.base) writeFileSync(basePath, JSON.stringify(testCase.base));
+  const rows = testCase.rows.map((binding) => ({
+    catalogue_operation_id: `selftest.${binding}`,
+    binding,
+  }));
+  writeFileSync(entriesPath, `export const RELEASE_CATALOGUE_ENTRIES = ${JSON.stringify(rows)};\n`);
+  let allowlist;
+  try {
+    allowlist = loadAllowlist(allowPath);
+  } catch {
+    return 'LOAD';
+  }
+  const bindings = new Set(loadCatalogueEntries(entriesPath, DEFAULT_ROOT).map((e) => e.binding));
+  const verdict = checkEdgeControlPlaneRows(
+    testCase.ops,
+    bindings,
+    allowlist,
+    testCase.base ? loadAllowlist(basePath) : null
+  );
+  if (verdict.ok !== (verdict.failures.length === 0)) return 'INCONSISTENT_OK';
+  return [...new Set(verdict.failures.map((f) => f.defect))].sort();
+}
+
+/** Returns the number of misclassified cases (0 = the detectors are live). */
+export function selftest(write = (line) => process.stdout.write(`${line}\n`)) {
+  const dir = mkdtempSync(join(tmpdir(), 'bp-edge-control-plane-rows-'));
+  let wrong = 0;
+  try {
+    SELFTEST_CASES.forEach((testCase, index) => {
+      const got = classifySelftestCase(dir, index, testCase);
+      if (JSON.stringify(got) !== JSON.stringify(testCase.expect)) {
+        write(
+          `SELFTEST FAIL: ${testCase.name}: expected ${JSON.stringify(testCase.expect)}, got ${JSON.stringify(got)}`
+        );
+        wrong += 1;
+      }
+    });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  write(
+    wrong === 0
+      ? `edge-control-plane-rows selftest: PASS (${SELFTEST_CASES.length} cases)`
+      : `edge-control-plane-rows selftest: FAIL (${wrong} misclassified)`
+  );
+  return wrong;
+}
+
+export function main(root = DEFAULT_ROOT, argv = []) {
+  if (argv[0] === '--selftest') {
+    if (argv.length !== 1) throw new Error('usage: --selftest takes no arguments');
+    if (selftest() !== 0) return 1;
+    return runGuardRemovalSelftest(
+      new URL('./edge-control-plane-rows.test.mjs', import.meta.url),
+      'G6.2 catalogue enforcement removal fails the existing NO_ROW assertion and restores'
+    );
+  }
+  if (argv.length) throw new Error(`unknown arguments: ${argv.join(' ')}`);
   const operations = enumerateOperations(root);
   const rows = loadCatalogueEntries(join(root, ENTRIES_RELATIVE_PATH), root);
   const baseAllowlist = loadBaseAllowlist(root);
   if (!baseAllowlist) {
     process.stdout.write(
-      'edge-control-plane-rows: allowlist absent at the merge base; the CURRENT list is the ceiling\n',
+      'edge-control-plane-rows: allowlist absent at the merge base; the CURRENT list is the ceiling\n'
     );
   }
   const verdict = checkEdgeControlPlaneRows(
     operations,
     new Set(rows.map((e) => e.binding)),
     loadAllowlist(join(root, ALLOWLIST_RELATIVE_PATH)),
-    baseAllowlist,
+    baseAllowlist
   );
-  for (const f of verdict.failures) process.stderr.write(`edge-control-plane-rows: ${f.defect} ${f.subject}\n`);
+  for (const f of verdict.failures)
+    process.stderr.write(`edge-control-plane-rows: ${f.defect} ${f.subject}\n`);
   process.stdout.write(
-    `edge-control-plane-rows: checked=${verdict.checked} failures=${verdict.failures.length}\n`,
+    `edge-control-plane-rows: checked=${verdict.checked} failures=${verdict.failures.length}\n`
   );
   return verdict.ok ? 0 : 1;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try {
-    process.exitCode = main();
+    process.exitCode = main(DEFAULT_ROOT, process.argv.slice(2));
   } catch (error) {
-    process.stderr.write(`edge-control-plane-rows: ERROR ${error instanceof Error ? error.message : String(error)}\n`);
+    process.stderr.write(
+      `edge-control-plane-rows: ERROR ${error instanceof Error ? error.message : String(error)}\n`
+    );
     process.exitCode = 1;
   }
 }

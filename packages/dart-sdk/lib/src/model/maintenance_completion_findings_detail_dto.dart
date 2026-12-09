@@ -19,10 +19,8 @@ part 'maintenance_completion_findings_detail_dto.g.dart';
 @BuiltValue()
 abstract class MaintenanceCompletionFindingsDetailDto
     implements
-        Built<
-          MaintenanceCompletionFindingsDetailDto,
-          MaintenanceCompletionFindingsDetailDtoBuilder
-        > {
+        Built<MaintenanceCompletionFindingsDetailDto,
+            MaintenanceCompletionFindingsDetailDtoBuilder> {
   @BuiltValueField(wireName: r'parts')
   BuiltList<MaintenanceCompletionPartRowDto> get parts;
 
@@ -31,9 +29,9 @@ abstract class MaintenanceCompletionFindingsDetailDto
 
   MaintenanceCompletionFindingsDetailDto._();
 
-  factory MaintenanceCompletionFindingsDetailDto([
-    void updates(MaintenanceCompletionFindingsDetailDtoBuilder b),
-  ]) = _$MaintenanceCompletionFindingsDetailDto;
+  factory MaintenanceCompletionFindingsDetailDto(
+          [void updates(MaintenanceCompletionFindingsDetailDtoBuilder b)]) =
+      _$MaintenanceCompletionFindingsDetailDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(MaintenanceCompletionFindingsDetailDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$MaintenanceCompletionFindingsDetailDtoSerializer
   @override
   final Iterable<Type> types = const [
     MaintenanceCompletionFindingsDetailDto,
-    _$MaintenanceCompletionFindingsDetailDto,
+    _$MaintenanceCompletionFindingsDetailDto
   ];
 
   @override
@@ -62,16 +60,14 @@ class _$MaintenanceCompletionFindingsDetailDtoSerializer
     yield r'parts';
     yield serializers.serialize(
       object.parts,
-      specifiedType: const FullType(BuiltList, [
-        FullType(MaintenanceCompletionPartRowDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(MaintenanceCompletionPartRowDto)]),
     );
     yield r'meter_readings';
     yield serializers.serialize(
       object.meterReadings,
-      specifiedType: const FullType(BuiltList, [
-        FullType(MaintenanceCompletionMeterRowDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(MaintenanceCompletionMeterRowDto)]),
     );
   }
 
@@ -81,11 +77,9 @@ class _$MaintenanceCompletionFindingsDetailDtoSerializer
     MaintenanceCompletionFindingsDetailDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -103,18 +97,16 @@ class _$MaintenanceCompletionFindingsDetailDtoSerializer
         case r'parts':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(MaintenanceCompletionPartRowDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(MaintenanceCompletionPartRowDto)]),
           ) as BuiltList<MaintenanceCompletionPartRowDto>;
           result.parts.replace(valueDes);
           break;
         case r'meter_readings':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(MaintenanceCompletionMeterRowDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(MaintenanceCompletionMeterRowDto)]),
           ) as BuiltList<MaintenanceCompletionMeterRowDto>;
           result.meterReadings.replace(valueDes);
           break;

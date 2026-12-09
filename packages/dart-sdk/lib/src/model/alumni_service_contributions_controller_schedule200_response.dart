@@ -20,10 +20,8 @@ part 'alumni_service_contributions_controller_schedule200_response.g.dart';
 @BuiltValue()
 abstract class AlumniServiceContributionsControllerSchedule200Response
     implements
-        Built<
-          AlumniServiceContributionsControllerSchedule200Response,
-          AlumniServiceContributionsControllerSchedule200ResponseBuilder
-        > {
+        Built<AlumniServiceContributionsControllerSchedule200Response,
+            AlumniServiceContributionsControllerSchedule200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class AlumniServiceContributionsControllerSchedule200Response
 
   AlumniServiceContributionsControllerSchedule200Response._();
 
-  factory AlumniServiceContributionsControllerSchedule200Response([
-    void updates(
-      AlumniServiceContributionsControllerSchedule200ResponseBuilder b,
-    ),
-  ]) = _$AlumniServiceContributionsControllerSchedule200Response;
+  factory AlumniServiceContributionsControllerSchedule200Response(
+      [void updates(
+          AlumniServiceContributionsControllerSchedule200ResponseBuilder
+              b)]) = _$AlumniServiceContributionsControllerSchedule200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniServiceContributionsControllerSchedule200ResponseBuilder b,
-  ) => b;
+          AlumniServiceContributionsControllerSchedule200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniServiceContributionsControllerSchedule200Response>
-  get serializer =>
-      _$AlumniServiceContributionsControllerSchedule200ResponseSerializer();
+      get serializer =>
+          _$AlumniServiceContributionsControllerSchedule200ResponseSerializer();
 }
 
 class _$AlumniServiceContributionsControllerSchedule200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AlumniServiceContributionsControllerSchedule200Response
-        > {
+            AlumniServiceContributionsControllerSchedule200Response> {
   @override
   final Iterable<Type> types = const [
     AlumniServiceContributionsControllerSchedule200Response,
-    _$AlumniServiceContributionsControllerSchedule200Response,
+    _$AlumniServiceContributionsControllerSchedule200Response
   ];
 
   @override
@@ -83,9 +79,8 @@ class _$AlumniServiceContributionsControllerSchedule200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(
-        AlumniServiceContributionScheduledResponseDto,
-      ),
+      specifiedType:
+          const FullType(AlumniServiceContributionScheduledResponseDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -109,11 +104,9 @@ class _$AlumniServiceContributionsControllerSchedule200ResponseSerializer
     AlumniServiceContributionsControllerSchedule200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +115,7 @@ class _$AlumniServiceContributionsControllerSchedule200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AlumniServiceContributionsControllerSchedule200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -139,9 +132,8 @@ class _$AlumniServiceContributionsControllerSchedule200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniServiceContributionScheduledResponseDto,
-            ),
+            specifiedType:
+                const FullType(AlumniServiceContributionScheduledResponseDto),
           ) as AlumniServiceContributionScheduledResponseDto;
           result.data.replace(valueDes);
           break;

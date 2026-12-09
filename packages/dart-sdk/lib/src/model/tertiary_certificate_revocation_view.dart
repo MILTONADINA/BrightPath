@@ -17,10 +17,8 @@ part 'tertiary_certificate_revocation_view.g.dart';
 @BuiltValue()
 abstract class TertiaryCertificateRevocationView
     implements
-        Built<
-          TertiaryCertificateRevocationView,
-          TertiaryCertificateRevocationViewBuilder
-        > {
+        Built<TertiaryCertificateRevocationView,
+            TertiaryCertificateRevocationViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -32,9 +30,9 @@ abstract class TertiaryCertificateRevocationView
 
   TertiaryCertificateRevocationView._();
 
-  factory TertiaryCertificateRevocationView([
-    void updates(TertiaryCertificateRevocationViewBuilder b),
-  ]) = _$TertiaryCertificateRevocationView;
+  factory TertiaryCertificateRevocationView(
+          [void updates(TertiaryCertificateRevocationViewBuilder b)]) =
+      _$TertiaryCertificateRevocationView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryCertificateRevocationViewBuilder b) => b;
@@ -49,7 +47,7 @@ class _$TertiaryCertificateRevocationViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryCertificateRevocationView,
-    _$TertiaryCertificateRevocationView,
+    _$TertiaryCertificateRevocationView
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$TertiaryCertificateRevocationViewSerializer
     TertiaryCertificateRevocationView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

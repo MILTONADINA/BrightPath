@@ -53,9 +53,9 @@ abstract class UniversityExamAttemptView
 
   UniversityExamAttemptView._();
 
-  factory UniversityExamAttemptView([
-    void updates(UniversityExamAttemptViewBuilder b),
-  ]) = _$UniversityExamAttemptView;
+  factory UniversityExamAttemptView(
+          [void updates(UniversityExamAttemptViewBuilder b)]) =
+      _$UniversityExamAttemptView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityExamAttemptViewBuilder b) => b;
@@ -70,7 +70,7 @@ class _$UniversityExamAttemptViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamAttemptView,
-    _$UniversityExamAttemptView,
+    _$UniversityExamAttemptView
   ];
 
   @override
@@ -134,11 +134,9 @@ class _$UniversityExamAttemptViewSerializer
     UniversityExamAttemptView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

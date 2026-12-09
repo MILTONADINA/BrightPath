@@ -27,9 +27,9 @@ abstract class TranscriptLabelResultDto
 
   TranscriptLabelResultDto._();
 
-  factory TranscriptLabelResultDto([
-    void updates(TranscriptLabelResultDtoBuilder b),
-  ]) = _$TranscriptLabelResultDto;
+  factory TranscriptLabelResultDto(
+          [void updates(TranscriptLabelResultDtoBuilder b)]) =
+      _$TranscriptLabelResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TranscriptLabelResultDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$TranscriptLabelResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptLabelResultDto,
-    _$TranscriptLabelResultDto,
+    _$TranscriptLabelResultDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$TranscriptLabelResultDtoSerializer
     TranscriptLabelResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

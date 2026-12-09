@@ -17,10 +17,8 @@ part 'asset_accounting_policy_publish_result_dto.g.dart';
 @BuiltValue()
 abstract class AssetAccountingPolicyPublishResultDto
     implements
-        Built<
-          AssetAccountingPolicyPublishResultDto,
-          AssetAccountingPolicyPublishResultDtoBuilder
-        > {
+        Built<AssetAccountingPolicyPublishResultDto,
+            AssetAccountingPolicyPublishResultDtoBuilder> {
   @BuiltValueField(wireName: r'version')
   AssetAccountingPolicyVersionViewDto get version;
 
@@ -30,9 +28,9 @@ abstract class AssetAccountingPolicyPublishResultDto
 
   AssetAccountingPolicyPublishResultDto._();
 
-  factory AssetAccountingPolicyPublishResultDto([
-    void updates(AssetAccountingPolicyPublishResultDtoBuilder b),
-  ]) = _$AssetAccountingPolicyPublishResultDto;
+  factory AssetAccountingPolicyPublishResultDto(
+          [void updates(AssetAccountingPolicyPublishResultDtoBuilder b)]) =
+      _$AssetAccountingPolicyPublishResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetAccountingPolicyPublishResultDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$AssetAccountingPolicyPublishResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetAccountingPolicyPublishResultDto,
-    _$AssetAccountingPolicyPublishResultDto,
+    _$AssetAccountingPolicyPublishResultDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$AssetAccountingPolicyPublishResultDtoSerializer
     AssetAccountingPolicyPublishResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

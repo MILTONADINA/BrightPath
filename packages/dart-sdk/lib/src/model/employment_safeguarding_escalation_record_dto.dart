@@ -20,10 +20,8 @@ part 'employment_safeguarding_escalation_record_dto.g.dart';
 @BuiltValue()
 abstract class EmploymentSafeguardingEscalationRecordDto
     implements
-        Built<
-          EmploymentSafeguardingEscalationRecordDto,
-          EmploymentSafeguardingEscalationRecordDtoBuilder
-        > {
+        Built<EmploymentSafeguardingEscalationRecordDto,
+            EmploymentSafeguardingEscalationRecordDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -44,9 +42,9 @@ abstract class EmploymentSafeguardingEscalationRecordDto
 
   EmploymentSafeguardingEscalationRecordDto._();
 
-  factory EmploymentSafeguardingEscalationRecordDto([
-    void updates(EmploymentSafeguardingEscalationRecordDtoBuilder b),
-  ]) = _$EmploymentSafeguardingEscalationRecordDto;
+  factory EmploymentSafeguardingEscalationRecordDto(
+          [void updates(EmploymentSafeguardingEscalationRecordDtoBuilder b)]) =
+      _$EmploymentSafeguardingEscalationRecordDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentSafeguardingEscalationRecordDtoBuilder b) =>
@@ -62,7 +60,7 @@ class _$EmploymentSafeguardingEscalationRecordDtoSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentSafeguardingEscalationRecordDto,
-    _$EmploymentSafeguardingEscalationRecordDto,
+    _$EmploymentSafeguardingEscalationRecordDto
   ];
 
   @override
@@ -115,11 +113,9 @@ class _$EmploymentSafeguardingEscalationRecordDtoSerializer
     EmploymentSafeguardingEscalationRecordDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -1,7 +1,14 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { test as base, type Browser, type BrowserContext, type Page, type Request, type TestInfo } from '@playwright/test';
+import {
+  test as base,
+  type Browser,
+  type BrowserContext,
+  type Page,
+  type Request,
+  type TestInfo,
+} from '@playwright/test';
 import {
   answersSignInChallenge,
   parseSeedCredentials,
@@ -14,6 +21,7 @@ import {
 import { createSessionBook, sessionKeyOf } from './session-bookkeeping';
 import { dropSessionState, keepSessionState, readSessionCookies, specOf } from './session-state';
 import { freshTotp } from './totp';
+import { observeSignIn, signInStage, waitForSignInLanding } from './sign-in-readiness';
 
 /**
  * E2E auth fixtures sign in through the real portal form. This deliberately
@@ -37,7 +45,10 @@ import { freshTotp } from './totp';
  */
 const SEED_CREDENTIALS_PATH =
   process.env.BP_SEED_CREDENTIALS ||
-  resolve(dirname(fileURLToPath(import.meta.url)), '../../../deploy/selfhost/seed-credentials.local.env');
+  resolve(
+    dirname(fileURLToPath(import.meta.url)),
+    '../../../deploy/selfhost/seed-credentials.local.env'
+  );
 const SEED_CREDENTIALS = existsSync(SEED_CREDENTIALS_PATH)
   ? parseSeedCredentials(readFileSync(SEED_CREDENTIALS_PATH, 'utf8'))
   : {};
@@ -50,7 +61,7 @@ export function credentialsOf(principal: AuthPrincipal): NonNullable<AuthCredent
   if (!pair) {
     throw new Error(
       `${requirementLabels[principal]} must be set with a dedicated test account; ` +
-        'never use the platform owner.',
+        'never use the platform owner.'
     );
   }
   return pair;
@@ -68,7 +79,7 @@ export const authRequirements = Object.fromEntries(
         `NOT VERIFIED: the ${principal} authenticated Playwright journey did not run; ` +
         `${requirementLabels[principal]} are unset.`,
     },
-  ]),
+  ])
 ) as Record<AuthPrincipal, { available: boolean; notVerified: string }>;
 
 /**
@@ -113,10 +124,12 @@ export const signedInShell = (page: Page) =>
  */
 export async function answerSignInChallenge(page: Page, principal: AuthPrincipal) {
   const { totpSecret } = credentialsOf(principal);
-  if (!totpSecret) throw new Error(`${principal} has no enrolled TOTP factor in the local accounts file.`);
+  if (!totpSecret)
+    throw new Error(`${principal} has no enrolled TOTP factor in the local accounts file.`);
   const step = signInMfaStep(page);
   const codeInput = step.getByLabel('6-digit code from your authenticator app');
   const verify = step.getByRole('button', { name: 'Verify code' });
+  await codeInput.waitFor({ state: 'visible', timeout: 30_000 });
   const code = await freshTotp(totpSecret);
   // The step can re-render once its challenge resolves and clear an early entry (measured on staging run-041550:
   // empty field, disabled button, fixture timeout). Re-enter the same unspent code until the button accepts it.
@@ -124,25 +137,43 @@ export async function answerSignInChallenge(page: Page, principal: AuthPrincipal
     await codeInput.fill(code);
     if (await verify.isEnabled({ timeout: 5_000 }).catch(() => false)) break;
   }
+  const answered = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'POST' &&
+      new URL(response.url()).pathname === '/api/v1/auth/web-session/mfa/challenge'
+  );
   await verify.click();
-  await page.waitForURL((url) => !url.pathname.startsWith('/auth'), { timeout: 30_000 });
+  const response = await answered;
+  if (response.status() !== 200)
+    throw new Error(
+      `Sign-in factor challenge refused for ${principal}; status=${response.status()}.`
+    );
+  if ((await waitForSignInLanding(page, false)) !== 'landed')
+    throw new Error(`Sign-in refused after the factor challenge for ${principal}.`);
   await signedInShell(page).waitFor({ state: 'visible', timeout: 30_000 });
 }
 
 async function loginViaUI(page: Page, principal: AuthPrincipal) {
-  await submitPasswordSignIn(page, principal);
-  // A principal the backend challenges answers the step first; a recorded factor alone is not a challenge
-  // (auth-principals.ts answersSignInChallenge: the P3 guardian/payer hold one but are password-only).
-  if (answersSignInChallenge(principal)) {
-    await signInMfaStep(page).waitFor({ timeout: 30_000 });
-    await answerSignInChallenge(page, principal);
+  const diagnostic = observeSignIn(page, principal);
+  try {
+    diagnostic.stage('form-loading');
+    await submitPasswordSignIn(page, principal);
+    diagnostic.stage('password-submitted');
+    const landing = await waitForSignInLanding(page);
+    diagnostic.stage(landing);
+    if (landing === 'refused')
+      throw new Error(
+        `Sign-in refused for ${principal}; see sanitized sign-in-response diagnostics.`
+      );
+    if (answersSignInChallenge(landing)) await answerSignInChallenge(page, principal);
+    await signedInShell(page).waitFor({ state: 'visible', timeout: 30_000 });
+    diagnostic.stage('shell-ready');
+  } catch (error) {
+    diagnostic.stage(`failed-${await signInStage(page).catch(() => 'page-unavailable')}`);
+    throw error;
+  } finally {
+    await diagnostic.stop();
   }
-
-  // Wait until we leave /auth — successful sign-in triggers a route
-  // change to either / or a role-based home (/dashboard, /admin, etc.).
-  await page.waitForURL((url) => !url.pathname.startsWith('/auth'), {
-    timeout: 30_000,
-  });
 }
 
 type AuthFixtures = {
@@ -214,13 +245,20 @@ export function forgetSession(principal: AuthPrincipal): void {
 }
 
 function keptCookies(testInfo: TestInfo, principal: AuthPrincipal): SessionCookies | null {
-  return sessionBook.kept(sessionKeyOf(specOf(testInfo), principal)) ?? readSessionCookies(testInfo, principal);
+  return (
+    sessionBook.kept(sessionKeyOf(specOf(testInfo), principal)) ??
+    readSessionCookies(testInfo, principal)
+  );
 }
 
 /** Outcome of the two-step step a restored session may land on: answered with a code, not shown, or shown and failed. */
 type StepUpOutcome = 'answered' | 'not-shown' | 'failed';
 
-async function restoredSession(page: Page, principal: AuthPrincipal, testInfo: TestInfo): Promise<boolean> {
+async function restoredSession(
+  page: Page,
+  principal: AuthPrincipal,
+  testInfo: TestInfo
+): Promise<boolean> {
   const cookies = keptCookies(testInfo, principal);
   if (!cookies) return false;
   await page.context().addCookies(cookies);
@@ -236,7 +274,9 @@ async function restoredSession(page: Page, principal: AuthPrincipal, testInfo: T
   const landing = await signedInAfterRestore(page);
   if (!landing.ok) {
     // Evidence for the run log only: which principal, where the restore landed and the BFF status probe (no cookie).
-    console.warn(`session restore refused for ${principal}; landed on ${new URL(page.url()).pathname}; probe=${landing.probe}`);
+    console.warn(
+      `session restore refused for ${principal}; landed on ${new URL(page.url()).pathname}; probe=${landing.probe}`
+    );
     sessionBook.forgotten(sessionKeyOf(specOf(testInfo), principal));
     dropSessionState(testInfo, principal);
     await page.context().clearCookies();
@@ -255,45 +295,40 @@ async function restoredSession(page: Page, principal: AuthPrincipal, testInfo: T
  */
 async function signedInAfterRestore(page: Page): Promise<{ ok: boolean; probe: string }> {
   if (new URL(page.url()).pathname.startsWith('/auth')) return { ok: false, probe: 'on-auth' };
-  const shell = await signedInShell(page).waitFor({ state: 'visible', timeout: 5_000 }).then(
-    () => true,
-    () => false,
-  );
+  const shell = await signedInShell(page)
+    .waitFor({ state: 'visible', timeout: 5_000 })
+    .then(
+      () => true,
+      () => false
+    );
   if (shell) return { ok: true, probe: 'shell' };
   const status = await page
-    .evaluate(async () => (await fetch('/api/v1/auth/web-session/status', { credentials: 'same-origin' })).status)
+    .evaluate(
+      async () =>
+        (await fetch('/api/v1/auth/web-session/status', { credentials: 'same-origin' })).status
+    )
     .catch((): 'error' => 'error');
   return { ok: status === 200, probe: String(status) };
 }
 
 /** Answers the two-step step of a restored session when the page shows it; reports whether the step was reached. */
 async function answerRestoredStepUp(page: Page, principal: AuthPrincipal): Promise<StepUpOutcome> {
-  const landing = await landedOrChallenged(page, principal).catch((): 'none' => 'none');
+  const landing = await waitForSignInLanding(page).catch((): 'none' => 'none');
   if (landing !== 'challenged') return 'not-shown';
   return answerSignInChallenge(page, principal).then(
     (): StepUpOutcome => 'answered',
-    (): StepUpOutcome => 'failed',
+    (): StepUpOutcome => 'failed'
   );
-}
-
-/** Resolves when the page leaves /auth, or when it shows the two-step step for a principal the backend challenges. */
-async function landedOrChallenged(page: Page, principal: AuthPrincipal): Promise<'landed' | 'challenged'> {
-  // 30 s, not 15 s: the /auth page of a shared staging host took longer than 10 s to load (see submitPasswordSignIn).
-  const landed = page
-    .waitForURL((url) => !url.pathname.startsWith('/auth'), { timeout: 30_000 })
-    .then((): 'landed' => 'landed');
-  if (!answersSignInChallenge(principal)) return landed;
-  const challenged = signInMfaStep(page)
-    .waitFor({ state: 'visible', timeout: 30_000 })
-    .then((): 'challenged' => 'challenged');
-  return Promise.race([landed, challenged]);
 }
 
 /** Signs in through the form and prints one run-log line per BFF login call the sign-in makes. */
 async function countedSignIn(page: Page, principal: AuthPrincipal, testInfo: TestInfo) {
   const spec = specOf(testInfo);
   const onRequest = (request: Request) => {
-    if (request.method() === 'POST' && new URL(request.url()).pathname.endsWith('/auth/web-session/login')) {
+    if (
+      request.method() === 'POST' &&
+      new URL(request.url()).pathname.endsWith('/auth/web-session/login')
+    ) {
       console.log(`[bff-login] principal=${principal} spec=${spec}`);
     }
   };
@@ -308,15 +343,26 @@ async function countedSignIn(page: Page, principal: AuthPrincipal, testInfo: Tes
 /** A sign-in or a restore in any context: its session becomes the kept one, replacing the older one. */
 async function keepSignedInSession(page: Page, principal: AuthPrincipal, testInfo: TestInfo) {
   const key = sessionKeyOf(specOf(testInfo), principal);
-  const cookies = await page.context().cookies().catch((): SessionCookies => []);
+  const cookies = await page
+    .context()
+    .cookies()
+    .catch((): SessionCookies => []);
   sessionBook.replaced(key, cookies);
   await storeKeptState(page, principal, testInfo);
 }
 
 /** A journey that reuses the kept session keeps what it ends with; one that signed out keeps nothing. */
-async function keepJourneyEnd(page: Page, principal: AuthPrincipal, testInfo: TestInfo, reuse: boolean) {
+async function keepJourneyEnd(
+  page: Page,
+  principal: AuthPrincipal,
+  testInfo: TestInfo,
+  reuse: boolean
+) {
   const key = sessionKeyOf(specOf(testInfo), principal);
-  const cookies = await page.context().cookies().catch((): SessionCookies => []);
+  const cookies = await page
+    .context()
+    .cookies()
+    .catch((): SessionCookies => []);
   sessionBook.journeyEnded(key, cookies, reuse);
   await storeKeptState(page, principal, testInfo);
 }
@@ -334,7 +380,7 @@ async function authenticatedPage(
   use: (page: Page) => Promise<void>,
   principal: AuthPrincipal,
   options: AuthOptions,
-  testInfo: TestInfo,
+  testInfo: TestInfo
 ) {
   const reuse = usesSharedSession(principal, options.freshSignIn, options.readOnlyJourneys);
   if (!(reuse && (await restoredSession(page, principal, testInfo)))) {
@@ -368,7 +414,7 @@ async function separateContextPage(
   options: AuthOptions,
   principal: AuthPrincipal,
   use: (page: Page) => Promise<void>,
-  testInfo: TestInfo,
+  testInfo: TestInfo
 ): Promise<void> {
   const context = await browser.newContext({ baseURL });
   try {
@@ -393,45 +439,105 @@ type AuthOptions = { freshSignIn: boolean; readOnlyJourneys: boolean };
 export const test = base.extend<AuthFixtures & AuthOptions>({
   freshSignIn: [false, { option: true }],
   readOnlyJourneys: [false, { option: true }],
-  authedPage: [async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
-      authenticatedPage(page, use, 'default', { freshSignIn, readOnlyJourneys }, testInfo), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
-  adminPage: [async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
-      authenticatedPage(page, use, 'admin', { freshSignIn, readOnlyJourneys }, testInfo), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
-  teacherPage: [async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
-      authenticatedPage(page, use, 'teacher', { freshSignIn, readOnlyJourneys }, testInfo), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
-  parentPage: [async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
-      authenticatedPage(page, use, 'parent', { freshSignIn, readOnlyJourneys }, testInfo), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
-  studentPage: [async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
-      authenticatedPage(page, use, 'student', { freshSignIn, readOnlyJourneys }, testInfo), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
-  financePage: [async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
-      authenticatedPage(page, use, 'finance', { freshSignIn, readOnlyJourneys }, testInfo), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
-  financeApproverPage: [async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
-      authenticatedPage(page, use, 'financeApprover', { freshSignIn, readOnlyJourneys }, testInfo), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
-  stepupPage: [async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
-      authenticatedPage(page, use, 'stepup', { freshSignIn, readOnlyJourneys }, testInfo), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
-  operatorPage: [async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
-      authenticatedPage(page, use, 'operator', { freshSignIn, readOnlyJourneys }, testInfo), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
-  guardianPage: [async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
-      authenticatedPage(page, use, 'guardian', { freshSignIn, readOnlyJourneys }, testInfo), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
-  payerPage: [async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
-      authenticatedPage(page, use, 'payer', { freshSignIn, readOnlyJourneys }, testInfo), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
-  learnerPage: [async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
-      authenticatedPage(page, use, 'learner', { freshSignIn, readOnlyJourneys }, testInfo), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
-  seededAdminPage: [async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
-      authenticatedPage(page, use, 'seededAdmin', { freshSignIn, readOnlyJourneys }, testInfo), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  authedPage: [
+    async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
+      authenticatedPage(page, use, 'default', { freshSignIn, readOnlyJourneys }, testInfo),
+    { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS },
+  ],
+  adminPage: [
+    async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
+      authenticatedPage(page, use, 'admin', { freshSignIn, readOnlyJourneys }, testInfo),
+    { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS },
+  ],
+  teacherPage: [
+    async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
+      authenticatedPage(page, use, 'teacher', { freshSignIn, readOnlyJourneys }, testInfo),
+    { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS },
+  ],
+  parentPage: [
+    async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
+      authenticatedPage(page, use, 'parent', { freshSignIn, readOnlyJourneys }, testInfo),
+    { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS },
+  ],
+  studentPage: [
+    async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
+      authenticatedPage(page, use, 'student', { freshSignIn, readOnlyJourneys }, testInfo),
+    { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS },
+  ],
+  financePage: [
+    async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
+      authenticatedPage(page, use, 'finance', { freshSignIn, readOnlyJourneys }, testInfo),
+    { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS },
+  ],
+  financeApproverPage: [
+    async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
+      authenticatedPage(page, use, 'financeApprover', { freshSignIn, readOnlyJourneys }, testInfo),
+    { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS },
+  ],
+  stepupPage: [
+    async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
+      authenticatedPage(page, use, 'stepup', { freshSignIn, readOnlyJourneys }, testInfo),
+    { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS },
+  ],
+  operatorPage: [
+    async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
+      authenticatedPage(page, use, 'operator', { freshSignIn, readOnlyJourneys }, testInfo),
+    { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS },
+  ],
+  guardianPage: [
+    async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
+      authenticatedPage(page, use, 'guardian', { freshSignIn, readOnlyJourneys }, testInfo),
+    { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS },
+  ],
+  payerPage: [
+    async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
+      authenticatedPage(page, use, 'payer', { freshSignIn, readOnlyJourneys }, testInfo),
+    { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS },
+  ],
+  learnerPage: [
+    async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
+      authenticatedPage(page, use, 'learner', { freshSignIn, readOnlyJourneys }, testInfo),
+    { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS },
+  ],
+  seededAdminPage: [
+    async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
+      authenticatedPage(page, use, 'seededAdmin', { freshSignIn, readOnlyJourneys }, testInfo),
+    { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS },
+  ],
   adminSeparatePage: [
     async ({ browser, baseURL, freshSignIn, readOnlyJourneys }, use, testInfo) =>
-      separateContextPage(browser, baseURL, { freshSignIn, readOnlyJourneys }, 'admin', use, testInfo),
+      separateContextPage(
+        browser,
+        baseURL,
+        { freshSignIn, readOnlyJourneys },
+        'admin',
+        use,
+        testInfo
+      ),
     { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS },
   ],
   relationshipAdminSeparatePage: [
     async ({ browser, baseURL, freshSignIn, readOnlyJourneys }, use, testInfo) =>
-      separateContextPage(browser, baseURL, { freshSignIn, readOnlyJourneys }, 'relationshipAdmin', use, testInfo),
+      separateContextPage(
+        browser,
+        baseURL,
+        { freshSignIn, readOnlyJourneys },
+        'relationshipAdmin',
+        use,
+        testInfo
+      ),
     { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS },
   ],
   gradeApproverPage: [
     async ({ browser, baseURL, freshSignIn, readOnlyJourneys }, use, testInfo) =>
-      separateContextPage(browser, baseURL, { freshSignIn, readOnlyJourneys }, 'gradeApprover', use, testInfo),
+      separateContextPage(
+        browser,
+        baseURL,
+        { freshSignIn, readOnlyJourneys },
+        'gradeApprover',
+        use,
+        testInfo
+      ),
     { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS },
   ],
 });

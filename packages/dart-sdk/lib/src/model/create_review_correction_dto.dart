@@ -34,9 +34,9 @@ abstract class CreateReviewCorrectionDto
 
   CreateReviewCorrectionDto._();
 
-  factory CreateReviewCorrectionDto([
-    void updates(CreateReviewCorrectionDtoBuilder b),
-  ]) = _$CreateReviewCorrectionDto;
+  factory CreateReviewCorrectionDto(
+          [void updates(CreateReviewCorrectionDtoBuilder b)]) =
+      _$CreateReviewCorrectionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateReviewCorrectionDtoBuilder b) => b;
@@ -51,7 +51,7 @@ class _$CreateReviewCorrectionDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateReviewCorrectionDto,
-    _$CreateReviewCorrectionDto,
+    _$CreateReviewCorrectionDto
   ];
 
   @override
@@ -85,11 +85,9 @@ class _$CreateReviewCorrectionDtoSerializer
     CreateReviewCorrectionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

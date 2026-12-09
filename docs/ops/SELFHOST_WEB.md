@@ -70,15 +70,13 @@ Pages variable (runtime, used by the Function):
 
 Build-time portal variables (`VITE_*`, read by `apps/portal/src`):
 
-- `VITE_API_URL`: leave unset for same-origin. The client falls back to
-  `/api/v1` (`apps/portal/src/lib/api/backend-api-client.ts`).
-- `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PROJECT_ID`,
-  `VITE_SUPABASE_ANON_KEY`: transitional browser Supabase config (ADR-005). Set
-  only to the values the Vercel project uses today, unchanged.
+- The client always uses same-origin `/api/v1`; no browser backend URL setting
+  is needed (`apps/portal/src/lib/api/backend-api-client.ts`).
+- Do not set browser Supabase identity-provider variables for the BFF portal
+  (ADR-005). Provider credentials belong to NestJS.
 - `VITE_ENV`, `VITE_APP_VERSION`, `VITE_ENABLE_PWA`,
   `VITE_ANALYTICS_ENDPOINT`, `VITE_RECAPTCHA_SITE_PUBLIC_KEY`,
-  `VITE_SANDBOX`, `VITE_ENABLE_AXE_AUTO`,
-  `VITE_API_BASE_URL`: carry over from the Vercel project by name. Do not paste
+  `VITE_SANDBOX`, `VITE_ENABLE_AXE_AUTO`: carry over from the Vercel project by name. Do not paste
   values into tickets, docs or logs.
 
 ### Verification (run before cutover)
@@ -86,14 +84,14 @@ Build-time portal variables (`VITE_*`, read by `apps/portal/src`):
 Local, already run in this repository:
 
 - `cd apps/portal && npx vitest run src/tests/deploy/` covers the header/CSP
-  parity with `apps/portal/vercel.json` (INV-SEC-048) and the proxy headers,
+  parity with root `vercel.json` (INV-SEC-048) and the proxy headers,
   status and fail-closed behaviour (INV-SEC-049).
 - `node scripts/check-spec-traceability.mjs` covers the two new clauses.
 
 Not yet run (needs a Pages preview, owner-authorized):
 
 - Pages preview: `curl -sI https://<preview>/` and compare the header names and
-  values with `apps/portal/vercel.json`.
+  values with root `vercel.json`.
 - `curl -sI https://<preview>/api/v1/health` (or any public route) and confirm the
   response comes from the backend (`Set-Cookie`, `X-Forwarded-Host` handling).
 - Confirm that a `/api/*` request reaches the Function, that `/assets/<hash>.js`
@@ -114,23 +112,16 @@ Not yet run (needs a Pages preview, owner-authorized):
 4. Rollback: point the domain back to Vercel. The Vercel project was not
    modified. Owner decision needed on the rollback window (§5).
 
-## 2. Header drift between the two Vercel configs
+## 2. Authoritative Vercel configuration
 
-The repository has two Vercel configs. They differ, and production uses the
-root one (`scripts/check-portal-csp.mjs`: the project is linked at the repo root,
-and the root file was verified live). `_headers` now follows the root file.
-Round 2 changed the source: the parity test read `apps/portal/vercel.json`
-before, which is the fallback only. The two files still differ on
-`Cross-Origin-Embedder-Policy` (root only: `credentialless`),
-`Permissions-Policy` (root: `geolocation, microphone, camera` only; portal adds
-`payment, usb, magnetometer, gyroscope, accelerometer`),
-`Cross-Origin-Resource-Policy` (root `same-origin`; portal `cross-origin`), and
-the `/sw.js` rule with `Service-Worker-Allowed` (portal only, so the Pages file
-no longer carries it). Both carry the same CSP string.
-
-Consequence for cutover: the Pages host now matches production headers, but
-`/sw.js` gets no `no-cache` rule, which matches what production serves today.
-Owner decision needed on whether that rule should exist in production (§5, item 1).
+Only root `vercel.json` declares portal headers (FR-010 / INV-SEC-002).
+`apps/portal/vercel.json` intentionally has no header layer; `_headers` mirrors
+the root policy. Both Vercel files now carry API-before-SPA routing templates,
+but only the generated root configuration is supported for hosted deployment.
+Generate it before invoking Vercel with `--local-config` using deployment guide
+section 5.2; never rely on JSON environment interpolation during a Git build.
+Pages still uses its own Function, not that Vercel generator. Provider live
+behavior remains a deployment-day check, not evidence supplied by either file.
 
 ## 3. Marketing (Next.js): SSR or SSG
 
@@ -190,7 +181,7 @@ here either.
 
 ## 5. Open items for the owner
 
-1. Which Vercel header set is authoritative (root vs `apps/portal`), given the drift in §2.
+1. Resolved: root Vercel headers are authoritative (§2 / FR-010).
 2. Marketing path: hash-CSP static export, or OpenNext on Workers (§3).
 3. Whether the Pages build command should run `scripts/portal-typecheck-ratchet.sh`
    as Vercel does.

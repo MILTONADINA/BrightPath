@@ -20,10 +20,8 @@ part 'privacy_incident_transition_dto.g.dart';
 @BuiltValue()
 abstract class PrivacyIncidentTransitionDto
     implements
-        Built<
-          PrivacyIncidentTransitionDto,
-          PrivacyIncidentTransitionDtoBuilder
-        > {
+        Built<PrivacyIncidentTransitionDto,
+            PrivacyIncidentTransitionDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -44,9 +42,9 @@ abstract class PrivacyIncidentTransitionDto
 
   PrivacyIncidentTransitionDto._();
 
-  factory PrivacyIncidentTransitionDto([
-    void updates(PrivacyIncidentTransitionDtoBuilder b),
-  ]) = _$PrivacyIncidentTransitionDto;
+  factory PrivacyIncidentTransitionDto(
+          [void updates(PrivacyIncidentTransitionDtoBuilder b)]) =
+      _$PrivacyIncidentTransitionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyIncidentTransitionDtoBuilder b) => b;
@@ -61,7 +59,7 @@ class _$PrivacyIncidentTransitionDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyIncidentTransitionDto,
-    _$PrivacyIncidentTransitionDto,
+    _$PrivacyIncidentTransitionDto
   ];
 
   @override
@@ -109,11 +107,9 @@ class _$PrivacyIncidentTransitionDtoSerializer
     PrivacyIncidentTransitionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

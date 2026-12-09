@@ -20,10 +20,8 @@ part 'admissions_correction_controller_correct_application201_response.g.dart';
 @BuiltValue()
 abstract class AdmissionsCorrectionControllerCorrectApplication201Response
     implements
-        Built<
-          AdmissionsCorrectionControllerCorrectApplication201Response,
-          AdmissionsCorrectionControllerCorrectApplication201ResponseBuilder
-        > {
+        Built<AdmissionsCorrectionControllerCorrectApplication201Response,
+            AdmissionsCorrectionControllerCorrectApplication201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class AdmissionsCorrectionControllerCorrectApplication201Response
 
   AdmissionsCorrectionControllerCorrectApplication201Response._();
 
-  factory AdmissionsCorrectionControllerCorrectApplication201Response([
-    void updates(
-      AdmissionsCorrectionControllerCorrectApplication201ResponseBuilder b,
-    ),
-  ]) = _$AdmissionsCorrectionControllerCorrectApplication201Response;
+  factory AdmissionsCorrectionControllerCorrectApplication201Response(
+          [void updates(
+              AdmissionsCorrectionControllerCorrectApplication201ResponseBuilder
+                  b)]) =
+      _$AdmissionsCorrectionControllerCorrectApplication201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AdmissionsCorrectionControllerCorrectApplication201ResponseBuilder b,
-  ) => b;
+          AdmissionsCorrectionControllerCorrectApplication201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AdmissionsCorrectionControllerCorrectApplication201Response>
-  get serializer =>
-      _$AdmissionsCorrectionControllerCorrectApplication201ResponseSerializer();
+      get serializer =>
+          _$AdmissionsCorrectionControllerCorrectApplication201ResponseSerializer();
 }
 
 class _$AdmissionsCorrectionControllerCorrectApplication201ResponseSerializer
     implements
         PrimitiveSerializer<
-          AdmissionsCorrectionControllerCorrectApplication201Response
-        > {
+            AdmissionsCorrectionControllerCorrectApplication201Response> {
   @override
   final Iterable<Type> types = const [
     AdmissionsCorrectionControllerCorrectApplication201Response,
-    _$AdmissionsCorrectionControllerCorrectApplication201Response,
+    _$AdmissionsCorrectionControllerCorrectApplication201Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$AdmissionsCorrectionControllerCorrectApplication201ResponseSerializer
     AdmissionsCorrectionControllerCorrectApplication201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$AdmissionsCorrectionControllerCorrectApplication201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AdmissionsCorrectionControllerCorrectApplication201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

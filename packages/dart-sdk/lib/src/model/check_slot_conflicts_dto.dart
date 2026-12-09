@@ -46,9 +46,8 @@ abstract class CheckSlotConflictsDto
 
   CheckSlotConflictsDto._();
 
-  factory CheckSlotConflictsDto([
-    void updates(CheckSlotConflictsDtoBuilder b),
-  ]) = _$CheckSlotConflictsDto;
+  factory CheckSlotConflictsDto(
+      [void updates(CheckSlotConflictsDtoBuilder b)]) = _$CheckSlotConflictsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CheckSlotConflictsDtoBuilder b) => b;
@@ -63,7 +62,7 @@ class _$CheckSlotConflictsDtoSerializer
   @override
   final Iterable<Type> types = const [
     CheckSlotConflictsDto,
-    _$CheckSlotConflictsDto,
+    _$CheckSlotConflictsDto
   ];
 
   @override
@@ -116,11 +115,9 @@ class _$CheckSlotConflictsDtoSerializer
     CheckSlotConflictsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

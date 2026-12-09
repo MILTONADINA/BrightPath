@@ -20,10 +20,8 @@ part 'comm_moderation_decisions_controller_restrict201_response.g.dart';
 @BuiltValue()
 abstract class CommModerationDecisionsControllerRestrict201Response
     implements
-        Built<
-          CommModerationDecisionsControllerRestrict201Response,
-          CommModerationDecisionsControllerRestrict201ResponseBuilder
-        > {
+        Built<CommModerationDecisionsControllerRestrict201Response,
+            CommModerationDecisionsControllerRestrict201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class CommModerationDecisionsControllerRestrict201Response
 
   CommModerationDecisionsControllerRestrict201Response._();
 
-  factory CommModerationDecisionsControllerRestrict201Response([
-    void updates(CommModerationDecisionsControllerRestrict201ResponseBuilder b),
-  ]) = _$CommModerationDecisionsControllerRestrict201Response;
+  factory CommModerationDecisionsControllerRestrict201Response(
+          [void updates(
+              CommModerationDecisionsControllerRestrict201ResponseBuilder b)]) =
+      _$CommModerationDecisionsControllerRestrict201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    CommModerationDecisionsControllerRestrict201ResponseBuilder b,
-  ) => b;
+          CommModerationDecisionsControllerRestrict201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<CommModerationDecisionsControllerRestrict201Response>
-  get serializer =>
-      _$CommModerationDecisionsControllerRestrict201ResponseSerializer();
+      get serializer =>
+          _$CommModerationDecisionsControllerRestrict201ResponseSerializer();
 }
 
 class _$CommModerationDecisionsControllerRestrict201ResponseSerializer
     implements
         PrimitiveSerializer<
-          CommModerationDecisionsControllerRestrict201Response
-        > {
+            CommModerationDecisionsControllerRestrict201Response> {
   @override
   final Iterable<Type> types = const [
     CommModerationDecisionsControllerRestrict201Response,
-    _$CommModerationDecisionsControllerRestrict201Response,
+    _$CommModerationDecisionsControllerRestrict201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$CommModerationDecisionsControllerRestrict201ResponseSerializer
     CommModerationDecisionsControllerRestrict201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

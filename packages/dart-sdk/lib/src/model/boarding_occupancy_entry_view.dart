@@ -43,9 +43,9 @@ abstract class BoardingOccupancyEntryView
 
   BoardingOccupancyEntryView._();
 
-  factory BoardingOccupancyEntryView([
-    void updates(BoardingOccupancyEntryViewBuilder b),
-  ]) = _$BoardingOccupancyEntryView;
+  factory BoardingOccupancyEntryView(
+          [void updates(BoardingOccupancyEntryViewBuilder b)]) =
+      _$BoardingOccupancyEntryView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BoardingOccupancyEntryViewBuilder b) => b;
@@ -60,7 +60,7 @@ class _$BoardingOccupancyEntryViewSerializer
   @override
   final Iterable<Type> types = const [
     BoardingOccupancyEntryView,
-    _$BoardingOccupancyEntryView,
+    _$BoardingOccupancyEntryView
   ];
 
   @override
@@ -84,9 +84,8 @@ class _$BoardingOccupancyEntryViewSerializer
     yield r'physical_state';
     yield serializers.serialize(
       object.physicalState,
-      specifiedType: const FullType(
-        BoardingOccupancyEntryViewPhysicalStateEnum,
-      ),
+      specifiedType:
+          const FullType(BoardingOccupancyEntryViewPhysicalStateEnum),
     );
     yield r'location';
     yield object.location == null
@@ -117,11 +116,9 @@ class _$BoardingOccupancyEntryViewSerializer
     BoardingOccupancyEntryView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -153,9 +150,8 @@ class _$BoardingOccupancyEntryViewSerializer
         case r'physical_state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              BoardingOccupancyEntryViewPhysicalStateEnum,
-            ),
+            specifiedType:
+                const FullType(BoardingOccupancyEntryViewPhysicalStateEnum),
           ) as BoardingOccupancyEntryViewPhysicalStateEnum;
           result.physicalState = valueDes;
           break;
@@ -224,10 +220,10 @@ class BoardingOccupancyEntryViewPhysicalStateEnum extends EnumClass {
       _$boardingOccupancyEntryViewPhysicalStateEnum_NOT_RECORDED;
 
   static Serializer<BoardingOccupancyEntryViewPhysicalStateEnum>
-  get serializer => _$boardingOccupancyEntryViewPhysicalStateEnumSerializer;
+      get serializer => _$boardingOccupancyEntryViewPhysicalStateEnumSerializer;
 
   const BoardingOccupancyEntryViewPhysicalStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<BoardingOccupancyEntryViewPhysicalStateEnum> get values =>
       _$boardingOccupancyEntryViewPhysicalStateEnumValues;

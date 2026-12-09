@@ -20,10 +20,8 @@ part 'enrollments_class_queries_controller_get_active_count200_response.g.dart';
 @BuiltValue()
 abstract class EnrollmentsClassQueriesControllerGetActiveCount200Response
     implements
-        Built<
-          EnrollmentsClassQueriesControllerGetActiveCount200Response,
-          EnrollmentsClassQueriesControllerGetActiveCount200ResponseBuilder
-        > {
+        Built<EnrollmentsClassQueriesControllerGetActiveCount200Response,
+            EnrollmentsClassQueriesControllerGetActiveCount200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class EnrollmentsClassQueriesControllerGetActiveCount200Response
 
   EnrollmentsClassQueriesControllerGetActiveCount200Response._();
 
-  factory EnrollmentsClassQueriesControllerGetActiveCount200Response([
-    void updates(
-      EnrollmentsClassQueriesControllerGetActiveCount200ResponseBuilder b,
-    ),
-  ]) = _$EnrollmentsClassQueriesControllerGetActiveCount200Response;
+  factory EnrollmentsClassQueriesControllerGetActiveCount200Response(
+          [void updates(
+              EnrollmentsClassQueriesControllerGetActiveCount200ResponseBuilder
+                  b)]) =
+      _$EnrollmentsClassQueriesControllerGetActiveCount200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    EnrollmentsClassQueriesControllerGetActiveCount200ResponseBuilder b,
-  ) => b;
+          EnrollmentsClassQueriesControllerGetActiveCount200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<EnrollmentsClassQueriesControllerGetActiveCount200Response>
-  get serializer =>
-      _$EnrollmentsClassQueriesControllerGetActiveCount200ResponseSerializer();
+      get serializer =>
+          _$EnrollmentsClassQueriesControllerGetActiveCount200ResponseSerializer();
 }
 
 class _$EnrollmentsClassQueriesControllerGetActiveCount200ResponseSerializer
     implements
         PrimitiveSerializer<
-          EnrollmentsClassQueriesControllerGetActiveCount200Response
-        > {
+            EnrollmentsClassQueriesControllerGetActiveCount200Response> {
   @override
   final Iterable<Type> types = const [
     EnrollmentsClassQueriesControllerGetActiveCount200Response,
-    _$EnrollmentsClassQueriesControllerGetActiveCount200Response,
+    _$EnrollmentsClassQueriesControllerGetActiveCount200Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$EnrollmentsClassQueriesControllerGetActiveCount200ResponseSerializer
     EnrollmentsClassQueriesControllerGetActiveCount200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$EnrollmentsClassQueriesControllerGetActiveCount200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required EnrollmentsClassQueriesControllerGetActiveCount200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

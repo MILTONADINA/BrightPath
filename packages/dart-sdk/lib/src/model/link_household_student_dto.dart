@@ -21,9 +21,9 @@ abstract class LinkHouseholdStudentDto
 
   LinkHouseholdStudentDto._();
 
-  factory LinkHouseholdStudentDto([
-    void updates(LinkHouseholdStudentDtoBuilder b),
-  ]) = _$LinkHouseholdStudentDto;
+  factory LinkHouseholdStudentDto(
+          [void updates(LinkHouseholdStudentDtoBuilder b)]) =
+      _$LinkHouseholdStudentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LinkHouseholdStudentDtoBuilder b) => b;
@@ -38,7 +38,7 @@ class _$LinkHouseholdStudentDtoSerializer
   @override
   final Iterable<Type> types = const [
     LinkHouseholdStudentDto,
-    _$LinkHouseholdStudentDto,
+    _$LinkHouseholdStudentDto
   ];
 
   @override
@@ -62,11 +62,9 @@ class _$LinkHouseholdStudentDtoSerializer
     LinkHouseholdStudentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

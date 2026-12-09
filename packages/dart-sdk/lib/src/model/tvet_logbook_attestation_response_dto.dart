@@ -27,10 +27,8 @@ part 'tvet_logbook_attestation_response_dto.g.dart';
 @BuiltValue()
 abstract class TvetLogbookAttestationResponseDto
     implements
-        Built<
-          TvetLogbookAttestationResponseDto,
-          TvetLogbookAttestationResponseDtoBuilder
-        > {
+        Built<TvetLogbookAttestationResponseDto,
+            TvetLogbookAttestationResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -60,7 +58,7 @@ abstract class TvetLogbookAttestationResponseDto
 
   @BuiltValueField(wireName: r'signer_authority_snapshot')
   TvetLogbookAttestationResponseDtoSignerAuthoritySnapshot?
-  get signerAuthoritySnapshot;
+      get signerAuthoritySnapshot;
 
   @BuiltValueField(wireName: r'signature')
   String get signature;
@@ -70,9 +68,9 @@ abstract class TvetLogbookAttestationResponseDto
 
   TvetLogbookAttestationResponseDto._();
 
-  factory TvetLogbookAttestationResponseDto([
-    void updates(TvetLogbookAttestationResponseDtoBuilder b),
-  ]) = _$TvetLogbookAttestationResponseDto;
+  factory TvetLogbookAttestationResponseDto(
+          [void updates(TvetLogbookAttestationResponseDtoBuilder b)]) =
+      _$TvetLogbookAttestationResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetLogbookAttestationResponseDtoBuilder b) => b;
@@ -87,7 +85,7 @@ class _$TvetLogbookAttestationResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TvetLogbookAttestationResponseDto,
-    _$TvetLogbookAttestationResponseDto,
+    _$TvetLogbookAttestationResponseDto
   ];
 
   @override
@@ -149,8 +147,7 @@ class _$TvetLogbookAttestationResponseDtoSerializer
         : serializers.serialize(
             object.signerAuthoritySnapshot,
             specifiedType: const FullType.nullable(
-              TvetLogbookAttestationResponseDtoSignerAuthoritySnapshot,
-            ),
+                TvetLogbookAttestationResponseDtoSignerAuthoritySnapshot),
           );
     yield r'signature';
     yield serializers.serialize(
@@ -170,11 +167,9 @@ class _$TvetLogbookAttestationResponseDtoSerializer
     TvetLogbookAttestationResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -256,8 +251,7 @@ class _$TvetLogbookAttestationResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              TvetLogbookAttestationResponseDtoSignerAuthoritySnapshot,
-            ),
+                TvetLogbookAttestationResponseDtoSignerAuthoritySnapshot),
           ) as TvetLogbookAttestationResponseDtoSignerAuthoritySnapshot?;
           if (valueDes == null) continue;
           result.signerAuthoritySnapshot.replace(valueDes);

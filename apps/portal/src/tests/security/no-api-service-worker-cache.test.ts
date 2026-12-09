@@ -26,7 +26,7 @@ const viteSource = readFileSync(path.join(portalRoot, 'vite.config.ts'), 'utf8')
 const BINARY_EXT = /\.(?:png|jpe?g|gif|webp|ico|woff2?|ttf|otf|eot|pdf|mp[34]|webm|zip|gz|wasm)$/i;
 const SCRIPT_EXT = /\.(?:[cm]?[jt]s|[jt]sx)$/i;
 /** Positive allowlist: the only executable scripts that may ship from public/. */
-const ALLOWED_SCRIPTS = ['load-fonts.js', 'sw-cleanup.js'];
+const ALLOWED_SCRIPTS = ['sw-cleanup.js'];
 
 function listFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

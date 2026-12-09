@@ -38,9 +38,9 @@ abstract class LmsDiscussionLegacyPostDto
 
   LmsDiscussionLegacyPostDto._();
 
-  factory LmsDiscussionLegacyPostDto([
-    void updates(LmsDiscussionLegacyPostDtoBuilder b),
-  ]) = _$LmsDiscussionLegacyPostDto;
+  factory LmsDiscussionLegacyPostDto(
+          [void updates(LmsDiscussionLegacyPostDtoBuilder b)]) =
+      _$LmsDiscussionLegacyPostDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsDiscussionLegacyPostDtoBuilder b) => b;
@@ -55,7 +55,7 @@ class _$LmsDiscussionLegacyPostDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsDiscussionLegacyPostDto,
-    _$LmsDiscussionLegacyPostDto,
+    _$LmsDiscussionLegacyPostDto
   ];
 
   @override
@@ -100,11 +100,9 @@ class _$LmsDiscussionLegacyPostDtoSerializer
     LmsDiscussionLegacyPostDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

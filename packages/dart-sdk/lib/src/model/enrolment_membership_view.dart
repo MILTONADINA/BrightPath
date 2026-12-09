@@ -57,9 +57,9 @@ abstract class EnrolmentMembershipView
 
   EnrolmentMembershipView._();
 
-  factory EnrolmentMembershipView([
-    void updates(EnrolmentMembershipViewBuilder b),
-  ]) = _$EnrolmentMembershipView;
+  factory EnrolmentMembershipView(
+          [void updates(EnrolmentMembershipViewBuilder b)]) =
+      _$EnrolmentMembershipView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EnrolmentMembershipViewBuilder b) => b;
@@ -74,7 +74,7 @@ class _$EnrolmentMembershipViewSerializer
   @override
   final Iterable<Type> types = const [
     EnrolmentMembershipView,
-    _$EnrolmentMembershipView,
+    _$EnrolmentMembershipView
   ];
 
   @override
@@ -143,11 +143,9 @@ class _$EnrolmentMembershipViewSerializer
     EnrolmentMembershipView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

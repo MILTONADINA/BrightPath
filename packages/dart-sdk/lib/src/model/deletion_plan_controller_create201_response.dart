@@ -20,10 +20,8 @@ part 'deletion_plan_controller_create201_response.g.dart';
 @BuiltValue()
 abstract class DeletionPlanControllerCreate201Response
     implements
-        Built<
-          DeletionPlanControllerCreate201Response,
-          DeletionPlanControllerCreate201ResponseBuilder
-        > {
+        Built<DeletionPlanControllerCreate201Response,
+            DeletionPlanControllerCreate201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class DeletionPlanControllerCreate201Response
 
   DeletionPlanControllerCreate201Response._();
 
-  factory DeletionPlanControllerCreate201Response([
-    void updates(DeletionPlanControllerCreate201ResponseBuilder b),
-  ]) = _$DeletionPlanControllerCreate201Response;
+  factory DeletionPlanControllerCreate201Response(
+          [void updates(DeletionPlanControllerCreate201ResponseBuilder b)]) =
+      _$DeletionPlanControllerCreate201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DeletionPlanControllerCreate201ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$DeletionPlanControllerCreate201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     DeletionPlanControllerCreate201Response,
-    _$DeletionPlanControllerCreate201Response,
+    _$DeletionPlanControllerCreate201Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$DeletionPlanControllerCreate201ResponseSerializer
     DeletionPlanControllerCreate201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -127,9 +123,8 @@ class _$DeletionPlanControllerCreate201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TenancyLifecycleDeletionPlanResponseDto,
-            ),
+            specifiedType:
+                const FullType(TenancyLifecycleDeletionPlanResponseDto),
           ) as TenancyLifecycleDeletionPlanResponseDto;
           result.data.replace(valueDes);
           break;

@@ -27,9 +27,8 @@ abstract class LibraryCustodyPageDto
 
   LibraryCustodyPageDto._();
 
-  factory LibraryCustodyPageDto([
-    void updates(LibraryCustodyPageDtoBuilder b),
-  ]) = _$LibraryCustodyPageDto;
+  factory LibraryCustodyPageDto(
+      [void updates(LibraryCustodyPageDtoBuilder b)]) = _$LibraryCustodyPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LibraryCustodyPageDtoBuilder b) => b;
@@ -44,7 +43,7 @@ class _$LibraryCustodyPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     LibraryCustodyPageDto,
-    _$LibraryCustodyPageDto,
+    _$LibraryCustodyPageDto
   ];
 
   @override
@@ -58,9 +57,8 @@ class _$LibraryCustodyPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LibraryCustodyTransitionDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(LibraryCustodyTransitionDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -75,11 +73,9 @@ class _$LibraryCustodyPageDtoSerializer
     LibraryCustodyPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -97,9 +93,8 @@ class _$LibraryCustodyPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LibraryCustodyTransitionDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(LibraryCustodyTransitionDto)]),
           ) as BuiltList<LibraryCustodyTransitionDto>;
           result.data.replace(valueDes);
           break;

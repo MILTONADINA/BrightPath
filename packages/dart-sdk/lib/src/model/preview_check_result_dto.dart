@@ -72,9 +72,8 @@ abstract class PreviewCheckResultDto
 
   PreviewCheckResultDto._();
 
-  factory PreviewCheckResultDto([
-    void updates(PreviewCheckResultDtoBuilder b),
-  ]) = _$PreviewCheckResultDto;
+  factory PreviewCheckResultDto(
+      [void updates(PreviewCheckResultDtoBuilder b)]) = _$PreviewCheckResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PreviewCheckResultDtoBuilder b) => b;
@@ -89,7 +88,7 @@ class _$PreviewCheckResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     PreviewCheckResultDto,
-    _$PreviewCheckResultDto,
+    _$PreviewCheckResultDto
   ];
 
   @override
@@ -140,9 +139,8 @@ class _$PreviewCheckResultDtoSerializer
         ? null
         : serializers.serialize(
             object.smsEncoding,
-            specifiedType: const FullType.nullable(
-              PreviewCheckResultDtoSmsEncodingEnum,
-            ),
+            specifiedType:
+                const FullType.nullable(PreviewCheckResultDtoSmsEncodingEnum),
           );
     yield r'sms_segments';
     yield object.smsSegments == null
@@ -171,11 +169,9 @@ class _$PreviewCheckResultDtoSerializer
     PreviewCheckResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -242,9 +238,8 @@ class _$PreviewCheckResultDtoSerializer
         case r'sms_encoding':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              PreviewCheckResultDtoSmsEncodingEnum,
-            ),
+            specifiedType:
+                const FullType.nullable(PreviewCheckResultDtoSmsEncodingEnum),
           ) as PreviewCheckResultDtoSmsEncodingEnum?;
           if (valueDes == null) continue;
           result.smsEncoding = valueDes;

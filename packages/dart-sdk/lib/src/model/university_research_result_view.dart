@@ -24,10 +24,8 @@ part 'university_research_result_view.g.dart';
 @BuiltValue()
 abstract class UniversityResearchResultView
     implements
-        Built<
-          UniversityResearchResultView,
-          UniversityResearchResultViewBuilder
-        > {
+        Built<UniversityResearchResultView,
+            UniversityResearchResultViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -54,9 +52,9 @@ abstract class UniversityResearchResultView
 
   UniversityResearchResultView._();
 
-  factory UniversityResearchResultView([
-    void updates(UniversityResearchResultViewBuilder b),
-  ]) = _$UniversityResearchResultView;
+  factory UniversityResearchResultView(
+          [void updates(UniversityResearchResultViewBuilder b)]) =
+      _$UniversityResearchResultView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityResearchResultViewBuilder b) => b;
@@ -71,7 +69,7 @@ class _$UniversityResearchResultViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityResearchResultView,
-    _$UniversityResearchResultView,
+    _$UniversityResearchResultView
   ];
 
   @override
@@ -105,9 +103,8 @@ class _$UniversityResearchResultViewSerializer
     yield r'reasons';
     yield serializers.serialize(
       object.reasons,
-      specifiedType: const FullType(BuiltList, [
-        FullType(UniversityResearchResultReasonView),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(UniversityResearchResultReasonView)]),
     );
     yield r'award_projection';
     yield serializers.serialize(
@@ -132,11 +129,9 @@ class _$UniversityResearchResultViewSerializer
     UniversityResearchResultView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -182,9 +177,8 @@ class _$UniversityResearchResultViewSerializer
         case r'reasons':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(UniversityResearchResultReasonView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(UniversityResearchResultReasonView)]),
           ) as BuiltList<UniversityResearchResultReasonView>;
           result.reasons.replace(valueDes);
           break;

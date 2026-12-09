@@ -1,7 +1,7 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
-  assertScopeCoversOrganization,
+  scopeCoversOrganization,
   type ActorOrganizationScope,
 } from '../common/organization-scope.helper';
 
@@ -49,10 +49,12 @@ export async function tenantForTargetUser(
     where: { id: targetUserId, tenant_id: tenantId },
     select: { organization_id: true },
   });
-  if (!target) throw new NotFoundException('User not found in tenant');
-  assertScopeCoversOrganization(
-    scope ?? { tenantWide: false, organizationIds: [] },
-    target.organization_id ?? null,
-  );
+  if (
+    !target ||
+    !scope ||
+    !scopeCoversOrganization(scope, target.organization_id)
+  ) {
+    throw new NotFoundException('User not found');
+  }
   return tenantId;
 }

@@ -20,10 +20,8 @@ part 'recruitment_requisition_review_controller_review_status200_response.g.dart
 @BuiltValue()
 abstract class RecruitmentRequisitionReviewControllerReviewStatus200Response
     implements
-        Built<
-          RecruitmentRequisitionReviewControllerReviewStatus200Response,
-          RecruitmentRequisitionReviewControllerReviewStatus200ResponseBuilder
-        > {
+        Built<RecruitmentRequisitionReviewControllerReviewStatus200Response,
+            RecruitmentRequisitionReviewControllerReviewStatus200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class RecruitmentRequisitionReviewControllerReviewStatus200Response
 
   RecruitmentRequisitionReviewControllerReviewStatus200Response._();
 
-  factory RecruitmentRequisitionReviewControllerReviewStatus200Response([
-    void updates(
-      RecruitmentRequisitionReviewControllerReviewStatus200ResponseBuilder b,
-    ),
-  ]) = _$RecruitmentRequisitionReviewControllerReviewStatus200Response;
+  factory RecruitmentRequisitionReviewControllerReviewStatus200Response(
+          [void updates(
+              RecruitmentRequisitionReviewControllerReviewStatus200ResponseBuilder
+                  b)]) =
+      _$RecruitmentRequisitionReviewControllerReviewStatus200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RecruitmentRequisitionReviewControllerReviewStatus200ResponseBuilder b,
-  ) => b;
+          RecruitmentRequisitionReviewControllerReviewStatus200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    RecruitmentRequisitionReviewControllerReviewStatus200Response
-  >
-  get serializer =>
-      _$RecruitmentRequisitionReviewControllerReviewStatus200ResponseSerializer();
+          RecruitmentRequisitionReviewControllerReviewStatus200Response>
+      get serializer =>
+          _$RecruitmentRequisitionReviewControllerReviewStatus200ResponseSerializer();
 }
 
 class _$RecruitmentRequisitionReviewControllerReviewStatus200ResponseSerializer
     implements
         PrimitiveSerializer<
-          RecruitmentRequisitionReviewControllerReviewStatus200Response
-        > {
+            RecruitmentRequisitionReviewControllerReviewStatus200Response> {
   @override
   final Iterable<Type> types = const [
     RecruitmentRequisitionReviewControllerReviewStatus200Response,
-    _$RecruitmentRequisitionReviewControllerReviewStatus200Response,
+    _$RecruitmentRequisitionReviewControllerReviewStatus200Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$RecruitmentRequisitionReviewControllerReviewStatus200ResponseSerializer
     RecruitmentRequisitionReviewControllerReviewStatus200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$RecruitmentRequisitionReviewControllerReviewStatus200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required RecruitmentRequisitionReviewControllerReviewStatus200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -139,9 +134,8 @@ class _$RecruitmentRequisitionReviewControllerReviewStatus200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecruitmentRequisitionReviewStatusDto,
-            ),
+            specifiedType:
+                const FullType(RecruitmentRequisitionReviewStatusDto),
           ) as RecruitmentRequisitionReviewStatusDto;
           result.data.replace(valueDes);
           break;

@@ -27,9 +27,9 @@ abstract class ConfiguredRosterPageDto
 
   ConfiguredRosterPageDto._();
 
-  factory ConfiguredRosterPageDto([
-    void updates(ConfiguredRosterPageDtoBuilder b),
-  ]) = _$ConfiguredRosterPageDto;
+  factory ConfiguredRosterPageDto(
+          [void updates(ConfiguredRosterPageDtoBuilder b)]) =
+      _$ConfiguredRosterPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConfiguredRosterPageDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$ConfiguredRosterPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     ConfiguredRosterPageDto,
-    _$ConfiguredRosterPageDto,
+    _$ConfiguredRosterPageDto
   ];
 
   @override
@@ -58,9 +58,8 @@ class _$ConfiguredRosterPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ConfiguredRosterEntryDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(ConfiguredRosterEntryDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -75,11 +74,9 @@ class _$ConfiguredRosterPageDtoSerializer
     ConfiguredRosterPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -97,9 +94,8 @@ class _$ConfiguredRosterPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ConfiguredRosterEntryDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(ConfiguredRosterEntryDto)]),
           ) as BuiltList<ConfiguredRosterEntryDto>;
           result.data.replace(valueDes);
           break;

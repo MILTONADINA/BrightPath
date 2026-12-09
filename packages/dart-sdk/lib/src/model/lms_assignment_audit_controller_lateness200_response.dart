@@ -20,10 +20,8 @@ part 'lms_assignment_audit_controller_lateness200_response.g.dart';
 @BuiltValue()
 abstract class LmsAssignmentAuditControllerLateness200Response
     implements
-        Built<
-          LmsAssignmentAuditControllerLateness200Response,
-          LmsAssignmentAuditControllerLateness200ResponseBuilder
-        > {
+        Built<LmsAssignmentAuditControllerLateness200Response,
+            LmsAssignmentAuditControllerLateness200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class LmsAssignmentAuditControllerLateness200Response
 
   LmsAssignmentAuditControllerLateness200Response._();
 
-  factory LmsAssignmentAuditControllerLateness200Response([
-    void updates(LmsAssignmentAuditControllerLateness200ResponseBuilder b),
-  ]) = _$LmsAssignmentAuditControllerLateness200Response;
+  factory LmsAssignmentAuditControllerLateness200Response(
+          [void updates(
+              LmsAssignmentAuditControllerLateness200ResponseBuilder b)]) =
+      _$LmsAssignmentAuditControllerLateness200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LmsAssignmentAuditControllerLateness200ResponseBuilder b,
-  ) => b;
+          LmsAssignmentAuditControllerLateness200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LmsAssignmentAuditControllerLateness200Response>
-  get serializer =>
-      _$LmsAssignmentAuditControllerLateness200ResponseSerializer();
+      get serializer =>
+          _$LmsAssignmentAuditControllerLateness200ResponseSerializer();
 }
 
 class _$LmsAssignmentAuditControllerLateness200ResponseSerializer
@@ -59,7 +58,7 @@ class _$LmsAssignmentAuditControllerLateness200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LmsAssignmentAuditControllerLateness200Response,
-    _$LmsAssignmentAuditControllerLateness200Response,
+    _$LmsAssignmentAuditControllerLateness200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$LmsAssignmentAuditControllerLateness200ResponseSerializer
     LmsAssignmentAuditControllerLateness200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -20,10 +20,8 @@ part 'finance_ledger_allocation_controller_allocate201_response.g.dart';
 @BuiltValue()
 abstract class FinanceLedgerAllocationControllerAllocate201Response
     implements
-        Built<
-          FinanceLedgerAllocationControllerAllocate201Response,
-          FinanceLedgerAllocationControllerAllocate201ResponseBuilder
-        > {
+        Built<FinanceLedgerAllocationControllerAllocate201Response,
+            FinanceLedgerAllocationControllerAllocate201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class FinanceLedgerAllocationControllerAllocate201Response
 
   FinanceLedgerAllocationControllerAllocate201Response._();
 
-  factory FinanceLedgerAllocationControllerAllocate201Response([
-    void updates(FinanceLedgerAllocationControllerAllocate201ResponseBuilder b),
-  ]) = _$FinanceLedgerAllocationControllerAllocate201Response;
+  factory FinanceLedgerAllocationControllerAllocate201Response(
+          [void updates(
+              FinanceLedgerAllocationControllerAllocate201ResponseBuilder b)]) =
+      _$FinanceLedgerAllocationControllerAllocate201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinanceLedgerAllocationControllerAllocate201ResponseBuilder b,
-  ) => b;
+          FinanceLedgerAllocationControllerAllocate201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinanceLedgerAllocationControllerAllocate201Response>
-  get serializer =>
-      _$FinanceLedgerAllocationControllerAllocate201ResponseSerializer();
+      get serializer =>
+          _$FinanceLedgerAllocationControllerAllocate201ResponseSerializer();
 }
 
 class _$FinanceLedgerAllocationControllerAllocate201ResponseSerializer
     implements
         PrimitiveSerializer<
-          FinanceLedgerAllocationControllerAllocate201Response
-        > {
+            FinanceLedgerAllocationControllerAllocate201Response> {
   @override
   final Iterable<Type> types = const [
     FinanceLedgerAllocationControllerAllocate201Response,
-    _$FinanceLedgerAllocationControllerAllocate201Response,
+    _$FinanceLedgerAllocationControllerAllocate201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$FinanceLedgerAllocationControllerAllocate201ResponseSerializer
     FinanceLedgerAllocationControllerAllocate201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

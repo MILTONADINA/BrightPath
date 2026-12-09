@@ -19,10 +19,8 @@ part 'paginated_conversations_response_dto.g.dart';
 @BuiltValue()
 abstract class PaginatedConversationsResponseDto
     implements
-        Built<
-          PaginatedConversationsResponseDto,
-          PaginatedConversationsResponseDtoBuilder
-        > {
+        Built<PaginatedConversationsResponseDto,
+            PaginatedConversationsResponseDtoBuilder> {
   /// Conversation rows in this page
   @BuiltValueField(wireName: r'data')
   BuiltList<ConversationResponseDto> get data;
@@ -33,9 +31,9 @@ abstract class PaginatedConversationsResponseDto
 
   PaginatedConversationsResponseDto._();
 
-  factory PaginatedConversationsResponseDto([
-    void updates(PaginatedConversationsResponseDtoBuilder b),
-  ]) = _$PaginatedConversationsResponseDto;
+  factory PaginatedConversationsResponseDto(
+          [void updates(PaginatedConversationsResponseDtoBuilder b)]) =
+      _$PaginatedConversationsResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PaginatedConversationsResponseDtoBuilder b) => b;
@@ -50,7 +48,7 @@ class _$PaginatedConversationsResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PaginatedConversationsResponseDto,
-    _$PaginatedConversationsResponseDto,
+    _$PaginatedConversationsResponseDto
   ];
 
   @override
@@ -64,9 +62,8 @@ class _$PaginatedConversationsResponseDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ConversationResponseDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(ConversationResponseDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -81,11 +78,9 @@ class _$PaginatedConversationsResponseDtoSerializer
     PaginatedConversationsResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -103,9 +98,8 @@ class _$PaginatedConversationsResponseDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ConversationResponseDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(ConversationResponseDto)]),
           ) as BuiltList<ConversationResponseDto>;
           result.data.replace(valueDes);
           break;

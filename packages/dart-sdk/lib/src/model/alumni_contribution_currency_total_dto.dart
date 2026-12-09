@@ -17,10 +17,8 @@ part 'alumni_contribution_currency_total_dto.g.dart';
 @BuiltValue()
 abstract class AlumniContributionCurrencyTotalDto
     implements
-        Built<
-          AlumniContributionCurrencyTotalDto,
-          AlumniContributionCurrencyTotalDtoBuilder
-        > {
+        Built<AlumniContributionCurrencyTotalDto,
+            AlumniContributionCurrencyTotalDtoBuilder> {
   /// ISO-4217 currency code
   @BuiltValueField(wireName: r'currency')
   String get currency;
@@ -35,9 +33,9 @@ abstract class AlumniContributionCurrencyTotalDto
 
   AlumniContributionCurrencyTotalDto._();
 
-  factory AlumniContributionCurrencyTotalDto([
-    void updates(AlumniContributionCurrencyTotalDtoBuilder b),
-  ]) = _$AlumniContributionCurrencyTotalDto;
+  factory AlumniContributionCurrencyTotalDto(
+          [void updates(AlumniContributionCurrencyTotalDtoBuilder b)]) =
+      _$AlumniContributionCurrencyTotalDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniContributionCurrencyTotalDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$AlumniContributionCurrencyTotalDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniContributionCurrencyTotalDto,
-    _$AlumniContributionCurrencyTotalDto,
+    _$AlumniContributionCurrencyTotalDto
   ];
 
   @override
@@ -86,11 +84,9 @@ class _$AlumniContributionCurrencyTotalDtoSerializer
     AlumniContributionCurrencyTotalDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

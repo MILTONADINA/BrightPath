@@ -17,10 +17,8 @@ part 'privacy_anonymized_report_cell_dto.g.dart';
 @BuiltValue()
 abstract class PrivacyAnonymizedReportCellDto
     implements
-        Built<
-          PrivacyAnonymizedReportCellDto,
-          PrivacyAnonymizedReportCellDtoBuilder
-        > {
+        Built<PrivacyAnonymizedReportCellDto,
+            PrivacyAnonymizedReportCellDtoBuilder> {
   @BuiltValueField(wireName: r'key')
   String get key;
 
@@ -33,9 +31,9 @@ abstract class PrivacyAnonymizedReportCellDto
 
   PrivacyAnonymizedReportCellDto._();
 
-  factory PrivacyAnonymizedReportCellDto([
-    void updates(PrivacyAnonymizedReportCellDtoBuilder b),
-  ]) = _$PrivacyAnonymizedReportCellDto;
+  factory PrivacyAnonymizedReportCellDto(
+          [void updates(PrivacyAnonymizedReportCellDtoBuilder b)]) =
+      _$PrivacyAnonymizedReportCellDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyAnonymizedReportCellDtoBuilder b) => b;
@@ -50,7 +48,7 @@ class _$PrivacyAnonymizedReportCellDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyAnonymizedReportCellDto,
-    _$PrivacyAnonymizedReportCellDto,
+    _$PrivacyAnonymizedReportCellDto
   ];
 
   @override
@@ -86,11 +84,9 @@ class _$PrivacyAnonymizedReportCellDtoSerializer
     PrivacyAnonymizedReportCellDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

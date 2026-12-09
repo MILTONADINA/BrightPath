@@ -18,10 +18,8 @@ part 'principal_custom_role_component_view.g.dart';
 @BuiltValue()
 abstract class PrincipalCustomRoleComponentView
     implements
-        Built<
-          PrincipalCustomRoleComponentView,
-          PrincipalCustomRoleComponentViewBuilder
-        > {
+        Built<PrincipalCustomRoleComponentView,
+            PrincipalCustomRoleComponentViewBuilder> {
   @BuiltValueField(wireName: r'operations')
   BuiltList<String> get operations;
 
@@ -33,9 +31,9 @@ abstract class PrincipalCustomRoleComponentView
 
   PrincipalCustomRoleComponentView._();
 
-  factory PrincipalCustomRoleComponentView([
-    void updates(PrincipalCustomRoleComponentViewBuilder b),
-  ]) = _$PrincipalCustomRoleComponentView;
+  factory PrincipalCustomRoleComponentView(
+          [void updates(PrincipalCustomRoleComponentViewBuilder b)]) =
+      _$PrincipalCustomRoleComponentView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrincipalCustomRoleComponentViewBuilder b) => b;
@@ -50,7 +48,7 @@ class _$PrincipalCustomRoleComponentViewSerializer
   @override
   final Iterable<Type> types = const [
     PrincipalCustomRoleComponentView,
-    _$PrincipalCustomRoleComponentView,
+    _$PrincipalCustomRoleComponentView
   ];
 
   @override
@@ -84,11 +82,9 @@ class _$PrincipalCustomRoleComponentViewSerializer
     PrincipalCustomRoleComponentView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

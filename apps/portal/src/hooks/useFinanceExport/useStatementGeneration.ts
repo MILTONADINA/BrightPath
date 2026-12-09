@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { downloadHtml } from '@/lib/exports/portal-export';
 import { useQuery } from "@tanstack/react-query";
 import { downloadDayLabel } from "@/lib/utils/download";
 import { useAuth } from "@/contexts/AuthContext";
@@ -66,26 +67,11 @@ export function useStatementGeneration() {
 
       const htmlContent = buildStatementHTML(student, statementData);
 
-      const blob = new Blob([htmlContent], { type: "text/html" });
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `statement_${student.admission_number || student.id}_${
-        downloadDayLabel()
-      }.html`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-
-      const printWindow = window.open(url, "_blank");
-      if (printWindow) {
-        printWindow.onload = () => {
-          printWindow.print();
-          window.URL.revokeObjectURL(url);
-        };
-      } else {
-        window.URL.revokeObjectURL(url);
-      }
+      downloadHtml(
+        htmlContent,
+        `statement_${student.admission_number || student.id}_${downloadDayLabel()}.html`,
+        true
+      );
 
       toast.success(
         "Statement generated successfully. Use browser print to save as PDF."

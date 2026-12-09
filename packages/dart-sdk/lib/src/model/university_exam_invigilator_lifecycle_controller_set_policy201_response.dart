@@ -20,10 +20,8 @@ part 'university_exam_invigilator_lifecycle_controller_set_policy201_response.g.
 @BuiltValue()
 abstract class UniversityExamInvigilatorLifecycleControllerSetPolicy201Response
     implements
-        Built<
-          UniversityExamInvigilatorLifecycleControllerSetPolicy201Response,
-          UniversityExamInvigilatorLifecycleControllerSetPolicy201ResponseBuilder
-        > {
+        Built<UniversityExamInvigilatorLifecycleControllerSetPolicy201Response,
+            UniversityExamInvigilatorLifecycleControllerSetPolicy201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class UniversityExamInvigilatorLifecycleControllerSetPolicy201Response
 
   UniversityExamInvigilatorLifecycleControllerSetPolicy201Response._();
 
-  factory UniversityExamInvigilatorLifecycleControllerSetPolicy201Response([
-    void updates(
-      UniversityExamInvigilatorLifecycleControllerSetPolicy201ResponseBuilder b,
-    ),
-  ]) = _$UniversityExamInvigilatorLifecycleControllerSetPolicy201Response;
+  factory UniversityExamInvigilatorLifecycleControllerSetPolicy201Response(
+          [void updates(
+              UniversityExamInvigilatorLifecycleControllerSetPolicy201ResponseBuilder
+                  b)]) =
+      _$UniversityExamInvigilatorLifecycleControllerSetPolicy201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityExamInvigilatorLifecycleControllerSetPolicy201ResponseBuilder b,
-  ) => b;
+          UniversityExamInvigilatorLifecycleControllerSetPolicy201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    UniversityExamInvigilatorLifecycleControllerSetPolicy201Response
-  >
-  get serializer =>
-      _$UniversityExamInvigilatorLifecycleControllerSetPolicy201ResponseSerializer();
+          UniversityExamInvigilatorLifecycleControllerSetPolicy201Response>
+      get serializer =>
+          _$UniversityExamInvigilatorLifecycleControllerSetPolicy201ResponseSerializer();
 }
 
 class _$UniversityExamInvigilatorLifecycleControllerSetPolicy201ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityExamInvigilatorLifecycleControllerSetPolicy201Response
-        > {
+            UniversityExamInvigilatorLifecycleControllerSetPolicy201Response> {
   @override
   final Iterable<Type> types = const [
     UniversityExamInvigilatorLifecycleControllerSetPolicy201Response,
-    _$UniversityExamInvigilatorLifecycleControllerSetPolicy201Response,
+    _$UniversityExamInvigilatorLifecycleControllerSetPolicy201Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$UniversityExamInvigilatorLifecycleControllerSetPolicy201ResponseSerializ
     UniversityExamInvigilatorLifecycleControllerSetPolicy201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$UniversityExamInvigilatorLifecycleControllerSetPolicy201ResponseSerializ
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityExamInvigilatorLifecycleControllerSetPolicy201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

@@ -19,10 +19,8 @@ part 'assessment_definition_version_page_dto.g.dart';
 @BuiltValue()
 abstract class AssessmentDefinitionVersionPageDto
     implements
-        Built<
-          AssessmentDefinitionVersionPageDto,
-          AssessmentDefinitionVersionPageDtoBuilder
-        > {
+        Built<AssessmentDefinitionVersionPageDto,
+            AssessmentDefinitionVersionPageDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<AssessmentDefinitionVersionDto> get items;
 
@@ -35,9 +33,9 @@ abstract class AssessmentDefinitionVersionPageDto
 
   AssessmentDefinitionVersionPageDto._();
 
-  factory AssessmentDefinitionVersionPageDto([
-    void updates(AssessmentDefinitionVersionPageDtoBuilder b),
-  ]) = _$AssessmentDefinitionVersionPageDto;
+  factory AssessmentDefinitionVersionPageDto(
+          [void updates(AssessmentDefinitionVersionPageDtoBuilder b)]) =
+      _$AssessmentDefinitionVersionPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssessmentDefinitionVersionPageDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$AssessmentDefinitionVersionPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssessmentDefinitionVersionPageDto,
-    _$AssessmentDefinitionVersionPageDto,
+    _$AssessmentDefinitionVersionPageDto
   ];
 
   @override
@@ -66,9 +64,8 @@ class _$AssessmentDefinitionVersionPageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AssessmentDefinitionVersionDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AssessmentDefinitionVersionDto)]),
     );
     yield r'has_more';
     yield serializers.serialize(
@@ -90,11 +87,9 @@ class _$AssessmentDefinitionVersionPageDtoSerializer
     AssessmentDefinitionVersionPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -112,9 +107,8 @@ class _$AssessmentDefinitionVersionPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AssessmentDefinitionVersionDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AssessmentDefinitionVersionDto)]),
           ) as BuiltList<AssessmentDefinitionVersionDto>;
           result.items.replace(valueDes);
           break;

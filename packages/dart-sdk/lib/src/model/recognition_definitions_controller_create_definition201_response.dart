@@ -20,10 +20,8 @@ part 'recognition_definitions_controller_create_definition201_response.g.dart';
 @BuiltValue()
 abstract class RecognitionDefinitionsControllerCreateDefinition201Response
     implements
-        Built<
-          RecognitionDefinitionsControllerCreateDefinition201Response,
-          RecognitionDefinitionsControllerCreateDefinition201ResponseBuilder
-        > {
+        Built<RecognitionDefinitionsControllerCreateDefinition201Response,
+            RecognitionDefinitionsControllerCreateDefinition201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class RecognitionDefinitionsControllerCreateDefinition201Response
 
   RecognitionDefinitionsControllerCreateDefinition201Response._();
 
-  factory RecognitionDefinitionsControllerCreateDefinition201Response([
-    void updates(
-      RecognitionDefinitionsControllerCreateDefinition201ResponseBuilder b,
-    ),
-  ]) = _$RecognitionDefinitionsControllerCreateDefinition201Response;
+  factory RecognitionDefinitionsControllerCreateDefinition201Response(
+          [void updates(
+              RecognitionDefinitionsControllerCreateDefinition201ResponseBuilder
+                  b)]) =
+      _$RecognitionDefinitionsControllerCreateDefinition201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RecognitionDefinitionsControllerCreateDefinition201ResponseBuilder b,
-  ) => b;
+          RecognitionDefinitionsControllerCreateDefinition201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RecognitionDefinitionsControllerCreateDefinition201Response>
-  get serializer =>
-      _$RecognitionDefinitionsControllerCreateDefinition201ResponseSerializer();
+      get serializer =>
+          _$RecognitionDefinitionsControllerCreateDefinition201ResponseSerializer();
 }
 
 class _$RecognitionDefinitionsControllerCreateDefinition201ResponseSerializer
     implements
         PrimitiveSerializer<
-          RecognitionDefinitionsControllerCreateDefinition201Response
-        > {
+            RecognitionDefinitionsControllerCreateDefinition201Response> {
   @override
   final Iterable<Type> types = const [
     RecognitionDefinitionsControllerCreateDefinition201Response,
-    _$RecognitionDefinitionsControllerCreateDefinition201Response,
+    _$RecognitionDefinitionsControllerCreateDefinition201Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$RecognitionDefinitionsControllerCreateDefinition201ResponseSerializer
     RecognitionDefinitionsControllerCreateDefinition201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$RecognitionDefinitionsControllerCreateDefinition201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required RecognitionDefinitionsControllerCreateDefinition201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

@@ -17,10 +17,8 @@ part 'institution_model_guardian_policy_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelGuardianPolicyDto
     implements
-        Built<
-          InstitutionModelGuardianPolicyDto,
-          InstitutionModelGuardianPolicyDtoBuilder
-        > {
+        Built<InstitutionModelGuardianPolicyDto,
+            InstitutionModelGuardianPolicyDtoBuilder> {
   /// Whether a minor subject needs an active guardian relationship.
   @BuiltValueField(wireName: r'minor_requires_guardian')
   bool? get minorRequiresGuardian;
@@ -28,14 +26,14 @@ abstract class InstitutionModelGuardianPolicyDto
   /// Guardian access to an adult subject: only with that adult’s explicit grant, or never.
   @BuiltValueField(wireName: r'adult_guardian_access')
   InstitutionModelGuardianPolicyDtoAdultGuardianAccessEnum?
-  get adultGuardianAccess;
+      get adultGuardianAccess;
   // enum adultGuardianAccessEnum {  explicit_grant_only,  none,  };
 
   InstitutionModelGuardianPolicyDto._();
 
-  factory InstitutionModelGuardianPolicyDto([
-    void updates(InstitutionModelGuardianPolicyDtoBuilder b),
-  ]) = _$InstitutionModelGuardianPolicyDto;
+  factory InstitutionModelGuardianPolicyDto(
+          [void updates(InstitutionModelGuardianPolicyDtoBuilder b)]) =
+      _$InstitutionModelGuardianPolicyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelGuardianPolicyDtoBuilder b) => b;
@@ -50,7 +48,7 @@ class _$InstitutionModelGuardianPolicyDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelGuardianPolicyDto,
-    _$InstitutionModelGuardianPolicyDto,
+    _$InstitutionModelGuardianPolicyDto
   ];
 
   @override
@@ -73,8 +71,7 @@ class _$InstitutionModelGuardianPolicyDtoSerializer
       yield serializers.serialize(
         object.adultGuardianAccess,
         specifiedType: const FullType(
-          InstitutionModelGuardianPolicyDtoAdultGuardianAccessEnum,
-        ),
+            InstitutionModelGuardianPolicyDtoAdultGuardianAccessEnum),
       );
     }
   }
@@ -85,11 +82,9 @@ class _$InstitutionModelGuardianPolicyDtoSerializer
     InstitutionModelGuardianPolicyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -115,8 +110,7 @@ class _$InstitutionModelGuardianPolicyDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              InstitutionModelGuardianPolicyDtoAdultGuardianAccessEnum,
-            ),
+                InstitutionModelGuardianPolicyDtoAdultGuardianAccessEnum),
           ) as InstitutionModelGuardianPolicyDtoAdultGuardianAccessEnum;
           result.adultGuardianAccess = valueDes;
           break;
@@ -154,7 +148,7 @@ class InstitutionModelGuardianPolicyDtoAdultGuardianAccessEnum
   /// Guardian access to an adult subject: only with that adult’s explicit grant, or never.
   @BuiltValueEnumConst(wireName: r'explicit_grant_only')
   static const InstitutionModelGuardianPolicyDtoAdultGuardianAccessEnum
-  explicitGrantOnly =
+      explicitGrantOnly =
       _$institutionModelGuardianPolicyDtoAdultGuardianAccessEnum_explicitGrantOnly;
 
   /// Guardian access to an adult subject: only with that adult’s explicit grant, or never.
@@ -163,16 +157,16 @@ class InstitutionModelGuardianPolicyDtoAdultGuardianAccessEnum
       _$institutionModelGuardianPolicyDtoAdultGuardianAccessEnum_none;
 
   static Serializer<InstitutionModelGuardianPolicyDtoAdultGuardianAccessEnum>
-  get serializer =>
-      _$institutionModelGuardianPolicyDtoAdultGuardianAccessEnumSerializer;
+      get serializer =>
+          _$institutionModelGuardianPolicyDtoAdultGuardianAccessEnumSerializer;
 
   const InstitutionModelGuardianPolicyDtoAdultGuardianAccessEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<InstitutionModelGuardianPolicyDtoAdultGuardianAccessEnum>
-  get values =>
-      _$institutionModelGuardianPolicyDtoAdultGuardianAccessEnumValues;
+      get values =>
+          _$institutionModelGuardianPolicyDtoAdultGuardianAccessEnumValues;
   static InstitutionModelGuardianPolicyDtoAdultGuardianAccessEnum valueOf(
-    String name,
-  ) => _$institutionModelGuardianPolicyDtoAdultGuardianAccessEnumValueOf(name);
+          String name) =>
+      _$institutionModelGuardianPolicyDtoAdultGuardianAccessEnumValueOf(name);
 }

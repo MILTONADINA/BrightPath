@@ -21,10 +21,8 @@ part 'library_reservation_policy_version_view.g.dart';
 @BuiltValue()
 abstract class LibraryReservationPolicyVersionView
     implements
-        Built<
-          LibraryReservationPolicyVersionView,
-          LibraryReservationPolicyVersionViewBuilder
-        > {
+        Built<LibraryReservationPolicyVersionView,
+            LibraryReservationPolicyVersionViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -48,9 +46,9 @@ abstract class LibraryReservationPolicyVersionView
 
   LibraryReservationPolicyVersionView._();
 
-  factory LibraryReservationPolicyVersionView([
-    void updates(LibraryReservationPolicyVersionViewBuilder b),
-  ]) = _$LibraryReservationPolicyVersionView;
+  factory LibraryReservationPolicyVersionView(
+          [void updates(LibraryReservationPolicyVersionViewBuilder b)]) =
+      _$LibraryReservationPolicyVersionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LibraryReservationPolicyVersionViewBuilder b) => b;
@@ -65,7 +63,7 @@ class _$LibraryReservationPolicyVersionViewSerializer
   @override
   final Iterable<Type> types = const [
     LibraryReservationPolicyVersionView,
-    _$LibraryReservationPolicyVersionView,
+    _$LibraryReservationPolicyVersionView
   ];
 
   @override
@@ -119,11 +117,9 @@ class _$LibraryReservationPolicyVersionViewSerializer
     LibraryReservationPolicyVersionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

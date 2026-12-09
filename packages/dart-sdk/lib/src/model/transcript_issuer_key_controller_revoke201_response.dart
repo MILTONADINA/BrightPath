@@ -20,10 +20,8 @@ part 'transcript_issuer_key_controller_revoke201_response.g.dart';
 @BuiltValue()
 abstract class TranscriptIssuerKeyControllerRevoke201Response
     implements
-        Built<
-          TranscriptIssuerKeyControllerRevoke201Response,
-          TranscriptIssuerKeyControllerRevoke201ResponseBuilder
-        > {
+        Built<TranscriptIssuerKeyControllerRevoke201Response,
+            TranscriptIssuerKeyControllerRevoke201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class TranscriptIssuerKeyControllerRevoke201Response
 
   TranscriptIssuerKeyControllerRevoke201Response._();
 
-  factory TranscriptIssuerKeyControllerRevoke201Response([
-    void updates(TranscriptIssuerKeyControllerRevoke201ResponseBuilder b),
-  ]) = _$TranscriptIssuerKeyControllerRevoke201Response;
+  factory TranscriptIssuerKeyControllerRevoke201Response(
+          [void updates(
+              TranscriptIssuerKeyControllerRevoke201ResponseBuilder b)]) =
+      _$TranscriptIssuerKeyControllerRevoke201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TranscriptIssuerKeyControllerRevoke201ResponseBuilder b,
-  ) => b;
+          TranscriptIssuerKeyControllerRevoke201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TranscriptIssuerKeyControllerRevoke201Response>
-  get serializer =>
-      _$TranscriptIssuerKeyControllerRevoke201ResponseSerializer();
+      get serializer =>
+          _$TranscriptIssuerKeyControllerRevoke201ResponseSerializer();
 }
 
 class _$TranscriptIssuerKeyControllerRevoke201ResponseSerializer
@@ -59,7 +58,7 @@ class _$TranscriptIssuerKeyControllerRevoke201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptIssuerKeyControllerRevoke201Response,
-    _$TranscriptIssuerKeyControllerRevoke201Response,
+    _$TranscriptIssuerKeyControllerRevoke201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$TranscriptIssuerKeyControllerRevoke201ResponseSerializer
     TranscriptIssuerKeyControllerRevoke201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

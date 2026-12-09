@@ -20,10 +20,8 @@ part 'transcript_minimized_document_fields_response_dto.g.dart';
 @BuiltValue()
 abstract class TranscriptMinimizedDocumentFieldsResponseDto
     implements
-        Built<
-          TranscriptMinimizedDocumentFieldsResponseDto,
-          TranscriptMinimizedDocumentFieldsResponseDtoBuilder
-        > {
+        Built<TranscriptMinimizedDocumentFieldsResponseDto,
+            TranscriptMinimizedDocumentFieldsResponseDtoBuilder> {
   @BuiltValueField(wireName: r'learner_name')
   String? get learnerName;
 
@@ -38,18 +36,20 @@ abstract class TranscriptMinimizedDocumentFieldsResponseDto
 
   TranscriptMinimizedDocumentFieldsResponseDto._();
 
-  factory TranscriptMinimizedDocumentFieldsResponseDto([
-    void updates(TranscriptMinimizedDocumentFieldsResponseDtoBuilder b),
-  ]) = _$TranscriptMinimizedDocumentFieldsResponseDto;
+  factory TranscriptMinimizedDocumentFieldsResponseDto(
+          [void updates(
+              TranscriptMinimizedDocumentFieldsResponseDtoBuilder b)]) =
+      _$TranscriptMinimizedDocumentFieldsResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TranscriptMinimizedDocumentFieldsResponseDtoBuilder b,
-  ) => b;
+          TranscriptMinimizedDocumentFieldsResponseDtoBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TranscriptMinimizedDocumentFieldsResponseDto>
-  get serializer => _$TranscriptMinimizedDocumentFieldsResponseDtoSerializer();
+      get serializer =>
+          _$TranscriptMinimizedDocumentFieldsResponseDtoSerializer();
 }
 
 class _$TranscriptMinimizedDocumentFieldsResponseDtoSerializer
@@ -58,7 +58,7 @@ class _$TranscriptMinimizedDocumentFieldsResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptMinimizedDocumentFieldsResponseDto,
-    _$TranscriptMinimizedDocumentFieldsResponseDto,
+    _$TranscriptMinimizedDocumentFieldsResponseDto
   ];
 
   @override
@@ -87,9 +87,8 @@ class _$TranscriptMinimizedDocumentFieldsResponseDtoSerializer
       yield r'courses';
       yield serializers.serialize(
         object.courses,
-        specifiedType: const FullType(BuiltList, [
-          FullType(TranscriptMinimizedTermResponseDto),
-        ]),
+        specifiedType: const FullType(
+            BuiltList, [FullType(TranscriptMinimizedTermResponseDto)]),
       );
     }
     if (object.issueDate != null) {
@@ -107,11 +106,9 @@ class _$TranscriptMinimizedDocumentFieldsResponseDtoSerializer
     TranscriptMinimizedDocumentFieldsResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -143,9 +140,8 @@ class _$TranscriptMinimizedDocumentFieldsResponseDtoSerializer
         case r'courses':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TranscriptMinimizedTermResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TranscriptMinimizedTermResponseDto)]),
           ) as BuiltList<TranscriptMinimizedTermResponseDto>;
           result.courses.replace(valueDes);
           break;

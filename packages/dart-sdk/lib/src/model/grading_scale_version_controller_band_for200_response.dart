@@ -20,10 +20,8 @@ part 'grading_scale_version_controller_band_for200_response.g.dart';
 @BuiltValue()
 abstract class GradingScaleVersionControllerBandFor200Response
     implements
-        Built<
-          GradingScaleVersionControllerBandFor200Response,
-          GradingScaleVersionControllerBandFor200ResponseBuilder
-        > {
+        Built<GradingScaleVersionControllerBandFor200Response,
+            GradingScaleVersionControllerBandFor200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class GradingScaleVersionControllerBandFor200Response
 
   GradingScaleVersionControllerBandFor200Response._();
 
-  factory GradingScaleVersionControllerBandFor200Response([
-    void updates(GradingScaleVersionControllerBandFor200ResponseBuilder b),
-  ]) = _$GradingScaleVersionControllerBandFor200Response;
+  factory GradingScaleVersionControllerBandFor200Response(
+          [void updates(
+              GradingScaleVersionControllerBandFor200ResponseBuilder b)]) =
+      _$GradingScaleVersionControllerBandFor200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    GradingScaleVersionControllerBandFor200ResponseBuilder b,
-  ) => b;
+          GradingScaleVersionControllerBandFor200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<GradingScaleVersionControllerBandFor200Response>
-  get serializer =>
-      _$GradingScaleVersionControllerBandFor200ResponseSerializer();
+      get serializer =>
+          _$GradingScaleVersionControllerBandFor200ResponseSerializer();
 }
 
 class _$GradingScaleVersionControllerBandFor200ResponseSerializer
@@ -59,7 +58,7 @@ class _$GradingScaleVersionControllerBandFor200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     GradingScaleVersionControllerBandFor200Response,
-    _$GradingScaleVersionControllerBandFor200Response,
+    _$GradingScaleVersionControllerBandFor200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$GradingScaleVersionControllerBandFor200ResponseSerializer
     GradingScaleVersionControllerBandFor200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

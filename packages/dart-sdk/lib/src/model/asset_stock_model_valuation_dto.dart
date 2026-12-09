@@ -35,9 +35,9 @@ abstract class AssetStockModelValuationDto
 
   AssetStockModelValuationDto._();
 
-  factory AssetStockModelValuationDto([
-    void updates(AssetStockModelValuationDtoBuilder b),
-  ]) = _$AssetStockModelValuationDto;
+  factory AssetStockModelValuationDto(
+          [void updates(AssetStockModelValuationDtoBuilder b)]) =
+      _$AssetStockModelValuationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetStockModelValuationDtoBuilder b) => b;
@@ -52,7 +52,7 @@ class _$AssetStockModelValuationDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetStockModelValuationDto,
-    _$AssetStockModelValuationDto,
+    _$AssetStockModelValuationDto
   ];
 
   @override
@@ -81,9 +81,8 @@ class _$AssetStockModelValuationDtoSerializer
     yield r'sources';
     yield serializers.serialize(
       object.sources,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AssetStockModelValuationSourceDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(AssetStockModelValuationSourceDto)]),
     );
   }
 
@@ -93,11 +92,9 @@ class _$AssetStockModelValuationDtoSerializer
     AssetStockModelValuationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -136,9 +133,8 @@ class _$AssetStockModelValuationDtoSerializer
         case r'sources':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AssetStockModelValuationSourceDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AssetStockModelValuationSourceDto)]),
           ) as BuiltList<AssetStockModelValuationSourceDto>;
           result.sources.replace(valueDes);
           break;

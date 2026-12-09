@@ -1,0 +1,13 @@
+cwd: /Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207
+command: git diff --exit-code HEAD 53b0e70476 -- backend/src/boarding/boarding-exeat.service.ts backend/src/boarding/mess-bill-payment-state.ts backend/src/boarding/boarding-range-validation.ts backend/src/boarding/boarding-organization-scope.helper.ts backend/src/boarding/boarding-mess.controller.ts backend/src/boarding/dto/boarding.dto.ts backend/src/common/exact-money.decorator.ts backend/src/record-boundaries/finance/finance-writeoff-headroom.helper.ts backend/src/record-boundaries/finance/finance-writeoff-write.helper.ts backend/src/record-boundaries/finance/finance-writeoff-policy.helper.ts backend/src/finance/provider-operation-reservation.helper.ts backend/src/finance/exact-decimal.helper.ts backend/src/finance/provider-invoice-payability.ts backend/src/finance/invoice-status.ts && printf "B65_SOURCE_BINDING_PASS: 14 reviewed production files are byte-identical to PR 863 merge 53b0e70476\n"; git rev-parse HEAD; git log --oneline 53b0e70476^1..53b0e70476^2
+exit_code: 0
+B65_SOURCE_BINDING_PASS: 14 reviewed production files are byte-identical to PR 863 merge 53b0e70476
+a634c8accdf2206dfa2b30511b3a39d1c9e3259e
+f8bb661802 fix(migrations): write the regenerated revert-first notes into the three migration headers (comment-only)
+8a93c5dadd fix(migrations): restore notes of three finance migrations name the W2-09a headroom migration as revert-first
+cda05843f1 fix(gates): count the W2-09a aid-headroom PostgreSQL suite in the migration wiring pins (191 -> 192)
+5400c178fb test(billing): bank-transfer review fixture carries the invoice's school; prove the shared headroom refusal on this path
+7f55ba8423 fix(finance): stop sibling prompt dispatch drift; 569 suites and batch gates prove binding
+523eb2af0b fix(financial): stop dispatch admission drift; attacks and mutation prove refusal (squash of fix/cw2-08a-stk-push-admission-scope-20261204)
+f916817126 fix(finance): close aid-blind legacy and SQL headroom; prove races (squash of fix/cw2-09a-aid-credit-headroom-20261204)
+36de6fa813 fix(financial): W2-06a refuse unaudited invoice PATCH collection (squash of fix/cw2-06a-invoice-amount-paid-patch-20261204)

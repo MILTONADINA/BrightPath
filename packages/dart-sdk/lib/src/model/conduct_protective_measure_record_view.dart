@@ -23,10 +23,8 @@ part 'conduct_protective_measure_record_view.g.dart';
 @BuiltValue()
 abstract class ConductProtectiveMeasureRecordView
     implements
-        Built<
-          ConductProtectiveMeasureRecordView,
-          ConductProtectiveMeasureRecordViewBuilder
-        > {
+        Built<ConductProtectiveMeasureRecordView,
+            ConductProtectiveMeasureRecordViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -54,9 +52,9 @@ abstract class ConductProtectiveMeasureRecordView
 
   ConductProtectiveMeasureRecordView._();
 
-  factory ConductProtectiveMeasureRecordView([
-    void updates(ConductProtectiveMeasureRecordViewBuilder b),
-  ]) = _$ConductProtectiveMeasureRecordView;
+  factory ConductProtectiveMeasureRecordView(
+          [void updates(ConductProtectiveMeasureRecordViewBuilder b)]) =
+      _$ConductProtectiveMeasureRecordView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConductProtectiveMeasureRecordViewBuilder b) => b;
@@ -71,7 +69,7 @@ class _$ConductProtectiveMeasureRecordViewSerializer
   @override
   final Iterable<Type> types = const [
     ConductProtectiveMeasureRecordView,
-    _$ConductProtectiveMeasureRecordView,
+    _$ConductProtectiveMeasureRecordView
   ];
 
   @override
@@ -115,9 +113,8 @@ class _$ConductProtectiveMeasureRecordViewSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        ConductProtectiveMeasureRecordViewStatusEnum,
-      ),
+      specifiedType:
+          const FullType(ConductProtectiveMeasureRecordViewStatusEnum),
     );
     yield r'replayed';
     yield serializers.serialize(
@@ -132,11 +129,9 @@ class _$ConductProtectiveMeasureRecordViewSerializer
     ConductProtectiveMeasureRecordView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -196,9 +191,8 @@ class _$ConductProtectiveMeasureRecordViewSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ConductProtectiveMeasureRecordViewStatusEnum,
-            ),
+            specifiedType:
+                const FullType(ConductProtectiveMeasureRecordViewStatusEnum),
           ) as ConductProtectiveMeasureRecordViewStatusEnum;
           result.status = valueDes;
           break;
@@ -250,10 +244,11 @@ class ConductProtectiveMeasureRecordViewStatusEnum extends EnumClass {
       _$conductProtectiveMeasureRecordViewStatusEnum_expired;
 
   static Serializer<ConductProtectiveMeasureRecordViewStatusEnum>
-  get serializer => _$conductProtectiveMeasureRecordViewStatusEnumSerializer;
+      get serializer =>
+          _$conductProtectiveMeasureRecordViewStatusEnumSerializer;
 
   const ConductProtectiveMeasureRecordViewStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ConductProtectiveMeasureRecordViewStatusEnum> get values =>
       _$conductProtectiveMeasureRecordViewStatusEnumValues;

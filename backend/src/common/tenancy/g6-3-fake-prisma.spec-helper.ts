@@ -83,8 +83,8 @@ export function fakePrisma(tables: Record<string, Row[]>) {
           };
         const rows = (tables[table] ??= []);
         const rec =
-          (op: string, fn: (a?: { where?: Where }) => unknown) =>
-          (a?: { where?: Where }) => {
+          (op: string, fn: (a?: { where?: Where; data?: Row }) => unknown) =>
+          (a?: { where?: Where; data?: Row }) => {
             seen.push({ table, op, where: a?.where });
             return Promise.resolve(fn(a));
           };
@@ -102,6 +102,12 @@ export function fakePrisma(tables: Record<string, Row[]>) {
             const row = { id: `${table}-${rows.length + 1}`, ...data };
             rows.push(row);
             return row;
+          }),
+          update: rec('update', (a) => {
+            const hit = pick(a)[0];
+            if (!hit) throw new Error('Record not found');
+            Object.assign(hit, a?.data ?? {});
+            return hit;
           }),
           updateMany: rec('updateMany', (a) => {
             const hit = pick(a);

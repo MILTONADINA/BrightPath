@@ -37,9 +37,8 @@ abstract class CommOutboxAudienceDto
 
   CommOutboxAudienceDto._();
 
-  factory CommOutboxAudienceDto([
-    void updates(CommOutboxAudienceDtoBuilder b),
-  ]) = _$CommOutboxAudienceDto;
+  factory CommOutboxAudienceDto(
+      [void updates(CommOutboxAudienceDtoBuilder b)]) = _$CommOutboxAudienceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommOutboxAudienceDtoBuilder b) => b;
@@ -54,7 +53,7 @@ class _$CommOutboxAudienceDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommOutboxAudienceDto,
-    _$CommOutboxAudienceDto,
+    _$CommOutboxAudienceDto
   ];
 
   @override
@@ -95,11 +94,9 @@ class _$CommOutboxAudienceDtoSerializer
     CommOutboxAudienceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

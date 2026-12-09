@@ -85,7 +85,7 @@ class _$ControlTransitionDtoSerializer
   @override
   final Iterable<Type> types = const [
     ControlTransitionDto,
-    _$ControlTransitionDto,
+    _$ControlTransitionDto
   ];
 
   @override
@@ -163,11 +163,9 @@ class _$ControlTransitionDtoSerializer
     ControlTransitionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

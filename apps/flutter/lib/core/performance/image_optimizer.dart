@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'image_optimizer_cache.dart';
 import 'image_optimizer_shimmer.dart';
 

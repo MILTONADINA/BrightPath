@@ -68,9 +68,9 @@ abstract class SaasLifecycleRenewalDto
 
   SaasLifecycleRenewalDto._();
 
-  factory SaasLifecycleRenewalDto([
-    void updates(SaasLifecycleRenewalDtoBuilder b),
-  ]) = _$SaasLifecycleRenewalDto;
+  factory SaasLifecycleRenewalDto(
+          [void updates(SaasLifecycleRenewalDtoBuilder b)]) =
+      _$SaasLifecycleRenewalDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SaasLifecycleRenewalDtoBuilder b) => b;
@@ -85,7 +85,7 @@ class _$SaasLifecycleRenewalDtoSerializer
   @override
   final Iterable<Type> types = const [
     SaasLifecycleRenewalDto,
-    _$SaasLifecycleRenewalDto,
+    _$SaasLifecycleRenewalDto
   ];
 
   @override
@@ -154,11 +154,9 @@ class _$SaasLifecycleRenewalDtoSerializer
     SaasLifecycleRenewalDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

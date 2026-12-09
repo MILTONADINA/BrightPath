@@ -20,10 +20,8 @@ part 'enrolment_batch_controller_create201_response.g.dart';
 @BuiltValue()
 abstract class EnrolmentBatchControllerCreate201Response
     implements
-        Built<
-          EnrolmentBatchControllerCreate201Response,
-          EnrolmentBatchControllerCreate201ResponseBuilder
-        > {
+        Built<EnrolmentBatchControllerCreate201Response,
+            EnrolmentBatchControllerCreate201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class EnrolmentBatchControllerCreate201Response
 
   EnrolmentBatchControllerCreate201Response._();
 
-  factory EnrolmentBatchControllerCreate201Response([
-    void updates(EnrolmentBatchControllerCreate201ResponseBuilder b),
-  ]) = _$EnrolmentBatchControllerCreate201Response;
+  factory EnrolmentBatchControllerCreate201Response(
+          [void updates(EnrolmentBatchControllerCreate201ResponseBuilder b)]) =
+      _$EnrolmentBatchControllerCreate201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EnrolmentBatchControllerCreate201ResponseBuilder b) =>
@@ -56,7 +54,7 @@ class _$EnrolmentBatchControllerCreate201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     EnrolmentBatchControllerCreate201Response,
-    _$EnrolmentBatchControllerCreate201Response,
+    _$EnrolmentBatchControllerCreate201Response
   ];
 
   @override
@@ -99,11 +97,9 @@ class _$EnrolmentBatchControllerCreate201ResponseSerializer
     EnrolmentBatchControllerCreate201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

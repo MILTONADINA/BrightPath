@@ -26,9 +26,9 @@ abstract class SupportCueGeneratedView
 
   SupportCueGeneratedView._();
 
-  factory SupportCueGeneratedView([
-    void updates(SupportCueGeneratedViewBuilder b),
-  ]) = _$SupportCueGeneratedView;
+  factory SupportCueGeneratedView(
+          [void updates(SupportCueGeneratedViewBuilder b)]) =
+      _$SupportCueGeneratedView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SupportCueGeneratedViewBuilder b) => b;
@@ -43,7 +43,7 @@ class _$SupportCueGeneratedViewSerializer
   @override
   final Iterable<Type> types = const [
     SupportCueGeneratedView,
-    _$SupportCueGeneratedView,
+    _$SupportCueGeneratedView
   ];
 
   @override
@@ -72,11 +72,9 @@ class _$SupportCueGeneratedViewSerializer
     SupportCueGeneratedView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

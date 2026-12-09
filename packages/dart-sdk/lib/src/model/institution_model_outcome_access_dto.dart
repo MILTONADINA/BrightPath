@@ -18,10 +18,8 @@ part 'institution_model_outcome_access_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelOutcomeAccessDto
     implements
-        Built<
-          InstitutionModelOutcomeAccessDto,
-          InstitutionModelOutcomeAccessDtoBuilder
-        > {
+        Built<InstitutionModelOutcomeAccessDto,
+            InstitutionModelOutcomeAccessDtoBuilder> {
   @BuiltValueField(wireName: r'outcome')
   InstitutionModelOutcomeAccessDtoOutcomeEnum get outcome;
   // enum outcomeEnum {  registration,  research,  transcript,  exams,  tvet_competency,  };
@@ -35,9 +33,9 @@ abstract class InstitutionModelOutcomeAccessDto
 
   InstitutionModelOutcomeAccessDto._();
 
-  factory InstitutionModelOutcomeAccessDto([
-    void updates(InstitutionModelOutcomeAccessDtoBuilder b),
-  ]) = _$InstitutionModelOutcomeAccessDto;
+  factory InstitutionModelOutcomeAccessDto(
+          [void updates(InstitutionModelOutcomeAccessDtoBuilder b)]) =
+      _$InstitutionModelOutcomeAccessDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelOutcomeAccessDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$InstitutionModelOutcomeAccessDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelOutcomeAccessDto,
-    _$InstitutionModelOutcomeAccessDto,
+    _$InstitutionModelOutcomeAccessDto
   ];
 
   @override
@@ -66,9 +64,8 @@ class _$InstitutionModelOutcomeAccessDtoSerializer
     yield r'outcome';
     yield serializers.serialize(
       object.outcome,
-      specifiedType: const FullType(
-        InstitutionModelOutcomeAccessDtoOutcomeEnum,
-      ),
+      specifiedType:
+          const FullType(InstitutionModelOutcomeAccessDtoOutcomeEnum),
     );
     yield r'allowed';
     yield serializers.serialize(
@@ -81,8 +78,7 @@ class _$InstitutionModelOutcomeAccessDtoSerializer
         : serializers.serialize(
             object.refusal,
             specifiedType: const FullType.nullable(
-              InstitutionModelOutcomeAccessDtoRefusalEnum,
-            ),
+                InstitutionModelOutcomeAccessDtoRefusalEnum),
           );
   }
 
@@ -92,11 +88,9 @@ class _$InstitutionModelOutcomeAccessDtoSerializer
     InstitutionModelOutcomeAccessDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -114,9 +108,8 @@ class _$InstitutionModelOutcomeAccessDtoSerializer
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              InstitutionModelOutcomeAccessDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(InstitutionModelOutcomeAccessDtoOutcomeEnum),
           ) as InstitutionModelOutcomeAccessDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
@@ -131,8 +124,7 @@ class _$InstitutionModelOutcomeAccessDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              InstitutionModelOutcomeAccessDtoRefusalEnum,
-            ),
+                InstitutionModelOutcomeAccessDtoRefusalEnum),
           ) as InstitutionModelOutcomeAccessDtoRefusalEnum?;
           if (valueDes == null) continue;
           result.refusal = valueDes;
@@ -184,10 +176,10 @@ class InstitutionModelOutcomeAccessDtoOutcomeEnum extends EnumClass {
       _$institutionModelOutcomeAccessDtoOutcomeEnum_tvetCompetency;
 
   static Serializer<InstitutionModelOutcomeAccessDtoOutcomeEnum>
-  get serializer => _$institutionModelOutcomeAccessDtoOutcomeEnumSerializer;
+      get serializer => _$institutionModelOutcomeAccessDtoOutcomeEnumSerializer;
 
   const InstitutionModelOutcomeAccessDtoOutcomeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<InstitutionModelOutcomeAccessDtoOutcomeEnum> get values =>
       _$institutionModelOutcomeAccessDtoOutcomeEnumValues;
@@ -201,14 +193,14 @@ class InstitutionModelOutcomeAccessDtoRefusalEnum extends EnumClass {
       _$institutionModelOutcomeAccessDtoRefusalEnum_outcomeNotApproved;
   @BuiltValueEnumConst(wireName: r'family_inheritance_refused')
   static const InstitutionModelOutcomeAccessDtoRefusalEnum
-  familyInheritanceRefused =
+      familyInheritanceRefused =
       _$institutionModelOutcomeAccessDtoRefusalEnum_familyInheritanceRefused;
 
   static Serializer<InstitutionModelOutcomeAccessDtoRefusalEnum>
-  get serializer => _$institutionModelOutcomeAccessDtoRefusalEnumSerializer;
+      get serializer => _$institutionModelOutcomeAccessDtoRefusalEnumSerializer;
 
   const InstitutionModelOutcomeAccessDtoRefusalEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<InstitutionModelOutcomeAccessDtoRefusalEnum> get values =>
       _$institutionModelOutcomeAccessDtoRefusalEnumValues;

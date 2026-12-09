@@ -24,10 +24,8 @@ part 'university_research_publication_view.g.dart';
 @BuiltValue()
 abstract class UniversityResearchPublicationView
     implements
-        Built<
-          UniversityResearchPublicationView,
-          UniversityResearchPublicationViewBuilder
-        > {
+        Built<UniversityResearchPublicationView,
+            UniversityResearchPublicationViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -59,9 +57,9 @@ abstract class UniversityResearchPublicationView
 
   UniversityResearchPublicationView._();
 
-  factory UniversityResearchPublicationView([
-    void updates(UniversityResearchPublicationViewBuilder b),
-  ]) = _$UniversityResearchPublicationView;
+  factory UniversityResearchPublicationView(
+          [void updates(UniversityResearchPublicationViewBuilder b)]) =
+      _$UniversityResearchPublicationView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityResearchPublicationViewBuilder b) => b;
@@ -76,7 +74,7 @@ class _$UniversityResearchPublicationViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityResearchPublicationView,
-    _$UniversityResearchPublicationView,
+    _$UniversityResearchPublicationView
   ];
 
   @override
@@ -125,9 +123,8 @@ class _$UniversityResearchPublicationViewSerializer
     yield r'provenance_status';
     yield serializers.serialize(
       object.provenanceStatus,
-      specifiedType: const FullType(
-        UniversityResearchPublicationViewProvenanceStatusEnum,
-      ),
+      specifiedType:
+          const FullType(UniversityResearchPublicationViewProvenanceStatusEnum),
     );
     yield r'public_disclosure';
     yield serializers.serialize(
@@ -142,11 +139,9 @@ class _$UniversityResearchPublicationViewSerializer
     UniversityResearchPublicationView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -214,8 +209,7 @@ class _$UniversityResearchPublicationViewSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              UniversityResearchPublicationViewProvenanceStatusEnum,
-            ),
+                UniversityResearchPublicationViewProvenanceStatusEnum),
           ) as UniversityResearchPublicationViewProvenanceStatusEnum;
           result.provenanceStatus = valueDes;
           break;
@@ -258,23 +252,24 @@ class _$UniversityResearchPublicationViewSerializer
 class UniversityResearchPublicationViewProvenanceStatusEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'UNVERIFIED')
   static const UniversityResearchPublicationViewProvenanceStatusEnum
-  UNVERIFIED =
+      UNVERIFIED =
       _$universityResearchPublicationViewProvenanceStatusEnum_UNVERIFIED;
   @BuiltValueEnumConst(wireName: r'VERIFIED_BY_CONFIGURED_SOURCE')
   static const UniversityResearchPublicationViewProvenanceStatusEnum
-  VERIFIED_BY_CONFIGURED_SOURCE =
+      VERIFIED_BY_CONFIGURED_SOURCE =
       _$universityResearchPublicationViewProvenanceStatusEnum_VERIFIED_BY_CONFIGURED_SOURCE;
 
   static Serializer<UniversityResearchPublicationViewProvenanceStatusEnum>
-  get serializer =>
-      _$universityResearchPublicationViewProvenanceStatusEnumSerializer;
+      get serializer =>
+          _$universityResearchPublicationViewProvenanceStatusEnumSerializer;
 
   const UniversityResearchPublicationViewProvenanceStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UniversityResearchPublicationViewProvenanceStatusEnum>
-  get values => _$universityResearchPublicationViewProvenanceStatusEnumValues;
+      get values =>
+          _$universityResearchPublicationViewProvenanceStatusEnumValues;
   static UniversityResearchPublicationViewProvenanceStatusEnum valueOf(
-    String name,
-  ) => _$universityResearchPublicationViewProvenanceStatusEnumValueOf(name);
+          String name) =>
+      _$universityResearchPublicationViewProvenanceStatusEnumValueOf(name);
 }

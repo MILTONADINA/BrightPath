@@ -45,9 +45,8 @@ abstract class WebCeremonyElevateDto
 
   WebCeremonyElevateDto._();
 
-  factory WebCeremonyElevateDto([
-    void updates(WebCeremonyElevateDtoBuilder b),
-  ]) = _$WebCeremonyElevateDto;
+  factory WebCeremonyElevateDto(
+      [void updates(WebCeremonyElevateDtoBuilder b)]) = _$WebCeremonyElevateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WebCeremonyElevateDtoBuilder b) => b;
@@ -62,7 +61,7 @@ class _$WebCeremonyElevateDtoSerializer
   @override
   final Iterable<Type> types = const [
     WebCeremonyElevateDto,
-    _$WebCeremonyElevateDto,
+    _$WebCeremonyElevateDto
   ];
 
   @override
@@ -115,11 +114,9 @@ class _$WebCeremonyElevateDtoSerializer
     WebCeremonyElevateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -16,10 +16,8 @@ part 'statement_coverage_response_dto.g.dart';
 @BuiltValue()
 abstract class StatementCoverageResponseDto
     implements
-        Built<
-          StatementCoverageResponseDto,
-          StatementCoverageResponseDtoBuilder
-        > {
+        Built<StatementCoverageResponseDto,
+            StatementCoverageResponseDtoBuilder> {
   @BuiltValueField(wireName: r'capped')
   bool get capped;
 
@@ -28,9 +26,9 @@ abstract class StatementCoverageResponseDto
 
   StatementCoverageResponseDto._();
 
-  factory StatementCoverageResponseDto([
-    void updates(StatementCoverageResponseDtoBuilder b),
-  ]) = _$StatementCoverageResponseDto;
+  factory StatementCoverageResponseDto(
+          [void updates(StatementCoverageResponseDtoBuilder b)]) =
+      _$StatementCoverageResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StatementCoverageResponseDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$StatementCoverageResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     StatementCoverageResponseDto,
-    _$StatementCoverageResponseDto,
+    _$StatementCoverageResponseDto
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$StatementCoverageResponseDtoSerializer
     StatementCoverageResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

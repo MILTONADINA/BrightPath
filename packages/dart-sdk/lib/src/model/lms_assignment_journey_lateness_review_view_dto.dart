@@ -19,16 +19,14 @@ part 'lms_assignment_journey_lateness_review_view_dto.g.dart';
 @BuiltValue()
 abstract class LmsAssignmentJourneyLatenessReviewViewDto
     implements
-        Built<
-          LmsAssignmentJourneyLatenessReviewViewDto,
-          LmsAssignmentJourneyLatenessReviewViewDtoBuilder
-        > {
+        Built<LmsAssignmentJourneyLatenessReviewViewDto,
+            LmsAssignmentJourneyLatenessReviewViewDtoBuilder> {
   @BuiltValueField(wireName: r'factVersion')
   int get factVersion;
 
   @BuiltValueField(wireName: r'classification')
   LmsAssignmentJourneyLatenessReviewViewDtoClassificationEnum
-  get classification;
+      get classification;
   // enum classificationEnum {  ON_TIME,  LATE,  WITHIN_EXTENSION,  REVIEW_REQUIRED,  };
 
   @BuiltValueField(wireName: r'reviewState')
@@ -41,9 +39,9 @@ abstract class LmsAssignmentJourneyLatenessReviewViewDto
 
   LmsAssignmentJourneyLatenessReviewViewDto._();
 
-  factory LmsAssignmentJourneyLatenessReviewViewDto([
-    void updates(LmsAssignmentJourneyLatenessReviewViewDtoBuilder b),
-  ]) = _$LmsAssignmentJourneyLatenessReviewViewDto;
+  factory LmsAssignmentJourneyLatenessReviewViewDto(
+          [void updates(LmsAssignmentJourneyLatenessReviewViewDtoBuilder b)]) =
+      _$LmsAssignmentJourneyLatenessReviewViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsAssignmentJourneyLatenessReviewViewDtoBuilder b) =>
@@ -59,7 +57,7 @@ class _$LmsAssignmentJourneyLatenessReviewViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsAssignmentJourneyLatenessReviewViewDto,
-    _$LmsAssignmentJourneyLatenessReviewViewDto,
+    _$LmsAssignmentJourneyLatenessReviewViewDto
   ];
 
   @override
@@ -79,22 +77,19 @@ class _$LmsAssignmentJourneyLatenessReviewViewDtoSerializer
     yield serializers.serialize(
       object.classification,
       specifiedType: const FullType(
-        LmsAssignmentJourneyLatenessReviewViewDtoClassificationEnum,
-      ),
+          LmsAssignmentJourneyLatenessReviewViewDtoClassificationEnum),
     );
     yield r'reviewState';
     yield serializers.serialize(
       object.reviewState,
       specifiedType: const FullType(
-        LmsAssignmentJourneyLatenessReviewViewDtoReviewStateEnum,
-      ),
+          LmsAssignmentJourneyLatenessReviewViewDtoReviewStateEnum),
     );
     yield r'reviewOutcome';
     yield serializers.serialize(
       object.reviewOutcome,
       specifiedType: const FullType(
-        LmsAssignmentJourneyLatenessReviewViewDtoReviewOutcomeEnum,
-      ),
+          LmsAssignmentJourneyLatenessReviewViewDtoReviewOutcomeEnum),
     );
   }
 
@@ -104,11 +99,9 @@ class _$LmsAssignmentJourneyLatenessReviewViewDtoSerializer
     LmsAssignmentJourneyLatenessReviewViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,8 +127,7 @@ class _$LmsAssignmentJourneyLatenessReviewViewDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              LmsAssignmentJourneyLatenessReviewViewDtoClassificationEnum,
-            ),
+                LmsAssignmentJourneyLatenessReviewViewDtoClassificationEnum),
           ) as LmsAssignmentJourneyLatenessReviewViewDtoClassificationEnum;
           result.classification = valueDes;
           break;
@@ -143,8 +135,7 @@ class _$LmsAssignmentJourneyLatenessReviewViewDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              LmsAssignmentJourneyLatenessReviewViewDtoReviewStateEnum,
-            ),
+                LmsAssignmentJourneyLatenessReviewViewDtoReviewStateEnum),
           ) as LmsAssignmentJourneyLatenessReviewViewDtoReviewStateEnum;
           result.reviewState = valueDes;
           break;
@@ -152,8 +143,7 @@ class _$LmsAssignmentJourneyLatenessReviewViewDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              LmsAssignmentJourneyLatenessReviewViewDtoReviewOutcomeEnum,
-            ),
+                LmsAssignmentJourneyLatenessReviewViewDtoReviewOutcomeEnum),
           ) as LmsAssignmentJourneyLatenessReviewViewDtoReviewOutcomeEnum;
           result.reviewOutcome = valueDes;
           break;
@@ -190,90 +180,90 @@ class LmsAssignmentJourneyLatenessReviewViewDtoClassificationEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'ON_TIME')
   static const LmsAssignmentJourneyLatenessReviewViewDtoClassificationEnum
-  ON_TIME =
+      ON_TIME =
       _$lmsAssignmentJourneyLatenessReviewViewDtoClassificationEnum_ON_TIME;
   @BuiltValueEnumConst(wireName: r'LATE')
   static const LmsAssignmentJourneyLatenessReviewViewDtoClassificationEnum
-  LATE = _$lmsAssignmentJourneyLatenessReviewViewDtoClassificationEnum_LATE;
+      LATE = _$lmsAssignmentJourneyLatenessReviewViewDtoClassificationEnum_LATE;
   @BuiltValueEnumConst(wireName: r'WITHIN_EXTENSION')
   static const LmsAssignmentJourneyLatenessReviewViewDtoClassificationEnum
-  WITHIN_EXTENSION =
+      WITHIN_EXTENSION =
       _$lmsAssignmentJourneyLatenessReviewViewDtoClassificationEnum_WITHIN_EXTENSION;
   @BuiltValueEnumConst(wireName: r'REVIEW_REQUIRED')
   static const LmsAssignmentJourneyLatenessReviewViewDtoClassificationEnum
-  REVIEW_REQUIRED =
+      REVIEW_REQUIRED =
       _$lmsAssignmentJourneyLatenessReviewViewDtoClassificationEnum_REVIEW_REQUIRED;
 
   static Serializer<LmsAssignmentJourneyLatenessReviewViewDtoClassificationEnum>
-  get serializer =>
-      _$lmsAssignmentJourneyLatenessReviewViewDtoClassificationEnumSerializer;
+      get serializer =>
+          _$lmsAssignmentJourneyLatenessReviewViewDtoClassificationEnumSerializer;
 
   const LmsAssignmentJourneyLatenessReviewViewDtoClassificationEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<LmsAssignmentJourneyLatenessReviewViewDtoClassificationEnum>
-  get values =>
-      _$lmsAssignmentJourneyLatenessReviewViewDtoClassificationEnumValues;
+      get values =>
+          _$lmsAssignmentJourneyLatenessReviewViewDtoClassificationEnumValues;
   static LmsAssignmentJourneyLatenessReviewViewDtoClassificationEnum valueOf(
-    String name,
-  ) => _$lmsAssignmentJourneyLatenessReviewViewDtoClassificationEnumValueOf(
-    name,
-  );
+          String name) =>
+      _$lmsAssignmentJourneyLatenessReviewViewDtoClassificationEnumValueOf(
+          name);
 }
 
 class LmsAssignmentJourneyLatenessReviewViewDtoReviewStateEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'REVIEWED')
   static const LmsAssignmentJourneyLatenessReviewViewDtoReviewStateEnum
-  REVIEWED =
+      REVIEWED =
       _$lmsAssignmentJourneyLatenessReviewViewDtoReviewStateEnum_REVIEWED;
 
   static Serializer<LmsAssignmentJourneyLatenessReviewViewDtoReviewStateEnum>
-  get serializer =>
-      _$lmsAssignmentJourneyLatenessReviewViewDtoReviewStateEnumSerializer;
+      get serializer =>
+          _$lmsAssignmentJourneyLatenessReviewViewDtoReviewStateEnumSerializer;
 
   const LmsAssignmentJourneyLatenessReviewViewDtoReviewStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LmsAssignmentJourneyLatenessReviewViewDtoReviewStateEnum>
-  get values =>
-      _$lmsAssignmentJourneyLatenessReviewViewDtoReviewStateEnumValues;
+      get values =>
+          _$lmsAssignmentJourneyLatenessReviewViewDtoReviewStateEnumValues;
   static LmsAssignmentJourneyLatenessReviewViewDtoReviewStateEnum valueOf(
-    String name,
-  ) => _$lmsAssignmentJourneyLatenessReviewViewDtoReviewStateEnumValueOf(name);
+          String name) =>
+      _$lmsAssignmentJourneyLatenessReviewViewDtoReviewStateEnumValueOf(name);
 }
 
 class LmsAssignmentJourneyLatenessReviewViewDtoReviewOutcomeEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'ACCEPT')
   static const LmsAssignmentJourneyLatenessReviewViewDtoReviewOutcomeEnum
-  ACCEPT = _$lmsAssignmentJourneyLatenessReviewViewDtoReviewOutcomeEnum_ACCEPT;
+      ACCEPT =
+      _$lmsAssignmentJourneyLatenessReviewViewDtoReviewOutcomeEnum_ACCEPT;
   @BuiltValueEnumConst(wireName: r'ACCEPT_WITH_EXTENSION')
   static const LmsAssignmentJourneyLatenessReviewViewDtoReviewOutcomeEnum
-  ACCEPT_WITH_EXTENSION =
+      ACCEPT_WITH_EXTENSION =
       _$lmsAssignmentJourneyLatenessReviewViewDtoReviewOutcomeEnum_ACCEPT_WITH_EXTENSION;
   @BuiltValueEnumConst(wireName: r'APPLY_POLICY')
   static const LmsAssignmentJourneyLatenessReviewViewDtoReviewOutcomeEnum
-  APPLY_POLICY =
+      APPLY_POLICY =
       _$lmsAssignmentJourneyLatenessReviewViewDtoReviewOutcomeEnum_APPLY_POLICY;
   @BuiltValueEnumConst(wireName: r'REFER')
   static const LmsAssignmentJourneyLatenessReviewViewDtoReviewOutcomeEnum
-  REFER = _$lmsAssignmentJourneyLatenessReviewViewDtoReviewOutcomeEnum_REFER;
+      REFER =
+      _$lmsAssignmentJourneyLatenessReviewViewDtoReviewOutcomeEnum_REFER;
 
   static Serializer<LmsAssignmentJourneyLatenessReviewViewDtoReviewOutcomeEnum>
-  get serializer =>
-      _$lmsAssignmentJourneyLatenessReviewViewDtoReviewOutcomeEnumSerializer;
+      get serializer =>
+          _$lmsAssignmentJourneyLatenessReviewViewDtoReviewOutcomeEnumSerializer;
 
   const LmsAssignmentJourneyLatenessReviewViewDtoReviewOutcomeEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<LmsAssignmentJourneyLatenessReviewViewDtoReviewOutcomeEnum>
-  get values =>
-      _$lmsAssignmentJourneyLatenessReviewViewDtoReviewOutcomeEnumValues;
+      get values =>
+          _$lmsAssignmentJourneyLatenessReviewViewDtoReviewOutcomeEnumValues;
   static LmsAssignmentJourneyLatenessReviewViewDtoReviewOutcomeEnum valueOf(
-    String name,
-  ) =>
+          String name) =>
       _$lmsAssignmentJourneyLatenessReviewViewDtoReviewOutcomeEnumValueOf(name);
 }

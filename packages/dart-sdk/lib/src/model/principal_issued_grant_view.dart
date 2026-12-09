@@ -31,9 +31,9 @@ abstract class PrincipalIssuedGrantView
 
   PrincipalIssuedGrantView._();
 
-  factory PrincipalIssuedGrantView([
-    void updates(PrincipalIssuedGrantViewBuilder b),
-  ]) = _$PrincipalIssuedGrantView;
+  factory PrincipalIssuedGrantView(
+          [void updates(PrincipalIssuedGrantViewBuilder b)]) =
+      _$PrincipalIssuedGrantView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrincipalIssuedGrantViewBuilder b) => b;
@@ -48,7 +48,7 @@ class _$PrincipalIssuedGrantViewSerializer
   @override
   final Iterable<Type> types = const [
     PrincipalIssuedGrantView,
-    _$PrincipalIssuedGrantView,
+    _$PrincipalIssuedGrantView
   ];
 
   @override
@@ -84,11 +84,9 @@ class _$PrincipalIssuedGrantViewSerializer
     PrincipalIssuedGrantView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

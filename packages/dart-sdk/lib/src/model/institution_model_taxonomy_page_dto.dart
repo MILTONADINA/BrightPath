@@ -18,10 +18,8 @@ part 'institution_model_taxonomy_page_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelTaxonomyPageDto
     implements
-        Built<
-          InstitutionModelTaxonomyPageDto,
-          InstitutionModelTaxonomyPageDtoBuilder
-        > {
+        Built<InstitutionModelTaxonomyPageDto,
+            InstitutionModelTaxonomyPageDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<InstitutionModelTaxonomyVersionResponseDto> get items;
 
@@ -30,9 +28,9 @@ abstract class InstitutionModelTaxonomyPageDto
 
   InstitutionModelTaxonomyPageDto._();
 
-  factory InstitutionModelTaxonomyPageDto([
-    void updates(InstitutionModelTaxonomyPageDtoBuilder b),
-  ]) = _$InstitutionModelTaxonomyPageDto;
+  factory InstitutionModelTaxonomyPageDto(
+          [void updates(InstitutionModelTaxonomyPageDtoBuilder b)]) =
+      _$InstitutionModelTaxonomyPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelTaxonomyPageDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$InstitutionModelTaxonomyPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelTaxonomyPageDto,
-    _$InstitutionModelTaxonomyPageDto,
+    _$InstitutionModelTaxonomyPageDto
   ];
 
   @override
@@ -61,9 +59,8 @@ class _$InstitutionModelTaxonomyPageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(InstitutionModelTaxonomyVersionResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(InstitutionModelTaxonomyVersionResponseDto)]),
     );
     yield r'next_before_version_no';
     yield object.nextBeforeVersionNo == null
@@ -80,11 +77,9 @@ class _$InstitutionModelTaxonomyPageDtoSerializer
     InstitutionModelTaxonomyPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -102,9 +97,8 @@ class _$InstitutionModelTaxonomyPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(InstitutionModelTaxonomyVersionResponseDto),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(InstitutionModelTaxonomyVersionResponseDto)]),
           ) as BuiltList<InstitutionModelTaxonomyVersionResponseDto>;
           result.items.replace(valueDes);
           break;

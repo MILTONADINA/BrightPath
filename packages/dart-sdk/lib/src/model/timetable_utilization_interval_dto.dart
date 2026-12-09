@@ -18,10 +18,8 @@ part 'timetable_utilization_interval_dto.g.dart';
 @BuiltValue()
 abstract class TimetableUtilizationIntervalDto
     implements
-        Built<
-          TimetableUtilizationIntervalDto,
-          TimetableUtilizationIntervalDtoBuilder
-        > {
+        Built<TimetableUtilizationIntervalDto,
+            TimetableUtilizationIntervalDtoBuilder> {
   @BuiltValueField(wireName: r'from')
   Date get from;
 
@@ -33,9 +31,9 @@ abstract class TimetableUtilizationIntervalDto
 
   TimetableUtilizationIntervalDto._();
 
-  factory TimetableUtilizationIntervalDto([
-    void updates(TimetableUtilizationIntervalDtoBuilder b),
-  ]) = _$TimetableUtilizationIntervalDto;
+  factory TimetableUtilizationIntervalDto(
+          [void updates(TimetableUtilizationIntervalDtoBuilder b)]) =
+      _$TimetableUtilizationIntervalDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableUtilizationIntervalDtoBuilder b) => b;
@@ -50,7 +48,7 @@ class _$TimetableUtilizationIntervalDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableUtilizationIntervalDto,
-    _$TimetableUtilizationIntervalDto,
+    _$TimetableUtilizationIntervalDto
   ];
 
   @override
@@ -67,7 +65,10 @@ class _$TimetableUtilizationIntervalDtoSerializer
       specifiedType: const FullType(Date),
     );
     yield r'to';
-    yield serializers.serialize(object.to, specifiedType: const FullType(Date));
+    yield serializers.serialize(
+      object.to,
+      specifiedType: const FullType(Date),
+    );
     yield r'timezone';
     yield serializers.serialize(
       object.timezone,
@@ -81,11 +82,9 @@ class _$TimetableUtilizationIntervalDtoSerializer
     TimetableUtilizationIntervalDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

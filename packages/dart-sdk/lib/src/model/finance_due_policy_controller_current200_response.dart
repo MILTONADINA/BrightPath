@@ -20,10 +20,8 @@ part 'finance_due_policy_controller_current200_response.g.dart';
 @BuiltValue()
 abstract class FinanceDuePolicyControllerCurrent200Response
     implements
-        Built<
-          FinanceDuePolicyControllerCurrent200Response,
-          FinanceDuePolicyControllerCurrent200ResponseBuilder
-        > {
+        Built<FinanceDuePolicyControllerCurrent200Response,
+            FinanceDuePolicyControllerCurrent200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class FinanceDuePolicyControllerCurrent200Response
 
   FinanceDuePolicyControllerCurrent200Response._();
 
-  factory FinanceDuePolicyControllerCurrent200Response([
-    void updates(FinanceDuePolicyControllerCurrent200ResponseBuilder b),
-  ]) = _$FinanceDuePolicyControllerCurrent200Response;
+  factory FinanceDuePolicyControllerCurrent200Response(
+          [void updates(
+              FinanceDuePolicyControllerCurrent200ResponseBuilder b)]) =
+      _$FinanceDuePolicyControllerCurrent200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinanceDuePolicyControllerCurrent200ResponseBuilder b,
-  ) => b;
+          FinanceDuePolicyControllerCurrent200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinanceDuePolicyControllerCurrent200Response>
-  get serializer => _$FinanceDuePolicyControllerCurrent200ResponseSerializer();
+      get serializer =>
+          _$FinanceDuePolicyControllerCurrent200ResponseSerializer();
 }
 
 class _$FinanceDuePolicyControllerCurrent200ResponseSerializer
@@ -58,7 +58,7 @@ class _$FinanceDuePolicyControllerCurrent200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     FinanceDuePolicyControllerCurrent200Response,
-    _$FinanceDuePolicyControllerCurrent200Response,
+    _$FinanceDuePolicyControllerCurrent200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$FinanceDuePolicyControllerCurrent200ResponseSerializer
     FinanceDuePolicyControllerCurrent200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

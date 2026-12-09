@@ -20,10 +20,8 @@ part 'asset_stock_model_controller_custody_history200_response.g.dart';
 @BuiltValue()
 abstract class AssetStockModelControllerCustodyHistory200Response
     implements
-        Built<
-          AssetStockModelControllerCustodyHistory200Response,
-          AssetStockModelControllerCustodyHistory200ResponseBuilder
-        > {
+        Built<AssetStockModelControllerCustodyHistory200Response,
+            AssetStockModelControllerCustodyHistory200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class AssetStockModelControllerCustodyHistory200Response
 
   AssetStockModelControllerCustodyHistory200Response._();
 
-  factory AssetStockModelControllerCustodyHistory200Response([
-    void updates(AssetStockModelControllerCustodyHistory200ResponseBuilder b),
-  ]) = _$AssetStockModelControllerCustodyHistory200Response;
+  factory AssetStockModelControllerCustodyHistory200Response(
+          [void updates(
+              AssetStockModelControllerCustodyHistory200ResponseBuilder b)]) =
+      _$AssetStockModelControllerCustodyHistory200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AssetStockModelControllerCustodyHistory200ResponseBuilder b,
-  ) => b;
+          AssetStockModelControllerCustodyHistory200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AssetStockModelControllerCustodyHistory200Response>
-  get serializer =>
-      _$AssetStockModelControllerCustodyHistory200ResponseSerializer();
+      get serializer =>
+          _$AssetStockModelControllerCustodyHistory200ResponseSerializer();
 }
 
 class _$AssetStockModelControllerCustodyHistory200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AssetStockModelControllerCustodyHistory200Response
-        > {
+            AssetStockModelControllerCustodyHistory200Response> {
   @override
   final Iterable<Type> types = const [
     AssetStockModelControllerCustodyHistory200Response,
-    _$AssetStockModelControllerCustodyHistory200Response,
+    _$AssetStockModelControllerCustodyHistory200Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$AssetStockModelControllerCustodyHistory200ResponseSerializer
     AssetStockModelControllerCustodyHistory200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

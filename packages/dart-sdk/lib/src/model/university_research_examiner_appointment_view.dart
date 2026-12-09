@@ -21,10 +21,8 @@ part 'university_research_examiner_appointment_view.g.dart';
 @BuiltValue()
 abstract class UniversityResearchExaminerAppointmentView
     implements
-        Built<
-          UniversityResearchExaminerAppointmentView,
-          UniversityResearchExaminerAppointmentViewBuilder
-        > {
+        Built<UniversityResearchExaminerAppointmentView,
+            UniversityResearchExaminerAppointmentViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -45,9 +43,9 @@ abstract class UniversityResearchExaminerAppointmentView
 
   UniversityResearchExaminerAppointmentView._();
 
-  factory UniversityResearchExaminerAppointmentView([
-    void updates(UniversityResearchExaminerAppointmentViewBuilder b),
-  ]) = _$UniversityResearchExaminerAppointmentView;
+  factory UniversityResearchExaminerAppointmentView(
+          [void updates(UniversityResearchExaminerAppointmentViewBuilder b)]) =
+      _$UniversityResearchExaminerAppointmentView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityResearchExaminerAppointmentViewBuilder b) =>
@@ -63,7 +61,7 @@ class _$UniversityResearchExaminerAppointmentViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityResearchExaminerAppointmentView,
-    _$UniversityResearchExaminerAppointmentView,
+    _$UniversityResearchExaminerAppointmentView
   ];
 
   @override
@@ -112,11 +110,9 @@ class _$UniversityResearchExaminerAppointmentViewSerializer
     UniversityResearchExaminerAppointmentView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -148,9 +144,8 @@ class _$UniversityResearchExaminerAppointmentViewSerializer
         case r'examiner':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityResearchMinimisedExaminerView,
-            ),
+            specifiedType:
+                const FullType(UniversityResearchMinimisedExaminerView),
           ) as UniversityResearchMinimisedExaminerView;
           result.examiner.replace(valueDes);
           break;

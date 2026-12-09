@@ -43,7 +43,7 @@ class HealthApi {
   /// Returns a [Future] containing a [Response] with a [ApiDtoErrorsContractControllerReport200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ApiDtoErrorsContractControllerReport200Response>>
-  apiDtoErrorsContractControllerReport({
+      apiDtoErrorsContractControllerReport({
     int? limit = 25,
     String? after,
     String? violation,
@@ -57,10 +57,16 @@ class HealthApi {
     final _path = r'/api/v1/health/api-contract';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -69,23 +75,14 @@ class HealthApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (violation != null)
         r'violation': encodeQueryParameter(
-          _serializers,
-          violation,
-          const FullType(String),
-        ),
+            _serializers, violation, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -106,8 +103,7 @@ class HealthApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ApiDtoErrorsContractControllerReport200Response,
-              ),
+                  ApiDtoErrorsContractControllerReport200Response),
             ) as ApiDtoErrorsContractControllerReport200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -145,7 +141,7 @@ class HealthApi {
   /// Returns a [Future] containing a [Response] with a [HealthAdminChecksControllerCheckIntegrations200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<HealthAdminChecksControllerCheckIntegrations200Response>>
-  healthAdminChecksControllerCheckIntegrations({
+      healthAdminChecksControllerCheckIntegrations({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -156,10 +152,16 @@ class HealthApi {
     final _path = r'/api/v1/health/integrations';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -183,8 +185,7 @@ class HealthApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                HealthAdminChecksControllerCheckIntegrations200Response,
-              ),
+                  HealthAdminChecksControllerCheckIntegrations200Response),
             ) as HealthAdminChecksControllerCheckIntegrations200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -222,7 +223,7 @@ class HealthApi {
   /// Returns a [Future] containing a [Response] with a [HealthAdminChecksControllerCheckSecurity200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<HealthAdminChecksControllerCheckSecurity200Response>>
-  healthAdminChecksControllerCheckSecurity({
+      healthAdminChecksControllerCheckSecurity({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -233,10 +234,16 @@ class HealthApi {
     final _path = r'/api/v1/health/security';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -260,8 +267,7 @@ class HealthApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                HealthAdminChecksControllerCheckSecurity200Response,
-              ),
+                  HealthAdminChecksControllerCheckSecurity200Response),
             ) as HealthAdminChecksControllerCheckSecurity200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -299,7 +305,7 @@ class HealthApi {
   /// Returns a [Future] containing a [Response] with a [HealthAdminControllerCheckDataIntegrity200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<HealthAdminControllerCheckDataIntegrity200Response>>
-  healthAdminControllerCheckDataIntegrity({
+      healthAdminControllerCheckDataIntegrity({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -310,10 +316,16 @@ class HealthApi {
     final _path = r'/api/v1/health/data-integrity';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -337,8 +349,7 @@ class HealthApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                HealthAdminControllerCheckDataIntegrity200Response,
-              ),
+                  HealthAdminControllerCheckDataIntegrity200Response),
             ) as HealthAdminControllerCheckDataIntegrity200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -376,7 +387,7 @@ class HealthApi {
   /// Returns a [Future] containing a [Response] with a [HealthAdminControllerCheckPerformance200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<HealthAdminControllerCheckPerformance200Response>>
-  healthAdminControllerCheckPerformance({
+      healthAdminControllerCheckPerformance({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -387,10 +398,16 @@ class HealthApi {
     final _path = r'/api/v1/health/performance';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -414,8 +431,7 @@ class HealthApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                HealthAdminControllerCheckPerformance200Response,
-              ),
+                  HealthAdminControllerCheckPerformance200Response),
             ) as HealthAdminControllerCheckPerformance200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -453,7 +469,7 @@ class HealthApi {
   /// Returns a [Future] containing a [Response] with a [HealthAdminControllerCheckRlsPolicies200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<HealthAdminControllerCheckRlsPolicies200Response>>
-  healthAdminControllerCheckRlsPolicies({
+      healthAdminControllerCheckRlsPolicies({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -464,10 +480,16 @@ class HealthApi {
     final _path = r'/api/v1/health/rls-check';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -491,8 +513,7 @@ class HealthApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                HealthAdminControllerCheckRlsPolicies200Response,
-              ),
+                  HealthAdminControllerCheckRlsPolicies200Response),
             ) as HealthAdminControllerCheckRlsPolicies200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -530,7 +551,7 @@ class HealthApi {
   /// Returns a [Future] containing a [Response] with a [HealthControllerGetDatabaseConnectivity200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<HealthControllerGetDatabaseConnectivity200Response>>
-  healthControllerGetDatabaseConnectivity({
+      healthControllerGetDatabaseConnectivity({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -541,10 +562,16 @@ class HealthApi {
     final _path = r'/api/v1/health/database/connectivity';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -568,8 +595,7 @@ class HealthApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                HealthControllerGetDatabaseConnectivity200Response,
-              ),
+                  HealthControllerGetDatabaseConnectivity200Response),
             ) as HealthControllerGetDatabaseConnectivity200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -607,7 +633,7 @@ class HealthApi {
   /// Returns a [Future] containing a [Response] with a [HealthControllerGetDatabaseHealth200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<HealthControllerGetDatabaseHealth200Response>>
-  healthControllerGetDatabaseHealth({
+      healthControllerGetDatabaseHealth({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -618,10 +644,16 @@ class HealthApi {
     final _path = r'/api/v1/health/database';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -644,9 +676,8 @@ class HealthApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                HealthControllerGetDatabaseHealth200Response,
-              ),
+              specifiedType:
+                  const FullType(HealthControllerGetDatabaseHealth200Response),
             ) as HealthControllerGetDatabaseHealth200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -694,8 +725,13 @@ class HealthApi {
     final _path = r'/api/v1/health/detailed';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       validateStatus: validateStatus,
     );
 
@@ -724,7 +760,7 @@ class HealthApi {
   /// Returns a [Future] containing a [Response] with a [HealthControllerGetHealth200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<HealthControllerGetHealth200Response>>
-  healthControllerGetHealth({
+      healthControllerGetHealth({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -735,8 +771,13 @@ class HealthApi {
     final _path = r'/api/v1/health';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       validateStatus: validateStatus,
     );
 
@@ -756,9 +797,8 @@ class HealthApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                HealthControllerGetHealth200Response,
-              ),
+              specifiedType:
+                  const FullType(HealthControllerGetHealth200Response),
             ) as HealthControllerGetHealth200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -806,21 +846,21 @@ class HealthApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/health/students/{studentId}/profile'.replaceAll(
-      '{'
-      r'studentId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        studentId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'studentId' '}',
+        encodeQueryParameter(_serializers, studentId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },

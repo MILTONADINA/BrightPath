@@ -25,10 +25,8 @@ part 'academic_publication_review_record_dto.g.dart';
 @BuiltValue()
 abstract class AcademicPublicationReviewRecordDto
     implements
-        Built<
-          AcademicPublicationReviewRecordDto,
-          AcademicPublicationReviewRecordDtoBuilder
-        > {
+        Built<AcademicPublicationReviewRecordDto,
+            AcademicPublicationReviewRecordDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -62,9 +60,9 @@ abstract class AcademicPublicationReviewRecordDto
 
   AcademicPublicationReviewRecordDto._();
 
-  factory AcademicPublicationReviewRecordDto([
-    void updates(AcademicPublicationReviewRecordDtoBuilder b),
-  ]) = _$AcademicPublicationReviewRecordDto;
+  factory AcademicPublicationReviewRecordDto(
+          [void updates(AcademicPublicationReviewRecordDtoBuilder b)]) =
+      _$AcademicPublicationReviewRecordDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AcademicPublicationReviewRecordDtoBuilder b) => b;
@@ -79,7 +77,7 @@ class _$AcademicPublicationReviewRecordDtoSerializer
   @override
   final Iterable<Type> types = const [
     AcademicPublicationReviewRecordDto,
-    _$AcademicPublicationReviewRecordDto,
+    _$AcademicPublicationReviewRecordDto
   ];
 
   @override
@@ -154,11 +152,9 @@ class _$AcademicPublicationReviewRecordDtoSerializer
     AcademicPublicationReviewRecordDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -183,9 +179,8 @@ class _$AcademicPublicationReviewRecordDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AcademicPublicationReviewRecordDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(AcademicPublicationReviewRecordDtoKindEnum),
           ) as AcademicPublicationReviewRecordDtoKindEnum;
           result.kind = valueDes;
           break;
@@ -286,7 +281,7 @@ class AcademicPublicationReviewRecordDtoKindEnum extends EnumClass {
       _$academicPublicationReviewRecordDtoKindEnum_APPROVAL;
 
   static Serializer<AcademicPublicationReviewRecordDtoKindEnum>
-  get serializer => _$academicPublicationReviewRecordDtoKindEnumSerializer;
+      get serializer => _$academicPublicationReviewRecordDtoKindEnumSerializer;
 
   const AcademicPublicationReviewRecordDtoKindEnum._(String name) : super(name);
 

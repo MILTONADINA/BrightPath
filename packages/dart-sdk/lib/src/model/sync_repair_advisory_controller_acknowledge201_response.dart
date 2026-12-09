@@ -20,10 +20,8 @@ part 'sync_repair_advisory_controller_acknowledge201_response.g.dart';
 @BuiltValue()
 abstract class SyncRepairAdvisoryControllerAcknowledge201Response
     implements
-        Built<
-          SyncRepairAdvisoryControllerAcknowledge201Response,
-          SyncRepairAdvisoryControllerAcknowledge201ResponseBuilder
-        > {
+        Built<SyncRepairAdvisoryControllerAcknowledge201Response,
+            SyncRepairAdvisoryControllerAcknowledge201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class SyncRepairAdvisoryControllerAcknowledge201Response
 
   SyncRepairAdvisoryControllerAcknowledge201Response._();
 
-  factory SyncRepairAdvisoryControllerAcknowledge201Response([
-    void updates(SyncRepairAdvisoryControllerAcknowledge201ResponseBuilder b),
-  ]) = _$SyncRepairAdvisoryControllerAcknowledge201Response;
+  factory SyncRepairAdvisoryControllerAcknowledge201Response(
+          [void updates(
+              SyncRepairAdvisoryControllerAcknowledge201ResponseBuilder b)]) =
+      _$SyncRepairAdvisoryControllerAcknowledge201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    SyncRepairAdvisoryControllerAcknowledge201ResponseBuilder b,
-  ) => b;
+          SyncRepairAdvisoryControllerAcknowledge201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SyncRepairAdvisoryControllerAcknowledge201Response>
-  get serializer =>
-      _$SyncRepairAdvisoryControllerAcknowledge201ResponseSerializer();
+      get serializer =>
+          _$SyncRepairAdvisoryControllerAcknowledge201ResponseSerializer();
 }
 
 class _$SyncRepairAdvisoryControllerAcknowledge201ResponseSerializer
     implements
         PrimitiveSerializer<
-          SyncRepairAdvisoryControllerAcknowledge201Response
-        > {
+            SyncRepairAdvisoryControllerAcknowledge201Response> {
   @override
   final Iterable<Type> types = const [
     SyncRepairAdvisoryControllerAcknowledge201Response,
-    _$SyncRepairAdvisoryControllerAcknowledge201Response,
+    _$SyncRepairAdvisoryControllerAcknowledge201Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$SyncRepairAdvisoryControllerAcknowledge201ResponseSerializer
     SyncRepairAdvisoryControllerAcknowledge201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

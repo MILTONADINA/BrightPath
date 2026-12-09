@@ -43,7 +43,7 @@ class _$LibraryCopyPageViewSerializer
   @override
   final Iterable<Type> types = const [
     LibraryCopyPageView,
-    _$LibraryCopyPageView,
+    _$LibraryCopyPageView
   ];
 
   @override
@@ -57,9 +57,8 @@ class _$LibraryCopyPageViewSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LibraryReturnCopyDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(LibraryReturnCopyDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -74,11 +73,9 @@ class _$LibraryCopyPageViewSerializer
     LibraryCopyPageView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -96,9 +93,8 @@ class _$LibraryCopyPageViewSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LibraryReturnCopyDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(LibraryReturnCopyDto)]),
           ) as BuiltList<LibraryReturnCopyDto>;
           result.data.replace(valueDes);
           break;

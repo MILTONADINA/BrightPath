@@ -15,19 +15,17 @@ part 'web_native_credentials_revoke_dto.g.dart';
 @BuiltValue()
 abstract class WebNativeCredentialsRevokeDto
     implements
-        Built<
-          WebNativeCredentialsRevokeDto,
-          WebNativeCredentialsRevokeDtoBuilder
-        > {
+        Built<WebNativeCredentialsRevokeDto,
+            WebNativeCredentialsRevokeDtoBuilder> {
   /// Client intent id. Sent together with the Idempotency-Key header; a replay after success returns the first outcome.
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
   WebNativeCredentialsRevokeDto._();
 
-  factory WebNativeCredentialsRevokeDto([
-    void updates(WebNativeCredentialsRevokeDtoBuilder b),
-  ]) = _$WebNativeCredentialsRevokeDto;
+  factory WebNativeCredentialsRevokeDto(
+          [void updates(WebNativeCredentialsRevokeDtoBuilder b)]) =
+      _$WebNativeCredentialsRevokeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WebNativeCredentialsRevokeDtoBuilder b) => b;
@@ -42,7 +40,7 @@ class _$WebNativeCredentialsRevokeDtoSerializer
   @override
   final Iterable<Type> types = const [
     WebNativeCredentialsRevokeDto,
-    _$WebNativeCredentialsRevokeDto,
+    _$WebNativeCredentialsRevokeDto
   ];
 
   @override
@@ -66,11 +64,9 @@ class _$WebNativeCredentialsRevokeDtoSerializer
     WebNativeCredentialsRevokeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

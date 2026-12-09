@@ -32,9 +32,9 @@ abstract class AssessmentRosterResponseDto
 
   AssessmentRosterResponseDto._();
 
-  factory AssessmentRosterResponseDto([
-    void updates(AssessmentRosterResponseDtoBuilder b),
-  ]) = _$AssessmentRosterResponseDto;
+  factory AssessmentRosterResponseDto(
+          [void updates(AssessmentRosterResponseDtoBuilder b)]) =
+      _$AssessmentRosterResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssessmentRosterResponseDtoBuilder b) => b;
@@ -49,7 +49,7 @@ class _$AssessmentRosterResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssessmentRosterResponseDto,
-    _$AssessmentRosterResponseDto,
+    _$AssessmentRosterResponseDto
   ];
 
   @override
@@ -63,9 +63,8 @@ class _$AssessmentRosterResponseDtoSerializer
     yield r'students';
     yield serializers.serialize(
       object.students,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AssessmentRosterStudentDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AssessmentRosterStudentDto)]),
     );
     yield r'hasMore';
     yield serializers.serialize(
@@ -87,11 +86,9 @@ class _$AssessmentRosterResponseDtoSerializer
     AssessmentRosterResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -109,9 +106,8 @@ class _$AssessmentRosterResponseDtoSerializer
         case r'students':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AssessmentRosterStudentDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AssessmentRosterStudentDto)]),
           ) as BuiltList<AssessmentRosterStudentDto>;
           result.students.replace(valueDes);
           break;

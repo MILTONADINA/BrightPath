@@ -36,10 +36,8 @@ part 'clinical_encounter_correction_view.g.dart';
 @BuiltValue()
 abstract class ClinicalEncounterCorrectionView
     implements
-        Built<
-          ClinicalEncounterCorrectionView,
-          ClinicalEncounterCorrectionViewBuilder
-        > {
+        Built<ClinicalEncounterCorrectionView,
+            ClinicalEncounterCorrectionViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -106,9 +104,9 @@ abstract class ClinicalEncounterCorrectionView
 
   ClinicalEncounterCorrectionView._();
 
-  factory ClinicalEncounterCorrectionView([
-    void updates(ClinicalEncounterCorrectionViewBuilder b),
-  ]) = _$ClinicalEncounterCorrectionView;
+  factory ClinicalEncounterCorrectionView(
+          [void updates(ClinicalEncounterCorrectionViewBuilder b)]) =
+      _$ClinicalEncounterCorrectionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ClinicalEncounterCorrectionViewBuilder b) => b;
@@ -123,7 +121,7 @@ class _$ClinicalEncounterCorrectionViewSerializer
   @override
   final Iterable<Type> types = const [
     ClinicalEncounterCorrectionView,
-    _$ClinicalEncounterCorrectionView,
+    _$ClinicalEncounterCorrectionView
   ];
 
   @override
@@ -273,11 +271,9 @@ class _$ClinicalEncounterCorrectionViewSerializer
     ClinicalEncounterCorrectionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

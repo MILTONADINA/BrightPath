@@ -21,9 +21,9 @@ abstract class AttendanceSessionMarkerDto
 
   AttendanceSessionMarkerDto._();
 
-  factory AttendanceSessionMarkerDto([
-    void updates(AttendanceSessionMarkerDtoBuilder b),
-  ]) = _$AttendanceSessionMarkerDto;
+  factory AttendanceSessionMarkerDto(
+          [void updates(AttendanceSessionMarkerDtoBuilder b)]) =
+      _$AttendanceSessionMarkerDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AttendanceSessionMarkerDtoBuilder b) => b;
@@ -38,7 +38,7 @@ class _$AttendanceSessionMarkerDtoSerializer
   @override
   final Iterable<Type> types = const [
     AttendanceSessionMarkerDto,
-    _$AttendanceSessionMarkerDto,
+    _$AttendanceSessionMarkerDto
   ];
 
   @override
@@ -64,11 +64,9 @@ class _$AttendanceSessionMarkerDtoSerializer
     AttendanceSessionMarkerDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -20,10 +20,8 @@ part 'support_cues_controller_generate_from_value201_response.g.dart';
 @BuiltValue()
 abstract class SupportCuesControllerGenerateFromValue201Response
     implements
-        Built<
-          SupportCuesControllerGenerateFromValue201Response,
-          SupportCuesControllerGenerateFromValue201ResponseBuilder
-        > {
+        Built<SupportCuesControllerGenerateFromValue201Response,
+            SupportCuesControllerGenerateFromValue201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class SupportCuesControllerGenerateFromValue201Response
 
   SupportCuesControllerGenerateFromValue201Response._();
 
-  factory SupportCuesControllerGenerateFromValue201Response([
-    void updates(SupportCuesControllerGenerateFromValue201ResponseBuilder b),
-  ]) = _$SupportCuesControllerGenerateFromValue201Response;
+  factory SupportCuesControllerGenerateFromValue201Response(
+          [void updates(
+              SupportCuesControllerGenerateFromValue201ResponseBuilder b)]) =
+      _$SupportCuesControllerGenerateFromValue201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    SupportCuesControllerGenerateFromValue201ResponseBuilder b,
-  ) => b;
+          SupportCuesControllerGenerateFromValue201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SupportCuesControllerGenerateFromValue201Response>
-  get serializer =>
-      _$SupportCuesControllerGenerateFromValue201ResponseSerializer();
+      get serializer =>
+          _$SupportCuesControllerGenerateFromValue201ResponseSerializer();
 }
 
 class _$SupportCuesControllerGenerateFromValue201ResponseSerializer
@@ -59,7 +58,7 @@ class _$SupportCuesControllerGenerateFromValue201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     SupportCuesControllerGenerateFromValue201Response,
-    _$SupportCuesControllerGenerateFromValue201Response,
+    _$SupportCuesControllerGenerateFromValue201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$SupportCuesControllerGenerateFromValue201ResponseSerializer
     SupportCuesControllerGenerateFromValue201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

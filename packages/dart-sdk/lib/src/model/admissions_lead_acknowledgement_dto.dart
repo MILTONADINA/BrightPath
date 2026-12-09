@@ -15,18 +15,16 @@ part 'admissions_lead_acknowledgement_dto.g.dart';
 @BuiltValue()
 abstract class AdmissionsLeadAcknowledgementDto
     implements
-        Built<
-          AdmissionsLeadAcknowledgementDto,
-          AdmissionsLeadAcknowledgementDtoBuilder
-        > {
+        Built<AdmissionsLeadAcknowledgementDto,
+            AdmissionsLeadAcknowledgementDtoBuilder> {
   @BuiltValueField(wireName: r'accepted')
   bool get accepted;
 
   AdmissionsLeadAcknowledgementDto._();
 
-  factory AdmissionsLeadAcknowledgementDto([
-    void updates(AdmissionsLeadAcknowledgementDtoBuilder b),
-  ]) = _$AdmissionsLeadAcknowledgementDto;
+  factory AdmissionsLeadAcknowledgementDto(
+          [void updates(AdmissionsLeadAcknowledgementDtoBuilder b)]) =
+      _$AdmissionsLeadAcknowledgementDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsLeadAcknowledgementDtoBuilder b) => b;
@@ -41,7 +39,7 @@ class _$AdmissionsLeadAcknowledgementDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsLeadAcknowledgementDto,
-    _$AdmissionsLeadAcknowledgementDto,
+    _$AdmissionsLeadAcknowledgementDto
   ];
 
   @override
@@ -65,11 +63,9 @@ class _$AdmissionsLeadAcknowledgementDtoSerializer
     AdmissionsLeadAcknowledgementDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

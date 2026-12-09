@@ -20,10 +20,8 @@ part 'finance_analytics_controller_collection_rate200_response.g.dart';
 @BuiltValue()
 abstract class FinanceAnalyticsControllerCollectionRate200Response
     implements
-        Built<
-          FinanceAnalyticsControllerCollectionRate200Response,
-          FinanceAnalyticsControllerCollectionRate200ResponseBuilder
-        > {
+        Built<FinanceAnalyticsControllerCollectionRate200Response,
+            FinanceAnalyticsControllerCollectionRate200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class FinanceAnalyticsControllerCollectionRate200Response
 
   FinanceAnalyticsControllerCollectionRate200Response._();
 
-  factory FinanceAnalyticsControllerCollectionRate200Response([
-    void updates(FinanceAnalyticsControllerCollectionRate200ResponseBuilder b),
-  ]) = _$FinanceAnalyticsControllerCollectionRate200Response;
+  factory FinanceAnalyticsControllerCollectionRate200Response(
+          [void updates(
+              FinanceAnalyticsControllerCollectionRate200ResponseBuilder b)]) =
+      _$FinanceAnalyticsControllerCollectionRate200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinanceAnalyticsControllerCollectionRate200ResponseBuilder b,
-  ) => b;
+          FinanceAnalyticsControllerCollectionRate200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinanceAnalyticsControllerCollectionRate200Response>
-  get serializer =>
-      _$FinanceAnalyticsControllerCollectionRate200ResponseSerializer();
+      get serializer =>
+          _$FinanceAnalyticsControllerCollectionRate200ResponseSerializer();
 }
 
 class _$FinanceAnalyticsControllerCollectionRate200ResponseSerializer
     implements
         PrimitiveSerializer<
-          FinanceAnalyticsControllerCollectionRate200Response
-        > {
+            FinanceAnalyticsControllerCollectionRate200Response> {
   @override
   final Iterable<Type> types = const [
     FinanceAnalyticsControllerCollectionRate200Response,
-    _$FinanceAnalyticsControllerCollectionRate200Response,
+    _$FinanceAnalyticsControllerCollectionRate200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$FinanceAnalyticsControllerCollectionRate200ResponseSerializer
     FinanceAnalyticsControllerCollectionRate200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

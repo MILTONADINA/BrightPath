@@ -18,10 +18,8 @@ part 'tertiary_registration_fee_outcome_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryRegistrationFeeOutcomeDto
     implements
-        Built<
-          TertiaryRegistrationFeeOutcomeDto,
-          TertiaryRegistrationFeeOutcomeDtoBuilder
-        > {
+        Built<TertiaryRegistrationFeeOutcomeDto,
+            TertiaryRegistrationFeeOutcomeDtoBuilder> {
   @BuiltValueField(wireName: r'decision')
   TertiaryRegistrationFeeOutcomeDtoDecisionEnum get decision;
   // enum decisionEnum {  no_approved_fee_policy,  not_required,  obligation_recorded,  };
@@ -31,9 +29,9 @@ abstract class TertiaryRegistrationFeeOutcomeDto
 
   TertiaryRegistrationFeeOutcomeDto._();
 
-  factory TertiaryRegistrationFeeOutcomeDto([
-    void updates(TertiaryRegistrationFeeOutcomeDtoBuilder b),
-  ]) = _$TertiaryRegistrationFeeOutcomeDto;
+  factory TertiaryRegistrationFeeOutcomeDto(
+          [void updates(TertiaryRegistrationFeeOutcomeDtoBuilder b)]) =
+      _$TertiaryRegistrationFeeOutcomeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryRegistrationFeeOutcomeDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$TertiaryRegistrationFeeOutcomeDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryRegistrationFeeOutcomeDto,
-    _$TertiaryRegistrationFeeOutcomeDto,
+    _$TertiaryRegistrationFeeOutcomeDto
   ];
 
   @override
@@ -62,16 +60,14 @@ class _$TertiaryRegistrationFeeOutcomeDtoSerializer
     yield r'decision';
     yield serializers.serialize(
       object.decision,
-      specifiedType: const FullType(
-        TertiaryRegistrationFeeOutcomeDtoDecisionEnum,
-      ),
+      specifiedType:
+          const FullType(TertiaryRegistrationFeeOutcomeDtoDecisionEnum),
     );
     yield r'obligations';
     yield serializers.serialize(
       object.obligations,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryRegistrationFeeObligationDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(TertiaryRegistrationFeeObligationDto)]),
     );
   }
 
@@ -81,11 +77,9 @@ class _$TertiaryRegistrationFeeOutcomeDtoSerializer
     TertiaryRegistrationFeeOutcomeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -103,18 +97,16 @@ class _$TertiaryRegistrationFeeOutcomeDtoSerializer
         case r'decision':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryRegistrationFeeOutcomeDtoDecisionEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryRegistrationFeeOutcomeDtoDecisionEnum),
           ) as TertiaryRegistrationFeeOutcomeDtoDecisionEnum;
           result.decision = valueDes;
           break;
         case r'obligations':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryRegistrationFeeObligationDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TertiaryRegistrationFeeObligationDto)]),
           ) as BuiltList<TertiaryRegistrationFeeObligationDto>;
           result.obligations.replace(valueDes);
           break;
@@ -150,21 +142,22 @@ class _$TertiaryRegistrationFeeOutcomeDtoSerializer
 class TertiaryRegistrationFeeOutcomeDtoDecisionEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'no_approved_fee_policy')
   static const TertiaryRegistrationFeeOutcomeDtoDecisionEnum
-  noApprovedFeePolicy =
+      noApprovedFeePolicy =
       _$tertiaryRegistrationFeeOutcomeDtoDecisionEnum_noApprovedFeePolicy;
   @BuiltValueEnumConst(wireName: r'not_required')
   static const TertiaryRegistrationFeeOutcomeDtoDecisionEnum notRequired =
       _$tertiaryRegistrationFeeOutcomeDtoDecisionEnum_notRequired;
   @BuiltValueEnumConst(wireName: r'obligation_recorded')
   static const TertiaryRegistrationFeeOutcomeDtoDecisionEnum
-  obligationRecorded =
+      obligationRecorded =
       _$tertiaryRegistrationFeeOutcomeDtoDecisionEnum_obligationRecorded;
 
   static Serializer<TertiaryRegistrationFeeOutcomeDtoDecisionEnum>
-  get serializer => _$tertiaryRegistrationFeeOutcomeDtoDecisionEnumSerializer;
+      get serializer =>
+          _$tertiaryRegistrationFeeOutcomeDtoDecisionEnumSerializer;
 
   const TertiaryRegistrationFeeOutcomeDtoDecisionEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TertiaryRegistrationFeeOutcomeDtoDecisionEnum> get values =>
       _$tertiaryRegistrationFeeOutcomeDtoDecisionEnumValues;

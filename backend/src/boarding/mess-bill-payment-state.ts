@@ -1,4 +1,8 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
@@ -36,11 +40,31 @@ export function isMessBillConstraintConflict(error: unknown): boolean {
   );
 }
 
+const COLLECTION_REFUSAL =
+  'amount_paid is derived from recorded collection and cannot be written here';
+
+/**
+ * B65-C1 / INV-MONEY-018: a mess bill's collected total is never authored by a
+ * metadata write. Creation may only carry a zero (no collection) and an update
+ * may only restate the stored value; anything else is refused, never ignored.
+ */
+export function assertNoUnrecordedCollection(
+  requested: unknown,
+  stored: unknown,
+): void {
+  if (requested === undefined || requested === null) return;
+  const same = new Prisma.Decimal(requested as Prisma.Decimal.Value).equals(
+    new Prisma.Decimal((stored ?? 0) as Prisma.Decimal.Value),
+  );
+  if (!same) throw new BadRequestException(COLLECTION_REFUSAL);
+}
+
 export async function createMessBillInScope(
   prisma: PrismaService,
   data: Prisma.mess_billsUncheckedCreateInput,
   scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
 ) {
+  assertNoUnrecordedCollection(data.amount_paid, 0);
   assertMessBillBounds(data);
   const allocation = await prisma.hostel_allocations.findFirst({
     where: {

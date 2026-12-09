@@ -27,9 +27,9 @@ abstract class AdmissionsLeadConvertDto
 
   AdmissionsLeadConvertDto._();
 
-  factory AdmissionsLeadConvertDto([
-    void updates(AdmissionsLeadConvertDtoBuilder b),
-  ]) = _$AdmissionsLeadConvertDto;
+  factory AdmissionsLeadConvertDto(
+          [void updates(AdmissionsLeadConvertDtoBuilder b)]) =
+      _$AdmissionsLeadConvertDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsLeadConvertDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$AdmissionsLeadConvertDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsLeadConvertDto,
-    _$AdmissionsLeadConvertDto,
+    _$AdmissionsLeadConvertDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$AdmissionsLeadConvertDtoSerializer
     AdmissionsLeadConvertDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

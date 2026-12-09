@@ -20,10 +20,8 @@ part 'finance_subscriptions_controller_payments200_response.g.dart';
 @BuiltValue()
 abstract class FinanceSubscriptionsControllerPayments200Response
     implements
-        Built<
-          FinanceSubscriptionsControllerPayments200Response,
-          FinanceSubscriptionsControllerPayments200ResponseBuilder
-        > {
+        Built<FinanceSubscriptionsControllerPayments200Response,
+            FinanceSubscriptionsControllerPayments200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class FinanceSubscriptionsControllerPayments200Response
 
   FinanceSubscriptionsControllerPayments200Response._();
 
-  factory FinanceSubscriptionsControllerPayments200Response([
-    void updates(FinanceSubscriptionsControllerPayments200ResponseBuilder b),
-  ]) = _$FinanceSubscriptionsControllerPayments200Response;
+  factory FinanceSubscriptionsControllerPayments200Response(
+          [void updates(
+              FinanceSubscriptionsControllerPayments200ResponseBuilder b)]) =
+      _$FinanceSubscriptionsControllerPayments200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinanceSubscriptionsControllerPayments200ResponseBuilder b,
-  ) => b;
+          FinanceSubscriptionsControllerPayments200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinanceSubscriptionsControllerPayments200Response>
-  get serializer =>
-      _$FinanceSubscriptionsControllerPayments200ResponseSerializer();
+      get serializer =>
+          _$FinanceSubscriptionsControllerPayments200ResponseSerializer();
 }
 
 class _$FinanceSubscriptionsControllerPayments200ResponseSerializer
@@ -59,7 +58,7 @@ class _$FinanceSubscriptionsControllerPayments200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     FinanceSubscriptionsControllerPayments200Response,
-    _$FinanceSubscriptionsControllerPayments200Response,
+    _$FinanceSubscriptionsControllerPayments200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$FinanceSubscriptionsControllerPayments200ResponseSerializer
     FinanceSubscriptionsControllerPayments200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

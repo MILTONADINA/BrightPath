@@ -28,9 +28,9 @@ abstract class LibraryFineAppealPageDto
 
   LibraryFineAppealPageDto._();
 
-  factory LibraryFineAppealPageDto([
-    void updates(LibraryFineAppealPageDtoBuilder b),
-  ]) = _$LibraryFineAppealPageDto;
+  factory LibraryFineAppealPageDto(
+          [void updates(LibraryFineAppealPageDtoBuilder b)]) =
+      _$LibraryFineAppealPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LibraryFineAppealPageDtoBuilder b) => b;
@@ -45,7 +45,7 @@ class _$LibraryFineAppealPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     LibraryFineAppealPageDto,
-    _$LibraryFineAppealPageDto,
+    _$LibraryFineAppealPageDto
   ];
 
   @override
@@ -59,9 +59,8 @@ class _$LibraryFineAppealPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LibraryFineAppealReadDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(LibraryFineAppealReadDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -76,11 +75,9 @@ class _$LibraryFineAppealPageDtoSerializer
     LibraryFineAppealPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -98,9 +95,8 @@ class _$LibraryFineAppealPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LibraryFineAppealReadDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(LibraryFineAppealReadDto)]),
           ) as BuiltList<LibraryFineAppealReadDto>;
           result.data.replace(valueDes);
           break;

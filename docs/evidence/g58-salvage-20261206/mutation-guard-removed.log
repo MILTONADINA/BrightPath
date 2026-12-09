@@ -1,0 +1,270 @@
+
+ RUN  v4.1.12 /Users/milto/Projects/BrightPath-runtime/work/w-salv-pf-g5-8-unsaved-input-1206/apps/portal
+
+ ❯ src/tests/components/unsaved-input/UnsavedInputGuard.test.tsx (10 tests | 4 failed) 5256ms
+     × shows a dialog and keeps the draft when a link is followed with typed input 1311ms
+     × makes Stay the default action and keeps the input 1026ms
+     × discards the input and leaves when Leave is chosen 1037ms
+     × intercepts programmatic back navigation too 1021ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/tests/components/unsaved-input/UnsavedInputGuard.test.tsx > UnsavedInputGuard > shows a dialog and keeps the draft when a link is followed with typed input
+TestingLibraryElementError: Unable to find role="dialog"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<p[39m
+      [33mdata-testid[39m=[32m"path"[39m
+    [36m>[39m
+      [0m/other[0m
+    [36m</p>[39m
+    [36m<a[39m
+      [33mdata-discover[39m=[32m"true"[39m
+      [33mhref[39m=[32m"/editor"[39m
+    [36m>[39m
+      [0mBack to editor[0m
+    [36m</a>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<p[39m
+      [33mdata-testid[39m=[32m"path"[39m
+    [36m>[39m
+      [0m/other[0m
+    [36m</p>[39m
+    [36m<a[39m
+      [33mdata-discover[39m=[32m"true"[39m
+      [33mhref[39m=[32m"/editor"[39m
+    [36m>[39m
+      [0mBack to editor[0m
+    [36m</a>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ findByRole ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/tests/components/unsaved-input/UnsavedInputGuard.test.tsx:97:33
+     95|     fireEvent.click(screen.getByRole('link', { name: 'Go to other' }));
+     96|
+     97|     const dialog = await screen.findByRole('dialog');
+       |                                 ^
+     98|     expect(dialog).toBeInTheDocument();
+     99|     expect(screen.getByTestId('path')).toHaveTextContent('/editor');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  src/tests/components/unsaved-input/UnsavedInputGuard.test.tsx > UnsavedInputGuard > makes Stay the default action and keeps the input
+TestingLibraryElementError: Unable to find role="button" and name "Stay on this page"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<p[39m
+      [33mdata-testid[39m=[32m"path"[39m
+    [36m>[39m
+      [0m/programmatic[0m
+    [36m</p>[39m
+    [36m<a[39m
+      [33mdata-discover[39m=[32m"true"[39m
+      [33mhref[39m=[32m"/editor"[39m
+    [36m>[39m
+      [0mBack to editor[0m
+    [36m</a>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<p[39m
+      [33mdata-testid[39m=[32m"path"[39m
+    [36m>[39m
+      [0m/programmatic[0m
+    [36m</p>[39m
+    [36m<a[39m
+      [33mdata-discover[39m=[32m"true"[39m
+      [33mhref[39m=[32m"/editor"[39m
+    [36m>[39m
+      [0mBack to editor[0m
+    [36m</a>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ findByRole ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/tests/components/unsaved-input/UnsavedInputGuard.test.tsx:108:31
+    106|     fireEvent.click(screen.getByRole('button', { name: 'Navigate in co…
+    107|
+    108|     const stay = await screen.findByRole('button', { name: 'Stay on th…
+       |                               ^
+    109|     await waitFor(() => expect(stay).toHaveFocus());
+    110|     fireEvent.click(stay);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  src/tests/components/unsaved-input/UnsavedInputGuard.test.tsx > UnsavedInputGuard > discards the input and leaves when Leave is chosen
+TestingLibraryElementError: Unable to find role="button" and name "Leave and discard"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<p[39m
+      [33mdata-testid[39m=[32m"path"[39m
+    [36m>[39m
+      [0m/programmatic[0m
+    [36m</p>[39m
+    [36m<a[39m
+      [33mdata-discover[39m=[32m"true"[39m
+      [33mhref[39m=[32m"/editor"[39m
+    [36m>[39m
+      [0mBack to editor[0m
+    [36m</a>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<p[39m
+      [33mdata-testid[39m=[32m"path"[39m
+    [36m>[39m
+      [0m/programmatic[0m
+    [36m</p>[39m
+    [36m<a[39m
+      [33mdata-discover[39m=[32m"true"[39m
+      [33mhref[39m=[32m"/editor"[39m
+    [36m>[39m
+      [0mBack to editor[0m
+    [36m</a>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ findByRole ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/tests/components/unsaved-input/UnsavedInputGuard.test.tsx:121:34
+    119|     typeDraft('half-typed mark');
+    120|     fireEvent.click(screen.getByRole('button', { name: 'Navigate in co…
+    121|     fireEvent.click(await screen.findByRole('button', { name: 'Leave a…
+       |                                  ^
+    122|
+    123|     await waitFor(() => expect(screen.getByTestId('path')).toHaveTextC…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  src/tests/components/unsaved-input/UnsavedInputGuard.test.tsx > UnsavedInputGuard > intercepts programmatic back navigation too
+TestingLibraryElementError: Unable to find role="dialog"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<main>[39m
+      [36m<p[39m
+        [33mdata-testid[39m=[32m"path"[39m
+      [36m>[39m
+        [0m/editor[0m
+      [36m</p>[39m
+      [36m<label>[39m
+        [0mDraft[0m
+        [36m<input[39m
+          [33maria-label[39m=[32m"Draft"[39m
+          [33mvalue[39m=[32m"half-typed mark"[39m
+        [36m/>[39m
+      [36m</label>[39m
+      [36m<a[39m
+        [33mdata-discover[39m=[32m"true"[39m
+        [33mhref[39m=[32m"/other"[39m
+      [36m>[39m
+        [0mGo to other[0m
+      [36m</a>[39m
+      [36m<button[39m
+        [33mtype[39m=[32m"button"[39m
+      [36m>[39m
+        [0mNavigate in code[0m
+      [36m</button>[39m
+      [36m<button[39m
+        [33mtype[39m=[32m"button"[39m
+      [36m>[39m
+        [0mBack in code[0m
+      [36m</button>[39m
+      [36m<button[39m
+        [33mtype[39m=[32m"button"[39m
+      [36m>[39m
+        [0mSign out[0m
+      [36m</button>[39m
+      [36m<button[39m
+        [33mtype[39m=[32m"button"[39m
+      [36m>[39m
+        [0mReset[0m
+      [36m</button>[39m
+    [36m</main>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<main>[39m
+      [36m<p[39m
+        [33mdata-testid[39m=[32m"path"[39m
+      [36m>[39m
+        [0m/editor[0m
+      [36m</p>[39m
+      [36m<label>[39m
+        [0mDraft[0m
+        [36m<input[39m
+          [33maria-label[39m=[32m"Draft"[39m
+          [33mvalue[39m=[32m"half-typed mark"[39m
+        [36m/>[39m
+      [36m</label>[39m
+      [36m<a[39m
+        [33mdata-discover[39m=[32m"true"[39m
+        [33mhref[39m=[32m"/other"[39m
+      [36m>[39m
+        [0mGo to other[0m
+      [36m</a>[39m
+      [36m<button[39m
+        [33mtype[39m=[32m"button"[39m
+      [36m>[39m
+        [0mNavigate in code[0m
+      [36m</button>[39m
+      [36m<button[39m
+        [33mtype[39m=[32m"button"[39m
+      [36m>[39m
+        [0mBack in code[0m
+      [36m</button>[39m
+      [36m<button[39m
+        [33mtype[39m=[32m"button"[39m
+      [36m>[39m
+        [0mSign out[0m
+      [36m</button>[39m
+      [36m<button[39m
+        [33mtype[39m=[32m"button"[39m
+      [36m>[39m
+        [0mReset[0m
+      [36m</button>[39m
+    [36m</main>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ findByRole ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/tests/components/unsaved-input/UnsavedInputGuard.test.tsx:133:25
+    131|     fireEvent.click(screen.getByRole('button', { name: 'Back in code' …
+    132|
+    133|     expect(await screen.findByRole('dialog')).toBeInTheDocument();
+       |                         ^
+    134|     expect(screen.getByLabelText('Draft')).toHaveValue('half-typed mar…
+    135|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 6 passed (10)
+   Start at  20:35:19
+   Duration  7.41s (transform 133ms, setup 313ms, import 746ms, tests 5.26s, environment 825ms)
+
+undefined
+/Users/milto/Projects/BrightPath-runtime/work/w-salv-pf-g5-8-unsaved-input-1206/apps/portal:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: vitest run --maxWorkers=3 src/tests/components/unsaved-input/UnsavedInputGuard.test.tsx

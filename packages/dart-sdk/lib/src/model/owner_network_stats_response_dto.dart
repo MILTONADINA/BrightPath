@@ -17,10 +17,8 @@ part 'owner_network_stats_response_dto.g.dart';
 @BuiltValue()
 abstract class OwnerNetworkStatsResponseDto
     implements
-        Built<
-          OwnerNetworkStatsResponseDto,
-          OwnerNetworkStatsResponseDtoBuilder
-        > {
+        Built<OwnerNetworkStatsResponseDto,
+            OwnerNetworkStatsResponseDtoBuilder> {
   @BuiltValueField(wireName: r'totalSchools')
   num get totalSchools;
 
@@ -32,9 +30,9 @@ abstract class OwnerNetworkStatsResponseDto
 
   OwnerNetworkStatsResponseDto._();
 
-  factory OwnerNetworkStatsResponseDto([
-    void updates(OwnerNetworkStatsResponseDtoBuilder b),
-  ]) = _$OwnerNetworkStatsResponseDto;
+  factory OwnerNetworkStatsResponseDto(
+          [void updates(OwnerNetworkStatsResponseDtoBuilder b)]) =
+      _$OwnerNetworkStatsResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(OwnerNetworkStatsResponseDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$OwnerNetworkStatsResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     OwnerNetworkStatsResponseDto,
-    _$OwnerNetworkStatsResponseDto,
+    _$OwnerNetworkStatsResponseDto
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$OwnerNetworkStatsResponseDtoSerializer
     OwnerNetworkStatsResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

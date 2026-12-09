@@ -21,10 +21,8 @@ part 'sync_operation_controller_submit_batch201_response.g.dart';
 @BuiltValue()
 abstract class SyncOperationControllerSubmitBatch201Response
     implements
-        Built<
-          SyncOperationControllerSubmitBatch201Response,
-          SyncOperationControllerSubmitBatch201ResponseBuilder
-        > {
+        Built<SyncOperationControllerSubmitBatch201Response,
+            SyncOperationControllerSubmitBatch201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,18 +37,20 @@ abstract class SyncOperationControllerSubmitBatch201Response
 
   SyncOperationControllerSubmitBatch201Response._();
 
-  factory SyncOperationControllerSubmitBatch201Response([
-    void updates(SyncOperationControllerSubmitBatch201ResponseBuilder b),
-  ]) = _$SyncOperationControllerSubmitBatch201Response;
+  factory SyncOperationControllerSubmitBatch201Response(
+          [void updates(
+              SyncOperationControllerSubmitBatch201ResponseBuilder b)]) =
+      _$SyncOperationControllerSubmitBatch201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    SyncOperationControllerSubmitBatch201ResponseBuilder b,
-  ) => b;
+          SyncOperationControllerSubmitBatch201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SyncOperationControllerSubmitBatch201Response>
-  get serializer => _$SyncOperationControllerSubmitBatch201ResponseSerializer();
+      get serializer =>
+          _$SyncOperationControllerSubmitBatch201ResponseSerializer();
 }
 
 class _$SyncOperationControllerSubmitBatch201ResponseSerializer
@@ -59,7 +59,7 @@ class _$SyncOperationControllerSubmitBatch201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     SyncOperationControllerSubmitBatch201Response,
-    _$SyncOperationControllerSubmitBatch201Response,
+    _$SyncOperationControllerSubmitBatch201Response
   ];
 
   @override
@@ -102,11 +102,9 @@ class _$SyncOperationControllerSubmitBatch201ResponseSerializer
     SyncOperationControllerSubmitBatch201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -131,9 +129,8 @@ class _$SyncOperationControllerSubmitBatch201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SyncBatchItemView),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(SyncBatchItemView)]),
           ) as BuiltList<SyncBatchItemView>;
           result.data.replace(valueDes);
           break;

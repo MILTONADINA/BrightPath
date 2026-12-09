@@ -20,10 +20,8 @@ part 'academic_publication_appeals_controller_file201_response.g.dart';
 @BuiltValue()
 abstract class AcademicPublicationAppealsControllerFile201Response
     implements
-        Built<
-          AcademicPublicationAppealsControllerFile201Response,
-          AcademicPublicationAppealsControllerFile201ResponseBuilder
-        > {
+        Built<AcademicPublicationAppealsControllerFile201Response,
+            AcademicPublicationAppealsControllerFile201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class AcademicPublicationAppealsControllerFile201Response
 
   AcademicPublicationAppealsControllerFile201Response._();
 
-  factory AcademicPublicationAppealsControllerFile201Response([
-    void updates(AcademicPublicationAppealsControllerFile201ResponseBuilder b),
-  ]) = _$AcademicPublicationAppealsControllerFile201Response;
+  factory AcademicPublicationAppealsControllerFile201Response(
+          [void updates(
+              AcademicPublicationAppealsControllerFile201ResponseBuilder b)]) =
+      _$AcademicPublicationAppealsControllerFile201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AcademicPublicationAppealsControllerFile201ResponseBuilder b,
-  ) => b;
+          AcademicPublicationAppealsControllerFile201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AcademicPublicationAppealsControllerFile201Response>
-  get serializer =>
-      _$AcademicPublicationAppealsControllerFile201ResponseSerializer();
+      get serializer =>
+          _$AcademicPublicationAppealsControllerFile201ResponseSerializer();
 }
 
 class _$AcademicPublicationAppealsControllerFile201ResponseSerializer
     implements
         PrimitiveSerializer<
-          AcademicPublicationAppealsControllerFile201Response
-        > {
+            AcademicPublicationAppealsControllerFile201Response> {
   @override
   final Iterable<Type> types = const [
     AcademicPublicationAppealsControllerFile201Response,
-    _$AcademicPublicationAppealsControllerFile201Response,
+    _$AcademicPublicationAppealsControllerFile201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$AcademicPublicationAppealsControllerFile201ResponseSerializer
     AcademicPublicationAppealsControllerFile201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

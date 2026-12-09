@@ -996,6 +996,13 @@ def check_declared_check_reachability(script: str) -> None:
     # Reviewer mutations: block-style filtering and job-level skip paths must
     # be understood structurally, not disappear behind an inline-list regex.
     fixture = read(".github/workflows/gate-integrity.yml")
+    # INV-SEC-084 / INV-VERIFY-050: mutations must hit the immutable setup step,
+    # including its version comment, rather than silently becoming no-ops.
+    pnpm_step = (
+        "      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6\n"
+    )
+    if fixture.count(pnpm_step) != 1:
+        failures.append("gate-integrity.yml: expected exactly one reviewed pinned pnpm step")
     block_filtered = fixture.replace(
         "  pull_request:\n",
         "  pull_request:\n    branches:\n      - main\n",
@@ -1093,8 +1100,8 @@ def check_declared_check_reachability(script: str) -> None:
             "branch-protection-check.yml: required-job environment mutation passed"
         )
     step_if = fixture.replace(
-        "      - uses: pnpm/action-setup@v6\n",
-        "      - uses: pnpm/action-setup@v6\n        if: github.actor == 'owner'\n",
+        pnpm_step,
+        pnpm_step + "        if: github.actor == 'owner'\n",
         1,
     )
     if not any(
@@ -1107,8 +1114,8 @@ def check_declared_check_reachability(script: str) -> None:
             "branch-protection-check.yml: required-step if mutation passed"
         )
     step_continue = fixture.replace(
-        "      - uses: pnpm/action-setup@v6\n",
-        "      - uses: pnpm/action-setup@v6\n        continue-on-error: true\n",
+        pnpm_step,
+        pnpm_step + "        continue-on-error: true\n",
         1,
     )
     if not any(
@@ -1205,10 +1212,10 @@ jobs: {"gate-integrity": {name: "Enforcement machinery", runs-on: ubuntu-latest,
         "unreviewed if-not": "if ! false; then echo ignored; fi",
     }.items():
         mutation = fixture.replace(
-            "      - uses: pnpm/action-setup@v6\n",
+            pnpm_step,
             f"      - name: Hostile {label}\n        run: |\n"
             + "\n".join(f"          {line}" for line in run.splitlines())
-            + "\n      - uses: pnpm/action-setup@v6\n",
+            + "\n" + pnpm_step,
             1,
         )
         if not any(

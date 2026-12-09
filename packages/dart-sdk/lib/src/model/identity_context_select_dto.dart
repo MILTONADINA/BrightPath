@@ -26,9 +26,9 @@ abstract class IdentityContextSelectDto
 
   IdentityContextSelectDto._();
 
-  factory IdentityContextSelectDto([
-    void updates(IdentityContextSelectDtoBuilder b),
-  ]) = _$IdentityContextSelectDto;
+  factory IdentityContextSelectDto(
+          [void updates(IdentityContextSelectDtoBuilder b)]) =
+      _$IdentityContextSelectDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IdentityContextSelectDtoBuilder b) => b;
@@ -43,7 +43,7 @@ class _$IdentityContextSelectDtoSerializer
   @override
   final Iterable<Type> types = const [
     IdentityContextSelectDto,
-    _$IdentityContextSelectDto,
+    _$IdentityContextSelectDto
   ];
 
   @override
@@ -74,11 +74,9 @@ class _$IdentityContextSelectDtoSerializer
     IdentityContextSelectDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

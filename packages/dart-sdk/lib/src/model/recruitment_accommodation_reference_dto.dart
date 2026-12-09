@@ -17,10 +17,8 @@ part 'recruitment_accommodation_reference_dto.g.dart';
 @BuiltValue()
 abstract class RecruitmentAccommodationReferenceDto
     implements
-        Built<
-          RecruitmentAccommodationReferenceDto,
-          RecruitmentAccommodationReferenceDtoBuilder
-        > {
+        Built<RecruitmentAccommodationReferenceDto,
+            RecruitmentAccommodationReferenceDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -32,9 +30,9 @@ abstract class RecruitmentAccommodationReferenceDto
 
   RecruitmentAccommodationReferenceDto._();
 
-  factory RecruitmentAccommodationReferenceDto([
-    void updates(RecruitmentAccommodationReferenceDtoBuilder b),
-  ]) = _$RecruitmentAccommodationReferenceDto;
+  factory RecruitmentAccommodationReferenceDto(
+          [void updates(RecruitmentAccommodationReferenceDtoBuilder b)]) =
+      _$RecruitmentAccommodationReferenceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecruitmentAccommodationReferenceDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$RecruitmentAccommodationReferenceDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecruitmentAccommodationReferenceDto,
-    _$RecruitmentAccommodationReferenceDto,
+    _$RecruitmentAccommodationReferenceDto
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$RecruitmentAccommodationReferenceDtoSerializer
     RecruitmentAccommodationReferenceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

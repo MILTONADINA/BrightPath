@@ -67,7 +67,7 @@ export function schemaFields(dmmfModels, schemaText) {
     if (line === '}') { current = null; continue; }
     if (!current || line === '' || line.startsWith('@@')) continue;
     const tokens = line.split(/\s+/);
-    const native = tokens.find((t) => t.startsWith('@db.'));
+    const native = line.match(/@db\.\w+(?:\([^)]*\))?/)?.[0];
     if (native) current.set(tokens[0], native);
     if (tokens.some((t) => t === '@db.Date')) dateTokens += 1;
   }
@@ -90,6 +90,8 @@ export function schemaFields(dmmfModels, schemaText) {
           kind,
           list: field.isList === true,
           nullable: field.isRequired !== true,
+          ...(kind === 'Decimal' && /^@db\.Decimal\(\d+,\s*\d+\)$/.test(native)
+            ? { decimalScale: Number(native.match(/,\s*(\d+)\)/)[1]) } : {}),
         });
       }
     }
@@ -211,6 +213,37 @@ function handlers(classes) {
   return out;
 }
 
+/** Nested projected DTOs are recursively enforced by the response interceptor. */
+function projectedDtos(dtos, schemas, classes) {
+  const result = new Map(dtos);
+  const seen = new Set();
+  const visit = (name) => {
+    if (seen.has(name)) return;
+    seen.add(name);
+    const candidates = classes.get(name) ?? [];
+    if (candidates.length !== 1) return;
+    for (const member of candidates[0].node.members) {
+      if (!ts.isPropertyDeclaration(member) || !member.name
+        || !(ts.isIdentifier(member.name) || ts.isStringLiteral(member.name))) continue;
+      const published = schemas[name]?.properties?.[member.name.text];
+      const ref = published?.$ref ?? published?.items?.$ref;
+      for (const decorator of ts.getDecorators(member) ?? []) {
+        const expression = decorator.expression;
+        if (!ts.isCallExpression(expression) || !ts.isIdentifier(expression.expression)
+          || !['ApiProperty', 'ApiPropertyOptional'].includes(expression.expression.text)) continue;
+        for (const nested of dtoNames(decorator)) {
+          // Both runtime projection metadata and the published child contract must agree.
+          if (ref !== `#/components/schemas/${nested}` || !schemas[nested]) continue;
+          result.set(nested, true);
+          visit(nested);
+        }
+      }
+    }
+  };
+  for (const [dto, projected] of dtos) if (projected) visit(dto);
+  return result;
+}
+
 export function buildInventory({ repoRoot, dmmfModels, schemaText, openapi }) {
   const root = resolve(repoRoot);
   const fields = schemaFields(dmmfModels, schemaText);
@@ -232,7 +265,7 @@ export function buildInventory({ repoRoot, dmmfModels, schemaText, openapi }) {
     const found = new Set();
     modelsReached(classes, delegates, h.cls, h.name, 0, new Set(), found);
     if (found.size === 0 || !calls) continue;
-    for (const [dto, projected] of h.dtos) {
+    for (const [dto, projected] of projectedDtos(h.dtos, schemas, classes)) {
       const props = schemas[dto]?.properties;
       if (!props) continue;
       for (const prop of Object.keys(props)) {
@@ -246,6 +279,7 @@ export function buildInventory({ repoRoot, dmmfModels, schemaText, openapi }) {
             model: f.model, field: f.field, kind: f.kind, dto, property: prop,
             dtoFile: dtoClasses.length === 1 ? dtoClasses[0].file : 'AMBIGUOUS',
             projected, handler: h.at,
+            ...(f.decimalScale !== undefined ? { decimalScale: f.decimalScale } : {}),
           });
         }
       }

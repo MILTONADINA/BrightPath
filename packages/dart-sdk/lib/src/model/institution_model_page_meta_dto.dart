@@ -33,9 +33,9 @@ abstract class InstitutionModelPageMetaDto
 
   InstitutionModelPageMetaDto._();
 
-  factory InstitutionModelPageMetaDto([
-    void updates(InstitutionModelPageMetaDtoBuilder b),
-  ]) = _$InstitutionModelPageMetaDto;
+  factory InstitutionModelPageMetaDto(
+          [void updates(InstitutionModelPageMetaDtoBuilder b)]) =
+      _$InstitutionModelPageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelPageMetaDtoBuilder b) => b;
@@ -50,7 +50,7 @@ class _$InstitutionModelPageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelPageMetaDto,
-    _$InstitutionModelPageMetaDto,
+    _$InstitutionModelPageMetaDto
   ];
 
   @override
@@ -91,11 +91,9 @@ class _$InstitutionModelPageMetaDtoSerializer
     InstitutionModelPageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

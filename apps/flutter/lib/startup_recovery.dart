@@ -1,8 +1,11 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show GlobalCupertinoLocalizations;
 
 import 'i18n/locale_activation_gate.dart';
-import 'l10n/app_localizations.dart';
+import 'l10n/app_localizations_generated/l10n/app_localizations.dart';
 
 /// The business application cannot open until critical initialization succeeds.
 /// Retry re-enters the same gate; it never calls [onReady] directly.

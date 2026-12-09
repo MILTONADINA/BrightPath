@@ -199,15 +199,20 @@ describe('provisioning cleanup fail-closed metadata', () => {
       user_roles: { deleteMany: jest.fn() },
       profiles: { deleteMany: jest.fn() },
       security_audit_events: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'held-claim' }),
         updateMany: jest
           .fn()
           .mockResolvedValue({ count: options.resolvedCount ?? 1 }),
       },
     };
     const prisma = {
+      profiles: { findUnique: jest.fn().mockResolvedValue(null) },
+      public_users: { findUnique: jest.fn().mockResolvedValue(null) },
       security_audit_events: {
         findMany: jest.fn().mockResolvedValue(events),
         count: jest.fn().mockResolvedValue(events.length),
+        findFirst: jest.fn().mockResolvedValue({ id: 'held-claim' }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       $transaction: jest.fn((run: (client: typeof tx) => Promise<unknown>) =>
         run(tx),
@@ -259,12 +264,22 @@ describe('provisioning cleanup fail-closed metadata', () => {
   });
 
   it('treats a primitive auth failure as real and leaves the receipt unresolved', async () => {
-    const { service } = serviceFor(
+    const { service, client, tx } = serviceFor(
       [
         {
           id: 'event-1',
           tenant_id: 'tenant-1',
-          metadata: { auth_user_id: 'user-1', resources: [] },
+          metadata: {
+            schema_version: 1,
+            identity_custody: 'verified',
+            auth_user_id: 'user-1',
+            resources: [],
+            attempt_started_at: new Date(0).toISOString(),
+            auth_created_at: new Date(0).toISOString(),
+            auth_creation_attempt_id: 'event-1',
+            auth_creation_user_id: 'user-1',
+            auth_creation_operation: 'admin.createUser',
+          },
         },
       ],
       { updateAuthError: 'auth offline' },
@@ -274,6 +289,11 @@ describe('provisioning cleanup fail-closed metadata', () => {
       failed: 1,
       remaining: 1,
     });
+    expect(client.auth.admin.updateUserById).toHaveBeenCalledWith('user-1', {
+      ban_duration: '876000h',
+    });
+    expect(client.auth.admin.deleteUser).not.toHaveBeenCalled();
+    expect(tx.security_audit_events.updateMany).not.toHaveBeenCalled();
   });
 
   it('accepts an already-missing auth user but requires one receipt CAS update', async () => {
@@ -282,7 +302,17 @@ describe('provisioning cleanup fail-closed metadata', () => {
         {
           id: 'event-1',
           tenant_id: 'tenant-1',
-          metadata: { auth_user_id: 'user-1', resources: [] },
+          metadata: {
+            schema_version: 1,
+            identity_custody: 'verified',
+            auth_user_id: 'user-1',
+            resources: [],
+            attempt_started_at: new Date(0).toISOString(),
+            auth_created_at: new Date(0).toISOString(),
+            auth_creation_attempt_id: 'event-1',
+            auth_creation_user_id: 'user-1',
+            auth_creation_operation: 'admin.createUser',
+          },
         },
       ],
       {

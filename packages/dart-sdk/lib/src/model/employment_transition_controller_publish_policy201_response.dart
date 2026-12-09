@@ -20,10 +20,8 @@ part 'employment_transition_controller_publish_policy201_response.g.dart';
 @BuiltValue()
 abstract class EmploymentTransitionControllerPublishPolicy201Response
     implements
-        Built<
-          EmploymentTransitionControllerPublishPolicy201Response,
-          EmploymentTransitionControllerPublishPolicy201ResponseBuilder
-        > {
+        Built<EmploymentTransitionControllerPublishPolicy201Response,
+            EmploymentTransitionControllerPublishPolicy201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class EmploymentTransitionControllerPublishPolicy201Response
 
   EmploymentTransitionControllerPublishPolicy201Response._();
 
-  factory EmploymentTransitionControllerPublishPolicy201Response([
-    void updates(
-      EmploymentTransitionControllerPublishPolicy201ResponseBuilder b,
-    ),
-  ]) = _$EmploymentTransitionControllerPublishPolicy201Response;
+  factory EmploymentTransitionControllerPublishPolicy201Response(
+      [void updates(
+          EmploymentTransitionControllerPublishPolicy201ResponseBuilder
+              b)]) = _$EmploymentTransitionControllerPublishPolicy201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    EmploymentTransitionControllerPublishPolicy201ResponseBuilder b,
-  ) => b;
+          EmploymentTransitionControllerPublishPolicy201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<EmploymentTransitionControllerPublishPolicy201Response>
-  get serializer =>
-      _$EmploymentTransitionControllerPublishPolicy201ResponseSerializer();
+      get serializer =>
+          _$EmploymentTransitionControllerPublishPolicy201ResponseSerializer();
 }
 
 class _$EmploymentTransitionControllerPublishPolicy201ResponseSerializer
     implements
         PrimitiveSerializer<
-          EmploymentTransitionControllerPublishPolicy201Response
-        > {
+            EmploymentTransitionControllerPublishPolicy201Response> {
   @override
   final Iterable<Type> types = const [
     EmploymentTransitionControllerPublishPolicy201Response,
-    _$EmploymentTransitionControllerPublishPolicy201Response,
+    _$EmploymentTransitionControllerPublishPolicy201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$EmploymentTransitionControllerPublishPolicy201ResponseSerializer
     EmploymentTransitionControllerPublishPolicy201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$EmploymentTransitionControllerPublishPolicy201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required EmploymentTransitionControllerPublishPolicy201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

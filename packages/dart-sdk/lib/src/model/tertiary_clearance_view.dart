@@ -52,9 +52,8 @@ abstract class TertiaryClearanceView
 
   TertiaryClearanceView._();
 
-  factory TertiaryClearanceView([
-    void updates(TertiaryClearanceViewBuilder b),
-  ]) = _$TertiaryClearanceView;
+  factory TertiaryClearanceView(
+      [void updates(TertiaryClearanceViewBuilder b)]) = _$TertiaryClearanceView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryClearanceViewBuilder b) => b;
@@ -69,7 +68,7 @@ class _$TertiaryClearanceViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryClearanceView,
-    _$TertiaryClearanceView,
+    _$TertiaryClearanceView
   ];
 
   @override
@@ -141,11 +140,9 @@ class _$TertiaryClearanceViewSerializer
     TertiaryClearanceView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

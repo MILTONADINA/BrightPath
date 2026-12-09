@@ -32,9 +32,8 @@ abstract class IctServicePageMetaDto
 
   IctServicePageMetaDto._();
 
-  factory IctServicePageMetaDto([
-    void updates(IctServicePageMetaDtoBuilder b),
-  ]) = _$IctServicePageMetaDto;
+  factory IctServicePageMetaDto(
+      [void updates(IctServicePageMetaDtoBuilder b)]) = _$IctServicePageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IctServicePageMetaDtoBuilder b) => b;
@@ -49,7 +48,7 @@ class _$IctServicePageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     IctServicePageMetaDto,
-    _$IctServicePageMetaDto,
+    _$IctServicePageMetaDto
   ];
 
   @override
@@ -90,11 +89,9 @@ class _$IctServicePageMetaDtoSerializer
     IctServicePageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

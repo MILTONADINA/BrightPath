@@ -57,9 +57,9 @@ abstract class EmploymentComplaintView
 
   EmploymentComplaintView._();
 
-  factory EmploymentComplaintView([
-    void updates(EmploymentComplaintViewBuilder b),
-  ]) = _$EmploymentComplaintView;
+  factory EmploymentComplaintView(
+          [void updates(EmploymentComplaintViewBuilder b)]) =
+      _$EmploymentComplaintView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentComplaintViewBuilder b) => b;
@@ -74,7 +74,7 @@ class _$EmploymentComplaintViewSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentComplaintView,
-    _$EmploymentComplaintView,
+    _$EmploymentComplaintView
   ];
 
   @override
@@ -143,11 +143,9 @@ class _$EmploymentComplaintViewSerializer
     EmploymentComplaintView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

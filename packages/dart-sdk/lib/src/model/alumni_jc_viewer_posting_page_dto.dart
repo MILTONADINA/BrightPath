@@ -18,10 +18,8 @@ part 'alumni_jc_viewer_posting_page_dto.g.dart';
 @BuiltValue()
 abstract class AlumniJcViewerPostingPageDto
     implements
-        Built<
-          AlumniJcViewerPostingPageDto,
-          AlumniJcViewerPostingPageDtoBuilder
-        > {
+        Built<AlumniJcViewerPostingPageDto,
+            AlumniJcViewerPostingPageDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<AlumniJcViewerPostingDto> get items;
 
@@ -30,9 +28,9 @@ abstract class AlumniJcViewerPostingPageDto
 
   AlumniJcViewerPostingPageDto._();
 
-  factory AlumniJcViewerPostingPageDto([
-    void updates(AlumniJcViewerPostingPageDtoBuilder b),
-  ]) = _$AlumniJcViewerPostingPageDto;
+  factory AlumniJcViewerPostingPageDto(
+          [void updates(AlumniJcViewerPostingPageDtoBuilder b)]) =
+      _$AlumniJcViewerPostingPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniJcViewerPostingPageDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$AlumniJcViewerPostingPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniJcViewerPostingPageDto,
-    _$AlumniJcViewerPostingPageDto,
+    _$AlumniJcViewerPostingPageDto
   ];
 
   @override
@@ -61,9 +59,8 @@ class _$AlumniJcViewerPostingPageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AlumniJcViewerPostingDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AlumniJcViewerPostingDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -80,11 +77,9 @@ class _$AlumniJcViewerPostingPageDtoSerializer
     AlumniJcViewerPostingPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -102,9 +97,8 @@ class _$AlumniJcViewerPostingPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AlumniJcViewerPostingDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(AlumniJcViewerPostingDto)]),
           ) as BuiltList<AlumniJcViewerPostingDto>;
           result.items.replace(valueDes);
           break;

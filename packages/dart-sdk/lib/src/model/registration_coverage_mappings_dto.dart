@@ -19,10 +19,8 @@ part 'registration_coverage_mappings_dto.g.dart';
 @BuiltValue()
 abstract class RegistrationCoverageMappingsDto
     implements
-        Built<
-          RegistrationCoverageMappingsDto,
-          RegistrationCoverageMappingsDtoBuilder
-        > {
+        Built<RegistrationCoverageMappingsDto,
+            RegistrationCoverageMappingsDtoBuilder> {
   /// Independent registration mapping present
   @BuiltValueField(wireName: r'registration')
   bool? get registration;
@@ -45,9 +43,9 @@ abstract class RegistrationCoverageMappingsDto
 
   RegistrationCoverageMappingsDto._();
 
-  factory RegistrationCoverageMappingsDto([
-    void updates(RegistrationCoverageMappingsDtoBuilder b),
-  ]) = _$RegistrationCoverageMappingsDto;
+  factory RegistrationCoverageMappingsDto(
+          [void updates(RegistrationCoverageMappingsDtoBuilder b)]) =
+      _$RegistrationCoverageMappingsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RegistrationCoverageMappingsDtoBuilder b) => b;
@@ -62,7 +60,7 @@ class _$RegistrationCoverageMappingsDtoSerializer
   @override
   final Iterable<Type> types = const [
     RegistrationCoverageMappingsDto,
-    _$RegistrationCoverageMappingsDto,
+    _$RegistrationCoverageMappingsDto
   ];
 
   @override
@@ -116,11 +114,9 @@ class _$RegistrationCoverageMappingsDtoSerializer
     RegistrationCoverageMappingsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

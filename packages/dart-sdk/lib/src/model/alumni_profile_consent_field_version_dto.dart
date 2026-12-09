@@ -17,10 +17,8 @@ part 'alumni_profile_consent_field_version_dto.g.dart';
 @BuiltValue()
 abstract class AlumniProfileConsentFieldVersionDto
     implements
-        Built<
-          AlumniProfileConsentFieldVersionDto,
-          AlumniProfileConsentFieldVersionDtoBuilder
-        > {
+        Built<AlumniProfileConsentFieldVersionDto,
+            AlumniProfileConsentFieldVersionDtoBuilder> {
   @BuiltValueField(wireName: r'field')
   AlumniProfileConsentFieldVersionDtoFieldEnum get field;
   // enum fieldEnum {  BIO,  ACHIEVEMENTS,  };
@@ -30,9 +28,9 @@ abstract class AlumniProfileConsentFieldVersionDto
 
   AlumniProfileConsentFieldVersionDto._();
 
-  factory AlumniProfileConsentFieldVersionDto([
-    void updates(AlumniProfileConsentFieldVersionDtoBuilder b),
-  ]) = _$AlumniProfileConsentFieldVersionDto;
+  factory AlumniProfileConsentFieldVersionDto(
+          [void updates(AlumniProfileConsentFieldVersionDtoBuilder b)]) =
+      _$AlumniProfileConsentFieldVersionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniProfileConsentFieldVersionDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$AlumniProfileConsentFieldVersionDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniProfileConsentFieldVersionDto,
-    _$AlumniProfileConsentFieldVersionDto,
+    _$AlumniProfileConsentFieldVersionDto
   ];
 
   @override
@@ -61,9 +59,8 @@ class _$AlumniProfileConsentFieldVersionDtoSerializer
     yield r'field';
     yield serializers.serialize(
       object.field,
-      specifiedType: const FullType(
-        AlumniProfileConsentFieldVersionDtoFieldEnum,
-      ),
+      specifiedType:
+          const FullType(AlumniProfileConsentFieldVersionDtoFieldEnum),
     );
     yield r'version';
     yield serializers.serialize(
@@ -78,11 +75,9 @@ class _$AlumniProfileConsentFieldVersionDtoSerializer
     AlumniProfileConsentFieldVersionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -100,9 +95,8 @@ class _$AlumniProfileConsentFieldVersionDtoSerializer
         case r'field':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniProfileConsentFieldVersionDtoFieldEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniProfileConsentFieldVersionDtoFieldEnum),
           ) as AlumniProfileConsentFieldVersionDtoFieldEnum;
           result.field = valueDes;
           break;
@@ -151,10 +145,11 @@ class AlumniProfileConsentFieldVersionDtoFieldEnum extends EnumClass {
       _$alumniProfileConsentFieldVersionDtoFieldEnum_ACHIEVEMENTS;
 
   static Serializer<AlumniProfileConsentFieldVersionDtoFieldEnum>
-  get serializer => _$alumniProfileConsentFieldVersionDtoFieldEnumSerializer;
+      get serializer =>
+          _$alumniProfileConsentFieldVersionDtoFieldEnumSerializer;
 
   const AlumniProfileConsentFieldVersionDtoFieldEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniProfileConsentFieldVersionDtoFieldEnum> get values =>
       _$alumniProfileConsentFieldVersionDtoFieldEnumValues;

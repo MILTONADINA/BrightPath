@@ -27,7 +27,7 @@
 
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 // flutter_riverpod 3.x does not re-export the `Override` type from its main
 // barrel; it lives in the `misc.dart` sub-library. Import it so the helper

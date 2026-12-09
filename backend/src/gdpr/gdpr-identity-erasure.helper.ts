@@ -1,6 +1,12 @@
 import { Prisma } from '@prisma/client';
 import { bumpPrincipalAuthority } from '../tenancy-lifecycle/authority-generation-bump.helper';
 import { recordNativeSessionEnds } from '../auth/native-custody-session-end.helper';
+import { declareProfileTenantBinding } from '../common/profile-tenant-binding.helper';
+import { revokeBffSessionsForScope } from '../auth/web-credentials/bff-revocation.helper';
+import {
+  canonicalErasureSurvivor,
+  endErasedTenantGrants,
+} from './gdpr-canonical-membership.helper';
 
 /**
  * The tenant-projected erasure receipt.
@@ -26,6 +32,7 @@ export async function eraseIdentityAccess(
   tenantId: string,
   anonymizedHash: string,
   now: Date,
+  actorUserId?: string,
 ): Promise<IdentityErasureResult> {
   // Lock the identity that every role references. A concurrent role grant must
   // wait until this transaction has decided whether global erasure is safe.
@@ -35,6 +42,7 @@ export async function eraseIdentityAccess(
   const roles = await tx.user_roles.deleteMany({
     where: { user_id: userId, tenant_id: tenantId },
   });
+  await endErasedTenantGrants(tx, userId, tenantId, now, actorUserId);
   // FR-003: erased roles stop authorizing at the next request.
   await bumpPrincipalAuthority(tx, {
     tenantId,
@@ -46,7 +54,8 @@ export async function eraseIdentityAccess(
   // Erasure must disable the identity once its last grant anywhere is gone, or
   // an erased person keeps a live login; the answer never reaches the response.
   const remaining = await tx.user_roles.count({ where: { user_id: userId } });
-  const globallyDisabled = remaining === 0;
+  const canonicalSurvivor = await canonicalErasureSurvivor(tx, userId);
+  const globallyDisabled = remaining === 0 && canonicalSurvivor === null;
 
   // Tenant-scoped effects run FIRST and in both branches, so the receipt counts
   // the same rows whether or not a grant survives elsewhere.
@@ -65,14 +74,25 @@ export async function eraseIdentityAccess(
     where: { user_id: userId, tenant_id: tenantId },
   });
 
+  await declareProfileTenantBinding(tx, 'gdpr_erasure');
+  await revokeBffSessionsForScope(
+    tx,
+    userId,
+    globallyDisabled ? undefined : tenantId,
+  );
+
   if (!globallyDisabled) {
-    const survivor = await tx.user_roles.findFirst({
-      where: { user_id: userId, tenant_id: { not: null } },
-      select: { tenant_id: true, organization_id: true },
-      orderBy: { id: 'asc' },
-    });
+    const survivor =
+      canonicalSurvivor ??
+      (await tx.user_roles.findFirst({
+        where: { user_id: userId, tenant_id: { not: null } },
+        select: { tenant_id: true, organization_id: true },
+        orderBy: { id: 'asc' },
+      }));
     await tx.profiles.updateMany({
-      where: { id: userId },
+      // Only the context being left may move. Non-current and NULL contexts
+      // stay put: GDPR is not a permitted NULL-first-binding ceremony.
+      where: { id: userId, tenant_id: tenantId },
       data: {
         tenant_id: survivor?.tenant_id ?? null,
         organization_id: survivor?.organization_id ?? null,
@@ -93,6 +113,9 @@ export async function eraseIdentityAccess(
   await tx.profiles.updateMany({
     where: { id: userId },
     data: {
+      tenant_id: null,
+      organization_id: null,
+      school_id: null,
       full_name: `ERASED_${anonymizedHash}`,
       email: `erased_${anonymizedHash}@redacted.invalid`,
       phone: null,

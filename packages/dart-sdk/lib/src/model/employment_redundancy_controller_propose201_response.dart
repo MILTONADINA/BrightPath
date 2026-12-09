@@ -20,10 +20,8 @@ part 'employment_redundancy_controller_propose201_response.g.dart';
 @BuiltValue()
 abstract class EmploymentRedundancyControllerPropose201Response
     implements
-        Built<
-          EmploymentRedundancyControllerPropose201Response,
-          EmploymentRedundancyControllerPropose201ResponseBuilder
-        > {
+        Built<EmploymentRedundancyControllerPropose201Response,
+            EmploymentRedundancyControllerPropose201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class EmploymentRedundancyControllerPropose201Response
 
   EmploymentRedundancyControllerPropose201Response._();
 
-  factory EmploymentRedundancyControllerPropose201Response([
-    void updates(EmploymentRedundancyControllerPropose201ResponseBuilder b),
-  ]) = _$EmploymentRedundancyControllerPropose201Response;
+  factory EmploymentRedundancyControllerPropose201Response(
+          [void updates(
+              EmploymentRedundancyControllerPropose201ResponseBuilder b)]) =
+      _$EmploymentRedundancyControllerPropose201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    EmploymentRedundancyControllerPropose201ResponseBuilder b,
-  ) => b;
+          EmploymentRedundancyControllerPropose201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<EmploymentRedundancyControllerPropose201Response>
-  get serializer =>
-      _$EmploymentRedundancyControllerPropose201ResponseSerializer();
+      get serializer =>
+          _$EmploymentRedundancyControllerPropose201ResponseSerializer();
 }
 
 class _$EmploymentRedundancyControllerPropose201ResponseSerializer
@@ -59,7 +58,7 @@ class _$EmploymentRedundancyControllerPropose201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentRedundancyControllerPropose201Response,
-    _$EmploymentRedundancyControllerPropose201Response,
+    _$EmploymentRedundancyControllerPropose201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$EmploymentRedundancyControllerPropose201ResponseSerializer
     EmploymentRedundancyControllerPropose201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -131,9 +128,8 @@ class _$EmploymentRedundancyControllerPropose201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              EmploymentRedundancyProposalResultView,
-            ),
+            specifiedType:
+                const FullType(EmploymentRedundancyProposalResultView),
           ) as EmploymentRedundancyProposalResultView;
           result.data.replace(valueDes);
           break;

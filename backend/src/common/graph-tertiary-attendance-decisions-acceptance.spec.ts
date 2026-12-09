@@ -261,6 +261,7 @@ describe('BPB-TERTIARY-ATTENDANCE-DECISIONS acceptance', () => {
     const service = new TertiaryFeaturePhoneService(asPrisma(prisma), [
       {
         provider: 'sandbox',
+        authenticate: () => Promise.resolve(true),
         verify: () =>
           Promise.resolve({
             authenticated: true,
@@ -279,7 +280,14 @@ describe('BPB-TERTIARY-ATTENDANCE-DECISIONS acceptance', () => {
       service.receive(
         'sandbox',
         {},
-        { channel: 'SMS', replay_key: 'm-1', msisdn_token: 't', code: 'OK1' },
+        Buffer.from(
+          JSON.stringify({
+            channel: 'SMS',
+            replay_key: 'm-1',
+            msisdn_token: 't',
+            code: 'OK1',
+          }),
+        ),
       ),
     ).resolves.toEqual({ admitted: false, creates_presence: false });
   });

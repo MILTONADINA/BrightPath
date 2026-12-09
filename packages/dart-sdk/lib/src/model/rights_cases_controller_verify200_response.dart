@@ -20,10 +20,8 @@ part 'rights_cases_controller_verify200_response.g.dart';
 @BuiltValue()
 abstract class RightsCasesControllerVerify200Response
     implements
-        Built<
-          RightsCasesControllerVerify200Response,
-          RightsCasesControllerVerify200ResponseBuilder
-        > {
+        Built<RightsCasesControllerVerify200Response,
+            RightsCasesControllerVerify200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class RightsCasesControllerVerify200Response
 
   RightsCasesControllerVerify200Response._();
 
-  factory RightsCasesControllerVerify200Response([
-    void updates(RightsCasesControllerVerify200ResponseBuilder b),
-  ]) = _$RightsCasesControllerVerify200Response;
+  factory RightsCasesControllerVerify200Response(
+          [void updates(RightsCasesControllerVerify200ResponseBuilder b)]) =
+      _$RightsCasesControllerVerify200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RightsCasesControllerVerify200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$RightsCasesControllerVerify200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     RightsCasesControllerVerify200Response,
-    _$RightsCasesControllerVerify200Response,
+    _$RightsCasesControllerVerify200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$RightsCasesControllerVerify200ResponseSerializer
     RightsCasesControllerVerify200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

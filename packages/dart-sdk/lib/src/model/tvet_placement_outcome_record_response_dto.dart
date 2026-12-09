@@ -29,10 +29,8 @@ part 'tvet_placement_outcome_record_response_dto.g.dart';
 @BuiltValue()
 abstract class TvetPlacementOutcomeRecordResponseDto
     implements
-        Built<
-          TvetPlacementOutcomeRecordResponseDto,
-          TvetPlacementOutcomeRecordResponseDtoBuilder
-        > {
+        Built<TvetPlacementOutcomeRecordResponseDto,
+            TvetPlacementOutcomeRecordResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -77,9 +75,9 @@ abstract class TvetPlacementOutcomeRecordResponseDto
 
   TvetPlacementOutcomeRecordResponseDto._();
 
-  factory TvetPlacementOutcomeRecordResponseDto([
-    void updates(TvetPlacementOutcomeRecordResponseDtoBuilder b),
-  ]) = _$TvetPlacementOutcomeRecordResponseDto;
+  factory TvetPlacementOutcomeRecordResponseDto(
+          [void updates(TvetPlacementOutcomeRecordResponseDtoBuilder b)]) =
+      _$TvetPlacementOutcomeRecordResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetPlacementOutcomeRecordResponseDtoBuilder b) => b;
@@ -94,7 +92,7 @@ class _$TvetPlacementOutcomeRecordResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TvetPlacementOutcomeRecordResponseDto,
-    _$TvetPlacementOutcomeRecordResponseDto,
+    _$TvetPlacementOutcomeRecordResponseDto
   ];
 
   @override
@@ -163,8 +161,7 @@ class _$TvetPlacementOutcomeRecordResponseDtoSerializer
         : serializers.serialize(
             object.evidenceRefs,
             specifiedType: const FullType.nullable(
-              StaffWorkLeaveAssessmentVersionDtoSourceRefs,
-            ),
+                StaffWorkLeaveAssessmentVersionDtoSourceRefs),
           );
     yield r'rule_snapshot';
     yield object.ruleSnapshot == null
@@ -172,8 +169,7 @@ class _$TvetPlacementOutcomeRecordResponseDtoSerializer
         : serializers.serialize(
             object.ruleSnapshot,
             specifiedType: const FullType.nullable(
-              StaffWorkLeaveAssessmentVersionDtoSourceRefs,
-            ),
+                StaffWorkLeaveAssessmentVersionDtoSourceRefs),
           );
     yield r'decided_by';
     yield serializers.serialize(
@@ -195,11 +191,9 @@ class _$TvetPlacementOutcomeRecordResponseDtoSerializer
     TvetPlacementOutcomeRecordResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -289,8 +283,7 @@ class _$TvetPlacementOutcomeRecordResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              StaffWorkLeaveAssessmentVersionDtoSourceRefs,
-            ),
+                StaffWorkLeaveAssessmentVersionDtoSourceRefs),
           ) as StaffWorkLeaveAssessmentVersionDtoSourceRefs?;
           if (valueDes == null) continue;
           result.evidenceRefs.replace(valueDes);
@@ -299,8 +292,7 @@ class _$TvetPlacementOutcomeRecordResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              StaffWorkLeaveAssessmentVersionDtoSourceRefs,
-            ),
+                StaffWorkLeaveAssessmentVersionDtoSourceRefs),
           ) as StaffWorkLeaveAssessmentVersionDtoSourceRefs?;
           if (valueDes == null) continue;
           result.ruleSnapshot.replace(valueDes);

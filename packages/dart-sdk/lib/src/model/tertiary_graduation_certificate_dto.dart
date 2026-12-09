@@ -26,10 +26,8 @@ part 'tertiary_graduation_certificate_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryGraduationCertificateDto
     implements
-        Built<
-          TertiaryGraduationCertificateDto,
-          TertiaryGraduationCertificateDtoBuilder
-        > {
+        Built<TertiaryGraduationCertificateDto,
+            TertiaryGraduationCertificateDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -68,9 +66,9 @@ abstract class TertiaryGraduationCertificateDto
 
   TertiaryGraduationCertificateDto._();
 
-  factory TertiaryGraduationCertificateDto([
-    void updates(TertiaryGraduationCertificateDtoBuilder b),
-  ]) = _$TertiaryGraduationCertificateDto;
+  factory TertiaryGraduationCertificateDto(
+          [void updates(TertiaryGraduationCertificateDtoBuilder b)]) =
+      _$TertiaryGraduationCertificateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryGraduationCertificateDtoBuilder b) => b;
@@ -85,7 +83,7 @@ class _$TertiaryGraduationCertificateDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryGraduationCertificateDto,
-    _$TertiaryGraduationCertificateDto,
+    _$TertiaryGraduationCertificateDto
   ];
 
   @override
@@ -167,11 +165,9 @@ class _$TertiaryGraduationCertificateDtoSerializer
     TertiaryGraduationCertificateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -224,9 +220,8 @@ class _$TertiaryGraduationCertificateDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryGraduationCertificateDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryGraduationCertificateDtoStatusEnum),
           ) as TertiaryGraduationCertificateDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -315,7 +310,7 @@ class TertiaryGraduationCertificateDtoStatusEnum extends EnumClass {
       _$tertiaryGraduationCertificateDtoStatusEnum_REVOKED;
 
   static Serializer<TertiaryGraduationCertificateDtoStatusEnum>
-  get serializer => _$tertiaryGraduationCertificateDtoStatusEnumSerializer;
+      get serializer => _$tertiaryGraduationCertificateDtoStatusEnumSerializer;
 
   const TertiaryGraduationCertificateDtoStatusEnum._(String name) : super(name);
 

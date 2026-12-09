@@ -17,18 +17,16 @@ part 'employment_exit_work_item_page_view.g.dart';
 @BuiltValue()
 abstract class EmploymentExitWorkItemPageView
     implements
-        Built<
-          EmploymentExitWorkItemPageView,
-          EmploymentExitWorkItemPageViewBuilder
-        > {
+        Built<EmploymentExitWorkItemPageView,
+            EmploymentExitWorkItemPageViewBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<EmploymentExitWorkItemView> get items;
 
   EmploymentExitWorkItemPageView._();
 
-  factory EmploymentExitWorkItemPageView([
-    void updates(EmploymentExitWorkItemPageViewBuilder b),
-  ]) = _$EmploymentExitWorkItemPageView;
+  factory EmploymentExitWorkItemPageView(
+          [void updates(EmploymentExitWorkItemPageViewBuilder b)]) =
+      _$EmploymentExitWorkItemPageView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentExitWorkItemPageViewBuilder b) => b;
@@ -43,7 +41,7 @@ class _$EmploymentExitWorkItemPageViewSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentExitWorkItemPageView,
-    _$EmploymentExitWorkItemPageView,
+    _$EmploymentExitWorkItemPageView
   ];
 
   @override
@@ -57,9 +55,8 @@ class _$EmploymentExitWorkItemPageViewSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(EmploymentExitWorkItemView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(EmploymentExitWorkItemView)]),
     );
   }
 
@@ -69,11 +66,9 @@ class _$EmploymentExitWorkItemPageViewSerializer
     EmploymentExitWorkItemPageView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -91,9 +86,8 @@ class _$EmploymentExitWorkItemPageViewSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(EmploymentExitWorkItemView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(EmploymentExitWorkItemView)]),
           ) as BuiltList<EmploymentExitWorkItemView>;
           result.items.replace(valueDes);
           break;

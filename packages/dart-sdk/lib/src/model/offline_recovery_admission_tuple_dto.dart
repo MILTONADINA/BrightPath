@@ -23,10 +23,8 @@ part 'offline_recovery_admission_tuple_dto.g.dart';
 @BuiltValue()
 abstract class OfflineRecoveryAdmissionTupleDto
     implements
-        Built<
-          OfflineRecoveryAdmissionTupleDto,
-          OfflineRecoveryAdmissionTupleDtoBuilder
-        > {
+        Built<OfflineRecoveryAdmissionTupleDto,
+            OfflineRecoveryAdmissionTupleDtoBuilder> {
   @BuiltValueField(wireName: r'profile_id')
   String get profileId;
 
@@ -57,9 +55,9 @@ abstract class OfflineRecoveryAdmissionTupleDto
 
   OfflineRecoveryAdmissionTupleDto._();
 
-  factory OfflineRecoveryAdmissionTupleDto([
-    void updates(OfflineRecoveryAdmissionTupleDtoBuilder b),
-  ]) = _$OfflineRecoveryAdmissionTupleDto;
+  factory OfflineRecoveryAdmissionTupleDto(
+          [void updates(OfflineRecoveryAdmissionTupleDtoBuilder b)]) =
+      _$OfflineRecoveryAdmissionTupleDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(OfflineRecoveryAdmissionTupleDtoBuilder b) => b;
@@ -74,7 +72,7 @@ class _$OfflineRecoveryAdmissionTupleDtoSerializer
   @override
   final Iterable<Type> types = const [
     OfflineRecoveryAdmissionTupleDto,
-    _$OfflineRecoveryAdmissionTupleDto,
+    _$OfflineRecoveryAdmissionTupleDto
   ];
 
   @override
@@ -140,11 +138,9 @@ class _$OfflineRecoveryAdmissionTupleDtoSerializer
     OfflineRecoveryAdmissionTupleDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

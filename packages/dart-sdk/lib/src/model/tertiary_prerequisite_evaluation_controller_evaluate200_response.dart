@@ -20,10 +20,8 @@ part 'tertiary_prerequisite_evaluation_controller_evaluate200_response.g.dart';
 @BuiltValue()
 abstract class TertiaryPrerequisiteEvaluationControllerEvaluate200Response
     implements
-        Built<
-          TertiaryPrerequisiteEvaluationControllerEvaluate200Response,
-          TertiaryPrerequisiteEvaluationControllerEvaluate200ResponseBuilder
-        > {
+        Built<TertiaryPrerequisiteEvaluationControllerEvaluate200Response,
+            TertiaryPrerequisiteEvaluationControllerEvaluate200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class TertiaryPrerequisiteEvaluationControllerEvaluate200Response
 
   TertiaryPrerequisiteEvaluationControllerEvaluate200Response._();
 
-  factory TertiaryPrerequisiteEvaluationControllerEvaluate200Response([
-    void updates(
-      TertiaryPrerequisiteEvaluationControllerEvaluate200ResponseBuilder b,
-    ),
-  ]) = _$TertiaryPrerequisiteEvaluationControllerEvaluate200Response;
+  factory TertiaryPrerequisiteEvaluationControllerEvaluate200Response(
+          [void updates(
+              TertiaryPrerequisiteEvaluationControllerEvaluate200ResponseBuilder
+                  b)]) =
+      _$TertiaryPrerequisiteEvaluationControllerEvaluate200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryPrerequisiteEvaluationControllerEvaluate200ResponseBuilder b,
-  ) => b;
+          TertiaryPrerequisiteEvaluationControllerEvaluate200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryPrerequisiteEvaluationControllerEvaluate200Response>
-  get serializer =>
-      _$TertiaryPrerequisiteEvaluationControllerEvaluate200ResponseSerializer();
+      get serializer =>
+          _$TertiaryPrerequisiteEvaluationControllerEvaluate200ResponseSerializer();
 }
 
 class _$TertiaryPrerequisiteEvaluationControllerEvaluate200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TertiaryPrerequisiteEvaluationControllerEvaluate200Response
-        > {
+            TertiaryPrerequisiteEvaluationControllerEvaluate200Response> {
   @override
   final Iterable<Type> types = const [
     TertiaryPrerequisiteEvaluationControllerEvaluate200Response,
-    _$TertiaryPrerequisiteEvaluationControllerEvaluate200Response,
+    _$TertiaryPrerequisiteEvaluationControllerEvaluate200Response
   ];
 
   @override
@@ -83,9 +81,8 @@ class _$TertiaryPrerequisiteEvaluationControllerEvaluate200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(
-        UniversityTertiaryPrerequisiteEvaluationView,
-      ),
+      specifiedType:
+          const FullType(UniversityTertiaryPrerequisiteEvaluationView),
     );
     if (object.message != null) {
       yield r'message';
@@ -109,11 +106,9 @@ class _$TertiaryPrerequisiteEvaluationControllerEvaluate200ResponseSerializer
     TertiaryPrerequisiteEvaluationControllerEvaluate200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$TertiaryPrerequisiteEvaluationControllerEvaluate200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TertiaryPrerequisiteEvaluationControllerEvaluate200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -139,9 +134,8 @@ class _$TertiaryPrerequisiteEvaluationControllerEvaluate200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityTertiaryPrerequisiteEvaluationView,
-            ),
+            specifiedType:
+                const FullType(UniversityTertiaryPrerequisiteEvaluationView),
           ) as UniversityTertiaryPrerequisiteEvaluationView;
           result.data.replace(valueDes);
           break;

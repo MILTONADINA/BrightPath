@@ -13,7 +13,7 @@
 // These widgets are pure StatelessWidgets with no provider/API dependencies,
 // so no ProviderScope/fake API is required.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:brightpath/core/responsive/desktop_shell_layouts.dart';

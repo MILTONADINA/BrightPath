@@ -16,10 +16,8 @@ part 'conduct_restoration_recorded_view.g.dart';
 @BuiltValue()
 abstract class ConductRestorationRecordedView
     implements
-        Built<
-          ConductRestorationRecordedView,
-          ConductRestorationRecordedViewBuilder
-        > {
+        Built<ConductRestorationRecordedView,
+            ConductRestorationRecordedViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -28,9 +26,9 @@ abstract class ConductRestorationRecordedView
 
   ConductRestorationRecordedView._();
 
-  factory ConductRestorationRecordedView([
-    void updates(ConductRestorationRecordedViewBuilder b),
-  ]) = _$ConductRestorationRecordedView;
+  factory ConductRestorationRecordedView(
+          [void updates(ConductRestorationRecordedViewBuilder b)]) =
+      _$ConductRestorationRecordedView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConductRestorationRecordedViewBuilder b) => b;
@@ -45,7 +43,7 @@ class _$ConductRestorationRecordedViewSerializer
   @override
   final Iterable<Type> types = const [
     ConductRestorationRecordedView,
-    _$ConductRestorationRecordedView,
+    _$ConductRestorationRecordedView
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$ConductRestorationRecordedViewSerializer
     ConductRestorationRecordedView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

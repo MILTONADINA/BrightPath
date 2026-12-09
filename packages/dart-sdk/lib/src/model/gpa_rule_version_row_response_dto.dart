@@ -22,10 +22,8 @@ part 'gpa_rule_version_row_response_dto.g.dart';
 @BuiltValue()
 abstract class GpaRuleVersionRowResponseDto
     implements
-        Built<
-          GpaRuleVersionRowResponseDto,
-          GpaRuleVersionRowResponseDtoBuilder
-        > {
+        Built<GpaRuleVersionRowResponseDto,
+            GpaRuleVersionRowResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -49,9 +47,9 @@ abstract class GpaRuleVersionRowResponseDto
 
   GpaRuleVersionRowResponseDto._();
 
-  factory GpaRuleVersionRowResponseDto([
-    void updates(GpaRuleVersionRowResponseDtoBuilder b),
-  ]) = _$GpaRuleVersionRowResponseDto;
+  factory GpaRuleVersionRowResponseDto(
+          [void updates(GpaRuleVersionRowResponseDtoBuilder b)]) =
+      _$GpaRuleVersionRowResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(GpaRuleVersionRowResponseDtoBuilder b) => b;
@@ -66,7 +64,7 @@ class _$GpaRuleVersionRowResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     GpaRuleVersionRowResponseDto,
-    _$GpaRuleVersionRowResponseDto,
+    _$GpaRuleVersionRowResponseDto
   ];
 
   @override
@@ -120,11 +118,9 @@ class _$GpaRuleVersionRowResponseDtoSerializer
     GpaRuleVersionRowResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

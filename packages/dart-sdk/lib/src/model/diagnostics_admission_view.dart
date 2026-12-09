@@ -64,9 +64,9 @@ abstract class DiagnosticsAdmissionView
 
   DiagnosticsAdmissionView._();
 
-  factory DiagnosticsAdmissionView([
-    void updates(DiagnosticsAdmissionViewBuilder b),
-  ]) = _$DiagnosticsAdmissionView;
+  factory DiagnosticsAdmissionView(
+          [void updates(DiagnosticsAdmissionViewBuilder b)]) =
+      _$DiagnosticsAdmissionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DiagnosticsAdmissionViewBuilder b) => b;
@@ -81,7 +81,7 @@ class _$DiagnosticsAdmissionViewSerializer
   @override
   final Iterable<Type> types = const [
     DiagnosticsAdmissionView,
-    _$DiagnosticsAdmissionView,
+    _$DiagnosticsAdmissionView
   ];
 
   @override
@@ -159,11 +159,9 @@ class _$DiagnosticsAdmissionViewSerializer
     DiagnosticsAdmissionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

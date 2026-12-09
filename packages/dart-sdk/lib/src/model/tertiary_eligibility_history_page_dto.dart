@@ -19,10 +19,8 @@ part 'tertiary_eligibility_history_page_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryEligibilityHistoryPageDto
     implements
-        Built<
-          TertiaryEligibilityHistoryPageDto,
-          TertiaryEligibilityHistoryPageDtoBuilder
-        > {
+        Built<TertiaryEligibilityHistoryPageDto,
+            TertiaryEligibilityHistoryPageDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<TertiaryEligibilityDecisionViewDto> get data;
 
@@ -31,9 +29,9 @@ abstract class TertiaryEligibilityHistoryPageDto
 
   TertiaryEligibilityHistoryPageDto._();
 
-  factory TertiaryEligibilityHistoryPageDto([
-    void updates(TertiaryEligibilityHistoryPageDtoBuilder b),
-  ]) = _$TertiaryEligibilityHistoryPageDto;
+  factory TertiaryEligibilityHistoryPageDto(
+          [void updates(TertiaryEligibilityHistoryPageDtoBuilder b)]) =
+      _$TertiaryEligibilityHistoryPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryEligibilityHistoryPageDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$TertiaryEligibilityHistoryPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryEligibilityHistoryPageDto,
-    _$TertiaryEligibilityHistoryPageDto,
+    _$TertiaryEligibilityHistoryPageDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$TertiaryEligibilityHistoryPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryEligibilityDecisionViewDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(TertiaryEligibilityDecisionViewDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$TertiaryEligibilityHistoryPageDtoSerializer
     TertiaryEligibilityHistoryPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$TertiaryEligibilityHistoryPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryEligibilityDecisionViewDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TertiaryEligibilityDecisionViewDto)]),
           ) as BuiltList<TertiaryEligibilityDecisionViewDto>;
           result.data.replace(valueDes);
           break;

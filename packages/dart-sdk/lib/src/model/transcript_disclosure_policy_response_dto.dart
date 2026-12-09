@@ -23,10 +23,8 @@ part 'transcript_disclosure_policy_response_dto.g.dart';
 @BuiltValue()
 abstract class TranscriptDisclosurePolicyResponseDto
     implements
-        Built<
-          TranscriptDisclosurePolicyResponseDto,
-          TranscriptDisclosurePolicyResponseDtoBuilder
-        > {
+        Built<TranscriptDisclosurePolicyResponseDto,
+            TranscriptDisclosurePolicyResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -53,9 +51,9 @@ abstract class TranscriptDisclosurePolicyResponseDto
 
   TranscriptDisclosurePolicyResponseDto._();
 
-  factory TranscriptDisclosurePolicyResponseDto([
-    void updates(TranscriptDisclosurePolicyResponseDtoBuilder b),
-  ]) = _$TranscriptDisclosurePolicyResponseDto;
+  factory TranscriptDisclosurePolicyResponseDto(
+          [void updates(TranscriptDisclosurePolicyResponseDtoBuilder b)]) =
+      _$TranscriptDisclosurePolicyResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TranscriptDisclosurePolicyResponseDtoBuilder b) => b;
@@ -70,7 +68,7 @@ class _$TranscriptDisclosurePolicyResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptDisclosurePolicyResponseDto,
-    _$TranscriptDisclosurePolicyResponseDto,
+    _$TranscriptDisclosurePolicyResponseDto
   ];
 
   @override
@@ -129,11 +127,9 @@ class _$TranscriptDisclosurePolicyResponseDtoSerializer
     TranscriptDisclosurePolicyResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

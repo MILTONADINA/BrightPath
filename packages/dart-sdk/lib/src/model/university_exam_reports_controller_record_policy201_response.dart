@@ -20,10 +20,8 @@ part 'university_exam_reports_controller_record_policy201_response.g.dart';
 @BuiltValue()
 abstract class UniversityExamReportsControllerRecordPolicy201Response
     implements
-        Built<
-          UniversityExamReportsControllerRecordPolicy201Response,
-          UniversityExamReportsControllerRecordPolicy201ResponseBuilder
-        > {
+        Built<UniversityExamReportsControllerRecordPolicy201Response,
+            UniversityExamReportsControllerRecordPolicy201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class UniversityExamReportsControllerRecordPolicy201Response
 
   UniversityExamReportsControllerRecordPolicy201Response._();
 
-  factory UniversityExamReportsControllerRecordPolicy201Response([
-    void updates(
-      UniversityExamReportsControllerRecordPolicy201ResponseBuilder b,
-    ),
-  ]) = _$UniversityExamReportsControllerRecordPolicy201Response;
+  factory UniversityExamReportsControllerRecordPolicy201Response(
+      [void updates(
+          UniversityExamReportsControllerRecordPolicy201ResponseBuilder
+              b)]) = _$UniversityExamReportsControllerRecordPolicy201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityExamReportsControllerRecordPolicy201ResponseBuilder b,
-  ) => b;
+          UniversityExamReportsControllerRecordPolicy201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<UniversityExamReportsControllerRecordPolicy201Response>
-  get serializer =>
-      _$UniversityExamReportsControllerRecordPolicy201ResponseSerializer();
+      get serializer =>
+          _$UniversityExamReportsControllerRecordPolicy201ResponseSerializer();
 }
 
 class _$UniversityExamReportsControllerRecordPolicy201ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityExamReportsControllerRecordPolicy201Response
-        > {
+            UniversityExamReportsControllerRecordPolicy201Response> {
   @override
   final Iterable<Type> types = const [
     UniversityExamReportsControllerRecordPolicy201Response,
-    _$UniversityExamReportsControllerRecordPolicy201Response,
+    _$UniversityExamReportsControllerRecordPolicy201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$UniversityExamReportsControllerRecordPolicy201ResponseSerializer
     UniversityExamReportsControllerRecordPolicy201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$UniversityExamReportsControllerRecordPolicy201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityExamReportsControllerRecordPolicy201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

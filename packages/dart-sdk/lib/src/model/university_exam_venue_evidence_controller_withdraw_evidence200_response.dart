@@ -20,10 +20,8 @@ part 'university_exam_venue_evidence_controller_withdraw_evidence200_response.g.
 @BuiltValue()
 abstract class UniversityExamVenueEvidenceControllerWithdrawEvidence200Response
     implements
-        Built<
-          UniversityExamVenueEvidenceControllerWithdrawEvidence200Response,
-          UniversityExamVenueEvidenceControllerWithdrawEvidence200ResponseBuilder
-        > {
+        Built<UniversityExamVenueEvidenceControllerWithdrawEvidence200Response,
+            UniversityExamVenueEvidenceControllerWithdrawEvidence200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class UniversityExamVenueEvidenceControllerWithdrawEvidence200Response
 
   UniversityExamVenueEvidenceControllerWithdrawEvidence200Response._();
 
-  factory UniversityExamVenueEvidenceControllerWithdrawEvidence200Response([
-    void updates(
-      UniversityExamVenueEvidenceControllerWithdrawEvidence200ResponseBuilder b,
-    ),
-  ]) = _$UniversityExamVenueEvidenceControllerWithdrawEvidence200Response;
+  factory UniversityExamVenueEvidenceControllerWithdrawEvidence200Response(
+          [void updates(
+              UniversityExamVenueEvidenceControllerWithdrawEvidence200ResponseBuilder
+                  b)]) =
+      _$UniversityExamVenueEvidenceControllerWithdrawEvidence200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityExamVenueEvidenceControllerWithdrawEvidence200ResponseBuilder b,
-  ) => b;
+          UniversityExamVenueEvidenceControllerWithdrawEvidence200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    UniversityExamVenueEvidenceControllerWithdrawEvidence200Response
-  >
-  get serializer =>
-      _$UniversityExamVenueEvidenceControllerWithdrawEvidence200ResponseSerializer();
+          UniversityExamVenueEvidenceControllerWithdrawEvidence200Response>
+      get serializer =>
+          _$UniversityExamVenueEvidenceControllerWithdrawEvidence200ResponseSerializer();
 }
 
 class _$UniversityExamVenueEvidenceControllerWithdrawEvidence200ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityExamVenueEvidenceControllerWithdrawEvidence200Response
-        > {
+            UniversityExamVenueEvidenceControllerWithdrawEvidence200Response> {
   @override
   final Iterable<Type> types = const [
     UniversityExamVenueEvidenceControllerWithdrawEvidence200Response,
-    _$UniversityExamVenueEvidenceControllerWithdrawEvidence200Response,
+    _$UniversityExamVenueEvidenceControllerWithdrawEvidence200Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$UniversityExamVenueEvidenceControllerWithdrawEvidence200ResponseSerializ
     UniversityExamVenueEvidenceControllerWithdrawEvidence200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$UniversityExamVenueEvidenceControllerWithdrawEvidence200ResponseSerializ
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityExamVenueEvidenceControllerWithdrawEvidence200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -139,9 +134,8 @@ class _$UniversityExamVenueEvidenceControllerWithdrawEvidence200ResponseSerializ
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityExamVenueEvidenceWithdrawalView,
-            ),
+            specifiedType:
+                const FullType(UniversityExamVenueEvidenceWithdrawalView),
           ) as UniversityExamVenueEvidenceWithdrawalView;
           result.data.replace(valueDes);
           break;

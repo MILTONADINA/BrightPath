@@ -17,10 +17,8 @@ part 'asset_journey_currency_partition_dto.g.dart';
 @BuiltValue()
 abstract class AssetJourneyCurrencyPartitionDto
     implements
-        Built<
-          AssetJourneyCurrencyPartitionDto,
-          AssetJourneyCurrencyPartitionDtoBuilder
-        > {
+        Built<AssetJourneyCurrencyPartitionDto,
+            AssetJourneyCurrencyPartitionDtoBuilder> {
   @BuiltValueField(wireName: r'currency')
   String get currency;
 
@@ -33,9 +31,9 @@ abstract class AssetJourneyCurrencyPartitionDto
 
   AssetJourneyCurrencyPartitionDto._();
 
-  factory AssetJourneyCurrencyPartitionDto([
-    void updates(AssetJourneyCurrencyPartitionDtoBuilder b),
-  ]) = _$AssetJourneyCurrencyPartitionDto;
+  factory AssetJourneyCurrencyPartitionDto(
+          [void updates(AssetJourneyCurrencyPartitionDtoBuilder b)]) =
+      _$AssetJourneyCurrencyPartitionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyCurrencyPartitionDtoBuilder b) => b;
@@ -50,7 +48,7 @@ class _$AssetJourneyCurrencyPartitionDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyCurrencyPartitionDto,
-    _$AssetJourneyCurrencyPartitionDto,
+    _$AssetJourneyCurrencyPartitionDto
   ];
 
   @override
@@ -84,11 +82,9 @@ class _$AssetJourneyCurrencyPartitionDtoSerializer
     AssetJourneyCurrencyPartitionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -34,9 +34,9 @@ abstract class EmploymentPartitionRowView
 
   EmploymentPartitionRowView._();
 
-  factory EmploymentPartitionRowView([
-    void updates(EmploymentPartitionRowViewBuilder b),
-  ]) = _$EmploymentPartitionRowView;
+  factory EmploymentPartitionRowView(
+          [void updates(EmploymentPartitionRowViewBuilder b)]) =
+      _$EmploymentPartitionRowView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentPartitionRowViewBuilder b) => b;
@@ -51,7 +51,7 @@ class _$EmploymentPartitionRowViewSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentPartitionRowView,
-    _$EmploymentPartitionRowView,
+    _$EmploymentPartitionRowView
   ];
 
   @override
@@ -82,9 +82,8 @@ class _$EmploymentPartitionRowViewSerializer
         ? null
         : serializers.serialize(
             object.payload,
-            specifiedType: const FullType.nullable(
-              EmploymentPartitionRowViewPayload,
-            ),
+            specifiedType:
+                const FullType.nullable(EmploymentPartitionRowViewPayload),
           );
   }
 
@@ -94,11 +93,9 @@ class _$EmploymentPartitionRowViewSerializer
     EmploymentPartitionRowView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -137,9 +134,8 @@ class _$EmploymentPartitionRowViewSerializer
         case r'payload':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              EmploymentPartitionRowViewPayload,
-            ),
+            specifiedType:
+                const FullType.nullable(EmploymentPartitionRowViewPayload),
           ) as EmploymentPartitionRowViewPayload?;
           if (valueDes == null) continue;
           result.payload.replace(valueDes);

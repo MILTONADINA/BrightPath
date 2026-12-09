@@ -28,10 +28,8 @@ part 'university_research_data_grant_view.g.dart';
 @BuiltValue()
 abstract class UniversityResearchDataGrantView
     implements
-        Built<
-          UniversityResearchDataGrantView,
-          UniversityResearchDataGrantViewBuilder
-        > {
+        Built<UniversityResearchDataGrantView,
+            UniversityResearchDataGrantViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -76,9 +74,9 @@ abstract class UniversityResearchDataGrantView
 
   UniversityResearchDataGrantView._();
 
-  factory UniversityResearchDataGrantView([
-    void updates(UniversityResearchDataGrantViewBuilder b),
-  ]) = _$UniversityResearchDataGrantView;
+  factory UniversityResearchDataGrantView(
+          [void updates(UniversityResearchDataGrantViewBuilder b)]) =
+      _$UniversityResearchDataGrantView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityResearchDataGrantViewBuilder b) => b;
@@ -93,7 +91,7 @@ class _$UniversityResearchDataGrantViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityResearchDataGrantView,
-    _$UniversityResearchDataGrantView,
+    _$UniversityResearchDataGrantView
   ];
 
   @override
@@ -190,11 +188,9 @@ class _$UniversityResearchDataGrantViewSerializer
     UniversityResearchDataGrantView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

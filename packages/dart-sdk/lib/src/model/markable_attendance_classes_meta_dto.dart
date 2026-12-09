@@ -18,10 +18,8 @@ part 'markable_attendance_classes_meta_dto.g.dart';
 @BuiltValue()
 abstract class MarkableAttendanceClassesMetaDto
     implements
-        Built<
-          MarkableAttendanceClassesMetaDto,
-          MarkableAttendanceClassesMetaDtoBuilder
-        > {
+        Built<MarkableAttendanceClassesMetaDto,
+            MarkableAttendanceClassesMetaDtoBuilder> {
   @BuiltValueField(wireName: r'page')
   num get page;
 
@@ -37,9 +35,9 @@ abstract class MarkableAttendanceClassesMetaDto
 
   MarkableAttendanceClassesMetaDto._();
 
-  factory MarkableAttendanceClassesMetaDto([
-    void updates(MarkableAttendanceClassesMetaDtoBuilder b),
-  ]) = _$MarkableAttendanceClassesMetaDto;
+  factory MarkableAttendanceClassesMetaDto(
+          [void updates(MarkableAttendanceClassesMetaDtoBuilder b)]) =
+      _$MarkableAttendanceClassesMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(MarkableAttendanceClassesMetaDtoBuilder b) => b;
@@ -54,7 +52,7 @@ class _$MarkableAttendanceClassesMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     MarkableAttendanceClassesMetaDto,
-    _$MarkableAttendanceClassesMetaDto,
+    _$MarkableAttendanceClassesMetaDto
   ];
 
   @override
@@ -95,11 +93,9 @@ class _$MarkableAttendanceClassesMetaDtoSerializer
     MarkableAttendanceClassesMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

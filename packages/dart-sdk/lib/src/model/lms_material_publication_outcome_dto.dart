@@ -17,10 +17,8 @@ part 'lms_material_publication_outcome_dto.g.dart';
 @BuiltValue()
 abstract class LmsMaterialPublicationOutcomeDto
     implements
-        Built<
-          LmsMaterialPublicationOutcomeDto,
-          LmsMaterialPublicationOutcomeDtoBuilder
-        > {
+        Built<LmsMaterialPublicationOutcomeDto,
+            LmsMaterialPublicationOutcomeDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -32,9 +30,9 @@ abstract class LmsMaterialPublicationOutcomeDto
 
   LmsMaterialPublicationOutcomeDto._();
 
-  factory LmsMaterialPublicationOutcomeDto([
-    void updates(LmsMaterialPublicationOutcomeDtoBuilder b),
-  ]) = _$LmsMaterialPublicationOutcomeDto;
+  factory LmsMaterialPublicationOutcomeDto(
+          [void updates(LmsMaterialPublicationOutcomeDtoBuilder b)]) =
+      _$LmsMaterialPublicationOutcomeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsMaterialPublicationOutcomeDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$LmsMaterialPublicationOutcomeDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsMaterialPublicationOutcomeDto,
-    _$LmsMaterialPublicationOutcomeDto,
+    _$LmsMaterialPublicationOutcomeDto
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$LmsMaterialPublicationOutcomeDtoSerializer
     LmsMaterialPublicationOutcomeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

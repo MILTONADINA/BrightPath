@@ -36,9 +36,8 @@ abstract class OverageInvoiceItemDto
 
   OverageInvoiceItemDto._();
 
-  factory OverageInvoiceItemDto([
-    void updates(OverageInvoiceItemDtoBuilder b),
-  ]) = _$OverageInvoiceItemDto;
+  factory OverageInvoiceItemDto(
+      [void updates(OverageInvoiceItemDtoBuilder b)]) = _$OverageInvoiceItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(OverageInvoiceItemDtoBuilder b) => b;
@@ -53,7 +52,7 @@ class _$OverageInvoiceItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     OverageInvoiceItemDto,
-    _$OverageInvoiceItemDto,
+    _$OverageInvoiceItemDto
   ];
 
   @override
@@ -92,11 +91,9 @@ class _$OverageInvoiceItemDtoSerializer
     OverageInvoiceItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

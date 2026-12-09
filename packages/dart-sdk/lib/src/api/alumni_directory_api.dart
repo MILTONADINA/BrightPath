@@ -45,7 +45,7 @@ class AlumniDirectoryApi {
   /// Returns a [Future] containing a [Response] with a [AlumniDirectoryMentorshipControllerCount200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AlumniDirectoryMentorshipControllerCount200Response>>
-  alumniDirectoryMentorshipControllerCount({
+      alumniDirectoryMentorshipControllerCount({
     String? purpose = 'DIRECTORY',
     BuiltList<String>? graduationYear,
     BuiltList<String>? programme,
@@ -65,10 +65,16 @@ class AlumniDirectoryApi {
     final _path = r'/api/v1/alumni/directory/count';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -77,11 +83,8 @@ class AlumniDirectoryApi {
 
     final _queryParameters = <String, dynamic>{
       if (purpose != null)
-        r'purpose': encodeQueryParameter(
-          _serializers,
-          purpose,
-          const FullType(String),
-        ),
+        r'purpose':
+            encodeQueryParameter(_serializers, purpose, const FullType(String)),
       if (graduationYear != null)
         r'graduationYear': encodeCollectionQueryParameter<String>(
           _serializers,
@@ -125,17 +128,11 @@ class AlumniDirectoryApi {
           format: ListFormat.multi,
         ),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -156,8 +153,7 @@ class AlumniDirectoryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AlumniDirectoryMentorshipControllerCount200Response,
-              ),
+                  AlumniDirectoryMentorshipControllerCount200Response),
             ) as AlumniDirectoryMentorshipControllerCount200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -207,10 +203,16 @@ class AlumniDirectoryApi {
     final _path = r'/api/v1/alumni/directory/exports';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -222,13 +224,14 @@ class AlumniDirectoryApi {
 
     try {
       const _type = FullType(AlumniDirectoryExportDto);
-      _bodyData = _serializers.serialize(
-        alumniDirectoryExportDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(alumniDirectoryExportDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -263,7 +266,7 @@ class AlumniDirectoryApi {
   /// Returns a [Future] containing a [Response] with a [AlumniDirectoryMentorshipControllerLookup200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AlumniDirectoryMentorshipControllerLookup200Response>>
-  alumniDirectoryMentorshipControllerLookup({
+      alumniDirectoryMentorshipControllerLookup({
     required String profileId,
     String? purpose = 'DIRECTORY',
     CancelToken? cancelToken,
@@ -274,21 +277,21 @@ class AlumniDirectoryApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/alumni/directory/{profileId}'.replaceAll(
-      '{'
-      r'profileId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        profileId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'profileId' '}',
+        encodeQueryParameter(_serializers, profileId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -297,11 +300,8 @@ class AlumniDirectoryApi {
 
     final _queryParameters = <String, dynamic>{
       if (purpose != null)
-        r'purpose': encodeQueryParameter(
-          _serializers,
-          purpose,
-          const FullType(String),
-        ),
+        r'purpose':
+            encodeQueryParameter(_serializers, purpose, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -322,8 +322,7 @@ class AlumniDirectoryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AlumniDirectoryMentorshipControllerLookup200Response,
-              ),
+                  AlumniDirectoryMentorshipControllerLookup200Response),
             ) as AlumniDirectoryMentorshipControllerLookup200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -370,7 +369,7 @@ class AlumniDirectoryApi {
   /// Returns a [Future] containing a [Response] with a [AlumniDirectoryMentorshipControllerSearch200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AlumniDirectoryMentorshipControllerSearch200Response>>
-  alumniDirectoryMentorshipControllerSearch({
+      alumniDirectoryMentorshipControllerSearch({
     String? purpose = 'DIRECTORY',
     BuiltList<String>? graduationYear,
     BuiltList<String>? programme,
@@ -390,10 +389,16 @@ class AlumniDirectoryApi {
     final _path = r'/api/v1/alumni/directory';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -402,11 +407,8 @@ class AlumniDirectoryApi {
 
     final _queryParameters = <String, dynamic>{
       if (purpose != null)
-        r'purpose': encodeQueryParameter(
-          _serializers,
-          purpose,
-          const FullType(String),
-        ),
+        r'purpose':
+            encodeQueryParameter(_serializers, purpose, const FullType(String)),
       if (graduationYear != null)
         r'graduationYear': encodeCollectionQueryParameter<String>(
           _serializers,
@@ -450,17 +452,11 @@ class AlumniDirectoryApi {
           format: ListFormat.multi,
         ),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -481,8 +477,7 @@ class AlumniDirectoryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AlumniDirectoryMentorshipControllerSearch200Response,
-              ),
+                  AlumniDirectoryMentorshipControllerSearch200Response),
             ) as AlumniDirectoryMentorshipControllerSearch200Response;
     } catch (error, stackTrace) {
       throw DioException(

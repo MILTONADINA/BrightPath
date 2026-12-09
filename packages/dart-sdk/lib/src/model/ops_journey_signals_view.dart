@@ -35,9 +35,8 @@ abstract class OpsJourneySignalsView
 
   OpsJourneySignalsView._();
 
-  factory OpsJourneySignalsView([
-    void updates(OpsJourneySignalsViewBuilder b),
-  ]) = _$OpsJourneySignalsView;
+  factory OpsJourneySignalsView(
+      [void updates(OpsJourneySignalsViewBuilder b)]) = _$OpsJourneySignalsView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(OpsJourneySignalsViewBuilder b) => b;
@@ -52,7 +51,7 @@ class _$OpsJourneySignalsViewSerializer
   @override
   final Iterable<Type> types = const [
     OpsJourneySignalsView,
-    _$OpsJourneySignalsView,
+    _$OpsJourneySignalsView
   ];
 
   @override
@@ -76,16 +75,14 @@ class _$OpsJourneySignalsViewSerializer
     yield r'signals';
     yield serializers.serialize(
       object.signals,
-      specifiedType: const FullType(BuiltList, [
-        FullType(OpsJourneySignalView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(OpsJourneySignalView)]),
     );
     yield r'drops';
     yield serializers.serialize(
       object.drops,
-      specifiedType: const FullType(BuiltList, [
-        FullType(OpsSignalDropCountView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(OpsSignalDropCountView)]),
     );
   }
 
@@ -95,11 +92,9 @@ class _$OpsJourneySignalsViewSerializer
     OpsJourneySignalsView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -131,18 +126,16 @@ class _$OpsJourneySignalsViewSerializer
         case r'signals':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(OpsJourneySignalView),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(OpsJourneySignalView)]),
           ) as BuiltList<OpsJourneySignalView>;
           result.signals.replace(valueDes);
           break;
         case r'drops':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(OpsSignalDropCountView),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(OpsSignalDropCountView)]),
           ) as BuiltList<OpsSignalDropCountView>;
           result.drops.replace(valueDes);
           break;

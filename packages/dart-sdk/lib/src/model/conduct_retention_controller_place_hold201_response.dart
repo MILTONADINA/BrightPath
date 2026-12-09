@@ -20,10 +20,8 @@ part 'conduct_retention_controller_place_hold201_response.g.dart';
 @BuiltValue()
 abstract class ConductRetentionControllerPlaceHold201Response
     implements
-        Built<
-          ConductRetentionControllerPlaceHold201Response,
-          ConductRetentionControllerPlaceHold201ResponseBuilder
-        > {
+        Built<ConductRetentionControllerPlaceHold201Response,
+            ConductRetentionControllerPlaceHold201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class ConductRetentionControllerPlaceHold201Response
 
   ConductRetentionControllerPlaceHold201Response._();
 
-  factory ConductRetentionControllerPlaceHold201Response([
-    void updates(ConductRetentionControllerPlaceHold201ResponseBuilder b),
-  ]) = _$ConductRetentionControllerPlaceHold201Response;
+  factory ConductRetentionControllerPlaceHold201Response(
+          [void updates(
+              ConductRetentionControllerPlaceHold201ResponseBuilder b)]) =
+      _$ConductRetentionControllerPlaceHold201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ConductRetentionControllerPlaceHold201ResponseBuilder b,
-  ) => b;
+          ConductRetentionControllerPlaceHold201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ConductRetentionControllerPlaceHold201Response>
-  get serializer =>
-      _$ConductRetentionControllerPlaceHold201ResponseSerializer();
+      get serializer =>
+          _$ConductRetentionControllerPlaceHold201ResponseSerializer();
 }
 
 class _$ConductRetentionControllerPlaceHold201ResponseSerializer
@@ -59,7 +58,7 @@ class _$ConductRetentionControllerPlaceHold201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ConductRetentionControllerPlaceHold201Response,
-    _$ConductRetentionControllerPlaceHold201Response,
+    _$ConductRetentionControllerPlaceHold201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$ConductRetentionControllerPlaceHold201ResponseSerializer
     ConductRetentionControllerPlaceHold201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

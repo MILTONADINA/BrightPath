@@ -20,10 +20,8 @@ part 'clinical_consent_policy_version_view.g.dart';
 @BuiltValue()
 abstract class ClinicalConsentPolicyVersionView
     implements
-        Built<
-          ClinicalConsentPolicyVersionView,
-          ClinicalConsentPolicyVersionViewBuilder
-        > {
+        Built<ClinicalConsentPolicyVersionView,
+            ClinicalConsentPolicyVersionViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -44,9 +42,9 @@ abstract class ClinicalConsentPolicyVersionView
 
   ClinicalConsentPolicyVersionView._();
 
-  factory ClinicalConsentPolicyVersionView([
-    void updates(ClinicalConsentPolicyVersionViewBuilder b),
-  ]) = _$ClinicalConsentPolicyVersionView;
+  factory ClinicalConsentPolicyVersionView(
+          [void updates(ClinicalConsentPolicyVersionViewBuilder b)]) =
+      _$ClinicalConsentPolicyVersionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ClinicalConsentPolicyVersionViewBuilder b) => b;
@@ -61,7 +59,7 @@ class _$ClinicalConsentPolicyVersionViewSerializer
   @override
   final Iterable<Type> types = const [
     ClinicalConsentPolicyVersionView,
-    _$ClinicalConsentPolicyVersionView,
+    _$ClinicalConsentPolicyVersionView
   ];
 
   @override
@@ -110,11 +108,9 @@ class _$ClinicalConsentPolicyVersionViewSerializer
     ClinicalConsentPolicyVersionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

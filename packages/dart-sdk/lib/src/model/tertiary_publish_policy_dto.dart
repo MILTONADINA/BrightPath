@@ -39,9 +39,9 @@ abstract class TertiaryPublishPolicyDto
 
   TertiaryPublishPolicyDto._();
 
-  factory TertiaryPublishPolicyDto([
-    void updates(TertiaryPublishPolicyDtoBuilder b),
-  ]) = _$TertiaryPublishPolicyDto;
+  factory TertiaryPublishPolicyDto(
+          [void updates(TertiaryPublishPolicyDtoBuilder b)]) =
+      _$TertiaryPublishPolicyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryPublishPolicyDtoBuilder b) => b;
@@ -56,7 +56,7 @@ class _$TertiaryPublishPolicyDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryPublishPolicyDto,
-    _$TertiaryPublishPolicyDto,
+    _$TertiaryPublishPolicyDto
   ];
 
   @override
@@ -85,10 +85,8 @@ class _$TertiaryPublishPolicyDtoSerializer
     yield r'body';
     yield serializers.serialize(
       object.body,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
   }
 
@@ -98,11 +96,9 @@ class _$TertiaryPublishPolicyDtoSerializer
     TertiaryPublishPolicyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,19 +130,16 @@ class _$TertiaryPublishPolicyDtoSerializer
         case r'policy_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryPublishPolicyDtoPolicyKindEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryPublishPolicyDtoPolicyKindEnum),
           ) as TertiaryPublishPolicyDtoPolicyKindEnum;
           result.policyKind = valueDes;
           break;
         case r'body':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.body.replace(valueDes);
           break;

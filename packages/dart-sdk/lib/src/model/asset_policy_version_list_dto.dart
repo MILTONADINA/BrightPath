@@ -28,9 +28,9 @@ abstract class AssetPolicyVersionListDto
 
   AssetPolicyVersionListDto._();
 
-  factory AssetPolicyVersionListDto([
-    void updates(AssetPolicyVersionListDtoBuilder b),
-  ]) = _$AssetPolicyVersionListDto;
+  factory AssetPolicyVersionListDto(
+          [void updates(AssetPolicyVersionListDtoBuilder b)]) =
+      _$AssetPolicyVersionListDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetPolicyVersionListDtoBuilder b) => b;
@@ -45,7 +45,7 @@ class _$AssetPolicyVersionListDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetPolicyVersionListDto,
-    _$AssetPolicyVersionListDto,
+    _$AssetPolicyVersionListDto
   ];
 
   @override
@@ -59,9 +59,8 @@ class _$AssetPolicyVersionListDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AssetPolicyVersionRecordDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AssetPolicyVersionRecordDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -76,11 +75,9 @@ class _$AssetPolicyVersionListDtoSerializer
     AssetPolicyVersionListDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -98,9 +95,8 @@ class _$AssetPolicyVersionListDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AssetPolicyVersionRecordDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AssetPolicyVersionRecordDto)]),
           ) as BuiltList<AssetPolicyVersionRecordDto>;
           result.data.replace(valueDes);
           break;

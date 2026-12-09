@@ -13,7 +13,7 @@ import 'package:brightpath/core/offline/sync_operation.dart';
 import 'package:brightpath/features/messaging/data/message_custody_recovery.dart';
 import 'package:brightpath/features/messaging/providers/message_custody_provider.dart';
 import 'package:brightpath/features/messaging/screens/conversation_detail_body.dart';
-import 'package:brightpath/l10n/app_localizations.dart';
+import 'package:brightpath/l10n/app_localizations_generated/l10n/app_localizations.dart';
 
 final _en = lookupAppLocalizations(const Locale('en'));
 

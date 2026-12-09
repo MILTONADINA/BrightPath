@@ -87,7 +87,7 @@ class _$RoleGrantListItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     RoleGrantListItemDto,
-    _$RoleGrantListItemDto,
+    _$RoleGrantListItemDto
   ];
 
   @override
@@ -179,11 +179,9 @@ class _$RoleGrantListItemDtoSerializer
     RoleGrantListItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

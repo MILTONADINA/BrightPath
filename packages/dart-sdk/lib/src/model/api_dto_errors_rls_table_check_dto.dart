@@ -18,10 +18,8 @@ part 'api_dto_errors_rls_table_check_dto.g.dart';
 @BuiltValue()
 abstract class ApiDtoErrorsRlsTableCheckDto
     implements
-        Built<
-          ApiDtoErrorsRlsTableCheckDto,
-          ApiDtoErrorsRlsTableCheckDtoBuilder
-        > {
+        Built<ApiDtoErrorsRlsTableCheckDto,
+            ApiDtoErrorsRlsTableCheckDtoBuilder> {
   @BuiltValueField(wireName: r'table')
   String get table;
 
@@ -36,9 +34,9 @@ abstract class ApiDtoErrorsRlsTableCheckDto
 
   ApiDtoErrorsRlsTableCheckDto._();
 
-  factory ApiDtoErrorsRlsTableCheckDto([
-    void updates(ApiDtoErrorsRlsTableCheckDtoBuilder b),
-  ]) = _$ApiDtoErrorsRlsTableCheckDto;
+  factory ApiDtoErrorsRlsTableCheckDto(
+          [void updates(ApiDtoErrorsRlsTableCheckDtoBuilder b)]) =
+      _$ApiDtoErrorsRlsTableCheckDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApiDtoErrorsRlsTableCheckDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$ApiDtoErrorsRlsTableCheckDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiDtoErrorsRlsTableCheckDto,
-    _$ApiDtoErrorsRlsTableCheckDto,
+    _$ApiDtoErrorsRlsTableCheckDto
   ];
 
   @override
@@ -92,11 +90,9 @@ class _$ApiDtoErrorsRlsTableCheckDtoSerializer
     ApiDtoErrorsRlsTableCheckDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

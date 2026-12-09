@@ -17,10 +17,8 @@ part 'tvet_competency_required_evidence_view.g.dart';
 @BuiltValue()
 abstract class TvetCompetencyRequiredEvidenceView
     implements
-        Built<
-          TvetCompetencyRequiredEvidenceView,
-          TvetCompetencyRequiredEvidenceViewBuilder
-        > {
+        Built<TvetCompetencyRequiredEvidenceView,
+            TvetCompetencyRequiredEvidenceViewBuilder> {
   @BuiltValueField(wireName: r'componentKey')
   String get componentKey;
 
@@ -29,9 +27,9 @@ abstract class TvetCompetencyRequiredEvidenceView
 
   TvetCompetencyRequiredEvidenceView._();
 
-  factory TvetCompetencyRequiredEvidenceView([
-    void updates(TvetCompetencyRequiredEvidenceViewBuilder b),
-  ]) = _$TvetCompetencyRequiredEvidenceView;
+  factory TvetCompetencyRequiredEvidenceView(
+          [void updates(TvetCompetencyRequiredEvidenceViewBuilder b)]) =
+      _$TvetCompetencyRequiredEvidenceView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetCompetencyRequiredEvidenceViewBuilder b) => b;
@@ -46,7 +44,7 @@ class _$TvetCompetencyRequiredEvidenceViewSerializer
   @override
   final Iterable<Type> types = const [
     TvetCompetencyRequiredEvidenceView,
-    _$TvetCompetencyRequiredEvidenceView,
+    _$TvetCompetencyRequiredEvidenceView
   ];
 
   @override
@@ -75,11 +73,9 @@ class _$TvetCompetencyRequiredEvidenceViewSerializer
     TvetCompetencyRequiredEvidenceView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

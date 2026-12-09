@@ -15,28 +15,27 @@ part 'misc_guardian_verify_controller_send_otp200_response.g.dart';
 @BuiltValue()
 abstract class MiscGuardianVerifyControllerSendOtp200Response
     implements
-        Built<
-          MiscGuardianVerifyControllerSendOtp200Response,
-          MiscGuardianVerifyControllerSendOtp200ResponseBuilder
-        > {
+        Built<MiscGuardianVerifyControllerSendOtp200Response,
+            MiscGuardianVerifyControllerSendOtp200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool? get success;
 
   MiscGuardianVerifyControllerSendOtp200Response._();
 
-  factory MiscGuardianVerifyControllerSendOtp200Response([
-    void updates(MiscGuardianVerifyControllerSendOtp200ResponseBuilder b),
-  ]) = _$MiscGuardianVerifyControllerSendOtp200Response;
+  factory MiscGuardianVerifyControllerSendOtp200Response(
+          [void updates(
+              MiscGuardianVerifyControllerSendOtp200ResponseBuilder b)]) =
+      _$MiscGuardianVerifyControllerSendOtp200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    MiscGuardianVerifyControllerSendOtp200ResponseBuilder b,
-  ) => b;
+          MiscGuardianVerifyControllerSendOtp200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<MiscGuardianVerifyControllerSendOtp200Response>
-  get serializer =>
-      _$MiscGuardianVerifyControllerSendOtp200ResponseSerializer();
+      get serializer =>
+          _$MiscGuardianVerifyControllerSendOtp200ResponseSerializer();
 }
 
 class _$MiscGuardianVerifyControllerSendOtp200ResponseSerializer
@@ -45,7 +44,7 @@ class _$MiscGuardianVerifyControllerSendOtp200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     MiscGuardianVerifyControllerSendOtp200Response,
-    _$MiscGuardianVerifyControllerSendOtp200Response,
+    _$MiscGuardianVerifyControllerSendOtp200Response
   ];
 
   @override
@@ -71,11 +70,9 @@ class _$MiscGuardianVerifyControllerSendOtp200ResponseSerializer
     MiscGuardianVerifyControllerSendOtp200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

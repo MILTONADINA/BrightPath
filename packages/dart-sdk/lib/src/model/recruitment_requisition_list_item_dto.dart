@@ -35,10 +35,8 @@ part 'recruitment_requisition_list_item_dto.g.dart';
 @BuiltValue()
 abstract class RecruitmentRequisitionListItemDto
     implements
-        Built<
-          RecruitmentRequisitionListItemDto,
-          RecruitmentRequisitionListItemDtoBuilder
-        > {
+        Built<RecruitmentRequisitionListItemDto,
+            RecruitmentRequisitionListItemDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -108,9 +106,9 @@ abstract class RecruitmentRequisitionListItemDto
 
   RecruitmentRequisitionListItemDto._();
 
-  factory RecruitmentRequisitionListItemDto([
-    void updates(RecruitmentRequisitionListItemDtoBuilder b),
-  ]) = _$RecruitmentRequisitionListItemDto;
+  factory RecruitmentRequisitionListItemDto(
+          [void updates(RecruitmentRequisitionListItemDtoBuilder b)]) =
+      _$RecruitmentRequisitionListItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecruitmentRequisitionListItemDtoBuilder b) => b;
@@ -125,7 +123,7 @@ class _$RecruitmentRequisitionListItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecruitmentRequisitionListItemDto,
-    _$RecruitmentRequisitionListItemDto,
+    _$RecruitmentRequisitionListItemDto
   ];
 
   @override
@@ -164,9 +162,8 @@ class _$RecruitmentRequisitionListItemDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        RecruitmentRequisitionListItemDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(RecruitmentRequisitionListItemDtoStatusEnum),
     );
     if (object.purpose != null) {
       yield r'purpose';
@@ -262,11 +259,9 @@ class _$RecruitmentRequisitionListItemDtoSerializer
     RecruitmentRequisitionListItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -319,9 +314,8 @@ class _$RecruitmentRequisitionListItemDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecruitmentRequisitionListItemDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(RecruitmentRequisitionListItemDtoStatusEnum),
           ) as RecruitmentRequisitionListItemDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -475,10 +469,10 @@ class RecruitmentRequisitionListItemDtoStatusEnum extends EnumClass {
       _$recruitmentRequisitionListItemDtoStatusEnum_closed;
 
   static Serializer<RecruitmentRequisitionListItemDtoStatusEnum>
-  get serializer => _$recruitmentRequisitionListItemDtoStatusEnumSerializer;
+      get serializer => _$recruitmentRequisitionListItemDtoStatusEnumSerializer;
 
   const RecruitmentRequisitionListItemDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecruitmentRequisitionListItemDtoStatusEnum> get values =>
       _$recruitmentRequisitionListItemDtoStatusEnumValues;

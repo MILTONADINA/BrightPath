@@ -16,10 +16,8 @@ part 'asset_journey_acknowledgement_dto.g.dart';
 @BuiltValue()
 abstract class AssetJourneyAcknowledgementDto
     implements
-        Built<
-          AssetJourneyAcknowledgementDto,
-          AssetJourneyAcknowledgementDtoBuilder
-        > {
+        Built<AssetJourneyAcknowledgementDto,
+            AssetJourneyAcknowledgementDtoBuilder> {
   /// School-leaf organization id
   @BuiltValueField(wireName: r'organizationId')
   String get organizationId;
@@ -30,9 +28,9 @@ abstract class AssetJourneyAcknowledgementDto
 
   AssetJourneyAcknowledgementDto._();
 
-  factory AssetJourneyAcknowledgementDto([
-    void updates(AssetJourneyAcknowledgementDtoBuilder b),
-  ]) = _$AssetJourneyAcknowledgementDto;
+  factory AssetJourneyAcknowledgementDto(
+          [void updates(AssetJourneyAcknowledgementDtoBuilder b)]) =
+      _$AssetJourneyAcknowledgementDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyAcknowledgementDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$AssetJourneyAcknowledgementDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyAcknowledgementDto,
-    _$AssetJourneyAcknowledgementDto,
+    _$AssetJourneyAcknowledgementDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$AssetJourneyAcknowledgementDtoSerializer
     AssetJourneyAcknowledgementDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

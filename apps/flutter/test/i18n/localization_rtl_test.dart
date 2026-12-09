@@ -19,7 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/app_root.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/features/auth/screens/login_screen.dart';
-import 'package:brightpath/l10n/app_localizations.dart';
+import 'package:brightpath/l10n/app_localizations_generated/l10n/app_localizations.dart';
 
 // ---------------------------------------------------------------------------
 // Fake AuthNotifier (mirrors login_screen_test.dart so the screen builds

@@ -20,10 +20,8 @@ part 'bulk_import_controller_create202_response.g.dart';
 @BuiltValue()
 abstract class BulkImportControllerCreate202Response
     implements
-        Built<
-          BulkImportControllerCreate202Response,
-          BulkImportControllerCreate202ResponseBuilder
-        > {
+        Built<BulkImportControllerCreate202Response,
+            BulkImportControllerCreate202ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class BulkImportControllerCreate202Response
 
   BulkImportControllerCreate202Response._();
 
-  factory BulkImportControllerCreate202Response([
-    void updates(BulkImportControllerCreate202ResponseBuilder b),
-  ]) = _$BulkImportControllerCreate202Response;
+  factory BulkImportControllerCreate202Response(
+          [void updates(BulkImportControllerCreate202ResponseBuilder b)]) =
+      _$BulkImportControllerCreate202Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BulkImportControllerCreate202ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$BulkImportControllerCreate202ResponseSerializer
   @override
   final Iterable<Type> types = const [
     BulkImportControllerCreate202Response,
-    _$BulkImportControllerCreate202Response,
+    _$BulkImportControllerCreate202Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$BulkImportControllerCreate202ResponseSerializer
     BulkImportControllerCreate202Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

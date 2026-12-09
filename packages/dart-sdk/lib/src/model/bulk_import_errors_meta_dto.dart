@@ -32,9 +32,9 @@ abstract class BulkImportErrorsMetaDto
 
   BulkImportErrorsMetaDto._();
 
-  factory BulkImportErrorsMetaDto([
-    void updates(BulkImportErrorsMetaDtoBuilder b),
-  ]) = _$BulkImportErrorsMetaDto;
+  factory BulkImportErrorsMetaDto(
+          [void updates(BulkImportErrorsMetaDtoBuilder b)]) =
+      _$BulkImportErrorsMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BulkImportErrorsMetaDtoBuilder b) => b;
@@ -49,7 +49,7 @@ class _$BulkImportErrorsMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     BulkImportErrorsMetaDto,
-    _$BulkImportErrorsMetaDto,
+    _$BulkImportErrorsMetaDto
   ];
 
   @override
@@ -88,11 +88,9 @@ class _$BulkImportErrorsMetaDtoSerializer
     BulkImportErrorsMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

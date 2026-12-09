@@ -26,10 +26,8 @@ part 'institution_rules_regulator_version_response_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionRulesRegulatorVersionResponseDto
     implements
-        Built<
-          InstitutionRulesRegulatorVersionResponseDto,
-          InstitutionRulesRegulatorVersionResponseDtoBuilder
-        > {
+        Built<InstitutionRulesRegulatorVersionResponseDto,
+            InstitutionRulesRegulatorVersionResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -66,9 +64,10 @@ abstract class InstitutionRulesRegulatorVersionResponseDto
 
   InstitutionRulesRegulatorVersionResponseDto._();
 
-  factory InstitutionRulesRegulatorVersionResponseDto([
-    void updates(InstitutionRulesRegulatorVersionResponseDtoBuilder b),
-  ]) = _$InstitutionRulesRegulatorVersionResponseDto;
+  factory InstitutionRulesRegulatorVersionResponseDto(
+          [void updates(
+              InstitutionRulesRegulatorVersionResponseDtoBuilder b)]) =
+      _$InstitutionRulesRegulatorVersionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionRulesRegulatorVersionResponseDtoBuilder b) =>
@@ -76,7 +75,8 @@ abstract class InstitutionRulesRegulatorVersionResponseDto
 
   @BuiltValueSerializer(custom: true)
   static Serializer<InstitutionRulesRegulatorVersionResponseDto>
-  get serializer => _$InstitutionRulesRegulatorVersionResponseDtoSerializer();
+      get serializer =>
+          _$InstitutionRulesRegulatorVersionResponseDtoSerializer();
 }
 
 class _$InstitutionRulesRegulatorVersionResponseDtoSerializer
@@ -85,7 +85,7 @@ class _$InstitutionRulesRegulatorVersionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionRulesRegulatorVersionResponseDto,
-    _$InstitutionRulesRegulatorVersionResponseDto,
+    _$InstitutionRulesRegulatorVersionResponseDto
   ];
 
   @override
@@ -161,11 +161,9 @@ class _$InstitutionRulesRegulatorVersionResponseDtoSerializer
     InstitutionRulesRegulatorVersionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

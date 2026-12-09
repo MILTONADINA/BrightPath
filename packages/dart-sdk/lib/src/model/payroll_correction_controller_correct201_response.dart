@@ -20,10 +20,8 @@ part 'payroll_correction_controller_correct201_response.g.dart';
 @BuiltValue()
 abstract class PayrollCorrectionControllerCorrect201Response
     implements
-        Built<
-          PayrollCorrectionControllerCorrect201Response,
-          PayrollCorrectionControllerCorrect201ResponseBuilder
-        > {
+        Built<PayrollCorrectionControllerCorrect201Response,
+            PayrollCorrectionControllerCorrect201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class PayrollCorrectionControllerCorrect201Response
 
   PayrollCorrectionControllerCorrect201Response._();
 
-  factory PayrollCorrectionControllerCorrect201Response([
-    void updates(PayrollCorrectionControllerCorrect201ResponseBuilder b),
-  ]) = _$PayrollCorrectionControllerCorrect201Response;
+  factory PayrollCorrectionControllerCorrect201Response(
+          [void updates(
+              PayrollCorrectionControllerCorrect201ResponseBuilder b)]) =
+      _$PayrollCorrectionControllerCorrect201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    PayrollCorrectionControllerCorrect201ResponseBuilder b,
-  ) => b;
+          PayrollCorrectionControllerCorrect201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PayrollCorrectionControllerCorrect201Response>
-  get serializer => _$PayrollCorrectionControllerCorrect201ResponseSerializer();
+      get serializer =>
+          _$PayrollCorrectionControllerCorrect201ResponseSerializer();
 }
 
 class _$PayrollCorrectionControllerCorrect201ResponseSerializer
@@ -58,7 +58,7 @@ class _$PayrollCorrectionControllerCorrect201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     PayrollCorrectionControllerCorrect201Response,
-    _$PayrollCorrectionControllerCorrect201Response,
+    _$PayrollCorrectionControllerCorrect201Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$PayrollCorrectionControllerCorrect201ResponseSerializer
     PayrollCorrectionControllerCorrect201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

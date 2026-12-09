@@ -18,10 +18,8 @@ part 'tertiary_graduation_registration_event_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryGraduationRegistrationEventDto
     implements
-        Built<
-          TertiaryGraduationRegistrationEventDto,
-          TertiaryGraduationRegistrationEventDtoBuilder
-        > {
+        Built<TertiaryGraduationRegistrationEventDto,
+            TertiaryGraduationRegistrationEventDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -37,9 +35,9 @@ abstract class TertiaryGraduationRegistrationEventDto
 
   TertiaryGraduationRegistrationEventDto._();
 
-  factory TertiaryGraduationRegistrationEventDto([
-    void updates(TertiaryGraduationRegistrationEventDtoBuilder b),
-  ]) = _$TertiaryGraduationRegistrationEventDto;
+  factory TertiaryGraduationRegistrationEventDto(
+          [void updates(TertiaryGraduationRegistrationEventDtoBuilder b)]) =
+      _$TertiaryGraduationRegistrationEventDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryGraduationRegistrationEventDtoBuilder b) => b;
@@ -54,7 +52,7 @@ class _$TertiaryGraduationRegistrationEventDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryGraduationRegistrationEventDto,
-    _$TertiaryGraduationRegistrationEventDto,
+    _$TertiaryGraduationRegistrationEventDto
   ];
 
   @override
@@ -95,11 +93,9 @@ class _$TertiaryGraduationRegistrationEventDtoSerializer
     TertiaryGraduationRegistrationEventDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

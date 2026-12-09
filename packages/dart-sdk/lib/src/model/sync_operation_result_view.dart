@@ -35,9 +35,9 @@ abstract class SyncOperationResultView
 
   SyncOperationResultView._();
 
-  factory SyncOperationResultView([
-    void updates(SyncOperationResultViewBuilder b),
-  ]) = _$SyncOperationResultView;
+  factory SyncOperationResultView(
+          [void updates(SyncOperationResultViewBuilder b)]) =
+      _$SyncOperationResultView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SyncOperationResultViewBuilder b) => b;
@@ -52,7 +52,7 @@ class _$SyncOperationResultViewSerializer
   @override
   final Iterable<Type> types = const [
     SyncOperationResultView,
-    _$SyncOperationResultView,
+    _$SyncOperationResultView
   ];
 
   @override
@@ -97,11 +97,9 @@ class _$SyncOperationResultViewSerializer
     SyncOperationResultView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

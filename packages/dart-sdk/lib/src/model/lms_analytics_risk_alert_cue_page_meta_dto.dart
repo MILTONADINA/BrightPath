@@ -17,10 +17,8 @@ part 'lms_analytics_risk_alert_cue_page_meta_dto.g.dart';
 @BuiltValue()
 abstract class LmsAnalyticsRiskAlertCuePageMetaDto
     implements
-        Built<
-          LmsAnalyticsRiskAlertCuePageMetaDto,
-          LmsAnalyticsRiskAlertCuePageMetaDtoBuilder
-        > {
+        Built<LmsAnalyticsRiskAlertCuePageMetaDto,
+            LmsAnalyticsRiskAlertCuePageMetaDtoBuilder> {
   @BuiltValueField(wireName: r'limit')
   num get limit;
 
@@ -32,9 +30,9 @@ abstract class LmsAnalyticsRiskAlertCuePageMetaDto
 
   LmsAnalyticsRiskAlertCuePageMetaDto._();
 
-  factory LmsAnalyticsRiskAlertCuePageMetaDto([
-    void updates(LmsAnalyticsRiskAlertCuePageMetaDtoBuilder b),
-  ]) = _$LmsAnalyticsRiskAlertCuePageMetaDto;
+  factory LmsAnalyticsRiskAlertCuePageMetaDto(
+          [void updates(LmsAnalyticsRiskAlertCuePageMetaDtoBuilder b)]) =
+      _$LmsAnalyticsRiskAlertCuePageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsAnalyticsRiskAlertCuePageMetaDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$LmsAnalyticsRiskAlertCuePageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsAnalyticsRiskAlertCuePageMetaDto,
-    _$LmsAnalyticsRiskAlertCuePageMetaDto,
+    _$LmsAnalyticsRiskAlertCuePageMetaDto
   ];
 
   @override
@@ -85,11 +83,9 @@ class _$LmsAnalyticsRiskAlertCuePageMetaDtoSerializer
     LmsAnalyticsRiskAlertCuePageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

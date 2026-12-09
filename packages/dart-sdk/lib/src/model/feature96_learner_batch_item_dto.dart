@@ -24,10 +24,8 @@ part 'feature96_learner_batch_item_dto.g.dart';
 @BuiltValue()
 abstract class Feature96LearnerBatchItemDto
     implements
-        Built<
-          Feature96LearnerBatchItemDto,
-          Feature96LearnerBatchItemDtoBuilder
-        > {
+        Built<Feature96LearnerBatchItemDto,
+            Feature96LearnerBatchItemDtoBuilder> {
   /// School learner number (unique key per school)
   @BuiltValueField(wireName: r'learner_number')
   String get learnerNumber;
@@ -60,9 +58,9 @@ abstract class Feature96LearnerBatchItemDto
 
   Feature96LearnerBatchItemDto._();
 
-  factory Feature96LearnerBatchItemDto([
-    void updates(Feature96LearnerBatchItemDtoBuilder b),
-  ]) = _$Feature96LearnerBatchItemDto;
+  factory Feature96LearnerBatchItemDto(
+          [void updates(Feature96LearnerBatchItemDtoBuilder b)]) =
+      _$Feature96LearnerBatchItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(Feature96LearnerBatchItemDtoBuilder b) => b;
@@ -77,7 +75,7 @@ class _$Feature96LearnerBatchItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     Feature96LearnerBatchItemDto,
-    _$Feature96LearnerBatchItemDto,
+    _$Feature96LearnerBatchItemDto
   ];
 
   @override
@@ -144,11 +142,9 @@ class _$Feature96LearnerBatchItemDtoSerializer
     Feature96LearnerBatchItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -201,9 +197,8 @@ class _$Feature96LearnerBatchItemDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              Feature96LearnerBatchItemDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(Feature96LearnerBatchItemDtoStatusEnum),
           ) as Feature96LearnerBatchItemDtoStatusEnum;
           result.status = valueDes;
           break;

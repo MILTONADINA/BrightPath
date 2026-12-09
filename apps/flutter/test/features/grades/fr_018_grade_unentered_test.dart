@@ -4,7 +4,7 @@
 import 'package:brightpath/features/grades/models/grade_entry.dart';
 import 'package:brightpath/features/grades/widgets/student_grade_row.dart';
 import 'package:brightpath/features/grades/widgets/student_grade_row_parts.dart';
-import 'package:brightpath/l10n/app_localizations.dart';
+import 'package:brightpath/l10n/app_localizations_generated/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 

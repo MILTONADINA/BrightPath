@@ -16,19 +16,17 @@ part 'review_participation_contest_dto.g.dart';
 @BuiltValue()
 abstract class ReviewParticipationContestDto
     implements
-        Built<
-          ReviewParticipationContestDto,
-          ReviewParticipationContestDtoBuilder
-        > {
+        Built<ReviewParticipationContestDto,
+            ReviewParticipationContestDtoBuilder> {
   @BuiltValueField(wireName: r'outcome')
   ReviewParticipationContestDtoOutcomeEnum get outcome;
   // enum outcomeEnum {  UPHELD,  REJECTED,  NEEDS_INFO,  };
 
   ReviewParticipationContestDto._();
 
-  factory ReviewParticipationContestDto([
-    void updates(ReviewParticipationContestDtoBuilder b),
-  ]) = _$ReviewParticipationContestDto;
+  factory ReviewParticipationContestDto(
+          [void updates(ReviewParticipationContestDtoBuilder b)]) =
+      _$ReviewParticipationContestDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ReviewParticipationContestDtoBuilder b) => b;
@@ -43,7 +41,7 @@ class _$ReviewParticipationContestDtoSerializer
   @override
   final Iterable<Type> types = const [
     ReviewParticipationContestDto,
-    _$ReviewParticipationContestDto,
+    _$ReviewParticipationContestDto
   ];
 
   @override
@@ -67,11 +65,9 @@ class _$ReviewParticipationContestDtoSerializer
     ReviewParticipationContestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -89,9 +85,8 @@ class _$ReviewParticipationContestDtoSerializer
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ReviewParticipationContestDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(ReviewParticipationContestDtoOutcomeEnum),
           ) as ReviewParticipationContestDtoOutcomeEnum;
           result.outcome = valueDes;
           break;

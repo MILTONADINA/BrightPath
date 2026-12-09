@@ -20,10 +20,8 @@ part 'payroll_aggregate_controller_aggregate200_response.g.dart';
 @BuiltValue()
 abstract class PayrollAggregateControllerAggregate200Response
     implements
-        Built<
-          PayrollAggregateControllerAggregate200Response,
-          PayrollAggregateControllerAggregate200ResponseBuilder
-        > {
+        Built<PayrollAggregateControllerAggregate200Response,
+            PayrollAggregateControllerAggregate200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class PayrollAggregateControllerAggregate200Response
 
   PayrollAggregateControllerAggregate200Response._();
 
-  factory PayrollAggregateControllerAggregate200Response([
-    void updates(PayrollAggregateControllerAggregate200ResponseBuilder b),
-  ]) = _$PayrollAggregateControllerAggregate200Response;
+  factory PayrollAggregateControllerAggregate200Response(
+          [void updates(
+              PayrollAggregateControllerAggregate200ResponseBuilder b)]) =
+      _$PayrollAggregateControllerAggregate200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    PayrollAggregateControllerAggregate200ResponseBuilder b,
-  ) => b;
+          PayrollAggregateControllerAggregate200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PayrollAggregateControllerAggregate200Response>
-  get serializer =>
-      _$PayrollAggregateControllerAggregate200ResponseSerializer();
+      get serializer =>
+          _$PayrollAggregateControllerAggregate200ResponseSerializer();
 }
 
 class _$PayrollAggregateControllerAggregate200ResponseSerializer
@@ -59,7 +58,7 @@ class _$PayrollAggregateControllerAggregate200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     PayrollAggregateControllerAggregate200Response,
-    _$PayrollAggregateControllerAggregate200Response,
+    _$PayrollAggregateControllerAggregate200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$PayrollAggregateControllerAggregate200ResponseSerializer
     PayrollAggregateControllerAggregate200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -20,10 +20,8 @@ part 'provider_callback_receipts_controller_get200_response.g.dart';
 @BuiltValue()
 abstract class ProviderCallbackReceiptsControllerGet200Response
     implements
-        Built<
-          ProviderCallbackReceiptsControllerGet200Response,
-          ProviderCallbackReceiptsControllerGet200ResponseBuilder
-        > {
+        Built<ProviderCallbackReceiptsControllerGet200Response,
+            ProviderCallbackReceiptsControllerGet200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class ProviderCallbackReceiptsControllerGet200Response
 
   ProviderCallbackReceiptsControllerGet200Response._();
 
-  factory ProviderCallbackReceiptsControllerGet200Response([
-    void updates(ProviderCallbackReceiptsControllerGet200ResponseBuilder b),
-  ]) = _$ProviderCallbackReceiptsControllerGet200Response;
+  factory ProviderCallbackReceiptsControllerGet200Response(
+          [void updates(
+              ProviderCallbackReceiptsControllerGet200ResponseBuilder b)]) =
+      _$ProviderCallbackReceiptsControllerGet200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ProviderCallbackReceiptsControllerGet200ResponseBuilder b,
-  ) => b;
+          ProviderCallbackReceiptsControllerGet200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ProviderCallbackReceiptsControllerGet200Response>
-  get serializer =>
-      _$ProviderCallbackReceiptsControllerGet200ResponseSerializer();
+      get serializer =>
+          _$ProviderCallbackReceiptsControllerGet200ResponseSerializer();
 }
 
 class _$ProviderCallbackReceiptsControllerGet200ResponseSerializer
@@ -59,7 +58,7 @@ class _$ProviderCallbackReceiptsControllerGet200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ProviderCallbackReceiptsControllerGet200Response,
-    _$ProviderCallbackReceiptsControllerGet200Response,
+    _$ProviderCallbackReceiptsControllerGet200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$ProviderCallbackReceiptsControllerGet200ResponseSerializer
     ProviderCallbackReceiptsControllerGet200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

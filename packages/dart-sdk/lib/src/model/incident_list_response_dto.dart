@@ -28,9 +28,9 @@ abstract class IncidentListResponseDto
 
   IncidentListResponseDto._();
 
-  factory IncidentListResponseDto([
-    void updates(IncidentListResponseDtoBuilder b),
-  ]) = _$IncidentListResponseDto;
+  factory IncidentListResponseDto(
+          [void updates(IncidentListResponseDtoBuilder b)]) =
+      _$IncidentListResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IncidentListResponseDtoBuilder b) => b;
@@ -45,7 +45,7 @@ class _$IncidentListResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     IncidentListResponseDto,
-    _$IncidentListResponseDto,
+    _$IncidentListResponseDto
   ];
 
   @override
@@ -74,11 +74,9 @@ class _$IncidentListResponseDtoSerializer
     IncidentListResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -96,9 +94,8 @@ class _$IncidentListResponseDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(IncidentListItemDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(IncidentListItemDto)]),
           ) as BuiltList<IncidentListItemDto>;
           result.data.replace(valueDes);
           break;

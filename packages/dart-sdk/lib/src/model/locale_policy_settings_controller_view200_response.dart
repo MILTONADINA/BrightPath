@@ -20,10 +20,8 @@ part 'locale_policy_settings_controller_view200_response.g.dart';
 @BuiltValue()
 abstract class LocalePolicySettingsControllerView200Response
     implements
-        Built<
-          LocalePolicySettingsControllerView200Response,
-          LocalePolicySettingsControllerView200ResponseBuilder
-        > {
+        Built<LocalePolicySettingsControllerView200Response,
+            LocalePolicySettingsControllerView200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class LocalePolicySettingsControllerView200Response
 
   LocalePolicySettingsControllerView200Response._();
 
-  factory LocalePolicySettingsControllerView200Response([
-    void updates(LocalePolicySettingsControllerView200ResponseBuilder b),
-  ]) = _$LocalePolicySettingsControllerView200Response;
+  factory LocalePolicySettingsControllerView200Response(
+          [void updates(
+              LocalePolicySettingsControllerView200ResponseBuilder b)]) =
+      _$LocalePolicySettingsControllerView200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LocalePolicySettingsControllerView200ResponseBuilder b,
-  ) => b;
+          LocalePolicySettingsControllerView200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LocalePolicySettingsControllerView200Response>
-  get serializer => _$LocalePolicySettingsControllerView200ResponseSerializer();
+      get serializer =>
+          _$LocalePolicySettingsControllerView200ResponseSerializer();
 }
 
 class _$LocalePolicySettingsControllerView200ResponseSerializer
@@ -58,7 +58,7 @@ class _$LocalePolicySettingsControllerView200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LocalePolicySettingsControllerView200Response,
-    _$LocalePolicySettingsControllerView200Response,
+    _$LocalePolicySettingsControllerView200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$LocalePolicySettingsControllerView200ResponseSerializer
     LocalePolicySettingsControllerView200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

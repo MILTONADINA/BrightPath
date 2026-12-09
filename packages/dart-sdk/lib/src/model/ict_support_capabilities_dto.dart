@@ -23,9 +23,9 @@ abstract class IctSupportCapabilitiesDto
 
   IctSupportCapabilitiesDto._();
 
-  factory IctSupportCapabilitiesDto([
-    void updates(IctSupportCapabilitiesDtoBuilder b),
-  ]) = _$IctSupportCapabilitiesDto;
+  factory IctSupportCapabilitiesDto(
+          [void updates(IctSupportCapabilitiesDtoBuilder b)]) =
+      _$IctSupportCapabilitiesDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IctSupportCapabilitiesDtoBuilder b) => b;
@@ -40,7 +40,7 @@ class _$IctSupportCapabilitiesDtoSerializer
   @override
   final Iterable<Type> types = const [
     IctSupportCapabilitiesDto,
-    _$IctSupportCapabilitiesDto,
+    _$IctSupportCapabilitiesDto
   ];
 
   @override
@@ -64,11 +64,9 @@ class _$IctSupportCapabilitiesDtoSerializer
     IctSupportCapabilitiesDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

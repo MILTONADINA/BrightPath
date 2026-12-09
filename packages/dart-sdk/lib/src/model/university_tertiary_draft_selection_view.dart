@@ -16,10 +16,8 @@ part 'university_tertiary_draft_selection_view.g.dart';
 @BuiltValue()
 abstract class UniversityTertiaryDraftSelectionView
     implements
-        Built<
-          UniversityTertiaryDraftSelectionView,
-          UniversityTertiaryDraftSelectionViewBuilder
-        > {
+        Built<UniversityTertiaryDraftSelectionView,
+            UniversityTertiaryDraftSelectionViewBuilder> {
   @BuiltValueField(wireName: r'offering_id')
   String get offeringId;
 
@@ -28,9 +26,9 @@ abstract class UniversityTertiaryDraftSelectionView
 
   UniversityTertiaryDraftSelectionView._();
 
-  factory UniversityTertiaryDraftSelectionView([
-    void updates(UniversityTertiaryDraftSelectionViewBuilder b),
-  ]) = _$UniversityTertiaryDraftSelectionView;
+  factory UniversityTertiaryDraftSelectionView(
+          [void updates(UniversityTertiaryDraftSelectionViewBuilder b)]) =
+      _$UniversityTertiaryDraftSelectionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityTertiaryDraftSelectionViewBuilder b) => b;
@@ -45,7 +43,7 @@ class _$UniversityTertiaryDraftSelectionViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityTertiaryDraftSelectionView,
-    _$UniversityTertiaryDraftSelectionView,
+    _$UniversityTertiaryDraftSelectionView
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$UniversityTertiaryDraftSelectionViewSerializer
     UniversityTertiaryDraftSelectionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

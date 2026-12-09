@@ -80,7 +80,7 @@ class _$BoardingHandoverViewSerializer
   @override
   final Iterable<Type> types = const [
     BoardingHandoverView,
-    _$BoardingHandoverView,
+    _$BoardingHandoverView
   ];
 
   @override
@@ -159,11 +159,9 @@ class _$BoardingHandoverViewSerializer
     BoardingHandoverView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -80,7 +80,7 @@ class _$ReleaseManifestViewSerializer
   @override
   final Iterable<Type> types = const [
     ReleaseManifestView,
-    _$ReleaseManifestView,
+    _$ReleaseManifestView
   ];
 
   @override
@@ -161,11 +161,9 @@ class _$ReleaseManifestViewSerializer
     ReleaseManifestView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

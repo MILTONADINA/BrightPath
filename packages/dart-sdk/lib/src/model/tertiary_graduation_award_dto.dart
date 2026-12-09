@@ -60,9 +60,9 @@ abstract class TertiaryGraduationAwardDto
 
   TertiaryGraduationAwardDto._();
 
-  factory TertiaryGraduationAwardDto([
-    void updates(TertiaryGraduationAwardDtoBuilder b),
-  ]) = _$TertiaryGraduationAwardDto;
+  factory TertiaryGraduationAwardDto(
+          [void updates(TertiaryGraduationAwardDtoBuilder b)]) =
+      _$TertiaryGraduationAwardDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryGraduationAwardDtoBuilder b) => b;
@@ -77,7 +77,7 @@ class _$TertiaryGraduationAwardDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryGraduationAwardDto,
-    _$TertiaryGraduationAwardDto,
+    _$TertiaryGraduationAwardDto
   ];
 
   @override
@@ -142,9 +142,8 @@ class _$TertiaryGraduationAwardDtoSerializer
         ? null
         : serializers.serialize(
             object.classification,
-            specifiedType: const FullType.nullable(
-              TertiaryGraduationClassificationDto,
-            ),
+            specifiedType:
+                const FullType.nullable(TertiaryGraduationClassificationDto),
           );
   }
 
@@ -154,11 +153,9 @@ class _$TertiaryGraduationAwardDtoSerializer
     TertiaryGraduationAwardDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -241,9 +238,8 @@ class _$TertiaryGraduationAwardDtoSerializer
         case r'classification':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              TertiaryGraduationClassificationDto,
-            ),
+            specifiedType:
+                const FullType.nullable(TertiaryGraduationClassificationDto),
           ) as TertiaryGraduationClassificationDto?;
           if (valueDes == null) continue;
           result.classification.replace(valueDes);

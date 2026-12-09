@@ -25,9 +25,9 @@ abstract class IdentityInvitationRevokeDto
 
   IdentityInvitationRevokeDto._();
 
-  factory IdentityInvitationRevokeDto([
-    void updates(IdentityInvitationRevokeDtoBuilder b),
-  ]) = _$IdentityInvitationRevokeDto;
+  factory IdentityInvitationRevokeDto(
+          [void updates(IdentityInvitationRevokeDtoBuilder b)]) =
+      _$IdentityInvitationRevokeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IdentityInvitationRevokeDtoBuilder b) => b;
@@ -42,7 +42,7 @@ class _$IdentityInvitationRevokeDtoSerializer
   @override
   final Iterable<Type> types = const [
     IdentityInvitationRevokeDto,
-    _$IdentityInvitationRevokeDto,
+    _$IdentityInvitationRevokeDto
   ];
 
   @override
@@ -71,11 +71,9 @@ class _$IdentityInvitationRevokeDtoSerializer
     IdentityInvitationRevokeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

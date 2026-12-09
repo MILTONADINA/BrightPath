@@ -31,10 +31,8 @@ part 'passkey_registration_public_key_dto.g.dart';
 @BuiltValue()
 abstract class PasskeyRegistrationPublicKeyDto
     implements
-        Built<
-          PasskeyRegistrationPublicKeyDto,
-          PasskeyRegistrationPublicKeyDtoBuilder
-        > {
+        Built<PasskeyRegistrationPublicKeyDto,
+            PasskeyRegistrationPublicKeyDtoBuilder> {
   @BuiltValueField(wireName: r'challenge')
   String get challenge;
 
@@ -70,9 +68,9 @@ abstract class PasskeyRegistrationPublicKeyDto
 
   PasskeyRegistrationPublicKeyDto._();
 
-  factory PasskeyRegistrationPublicKeyDto([
-    void updates(PasskeyRegistrationPublicKeyDtoBuilder b),
-  ]) = _$PasskeyRegistrationPublicKeyDto;
+  factory PasskeyRegistrationPublicKeyDto(
+          [void updates(PasskeyRegistrationPublicKeyDtoBuilder b)]) =
+      _$PasskeyRegistrationPublicKeyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PasskeyRegistrationPublicKeyDtoBuilder b) => b;
@@ -87,7 +85,7 @@ class _$PasskeyRegistrationPublicKeyDtoSerializer
   @override
   final Iterable<Type> types = const [
     PasskeyRegistrationPublicKeyDto,
-    _$PasskeyRegistrationPublicKeyDto,
+    _$PasskeyRegistrationPublicKeyDto
   ];
 
   @override
@@ -122,9 +120,8 @@ class _$PasskeyRegistrationPublicKeyDtoSerializer
       yield r'excludeCredentials';
       yield serializers.serialize(
         object.excludeCredentials,
-        specifiedType: const FullType(BuiltList, [
-          FullType(PasskeyCredentialDescriptorDto),
-        ]),
+        specifiedType: const FullType(
+            BuiltList, [FullType(PasskeyCredentialDescriptorDto)]),
       );
     }
     if (object.authenticatorSelection != null) {
@@ -145,9 +142,8 @@ class _$PasskeyRegistrationPublicKeyDtoSerializer
       yield r'attestation';
       yield serializers.serialize(
         object.attestation,
-        specifiedType: const FullType(
-          PasskeyRegistrationPublicKeyDtoAttestationEnum,
-        ),
+        specifiedType:
+            const FullType(PasskeyRegistrationPublicKeyDtoAttestationEnum),
       );
     }
     if (object.extensions != null) {
@@ -172,11 +168,9 @@ class _$PasskeyRegistrationPublicKeyDtoSerializer
     PasskeyRegistrationPublicKeyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -215,18 +209,16 @@ class _$PasskeyRegistrationPublicKeyDtoSerializer
         case r'pubKeyCredParams':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PasskeyAlgorithmDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(PasskeyAlgorithmDto)]),
           ) as BuiltList<PasskeyAlgorithmDto>;
           result.pubKeyCredParams.replace(valueDes);
           break;
         case r'excludeCredentials':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PasskeyCredentialDescriptorDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PasskeyCredentialDescriptorDto)]),
           ) as BuiltList<PasskeyCredentialDescriptorDto>;
           result.excludeCredentials.replace(valueDes);
           break;
@@ -247,9 +239,8 @@ class _$PasskeyRegistrationPublicKeyDtoSerializer
         case r'attestation':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PasskeyRegistrationPublicKeyDtoAttestationEnum,
-            ),
+            specifiedType:
+                const FullType(PasskeyRegistrationPublicKeyDtoAttestationEnum),
           ) as PasskeyRegistrationPublicKeyDtoAttestationEnum;
           result.attestation = valueDes;
           break;
@@ -308,10 +299,11 @@ class PasskeyRegistrationPublicKeyDtoAttestationEnum extends EnumClass {
       _$passkeyRegistrationPublicKeyDtoAttestationEnum_enterprise;
 
   static Serializer<PasskeyRegistrationPublicKeyDtoAttestationEnum>
-  get serializer => _$passkeyRegistrationPublicKeyDtoAttestationEnumSerializer;
+      get serializer =>
+          _$passkeyRegistrationPublicKeyDtoAttestationEnumSerializer;
 
   const PasskeyRegistrationPublicKeyDtoAttestationEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<PasskeyRegistrationPublicKeyDtoAttestationEnum> get values =>
       _$passkeyRegistrationPublicKeyDtoAttestationEnumValues;

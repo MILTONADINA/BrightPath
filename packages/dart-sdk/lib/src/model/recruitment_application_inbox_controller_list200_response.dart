@@ -20,10 +20,8 @@ part 'recruitment_application_inbox_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class RecruitmentApplicationInboxControllerList200Response
     implements
-        Built<
-          RecruitmentApplicationInboxControllerList200Response,
-          RecruitmentApplicationInboxControllerList200ResponseBuilder
-        > {
+        Built<RecruitmentApplicationInboxControllerList200Response,
+            RecruitmentApplicationInboxControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class RecruitmentApplicationInboxControllerList200Response
 
   RecruitmentApplicationInboxControllerList200Response._();
 
-  factory RecruitmentApplicationInboxControllerList200Response([
-    void updates(RecruitmentApplicationInboxControllerList200ResponseBuilder b),
-  ]) = _$RecruitmentApplicationInboxControllerList200Response;
+  factory RecruitmentApplicationInboxControllerList200Response(
+          [void updates(
+              RecruitmentApplicationInboxControllerList200ResponseBuilder b)]) =
+      _$RecruitmentApplicationInboxControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RecruitmentApplicationInboxControllerList200ResponseBuilder b,
-  ) => b;
+          RecruitmentApplicationInboxControllerList200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RecruitmentApplicationInboxControllerList200Response>
-  get serializer =>
-      _$RecruitmentApplicationInboxControllerList200ResponseSerializer();
+      get serializer =>
+          _$RecruitmentApplicationInboxControllerList200ResponseSerializer();
 }
 
 class _$RecruitmentApplicationInboxControllerList200ResponseSerializer
     implements
         PrimitiveSerializer<
-          RecruitmentApplicationInboxControllerList200Response
-        > {
+            RecruitmentApplicationInboxControllerList200Response> {
   @override
   final Iterable<Type> types = const [
     RecruitmentApplicationInboxControllerList200Response,
-    _$RecruitmentApplicationInboxControllerList200Response,
+    _$RecruitmentApplicationInboxControllerList200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$RecruitmentApplicationInboxControllerList200ResponseSerializer
     RecruitmentApplicationInboxControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

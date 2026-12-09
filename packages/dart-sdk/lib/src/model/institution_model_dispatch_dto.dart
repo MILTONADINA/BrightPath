@@ -32,9 +32,9 @@ abstract class InstitutionModelDispatchDto
 
   InstitutionModelDispatchDto._();
 
-  factory InstitutionModelDispatchDto([
-    void updates(InstitutionModelDispatchDtoBuilder b),
-  ]) = _$InstitutionModelDispatchDto;
+  factory InstitutionModelDispatchDto(
+          [void updates(InstitutionModelDispatchDtoBuilder b)]) =
+      _$InstitutionModelDispatchDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelDispatchDtoBuilder b) => b..limit = 25;
@@ -49,7 +49,7 @@ class _$InstitutionModelDispatchDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelDispatchDto,
-    _$InstitutionModelDispatchDto,
+    _$InstitutionModelDispatchDto
   ];
 
   @override
@@ -85,11 +85,9 @@ class _$InstitutionModelDispatchDtoSerializer
     InstitutionModelDispatchDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

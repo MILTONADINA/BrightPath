@@ -26,10 +26,8 @@ part 'tvet_competency_component_outcome_view.g.dart';
 @BuiltValue()
 abstract class TvetCompetencyComponentOutcomeView
     implements
-        Built<
-          TvetCompetencyComponentOutcomeView,
-          TvetCompetencyComponentOutcomeViewBuilder
-        > {
+        Built<TvetCompetencyComponentOutcomeView,
+            TvetCompetencyComponentOutcomeViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -65,9 +63,9 @@ abstract class TvetCompetencyComponentOutcomeView
 
   TvetCompetencyComponentOutcomeView._();
 
-  factory TvetCompetencyComponentOutcomeView([
-    void updates(TvetCompetencyComponentOutcomeViewBuilder b),
-  ]) = _$TvetCompetencyComponentOutcomeView;
+  factory TvetCompetencyComponentOutcomeView(
+          [void updates(TvetCompetencyComponentOutcomeViewBuilder b)]) =
+      _$TvetCompetencyComponentOutcomeView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetCompetencyComponentOutcomeViewBuilder b) => b;
@@ -82,7 +80,7 @@ class _$TvetCompetencyComponentOutcomeViewSerializer
   @override
   final Iterable<Type> types = const [
     TvetCompetencyComponentOutcomeView,
-    _$TvetCompetencyComponentOutcomeView,
+    _$TvetCompetencyComponentOutcomeView
   ];
 
   @override
@@ -158,11 +156,9 @@ class _$TvetCompetencyComponentOutcomeViewSerializer
     TvetCompetencyComponentOutcomeView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

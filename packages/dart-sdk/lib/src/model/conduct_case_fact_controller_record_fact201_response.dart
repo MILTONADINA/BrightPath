@@ -20,10 +20,8 @@ part 'conduct_case_fact_controller_record_fact201_response.g.dart';
 @BuiltValue()
 abstract class ConductCaseFactControllerRecordFact201Response
     implements
-        Built<
-          ConductCaseFactControllerRecordFact201Response,
-          ConductCaseFactControllerRecordFact201ResponseBuilder
-        > {
+        Built<ConductCaseFactControllerRecordFact201Response,
+            ConductCaseFactControllerRecordFact201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class ConductCaseFactControllerRecordFact201Response
 
   ConductCaseFactControllerRecordFact201Response._();
 
-  factory ConductCaseFactControllerRecordFact201Response([
-    void updates(ConductCaseFactControllerRecordFact201ResponseBuilder b),
-  ]) = _$ConductCaseFactControllerRecordFact201Response;
+  factory ConductCaseFactControllerRecordFact201Response(
+          [void updates(
+              ConductCaseFactControllerRecordFact201ResponseBuilder b)]) =
+      _$ConductCaseFactControllerRecordFact201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ConductCaseFactControllerRecordFact201ResponseBuilder b,
-  ) => b;
+          ConductCaseFactControllerRecordFact201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ConductCaseFactControllerRecordFact201Response>
-  get serializer =>
-      _$ConductCaseFactControllerRecordFact201ResponseSerializer();
+      get serializer =>
+          _$ConductCaseFactControllerRecordFact201ResponseSerializer();
 }
 
 class _$ConductCaseFactControllerRecordFact201ResponseSerializer
@@ -59,7 +58,7 @@ class _$ConductCaseFactControllerRecordFact201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ConductCaseFactControllerRecordFact201Response,
-    _$ConductCaseFactControllerRecordFact201Response,
+    _$ConductCaseFactControllerRecordFact201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$ConductCaseFactControllerRecordFact201ResponseSerializer
     ConductCaseFactControllerRecordFact201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -25,9 +25,9 @@ abstract class InvoiceListNamedRelationDto
 
   InvoiceListNamedRelationDto._();
 
-  factory InvoiceListNamedRelationDto([
-    void updates(InvoiceListNamedRelationDtoBuilder b),
-  ]) = _$InvoiceListNamedRelationDto;
+  factory InvoiceListNamedRelationDto(
+          [void updates(InvoiceListNamedRelationDtoBuilder b)]) =
+      _$InvoiceListNamedRelationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InvoiceListNamedRelationDtoBuilder b) => b;
@@ -42,7 +42,7 @@ class _$InvoiceListNamedRelationDtoSerializer
   @override
   final Iterable<Type> types = const [
     InvoiceListNamedRelationDto,
-    _$InvoiceListNamedRelationDto,
+    _$InvoiceListNamedRelationDto
   ];
 
   @override
@@ -71,11 +71,9 @@ class _$InvoiceListNamedRelationDtoSerializer
     InvoiceListNamedRelationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

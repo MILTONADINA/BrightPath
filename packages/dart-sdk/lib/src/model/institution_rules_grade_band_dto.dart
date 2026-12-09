@@ -18,10 +18,8 @@ part 'institution_rules_grade_band_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionRulesGradeBandDto
     implements
-        Built<
-          InstitutionRulesGradeBandDto,
-          InstitutionRulesGradeBandDtoBuilder
-        > {
+        Built<InstitutionRulesGradeBandDto,
+            InstitutionRulesGradeBandDtoBuilder> {
   @BuiltValueField(wireName: r'label')
   String get label;
 
@@ -38,9 +36,9 @@ abstract class InstitutionRulesGradeBandDto
 
   InstitutionRulesGradeBandDto._();
 
-  factory InstitutionRulesGradeBandDto([
-    void updates(InstitutionRulesGradeBandDtoBuilder b),
-  ]) = _$InstitutionRulesGradeBandDto;
+  factory InstitutionRulesGradeBandDto(
+          [void updates(InstitutionRulesGradeBandDtoBuilder b)]) =
+      _$InstitutionRulesGradeBandDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionRulesGradeBandDtoBuilder b) => b;
@@ -55,7 +53,7 @@ class _$InstitutionRulesGradeBandDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionRulesGradeBandDto,
-    _$InstitutionRulesGradeBandDto,
+    _$InstitutionRulesGradeBandDto
   ];
 
   @override
@@ -94,11 +92,9 @@ class _$InstitutionRulesGradeBandDtoSerializer
     InstitutionRulesGradeBandDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

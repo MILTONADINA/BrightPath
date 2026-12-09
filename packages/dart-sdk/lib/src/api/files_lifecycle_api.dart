@@ -9,7 +9,6 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'dart:typed_data';
-
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/api_file_issuance_controller_confirm200_response.dart';
 import 'package:brightpath_api/src/model/api_file_issuance_controller_reserve200_response.dart';
@@ -43,7 +42,7 @@ class FilesLifecycleApi {
   /// Returns a [Future] containing a [Response] with a [ApiFileIssuanceControllerConfirm200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ApiFileIssuanceControllerConfirm200Response>>
-  apiFileIssuanceControllerAttach({
+      apiFileIssuanceControllerAttach({
     required String id,
     required String idempotencyKey,
     required String idempotencyKey2,
@@ -56,11 +55,9 @@ class FilesLifecycleApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/files/{id}/attach'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -70,7 +67,11 @@ class FilesLifecycleApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -82,13 +83,14 @@ class FilesLifecycleApi {
 
     try {
       const _type = FullType(FileIssuanceAttachDto);
-      _bodyData = _serializers.serialize(
-        fileIssuanceAttachDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(fileIssuanceAttachDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -112,9 +114,8 @@ class FilesLifecycleApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ApiFileIssuanceControllerConfirm200Response,
-              ),
+              specifiedType:
+                  const FullType(ApiFileIssuanceControllerConfirm200Response),
             ) as ApiFileIssuanceControllerConfirm200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -155,7 +156,7 @@ class FilesLifecycleApi {
   /// Returns a [Future] containing a [Response] with a [ApiFileIssuanceControllerConfirm200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ApiFileIssuanceControllerConfirm200Response>>
-  apiFileIssuanceControllerConfirm({
+      apiFileIssuanceControllerConfirm({
     required String id,
     required String idempotencyKey,
     required FileIssuanceConfirmDto fileIssuanceConfirmDto,
@@ -167,11 +168,9 @@ class FilesLifecycleApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/files/reservations/{id}/confirm'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -180,7 +179,11 @@ class FilesLifecycleApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -192,13 +195,14 @@ class FilesLifecycleApi {
 
     try {
       const _type = FullType(FileIssuanceConfirmDto);
-      _bodyData = _serializers.serialize(
-        fileIssuanceConfirmDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(fileIssuanceConfirmDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -222,9 +226,8 @@ class FilesLifecycleApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ApiFileIssuanceControllerConfirm200Response,
-              ),
+              specifiedType:
+                  const FullType(ApiFileIssuanceControllerConfirm200Response),
             ) as ApiFileIssuanceControllerConfirm200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -266,7 +269,7 @@ class FilesLifecycleApi {
   /// Returns a [Future] containing a [Response] with a [ApiFileIssuanceControllerConfirm200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ApiFileIssuanceControllerConfirm200Response>>
-  apiFileIssuanceControllerPromote({
+      apiFileIssuanceControllerPromote({
     required String id,
     required String idempotencyKey,
     required String idempotencyKey2,
@@ -279,11 +282,9 @@ class FilesLifecycleApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/files/{id}/promote'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -293,7 +294,11 @@ class FilesLifecycleApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -305,13 +310,14 @@ class FilesLifecycleApi {
 
     try {
       const _type = FullType(FileIssuanceSchoolScopeDto);
-      _bodyData = _serializers.serialize(
-        fileIssuanceSchoolScopeDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(fileIssuanceSchoolScopeDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -335,9 +341,8 @@ class FilesLifecycleApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ApiFileIssuanceControllerConfirm200Response,
-              ),
+              specifiedType:
+                  const FullType(ApiFileIssuanceControllerConfirm200Response),
             ) as ApiFileIssuanceControllerConfirm200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -376,7 +381,7 @@ class FilesLifecycleApi {
   /// Returns a [Future] containing a [Response] with a [ApiFileIssuanceControllerReserve200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ApiFileIssuanceControllerReserve200Response>>
-  apiFileIssuanceControllerReserve({
+      apiFileIssuanceControllerReserve({
     required FileIssuanceReserveDto fileIssuanceReserveDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -388,10 +393,16 @@ class FilesLifecycleApi {
     final _path = r'/api/v1/files/reservations';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -403,13 +414,14 @@ class FilesLifecycleApi {
 
     try {
       const _type = FullType(FileIssuanceReserveDto);
-      _bodyData = _serializers.serialize(
-        fileIssuanceReserveDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(fileIssuanceReserveDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -433,9 +445,8 @@ class FilesLifecycleApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ApiFileIssuanceControllerReserve200Response,
-              ),
+              specifiedType:
+                  const FullType(ApiFileIssuanceControllerReserve200Response),
             ) as ApiFileIssuanceControllerReserve200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -475,7 +486,7 @@ class FilesLifecycleApi {
   /// Returns a [Future] containing a [Response] with a [ApiFileIssuanceControllerConfirm200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ApiFileIssuanceControllerConfirm200Response>>
-  apiFileIssuanceControllerScan({
+      apiFileIssuanceControllerScan({
     required String id,
     required FileIssuanceSchoolScopeDto fileIssuanceSchoolScopeDto,
     CancelToken? cancelToken,
@@ -486,17 +497,21 @@ class FilesLifecycleApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/files/{id}/scan'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -508,13 +523,14 @@ class FilesLifecycleApi {
 
     try {
       const _type = FullType(FileIssuanceSchoolScopeDto);
-      _bodyData = _serializers.serialize(
-        fileIssuanceSchoolScopeDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(fileIssuanceSchoolScopeDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -538,9 +554,8 @@ class FilesLifecycleApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ApiFileIssuanceControllerConfirm200Response,
-              ),
+              specifiedType:
+                  const FullType(ApiFileIssuanceControllerConfirm200Response),
             ) as ApiFileIssuanceControllerConfirm200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -590,18 +605,22 @@ class FilesLifecycleApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/files/{id}/content'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
       responseType: ResponseType.bytes,
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -610,10 +629,7 @@ class FilesLifecycleApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -668,7 +684,7 @@ class FilesLifecycleApi {
   /// Returns a [Future] containing a [Response] with a [ApiFileIssuanceControllerConfirm200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ApiFileIssuanceControllerConfirm200Response>>
-  fileLifecycleReadControllerLifecycle({
+      fileLifecycleReadControllerLifecycle({
     required String id,
     required String organizationId,
     CancelToken? cancelToken,
@@ -679,17 +695,21 @@ class FilesLifecycleApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/files/{id}/lifecycle'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -698,10 +718,7 @@ class FilesLifecycleApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -721,9 +738,8 @@ class FilesLifecycleApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ApiFileIssuanceControllerConfirm200Response,
-              ),
+              specifiedType:
+                  const FullType(ApiFileIssuanceControllerConfirm200Response),
             ) as ApiFileIssuanceControllerConfirm200Response;
     } catch (error, stackTrace) {
       throw DioException(

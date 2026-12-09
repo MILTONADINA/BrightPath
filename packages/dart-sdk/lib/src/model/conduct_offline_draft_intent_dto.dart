@@ -20,10 +20,8 @@ part 'conduct_offline_draft_intent_dto.g.dart';
 @BuiltValue()
 abstract class ConductOfflineDraftIntentDto
     implements
-        Built<
-          ConductOfflineDraftIntentDto,
-          ConductOfflineDraftIntentDtoBuilder
-        > {
+        Built<ConductOfflineDraftIntentDto,
+            ConductOfflineDraftIntentDtoBuilder> {
   /// Stable client intent id the draft will be submitted with
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -50,9 +48,9 @@ abstract class ConductOfflineDraftIntentDto
 
   ConductOfflineDraftIntentDto._();
 
-  factory ConductOfflineDraftIntentDto([
-    void updates(ConductOfflineDraftIntentDtoBuilder b),
-  ]) = _$ConductOfflineDraftIntentDto;
+  factory ConductOfflineDraftIntentDto(
+          [void updates(ConductOfflineDraftIntentDtoBuilder b)]) =
+      _$ConductOfflineDraftIntentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConductOfflineDraftIntentDtoBuilder b) => b;
@@ -67,7 +65,7 @@ class _$ConductOfflineDraftIntentDtoSerializer
   @override
   final Iterable<Type> types = const [
     ConductOfflineDraftIntentDto,
-    _$ConductOfflineDraftIntentDto,
+    _$ConductOfflineDraftIntentDto
   ];
 
   @override
@@ -120,11 +118,9 @@ class _$ConductOfflineDraftIntentDtoSerializer
     ConductOfflineDraftIntentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -20,10 +20,8 @@ part 'provider_money_messages_identity_controller_create_mandate201_response.g.d
 @BuiltValue()
 abstract class ProviderMoneyMessagesIdentityControllerCreateMandate201Response
     implements
-        Built<
-          ProviderMoneyMessagesIdentityControllerCreateMandate201Response,
-          ProviderMoneyMessagesIdentityControllerCreateMandate201ResponseBuilder
-        > {
+        Built<ProviderMoneyMessagesIdentityControllerCreateMandate201Response,
+            ProviderMoneyMessagesIdentityControllerCreateMandate201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class ProviderMoneyMessagesIdentityControllerCreateMandate201Response
 
   ProviderMoneyMessagesIdentityControllerCreateMandate201Response._();
 
-  factory ProviderMoneyMessagesIdentityControllerCreateMandate201Response([
-    void updates(
-      ProviderMoneyMessagesIdentityControllerCreateMandate201ResponseBuilder b,
-    ),
-  ]) = _$ProviderMoneyMessagesIdentityControllerCreateMandate201Response;
+  factory ProviderMoneyMessagesIdentityControllerCreateMandate201Response(
+          [void updates(
+              ProviderMoneyMessagesIdentityControllerCreateMandate201ResponseBuilder
+                  b)]) =
+      _$ProviderMoneyMessagesIdentityControllerCreateMandate201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ProviderMoneyMessagesIdentityControllerCreateMandate201ResponseBuilder b,
-  ) => b;
+          ProviderMoneyMessagesIdentityControllerCreateMandate201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    ProviderMoneyMessagesIdentityControllerCreateMandate201Response
-  >
-  get serializer =>
-      _$ProviderMoneyMessagesIdentityControllerCreateMandate201ResponseSerializer();
+          ProviderMoneyMessagesIdentityControllerCreateMandate201Response>
+      get serializer =>
+          _$ProviderMoneyMessagesIdentityControllerCreateMandate201ResponseSerializer();
 }
 
 class _$ProviderMoneyMessagesIdentityControllerCreateMandate201ResponseSerializer
     implements
         PrimitiveSerializer<
-          ProviderMoneyMessagesIdentityControllerCreateMandate201Response
-        > {
+            ProviderMoneyMessagesIdentityControllerCreateMandate201Response> {
   @override
   final Iterable<Type> types = const [
     ProviderMoneyMessagesIdentityControllerCreateMandate201Response,
-    _$ProviderMoneyMessagesIdentityControllerCreateMandate201Response,
+    _$ProviderMoneyMessagesIdentityControllerCreateMandate201Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$ProviderMoneyMessagesIdentityControllerCreateMandate201ResponseSerialize
     ProviderMoneyMessagesIdentityControllerCreateMandate201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$ProviderMoneyMessagesIdentityControllerCreateMandate201ResponseSerialize
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required ProviderMoneyMessagesIdentityControllerCreateMandate201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

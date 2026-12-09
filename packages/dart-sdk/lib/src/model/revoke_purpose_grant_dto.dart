@@ -21,9 +21,8 @@ abstract class RevokePurposeGrantDto
 
   RevokePurposeGrantDto._();
 
-  factory RevokePurposeGrantDto([
-    void updates(RevokePurposeGrantDtoBuilder b),
-  ]) = _$RevokePurposeGrantDto;
+  factory RevokePurposeGrantDto(
+      [void updates(RevokePurposeGrantDtoBuilder b)]) = _$RevokePurposeGrantDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RevokePurposeGrantDtoBuilder b) => b;
@@ -38,7 +37,7 @@ class _$RevokePurposeGrantDtoSerializer
   @override
   final Iterable<Type> types = const [
     RevokePurposeGrantDto,
-    _$RevokePurposeGrantDto,
+    _$RevokePurposeGrantDto
   ];
 
   @override
@@ -62,11 +61,9 @@ class _$RevokePurposeGrantDtoSerializer
     RevokePurposeGrantDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

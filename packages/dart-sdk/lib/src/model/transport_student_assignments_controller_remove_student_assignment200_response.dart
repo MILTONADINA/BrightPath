@@ -21,9 +21,8 @@ part 'transport_student_assignments_controller_remove_student_assignment200_resp
 abstract class TransportStudentAssignmentsControllerRemoveStudentAssignment200Response
     implements
         Built<
-          TransportStudentAssignmentsControllerRemoveStudentAssignment200Response,
-          TransportStudentAssignmentsControllerRemoveStudentAssignment200ResponseBuilder
-        > {
+            TransportStudentAssignmentsControllerRemoveStudentAssignment200Response,
+            TransportStudentAssignmentsControllerRemoveStudentAssignment200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,37 +37,33 @@ abstract class TransportStudentAssignmentsControllerRemoveStudentAssignment200Re
 
   TransportStudentAssignmentsControllerRemoveStudentAssignment200Response._();
 
-  factory TransportStudentAssignmentsControllerRemoveStudentAssignment200Response([
-    void updates(
-      TransportStudentAssignmentsControllerRemoveStudentAssignment200ResponseBuilder
-      b,
-    ),
-  ]) =
+  factory TransportStudentAssignmentsControllerRemoveStudentAssignment200Response(
+          [void updates(
+              TransportStudentAssignmentsControllerRemoveStudentAssignment200ResponseBuilder
+                  b)]) =
       _$TransportStudentAssignmentsControllerRemoveStudentAssignment200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TransportStudentAssignmentsControllerRemoveStudentAssignment200ResponseBuilder
-    b,
-  ) => b;
+          TransportStudentAssignmentsControllerRemoveStudentAssignment200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    TransportStudentAssignmentsControllerRemoveStudentAssignment200Response
-  >
-  get serializer =>
-      _$TransportStudentAssignmentsControllerRemoveStudentAssignment200ResponseSerializer();
+          TransportStudentAssignmentsControllerRemoveStudentAssignment200Response>
+      get serializer =>
+          _$TransportStudentAssignmentsControllerRemoveStudentAssignment200ResponseSerializer();
 }
 
 class _$TransportStudentAssignmentsControllerRemoveStudentAssignment200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TransportStudentAssignmentsControllerRemoveStudentAssignment200Response
-        > {
+            TransportStudentAssignmentsControllerRemoveStudentAssignment200Response> {
   @override
   final Iterable<Type> types = const [
     TransportStudentAssignmentsControllerRemoveStudentAssignment200Response,
-    _$TransportStudentAssignmentsControllerRemoveStudentAssignment200Response,
+    _$TransportStudentAssignmentsControllerRemoveStudentAssignment200Response
   ];
 
   @override
@@ -78,7 +73,7 @@ class _$TransportStudentAssignmentsControllerRemoveStudentAssignment200ResponseS
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
     TransportStudentAssignmentsControllerRemoveStudentAssignment200Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -111,14 +106,12 @@ class _$TransportStudentAssignmentsControllerRemoveStudentAssignment200ResponseS
   Object serialize(
     Serializers serializers,
     TransportStudentAssignmentsControllerRemoveStudentAssignment200Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -127,7 +120,7 @@ class _$TransportStudentAssignmentsControllerRemoveStudentAssignment200ResponseS
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TransportStudentAssignmentsControllerRemoveStudentAssignment200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -172,7 +165,7 @@ class _$TransportStudentAssignmentsControllerRemoveStudentAssignment200ResponseS
 
   @override
   TransportStudentAssignmentsControllerRemoveStudentAssignment200Response
-  deserialize(
+      deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,

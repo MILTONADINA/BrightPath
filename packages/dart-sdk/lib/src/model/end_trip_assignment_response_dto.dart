@@ -17,10 +17,8 @@ part 'end_trip_assignment_response_dto.g.dart';
 @BuiltValue()
 abstract class EndTripAssignmentResponseDto
     implements
-        Built<
-          EndTripAssignmentResponseDto,
-          EndTripAssignmentResponseDtoBuilder
-        > {
+        Built<EndTripAssignmentResponseDto,
+            EndTripAssignmentResponseDtoBuilder> {
   @BuiltValueField(wireName: r'assignment')
   TripAssignmentViewDto get assignment;
 
@@ -30,9 +28,9 @@ abstract class EndTripAssignmentResponseDto
 
   EndTripAssignmentResponseDto._();
 
-  factory EndTripAssignmentResponseDto([
-    void updates(EndTripAssignmentResponseDtoBuilder b),
-  ]) = _$EndTripAssignmentResponseDto;
+  factory EndTripAssignmentResponseDto(
+          [void updates(EndTripAssignmentResponseDtoBuilder b)]) =
+      _$EndTripAssignmentResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EndTripAssignmentResponseDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$EndTripAssignmentResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     EndTripAssignmentResponseDto,
-    _$EndTripAssignmentResponseDto,
+    _$EndTripAssignmentResponseDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$EndTripAssignmentResponseDtoSerializer
     EndTripAssignmentResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

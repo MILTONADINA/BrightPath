@@ -65,9 +65,9 @@ abstract class TvetCompetencyProgressView
 
   TvetCompetencyProgressView._();
 
-  factory TvetCompetencyProgressView([
-    void updates(TvetCompetencyProgressViewBuilder b),
-  ]) = _$TvetCompetencyProgressView;
+  factory TvetCompetencyProgressView(
+          [void updates(TvetCompetencyProgressViewBuilder b)]) =
+      _$TvetCompetencyProgressView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetCompetencyProgressViewBuilder b) => b;
@@ -82,7 +82,7 @@ class _$TvetCompetencyProgressViewSerializer
   @override
   final Iterable<Type> types = const [
     TvetCompetencyProgressView,
-    _$TvetCompetencyProgressView,
+    _$TvetCompetencyProgressView
   ];
 
   @override
@@ -126,8 +126,7 @@ class _$TvetCompetencyProgressViewSerializer
         : serializers.serialize(
             object.emptyReason,
             specifiedType: const FullType.nullable(
-              TvetCompetencyProgressViewEmptyReasonEnum,
-            ),
+                TvetCompetencyProgressViewEmptyReasonEnum),
           );
     yield r'snapshotAt';
     yield serializers.serialize(
@@ -137,9 +136,8 @@ class _$TvetCompetencyProgressViewSerializer
     yield r'units';
     yield serializers.serialize(
       object.units,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TvetCompetencyProgressUnitView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(TvetCompetencyProgressUnitView)]),
     );
     yield r'page';
     yield serializers.serialize(
@@ -164,11 +162,9 @@ class _$TvetCompetencyProgressViewSerializer
     TvetCompetencyProgressView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -223,8 +219,7 @@ class _$TvetCompetencyProgressViewSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              TvetCompetencyProgressViewEmptyReasonEnum,
-            ),
+                TvetCompetencyProgressViewEmptyReasonEnum),
           ) as TvetCompetencyProgressViewEmptyReasonEnum?;
           if (valueDes == null) continue;
           result.emptyReason = valueDes;
@@ -239,9 +234,8 @@ class _$TvetCompetencyProgressViewSerializer
         case r'units':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TvetCompetencyProgressUnitView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TvetCompetencyProgressUnitView)]),
           ) as BuiltList<TvetCompetencyProgressUnitView>;
           result.units.replace(valueDes);
           break;

@@ -23,10 +23,8 @@ part 'provider_data_exchange_recipient_view_dto.g.dart';
 @BuiltValue()
 abstract class ProviderDataExchangeRecipientViewDto
     implements
-        Built<
-          ProviderDataExchangeRecipientViewDto,
-          ProviderDataExchangeRecipientViewDtoBuilder
-        > {
+        Built<ProviderDataExchangeRecipientViewDto,
+            ProviderDataExchangeRecipientViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -42,7 +40,7 @@ abstract class ProviderDataExchangeRecipientViewDto
 
   @BuiltValueField(wireName: r'verification_state')
   ProviderDataExchangeRecipientViewDtoVerificationStateEnum
-  get verificationState;
+      get verificationState;
   // enum verificationStateEnum {  pending,  verified,  revoked,  };
 
   @BuiltValueField(wireName: r'verified_at')
@@ -56,9 +54,9 @@ abstract class ProviderDataExchangeRecipientViewDto
 
   ProviderDataExchangeRecipientViewDto._();
 
-  factory ProviderDataExchangeRecipientViewDto([
-    void updates(ProviderDataExchangeRecipientViewDtoBuilder b),
-  ]) = _$ProviderDataExchangeRecipientViewDto;
+  factory ProviderDataExchangeRecipientViewDto(
+          [void updates(ProviderDataExchangeRecipientViewDtoBuilder b)]) =
+      _$ProviderDataExchangeRecipientViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderDataExchangeRecipientViewDtoBuilder b) => b;
@@ -73,7 +71,7 @@ class _$ProviderDataExchangeRecipientViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProviderDataExchangeRecipientViewDto,
-    _$ProviderDataExchangeRecipientViewDto,
+    _$ProviderDataExchangeRecipientViewDto
   ];
 
   @override
@@ -97,9 +95,8 @@ class _$ProviderDataExchangeRecipientViewDtoSerializer
     yield r'channel';
     yield serializers.serialize(
       object.channel,
-      specifiedType: const FullType(
-        ProviderDataExchangeRecipientViewDtoChannelEnum,
-      ),
+      specifiedType:
+          const FullType(ProviderDataExchangeRecipientViewDtoChannelEnum),
     );
     yield r'purposes';
     yield serializers.serialize(
@@ -110,8 +107,7 @@ class _$ProviderDataExchangeRecipientViewDtoSerializer
     yield serializers.serialize(
       object.verificationState,
       specifiedType: const FullType(
-        ProviderDataExchangeRecipientViewDtoVerificationStateEnum,
-      ),
+          ProviderDataExchangeRecipientViewDtoVerificationStateEnum),
     );
     yield r'verified_at';
     yield object.verifiedAt == null
@@ -140,11 +136,9 @@ class _$ProviderDataExchangeRecipientViewDtoSerializer
     ProviderDataExchangeRecipientViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -176,9 +170,8 @@ class _$ProviderDataExchangeRecipientViewDtoSerializer
         case r'channel':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ProviderDataExchangeRecipientViewDtoChannelEnum,
-            ),
+            specifiedType:
+                const FullType(ProviderDataExchangeRecipientViewDtoChannelEnum),
           ) as ProviderDataExchangeRecipientViewDtoChannelEnum;
           result.channel = valueDes;
           break;
@@ -193,8 +186,7 @@ class _$ProviderDataExchangeRecipientViewDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              ProviderDataExchangeRecipientViewDtoVerificationStateEnum,
-            ),
+                ProviderDataExchangeRecipientViewDtoVerificationStateEnum),
           ) as ProviderDataExchangeRecipientViewDtoVerificationStateEnum;
           result.verificationState = valueDes;
           break;
@@ -265,10 +257,11 @@ class ProviderDataExchangeRecipientViewDtoChannelEnum extends EnumClass {
       _$providerDataExchangeRecipientViewDtoChannelEnum_manualUpload;
 
   static Serializer<ProviderDataExchangeRecipientViewDtoChannelEnum>
-  get serializer => _$providerDataExchangeRecipientViewDtoChannelEnumSerializer;
+      get serializer =>
+          _$providerDataExchangeRecipientViewDtoChannelEnumSerializer;
 
   const ProviderDataExchangeRecipientViewDtoChannelEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ProviderDataExchangeRecipientViewDtoChannelEnum> get values =>
       _$providerDataExchangeRecipientViewDtoChannelEnumValues;
@@ -280,26 +273,28 @@ class ProviderDataExchangeRecipientViewDtoVerificationStateEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'pending')
   static const ProviderDataExchangeRecipientViewDtoVerificationStateEnum
-  pending = _$providerDataExchangeRecipientViewDtoVerificationStateEnum_pending;
+      pending =
+      _$providerDataExchangeRecipientViewDtoVerificationStateEnum_pending;
   @BuiltValueEnumConst(wireName: r'verified')
   static const ProviderDataExchangeRecipientViewDtoVerificationStateEnum
-  verified =
+      verified =
       _$providerDataExchangeRecipientViewDtoVerificationStateEnum_verified;
   @BuiltValueEnumConst(wireName: r'revoked')
   static const ProviderDataExchangeRecipientViewDtoVerificationStateEnum
-  revoked = _$providerDataExchangeRecipientViewDtoVerificationStateEnum_revoked;
+      revoked =
+      _$providerDataExchangeRecipientViewDtoVerificationStateEnum_revoked;
 
   static Serializer<ProviderDataExchangeRecipientViewDtoVerificationStateEnum>
-  get serializer =>
-      _$providerDataExchangeRecipientViewDtoVerificationStateEnumSerializer;
+      get serializer =>
+          _$providerDataExchangeRecipientViewDtoVerificationStateEnumSerializer;
 
   const ProviderDataExchangeRecipientViewDtoVerificationStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ProviderDataExchangeRecipientViewDtoVerificationStateEnum>
-  get values =>
-      _$providerDataExchangeRecipientViewDtoVerificationStateEnumValues;
+      get values =>
+          _$providerDataExchangeRecipientViewDtoVerificationStateEnumValues;
   static ProviderDataExchangeRecipientViewDtoVerificationStateEnum valueOf(
-    String name,
-  ) => _$providerDataExchangeRecipientViewDtoVerificationStateEnumValueOf(name);
+          String name) =>
+      _$providerDataExchangeRecipientViewDtoVerificationStateEnumValueOf(name);
 }

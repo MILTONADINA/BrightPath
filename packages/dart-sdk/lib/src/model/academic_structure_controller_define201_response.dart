@@ -20,10 +20,8 @@ part 'academic_structure_controller_define201_response.g.dart';
 @BuiltValue()
 abstract class AcademicStructureControllerDefine201Response
     implements
-        Built<
-          AcademicStructureControllerDefine201Response,
-          AcademicStructureControllerDefine201ResponseBuilder
-        > {
+        Built<AcademicStructureControllerDefine201Response,
+            AcademicStructureControllerDefine201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class AcademicStructureControllerDefine201Response
 
   AcademicStructureControllerDefine201Response._();
 
-  factory AcademicStructureControllerDefine201Response([
-    void updates(AcademicStructureControllerDefine201ResponseBuilder b),
-  ]) = _$AcademicStructureControllerDefine201Response;
+  factory AcademicStructureControllerDefine201Response(
+          [void updates(
+              AcademicStructureControllerDefine201ResponseBuilder b)]) =
+      _$AcademicStructureControllerDefine201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AcademicStructureControllerDefine201ResponseBuilder b,
-  ) => b;
+          AcademicStructureControllerDefine201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AcademicStructureControllerDefine201Response>
-  get serializer => _$AcademicStructureControllerDefine201ResponseSerializer();
+      get serializer =>
+          _$AcademicStructureControllerDefine201ResponseSerializer();
 }
 
 class _$AcademicStructureControllerDefine201ResponseSerializer
@@ -58,7 +58,7 @@ class _$AcademicStructureControllerDefine201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AcademicStructureControllerDefine201Response,
-    _$AcademicStructureControllerDefine201Response,
+    _$AcademicStructureControllerDefine201Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$AcademicStructureControllerDefine201ResponseSerializer
     AcademicStructureControllerDefine201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

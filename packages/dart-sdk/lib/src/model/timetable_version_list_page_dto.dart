@@ -28,9 +28,9 @@ abstract class TimetableVersionListPageDto
 
   TimetableVersionListPageDto._();
 
-  factory TimetableVersionListPageDto([
-    void updates(TimetableVersionListPageDtoBuilder b),
-  ]) = _$TimetableVersionListPageDto;
+  factory TimetableVersionListPageDto(
+          [void updates(TimetableVersionListPageDtoBuilder b)]) =
+      _$TimetableVersionListPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableVersionListPageDtoBuilder b) => b;
@@ -45,7 +45,7 @@ class _$TimetableVersionListPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableVersionListPageDto,
-    _$TimetableVersionListPageDto,
+    _$TimetableVersionListPageDto
   ];
 
   @override
@@ -59,9 +59,8 @@ class _$TimetableVersionListPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TimetableVersionListItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(TimetableVersionListItemDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -76,11 +75,9 @@ class _$TimetableVersionListPageDtoSerializer
     TimetableVersionListPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -98,9 +95,8 @@ class _$TimetableVersionListPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TimetableVersionListItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TimetableVersionListItemDto)]),
           ) as BuiltList<TimetableVersionListItemDto>;
           result.data.replace(valueDes);
           break;

@@ -20,10 +20,8 @@ part 'ict_integration_changes_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class IctIntegrationChangesControllerList200Response
     implements
-        Built<
-          IctIntegrationChangesControllerList200Response,
-          IctIntegrationChangesControllerList200ResponseBuilder
-        > {
+        Built<IctIntegrationChangesControllerList200Response,
+            IctIntegrationChangesControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class IctIntegrationChangesControllerList200Response
 
   IctIntegrationChangesControllerList200Response._();
 
-  factory IctIntegrationChangesControllerList200Response([
-    void updates(IctIntegrationChangesControllerList200ResponseBuilder b),
-  ]) = _$IctIntegrationChangesControllerList200Response;
+  factory IctIntegrationChangesControllerList200Response(
+          [void updates(
+              IctIntegrationChangesControllerList200ResponseBuilder b)]) =
+      _$IctIntegrationChangesControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    IctIntegrationChangesControllerList200ResponseBuilder b,
-  ) => b;
+          IctIntegrationChangesControllerList200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<IctIntegrationChangesControllerList200Response>
-  get serializer =>
-      _$IctIntegrationChangesControllerList200ResponseSerializer();
+      get serializer =>
+          _$IctIntegrationChangesControllerList200ResponseSerializer();
 }
 
 class _$IctIntegrationChangesControllerList200ResponseSerializer
@@ -59,7 +58,7 @@ class _$IctIntegrationChangesControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     IctIntegrationChangesControllerList200Response,
-    _$IctIntegrationChangesControllerList200Response,
+    _$IctIntegrationChangesControllerList200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$IctIntegrationChangesControllerList200ResponseSerializer
     IctIntegrationChangesControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

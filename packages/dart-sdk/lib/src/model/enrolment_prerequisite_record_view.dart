@@ -20,10 +20,8 @@ part 'enrolment_prerequisite_record_view.g.dart';
 @BuiltValue()
 abstract class EnrolmentPrerequisiteRecordView
     implements
-        Built<
-          EnrolmentPrerequisiteRecordView,
-          EnrolmentPrerequisiteRecordViewBuilder
-        > {
+        Built<EnrolmentPrerequisiteRecordView,
+            EnrolmentPrerequisiteRecordViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -44,9 +42,9 @@ abstract class EnrolmentPrerequisiteRecordView
 
   EnrolmentPrerequisiteRecordView._();
 
-  factory EnrolmentPrerequisiteRecordView([
-    void updates(EnrolmentPrerequisiteRecordViewBuilder b),
-  ]) = _$EnrolmentPrerequisiteRecordView;
+  factory EnrolmentPrerequisiteRecordView(
+          [void updates(EnrolmentPrerequisiteRecordViewBuilder b)]) =
+      _$EnrolmentPrerequisiteRecordView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EnrolmentPrerequisiteRecordViewBuilder b) => b;
@@ -61,7 +59,7 @@ class _$EnrolmentPrerequisiteRecordViewSerializer
   @override
   final Iterable<Type> types = const [
     EnrolmentPrerequisiteRecordView,
-    _$EnrolmentPrerequisiteRecordView,
+    _$EnrolmentPrerequisiteRecordView
   ];
 
   @override
@@ -110,11 +108,9 @@ class _$EnrolmentPrerequisiteRecordViewSerializer
     EnrolmentPrerequisiteRecordView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

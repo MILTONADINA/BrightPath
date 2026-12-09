@@ -22,10 +22,8 @@ part 'tertiary_attendance_session_batch_draft_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryAttendanceSessionBatchDraftDto
     implements
-        Built<
-          TertiaryAttendanceSessionBatchDraftDto,
-          TertiaryAttendanceSessionBatchDraftDtoBuilder
-        > {
+        Built<TertiaryAttendanceSessionBatchDraftDto,
+            TertiaryAttendanceSessionBatchDraftDtoBuilder> {
   /// Client intent bound to the Idempotency-Key
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -49,9 +47,9 @@ abstract class TertiaryAttendanceSessionBatchDraftDto
 
   TertiaryAttendanceSessionBatchDraftDto._();
 
-  factory TertiaryAttendanceSessionBatchDraftDto([
-    void updates(TertiaryAttendanceSessionBatchDraftDtoBuilder b),
-  ]) = _$TertiaryAttendanceSessionBatchDraftDto;
+  factory TertiaryAttendanceSessionBatchDraftDto(
+          [void updates(TertiaryAttendanceSessionBatchDraftDtoBuilder b)]) =
+      _$TertiaryAttendanceSessionBatchDraftDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryAttendanceSessionBatchDraftDtoBuilder b) => b;
@@ -66,7 +64,7 @@ class _$TertiaryAttendanceSessionBatchDraftDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceSessionBatchDraftDto,
-    _$TertiaryAttendanceSessionBatchDraftDto,
+    _$TertiaryAttendanceSessionBatchDraftDto
   ];
 
   @override
@@ -105,9 +103,8 @@ class _$TertiaryAttendanceSessionBatchDraftDtoSerializer
     yield r'sessions';
     yield serializers.serialize(
       object.sessions,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryAttendanceDraftSessionDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(TertiaryAttendanceDraftSessionDto)]),
     );
   }
 
@@ -117,11 +114,9 @@ class _$TertiaryAttendanceSessionBatchDraftDtoSerializer
     TertiaryAttendanceSessionBatchDraftDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -174,9 +169,8 @@ class _$TertiaryAttendanceSessionBatchDraftDtoSerializer
         case r'sessions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryAttendanceDraftSessionDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TertiaryAttendanceDraftSessionDto)]),
           ) as BuiltList<TertiaryAttendanceDraftSessionDto>;
           result.sessions.replace(valueDes);
           break;

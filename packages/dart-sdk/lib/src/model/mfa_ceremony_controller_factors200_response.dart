@@ -20,10 +20,8 @@ part 'mfa_ceremony_controller_factors200_response.g.dart';
 @BuiltValue()
 abstract class MfaCeremonyControllerFactors200Response
     implements
-        Built<
-          MfaCeremonyControllerFactors200Response,
-          MfaCeremonyControllerFactors200ResponseBuilder
-        > {
+        Built<MfaCeremonyControllerFactors200Response,
+            MfaCeremonyControllerFactors200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class MfaCeremonyControllerFactors200Response
 
   MfaCeremonyControllerFactors200Response._();
 
-  factory MfaCeremonyControllerFactors200Response([
-    void updates(MfaCeremonyControllerFactors200ResponseBuilder b),
-  ]) = _$MfaCeremonyControllerFactors200Response;
+  factory MfaCeremonyControllerFactors200Response(
+          [void updates(MfaCeremonyControllerFactors200ResponseBuilder b)]) =
+      _$MfaCeremonyControllerFactors200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(MfaCeremonyControllerFactors200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$MfaCeremonyControllerFactors200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     MfaCeremonyControllerFactors200Response,
-    _$MfaCeremonyControllerFactors200Response,
+    _$MfaCeremonyControllerFactors200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$MfaCeremonyControllerFactors200ResponseSerializer
     MfaCeremonyControllerFactors200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

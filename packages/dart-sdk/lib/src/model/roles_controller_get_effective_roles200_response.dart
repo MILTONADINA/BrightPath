@@ -21,10 +21,8 @@ part 'roles_controller_get_effective_roles200_response.g.dart';
 @BuiltValue()
 abstract class RolesControllerGetEffectiveRoles200Response
     implements
-        Built<
-          RolesControllerGetEffectiveRoles200Response,
-          RolesControllerGetEffectiveRoles200ResponseBuilder
-        > {
+        Built<RolesControllerGetEffectiveRoles200Response,
+            RolesControllerGetEffectiveRoles200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,9 +37,10 @@ abstract class RolesControllerGetEffectiveRoles200Response
 
   RolesControllerGetEffectiveRoles200Response._();
 
-  factory RolesControllerGetEffectiveRoles200Response([
-    void updates(RolesControllerGetEffectiveRoles200ResponseBuilder b),
-  ]) = _$RolesControllerGetEffectiveRoles200Response;
+  factory RolesControllerGetEffectiveRoles200Response(
+          [void updates(
+              RolesControllerGetEffectiveRoles200ResponseBuilder b)]) =
+      _$RolesControllerGetEffectiveRoles200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RolesControllerGetEffectiveRoles200ResponseBuilder b) =>
@@ -49,7 +48,8 @@ abstract class RolesControllerGetEffectiveRoles200Response
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RolesControllerGetEffectiveRoles200Response>
-  get serializer => _$RolesControllerGetEffectiveRoles200ResponseSerializer();
+      get serializer =>
+          _$RolesControllerGetEffectiveRoles200ResponseSerializer();
 }
 
 class _$RolesControllerGetEffectiveRoles200ResponseSerializer
@@ -58,7 +58,7 @@ class _$RolesControllerGetEffectiveRoles200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     RolesControllerGetEffectiveRoles200Response,
-    _$RolesControllerGetEffectiveRoles200Response,
+    _$RolesControllerGetEffectiveRoles200Response
   ];
 
   @override
@@ -77,9 +77,8 @@ class _$RolesControllerGetEffectiveRoles200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ApiDtoErrorsRoleContextResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(ApiDtoErrorsRoleContextResponseDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -103,11 +102,9 @@ class _$RolesControllerGetEffectiveRoles200ResponseSerializer
     RolesControllerGetEffectiveRoles200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -132,9 +129,8 @@ class _$RolesControllerGetEffectiveRoles200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ApiDtoErrorsRoleContextResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ApiDtoErrorsRoleContextResponseDto)]),
           ) as BuiltList<ApiDtoErrorsRoleContextResponseDto>;
           result.data.replace(valueDes);
           break;

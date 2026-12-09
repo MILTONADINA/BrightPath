@@ -20,10 +20,8 @@ part 'university_research_progress_controller_create_check_in201_response.g.dart
 @BuiltValue()
 abstract class UniversityResearchProgressControllerCreateCheckIn201Response
     implements
-        Built<
-          UniversityResearchProgressControllerCreateCheckIn201Response,
-          UniversityResearchProgressControllerCreateCheckIn201ResponseBuilder
-        > {
+        Built<UniversityResearchProgressControllerCreateCheckIn201Response,
+            UniversityResearchProgressControllerCreateCheckIn201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class UniversityResearchProgressControllerCreateCheckIn201Response
 
   UniversityResearchProgressControllerCreateCheckIn201Response._();
 
-  factory UniversityResearchProgressControllerCreateCheckIn201Response([
-    void updates(
-      UniversityResearchProgressControllerCreateCheckIn201ResponseBuilder b,
-    ),
-  ]) = _$UniversityResearchProgressControllerCreateCheckIn201Response;
+  factory UniversityResearchProgressControllerCreateCheckIn201Response(
+          [void updates(
+              UniversityResearchProgressControllerCreateCheckIn201ResponseBuilder
+                  b)]) =
+      _$UniversityResearchProgressControllerCreateCheckIn201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityResearchProgressControllerCreateCheckIn201ResponseBuilder b,
-  ) => b;
+          UniversityResearchProgressControllerCreateCheckIn201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    UniversityResearchProgressControllerCreateCheckIn201Response
-  >
-  get serializer =>
-      _$UniversityResearchProgressControllerCreateCheckIn201ResponseSerializer();
+          UniversityResearchProgressControllerCreateCheckIn201Response>
+      get serializer =>
+          _$UniversityResearchProgressControllerCreateCheckIn201ResponseSerializer();
 }
 
 class _$UniversityResearchProgressControllerCreateCheckIn201ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityResearchProgressControllerCreateCheckIn201Response
-        > {
+            UniversityResearchProgressControllerCreateCheckIn201Response> {
   @override
   final Iterable<Type> types = const [
     UniversityResearchProgressControllerCreateCheckIn201Response,
-    _$UniversityResearchProgressControllerCreateCheckIn201Response,
+    _$UniversityResearchProgressControllerCreateCheckIn201Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$UniversityResearchProgressControllerCreateCheckIn201ResponseSerializer
     UniversityResearchProgressControllerCreateCheckIn201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$UniversityResearchProgressControllerCreateCheckIn201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityResearchProgressControllerCreateCheckIn201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

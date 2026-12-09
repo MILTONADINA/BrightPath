@@ -20,10 +20,8 @@ part 'country_profile_update_label_set_dto.g.dart';
 @BuiltValue()
 abstract class CountryProfileUpdateLabelSetDto
     implements
-        Built<
-          CountryProfileUpdateLabelSetDto,
-          CountryProfileUpdateLabelSetDtoBuilder
-        > {
+        Built<CountryProfileUpdateLabelSetDto,
+            CountryProfileUpdateLabelSetDtoBuilder> {
   @BuiltValueField(wireName: r'label_set')
   CountryProfileUpdateLabelSetDtoLabelSetEnum get labelSet;
   // enum labelSetEnum {  FAMILY_RELATIONSHIP,  GENDER,  RELIGION,  DISABILITY,  };
@@ -45,9 +43,9 @@ abstract class CountryProfileUpdateLabelSetDto
 
   CountryProfileUpdateLabelSetDto._();
 
-  factory CountryProfileUpdateLabelSetDto([
-    void updates(CountryProfileUpdateLabelSetDtoBuilder b),
-  ]) = _$CountryProfileUpdateLabelSetDto;
+  factory CountryProfileUpdateLabelSetDto(
+          [void updates(CountryProfileUpdateLabelSetDtoBuilder b)]) =
+      _$CountryProfileUpdateLabelSetDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CountryProfileUpdateLabelSetDtoBuilder b) => b;
@@ -62,7 +60,7 @@ class _$CountryProfileUpdateLabelSetDtoSerializer
   @override
   final Iterable<Type> types = const [
     CountryProfileUpdateLabelSetDto,
-    _$CountryProfileUpdateLabelSetDto,
+    _$CountryProfileUpdateLabelSetDto
   ];
 
   @override
@@ -76,9 +74,8 @@ class _$CountryProfileUpdateLabelSetDtoSerializer
     yield r'label_set';
     yield serializers.serialize(
       object.labelSet,
-      specifiedType: const FullType(
-        CountryProfileUpdateLabelSetDtoLabelSetEnum,
-      ),
+      specifiedType:
+          const FullType(CountryProfileUpdateLabelSetDtoLabelSetEnum),
     );
     yield r'values';
     yield serializers.serialize(
@@ -110,11 +107,9 @@ class _$CountryProfileUpdateLabelSetDtoSerializer
     CountryProfileUpdateLabelSetDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -132,9 +127,8 @@ class _$CountryProfileUpdateLabelSetDtoSerializer
         case r'label_set':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CountryProfileUpdateLabelSetDtoLabelSetEnum,
-            ),
+            specifiedType:
+                const FullType(CountryProfileUpdateLabelSetDtoLabelSetEnum),
           ) as CountryProfileUpdateLabelSetDtoLabelSetEnum;
           result.labelSet = valueDes;
           break;
@@ -211,10 +205,10 @@ class CountryProfileUpdateLabelSetDtoLabelSetEnum extends EnumClass {
       _$countryProfileUpdateLabelSetDtoLabelSetEnum_DISABILITY;
 
   static Serializer<CountryProfileUpdateLabelSetDtoLabelSetEnum>
-  get serializer => _$countryProfileUpdateLabelSetDtoLabelSetEnumSerializer;
+      get serializer => _$countryProfileUpdateLabelSetDtoLabelSetEnumSerializer;
 
   const CountryProfileUpdateLabelSetDtoLabelSetEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<CountryProfileUpdateLabelSetDtoLabelSetEnum> get values =>
       _$countryProfileUpdateLabelSetDtoLabelSetEnumValues;

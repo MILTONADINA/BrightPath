@@ -20,10 +20,8 @@ part 'employment_relationships_boundary_controller_schedule_exit201_response.g.d
 @BuiltValue()
 abstract class EmploymentRelationshipsBoundaryControllerScheduleExit201Response
     implements
-        Built<
-          EmploymentRelationshipsBoundaryControllerScheduleExit201Response,
-          EmploymentRelationshipsBoundaryControllerScheduleExit201ResponseBuilder
-        > {
+        Built<EmploymentRelationshipsBoundaryControllerScheduleExit201Response,
+            EmploymentRelationshipsBoundaryControllerScheduleExit201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class EmploymentRelationshipsBoundaryControllerScheduleExit201Response
 
   EmploymentRelationshipsBoundaryControllerScheduleExit201Response._();
 
-  factory EmploymentRelationshipsBoundaryControllerScheduleExit201Response([
-    void updates(
-      EmploymentRelationshipsBoundaryControllerScheduleExit201ResponseBuilder b,
-    ),
-  ]) = _$EmploymentRelationshipsBoundaryControllerScheduleExit201Response;
+  factory EmploymentRelationshipsBoundaryControllerScheduleExit201Response(
+          [void updates(
+              EmploymentRelationshipsBoundaryControllerScheduleExit201ResponseBuilder
+                  b)]) =
+      _$EmploymentRelationshipsBoundaryControllerScheduleExit201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    EmploymentRelationshipsBoundaryControllerScheduleExit201ResponseBuilder b,
-  ) => b;
+          EmploymentRelationshipsBoundaryControllerScheduleExit201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    EmploymentRelationshipsBoundaryControllerScheduleExit201Response
-  >
-  get serializer =>
-      _$EmploymentRelationshipsBoundaryControllerScheduleExit201ResponseSerializer();
+          EmploymentRelationshipsBoundaryControllerScheduleExit201Response>
+      get serializer =>
+          _$EmploymentRelationshipsBoundaryControllerScheduleExit201ResponseSerializer();
 }
 
 class _$EmploymentRelationshipsBoundaryControllerScheduleExit201ResponseSerializer
     implements
         PrimitiveSerializer<
-          EmploymentRelationshipsBoundaryControllerScheduleExit201Response
-        > {
+            EmploymentRelationshipsBoundaryControllerScheduleExit201Response> {
   @override
   final Iterable<Type> types = const [
     EmploymentRelationshipsBoundaryControllerScheduleExit201Response,
-    _$EmploymentRelationshipsBoundaryControllerScheduleExit201Response,
+    _$EmploymentRelationshipsBoundaryControllerScheduleExit201Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$EmploymentRelationshipsBoundaryControllerScheduleExit201ResponseSerializ
     EmploymentRelationshipsBoundaryControllerScheduleExit201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$EmploymentRelationshipsBoundaryControllerScheduleExit201ResponseSerializ
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required EmploymentRelationshipsBoundaryControllerScheduleExit201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

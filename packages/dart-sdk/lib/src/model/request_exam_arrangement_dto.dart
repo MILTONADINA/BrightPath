@@ -27,9 +27,9 @@ abstract class RequestExamArrangementDto
 
   RequestExamArrangementDto._();
 
-  factory RequestExamArrangementDto([
-    void updates(RequestExamArrangementDtoBuilder b),
-  ]) = _$RequestExamArrangementDto;
+  factory RequestExamArrangementDto(
+          [void updates(RequestExamArrangementDtoBuilder b)]) =
+      _$RequestExamArrangementDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RequestExamArrangementDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$RequestExamArrangementDtoSerializer
   @override
   final Iterable<Type> types = const [
     RequestExamArrangementDto,
-    _$RequestExamArrangementDto,
+    _$RequestExamArrangementDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$RequestExamArrangementDtoSerializer
     RequestExamArrangementDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

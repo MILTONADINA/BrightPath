@@ -8,7 +8,7 @@ import 'package:brightpath/core/router/app_router.dart';
 import 'package:brightpath/core/theme/brightpath_theme.dart';
 import 'package:brightpath/features/timetable/data/timetable_feed.dart';
 import 'package:brightpath/features/timetable/screens/timetable_screen.dart';
-import 'package:brightpath/l10n/app_localizations.dart';
+import 'package:brightpath/l10n/app_localizations_generated/l10n/app_localizations.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoPageTransitionsBuilder;
 import 'package:flutter/foundation.dart';

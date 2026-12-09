@@ -21,10 +21,8 @@ part 'alumni_profile_consent_visibility_dto.g.dart';
 @BuiltValue()
 abstract class AlumniProfileConsentVisibilityDto
     implements
-        Built<
-          AlumniProfileConsentVisibilityDto,
-          AlumniProfileConsentVisibilityDtoBuilder
-        > {
+        Built<AlumniProfileConsentVisibilityDto,
+            AlumniProfileConsentVisibilityDtoBuilder> {
   /// Client intent identifier for replay
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -49,9 +47,9 @@ abstract class AlumniProfileConsentVisibilityDto
 
   AlumniProfileConsentVisibilityDto._();
 
-  factory AlumniProfileConsentVisibilityDto([
-    void updates(AlumniProfileConsentVisibilityDtoBuilder b),
-  ]) = _$AlumniProfileConsentVisibilityDto;
+  factory AlumniProfileConsentVisibilityDto(
+          [void updates(AlumniProfileConsentVisibilityDtoBuilder b)]) =
+      _$AlumniProfileConsentVisibilityDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniProfileConsentVisibilityDtoBuilder b) => b;
@@ -66,7 +64,7 @@ class _$AlumniProfileConsentVisibilityDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniProfileConsentVisibilityDto,
-    _$AlumniProfileConsentVisibilityDto,
+    _$AlumniProfileConsentVisibilityDto
   ];
 
   @override
@@ -90,9 +88,8 @@ class _$AlumniProfileConsentVisibilityDtoSerializer
     yield r'audience';
     yield serializers.serialize(
       object.audience,
-      specifiedType: const FullType(
-        AlumniProfileConsentVisibilityDtoAudienceEnum,
-      ),
+      specifiedType:
+          const FullType(AlumniProfileConsentVisibilityDtoAudienceEnum),
     );
     yield r'window_start';
     yield serializers.serialize(
@@ -107,9 +104,8 @@ class _$AlumniProfileConsentVisibilityDtoSerializer
     yield r'purpose';
     yield serializers.serialize(
       object.purpose,
-      specifiedType: const FullType(
-        AlumniProfileConsentVisibilityDtoPurposeEnum,
-      ),
+      specifiedType:
+          const FullType(AlumniProfileConsentVisibilityDtoPurposeEnum),
     );
   }
 
@@ -119,11 +115,9 @@ class _$AlumniProfileConsentVisibilityDtoSerializer
     AlumniProfileConsentVisibilityDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -155,9 +149,8 @@ class _$AlumniProfileConsentVisibilityDtoSerializer
         case r'audience':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniProfileConsentVisibilityDtoAudienceEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniProfileConsentVisibilityDtoAudienceEnum),
           ) as AlumniProfileConsentVisibilityDtoAudienceEnum;
           result.audience = valueDes;
           break;
@@ -178,9 +171,8 @@ class _$AlumniProfileConsentVisibilityDtoSerializer
         case r'purpose':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniProfileConsentVisibilityDtoPurposeEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniProfileConsentVisibilityDtoPurposeEnum),
           ) as AlumniProfileConsentVisibilityDtoPurposeEnum;
           result.purpose = valueDes;
           break;
@@ -216,17 +208,18 @@ class _$AlumniProfileConsentVisibilityDtoSerializer
 class AlumniProfileConsentVisibilityDtoAudienceEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'SAME_SCHOOL_ALUMNI')
   static const AlumniProfileConsentVisibilityDtoAudienceEnum
-  SAME_SCHOOL_ALUMNI =
+      SAME_SCHOOL_ALUMNI =
       _$alumniProfileConsentVisibilityDtoAudienceEnum_SAME_SCHOOL_ALUMNI;
   @BuiltValueEnumConst(wireName: r'STAFF')
   static const AlumniProfileConsentVisibilityDtoAudienceEnum STAFF =
       _$alumniProfileConsentVisibilityDtoAudienceEnum_STAFF;
 
   static Serializer<AlumniProfileConsentVisibilityDtoAudienceEnum>
-  get serializer => _$alumniProfileConsentVisibilityDtoAudienceEnumSerializer;
+      get serializer =>
+          _$alumniProfileConsentVisibilityDtoAudienceEnumSerializer;
 
   const AlumniProfileConsentVisibilityDtoAudienceEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniProfileConsentVisibilityDtoAudienceEnum> get values =>
       _$alumniProfileConsentVisibilityDtoAudienceEnumValues;
@@ -252,10 +245,11 @@ class AlumniProfileConsentVisibilityDtoPurposeEnum extends EnumClass {
       _$alumniProfileConsentVisibilityDtoPurposeEnum_FUNDRAISING;
 
   static Serializer<AlumniProfileConsentVisibilityDtoPurposeEnum>
-  get serializer => _$alumniProfileConsentVisibilityDtoPurposeEnumSerializer;
+      get serializer =>
+          _$alumniProfileConsentVisibilityDtoPurposeEnumSerializer;
 
   const AlumniProfileConsentVisibilityDtoPurposeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniProfileConsentVisibilityDtoPurposeEnum> get values =>
       _$alumniProfileConsentVisibilityDtoPurposeEnumValues;

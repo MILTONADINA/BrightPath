@@ -23,10 +23,8 @@ part 'profile_performance_budget_view.g.dart';
 @BuiltValue()
 abstract class ProfilePerformanceBudgetView
     implements
-        Built<
-          ProfilePerformanceBudgetView,
-          ProfilePerformanceBudgetViewBuilder
-        > {
+        Built<ProfilePerformanceBudgetView,
+            ProfilePerformanceBudgetViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -57,9 +55,9 @@ abstract class ProfilePerformanceBudgetView
 
   ProfilePerformanceBudgetView._();
 
-  factory ProfilePerformanceBudgetView([
-    void updates(ProfilePerformanceBudgetViewBuilder b),
-  ]) = _$ProfilePerformanceBudgetView;
+  factory ProfilePerformanceBudgetView(
+          [void updates(ProfilePerformanceBudgetViewBuilder b)]) =
+      _$ProfilePerformanceBudgetView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProfilePerformanceBudgetViewBuilder b) => b;
@@ -74,7 +72,7 @@ class _$ProfilePerformanceBudgetViewSerializer
   @override
   final Iterable<Type> types = const [
     ProfilePerformanceBudgetView,
-    _$ProfilePerformanceBudgetView,
+    _$ProfilePerformanceBudgetView
   ];
 
   @override
@@ -138,11 +136,9 @@ class _$ProfilePerformanceBudgetViewSerializer
     ProfilePerformanceBudgetView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

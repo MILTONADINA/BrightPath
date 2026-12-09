@@ -20,10 +20,8 @@ part 'principal_capabilities_controller_issue201_response.g.dart';
 @BuiltValue()
 abstract class PrincipalCapabilitiesControllerIssue201Response
     implements
-        Built<
-          PrincipalCapabilitiesControllerIssue201Response,
-          PrincipalCapabilitiesControllerIssue201ResponseBuilder
-        > {
+        Built<PrincipalCapabilitiesControllerIssue201Response,
+            PrincipalCapabilitiesControllerIssue201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class PrincipalCapabilitiesControllerIssue201Response
 
   PrincipalCapabilitiesControllerIssue201Response._();
 
-  factory PrincipalCapabilitiesControllerIssue201Response([
-    void updates(PrincipalCapabilitiesControllerIssue201ResponseBuilder b),
-  ]) = _$PrincipalCapabilitiesControllerIssue201Response;
+  factory PrincipalCapabilitiesControllerIssue201Response(
+          [void updates(
+              PrincipalCapabilitiesControllerIssue201ResponseBuilder b)]) =
+      _$PrincipalCapabilitiesControllerIssue201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    PrincipalCapabilitiesControllerIssue201ResponseBuilder b,
-  ) => b;
+          PrincipalCapabilitiesControllerIssue201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PrincipalCapabilitiesControllerIssue201Response>
-  get serializer =>
-      _$PrincipalCapabilitiesControllerIssue201ResponseSerializer();
+      get serializer =>
+          _$PrincipalCapabilitiesControllerIssue201ResponseSerializer();
 }
 
 class _$PrincipalCapabilitiesControllerIssue201ResponseSerializer
@@ -59,7 +58,7 @@ class _$PrincipalCapabilitiesControllerIssue201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     PrincipalCapabilitiesControllerIssue201Response,
-    _$PrincipalCapabilitiesControllerIssue201Response,
+    _$PrincipalCapabilitiesControllerIssue201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$PrincipalCapabilitiesControllerIssue201ResponseSerializer
     PrincipalCapabilitiesControllerIssue201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

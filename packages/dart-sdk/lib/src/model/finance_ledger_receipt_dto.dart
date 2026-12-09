@@ -73,9 +73,9 @@ abstract class FinanceLedgerReceiptDto
 
   FinanceLedgerReceiptDto._();
 
-  factory FinanceLedgerReceiptDto([
-    void updates(FinanceLedgerReceiptDtoBuilder b),
-  ]) = _$FinanceLedgerReceiptDto;
+  factory FinanceLedgerReceiptDto(
+          [void updates(FinanceLedgerReceiptDtoBuilder b)]) =
+      _$FinanceLedgerReceiptDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceLedgerReceiptDtoBuilder b) => b;
@@ -90,7 +90,7 @@ class _$FinanceLedgerReceiptDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceLedgerReceiptDto,
-    _$FinanceLedgerReceiptDto,
+    _$FinanceLedgerReceiptDto
   ];
 
   @override
@@ -171,11 +171,9 @@ class _$FinanceLedgerReceiptDtoSerializer
     FinanceLedgerReceiptDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

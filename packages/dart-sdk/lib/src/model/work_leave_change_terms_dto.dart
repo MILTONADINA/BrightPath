@@ -65,9 +65,9 @@ abstract class WorkLeaveChangeTermsDto
 
   WorkLeaveChangeTermsDto._();
 
-  factory WorkLeaveChangeTermsDto([
-    void updates(WorkLeaveChangeTermsDtoBuilder b),
-  ]) = _$WorkLeaveChangeTermsDto;
+  factory WorkLeaveChangeTermsDto(
+          [void updates(WorkLeaveChangeTermsDtoBuilder b)]) =
+      _$WorkLeaveChangeTermsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WorkLeaveChangeTermsDtoBuilder b) => b;
@@ -82,7 +82,7 @@ class _$WorkLeaveChangeTermsDtoSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeaveChangeTermsDto,
-    _$WorkLeaveChangeTermsDto,
+    _$WorkLeaveChangeTermsDto
   ];
 
   @override
@@ -149,9 +149,8 @@ class _$WorkLeaveChangeTermsDtoSerializer
     yield r'notice_requirement';
     yield serializers.serialize(
       object.noticeRequirement,
-      specifiedType: const FullType(
-        WorkLeaveChangeTermsDtoNoticeRequirementEnum,
-      ),
+      specifiedType:
+          const FullType(WorkLeaveChangeTermsDtoNoticeRequirementEnum),
     );
     if (object.correctsVersionId != null) {
       yield r'corrects_version_id';
@@ -168,11 +167,9 @@ class _$WorkLeaveChangeTermsDtoSerializer
     WorkLeaveChangeTermsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -253,9 +250,8 @@ class _$WorkLeaveChangeTermsDtoSerializer
         case r'notice_requirement':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              WorkLeaveChangeTermsDtoNoticeRequirementEnum,
-            ),
+            specifiedType:
+                const FullType(WorkLeaveChangeTermsDtoNoticeRequirementEnum),
           ) as WorkLeaveChangeTermsDtoNoticeRequirementEnum;
           result.noticeRequirement = valueDes;
           break;
@@ -307,10 +303,11 @@ class WorkLeaveChangeTermsDtoNoticeRequirementEnum extends EnumClass {
       _$workLeaveChangeTermsDtoNoticeRequirementEnum_ACCEPTANCE;
 
   static Serializer<WorkLeaveChangeTermsDtoNoticeRequirementEnum>
-  get serializer => _$workLeaveChangeTermsDtoNoticeRequirementEnumSerializer;
+      get serializer =>
+          _$workLeaveChangeTermsDtoNoticeRequirementEnumSerializer;
 
   const WorkLeaveChangeTermsDtoNoticeRequirementEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<WorkLeaveChangeTermsDtoNoticeRequirementEnum> get values =>
       _$workLeaveChangeTermsDtoNoticeRequirementEnumValues;

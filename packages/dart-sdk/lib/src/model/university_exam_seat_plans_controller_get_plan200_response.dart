@@ -20,10 +20,8 @@ part 'university_exam_seat_plans_controller_get_plan200_response.g.dart';
 @BuiltValue()
 abstract class UniversityExamSeatPlansControllerGetPlan200Response
     implements
-        Built<
-          UniversityExamSeatPlansControllerGetPlan200Response,
-          UniversityExamSeatPlansControllerGetPlan200ResponseBuilder
-        > {
+        Built<UniversityExamSeatPlansControllerGetPlan200Response,
+            UniversityExamSeatPlansControllerGetPlan200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class UniversityExamSeatPlansControllerGetPlan200Response
 
   UniversityExamSeatPlansControllerGetPlan200Response._();
 
-  factory UniversityExamSeatPlansControllerGetPlan200Response([
-    void updates(UniversityExamSeatPlansControllerGetPlan200ResponseBuilder b),
-  ]) = _$UniversityExamSeatPlansControllerGetPlan200Response;
+  factory UniversityExamSeatPlansControllerGetPlan200Response(
+          [void updates(
+              UniversityExamSeatPlansControllerGetPlan200ResponseBuilder b)]) =
+      _$UniversityExamSeatPlansControllerGetPlan200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityExamSeatPlansControllerGetPlan200ResponseBuilder b,
-  ) => b;
+          UniversityExamSeatPlansControllerGetPlan200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<UniversityExamSeatPlansControllerGetPlan200Response>
-  get serializer =>
-      _$UniversityExamSeatPlansControllerGetPlan200ResponseSerializer();
+      get serializer =>
+          _$UniversityExamSeatPlansControllerGetPlan200ResponseSerializer();
 }
 
 class _$UniversityExamSeatPlansControllerGetPlan200ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityExamSeatPlansControllerGetPlan200Response
-        > {
+            UniversityExamSeatPlansControllerGetPlan200Response> {
   @override
   final Iterable<Type> types = const [
     UniversityExamSeatPlansControllerGetPlan200Response,
-    _$UniversityExamSeatPlansControllerGetPlan200Response,
+    _$UniversityExamSeatPlansControllerGetPlan200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$UniversityExamSeatPlansControllerGetPlan200ResponseSerializer
     UniversityExamSeatPlansControllerGetPlan200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

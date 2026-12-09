@@ -21,10 +21,8 @@ part 'students_profile_controller_get_counseling_sessions200_response.g.dart';
 @BuiltValue()
 abstract class StudentsProfileControllerGetCounselingSessions200Response
     implements
-        Built<
-          StudentsProfileControllerGetCounselingSessions200Response,
-          StudentsProfileControllerGetCounselingSessions200ResponseBuilder
-        > {
+        Built<StudentsProfileControllerGetCounselingSessions200Response,
+            StudentsProfileControllerGetCounselingSessions200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,32 +37,31 @@ abstract class StudentsProfileControllerGetCounselingSessions200Response
 
   StudentsProfileControllerGetCounselingSessions200Response._();
 
-  factory StudentsProfileControllerGetCounselingSessions200Response([
-    void updates(
-      StudentsProfileControllerGetCounselingSessions200ResponseBuilder b,
-    ),
-  ]) = _$StudentsProfileControllerGetCounselingSessions200Response;
+  factory StudentsProfileControllerGetCounselingSessions200Response(
+          [void updates(
+              StudentsProfileControllerGetCounselingSessions200ResponseBuilder
+                  b)]) =
+      _$StudentsProfileControllerGetCounselingSessions200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    StudentsProfileControllerGetCounselingSessions200ResponseBuilder b,
-  ) => b;
+          StudentsProfileControllerGetCounselingSessions200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<StudentsProfileControllerGetCounselingSessions200Response>
-  get serializer =>
-      _$StudentsProfileControllerGetCounselingSessions200ResponseSerializer();
+      get serializer =>
+          _$StudentsProfileControllerGetCounselingSessions200ResponseSerializer();
 }
 
 class _$StudentsProfileControllerGetCounselingSessions200ResponseSerializer
     implements
         PrimitiveSerializer<
-          StudentsProfileControllerGetCounselingSessions200Response
-        > {
+            StudentsProfileControllerGetCounselingSessions200Response> {
   @override
   final Iterable<Type> types = const [
     StudentsProfileControllerGetCounselingSessions200Response,
-    _$StudentsProfileControllerGetCounselingSessions200Response,
+    _$StudentsProfileControllerGetCounselingSessions200Response
   ];
 
   @override
@@ -84,9 +81,8 @@ class _$StudentsProfileControllerGetCounselingSessions200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(CounselingSessionResponseDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(CounselingSessionResponseDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -110,11 +106,9 @@ class _$StudentsProfileControllerGetCounselingSessions200ResponseSerializer
     StudentsProfileControllerGetCounselingSessions200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,7 +117,7 @@ class _$StudentsProfileControllerGetCounselingSessions200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required StudentsProfileControllerGetCounselingSessions200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -140,9 +134,8 @@ class _$StudentsProfileControllerGetCounselingSessions200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CounselingSessionResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(CounselingSessionResponseDto)]),
           ) as BuiltList<CounselingSessionResponseDto>;
           result.data.replace(valueDes);
           break;

@@ -20,10 +20,8 @@ part 'asset_custody_controller_handover201_response.g.dart';
 @BuiltValue()
 abstract class AssetCustodyControllerHandover201Response
     implements
-        Built<
-          AssetCustodyControllerHandover201Response,
-          AssetCustodyControllerHandover201ResponseBuilder
-        > {
+        Built<AssetCustodyControllerHandover201Response,
+            AssetCustodyControllerHandover201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class AssetCustodyControllerHandover201Response
 
   AssetCustodyControllerHandover201Response._();
 
-  factory AssetCustodyControllerHandover201Response([
-    void updates(AssetCustodyControllerHandover201ResponseBuilder b),
-  ]) = _$AssetCustodyControllerHandover201Response;
+  factory AssetCustodyControllerHandover201Response(
+          [void updates(AssetCustodyControllerHandover201ResponseBuilder b)]) =
+      _$AssetCustodyControllerHandover201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetCustodyControllerHandover201ResponseBuilder b) =>
@@ -56,7 +54,7 @@ class _$AssetCustodyControllerHandover201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AssetCustodyControllerHandover201Response,
-    _$AssetCustodyControllerHandover201Response,
+    _$AssetCustodyControllerHandover201Response
   ];
 
   @override
@@ -99,11 +97,9 @@ class _$AssetCustodyControllerHandover201ResponseSerializer
     AssetCustodyControllerHandover201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

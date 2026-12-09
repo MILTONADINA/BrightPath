@@ -19,10 +19,8 @@ part 'lms_video_recording_consent_view_dto.g.dart';
 @BuiltValue()
 abstract class LmsVideoRecordingConsentViewDto
     implements
-        Built<
-          LmsVideoRecordingConsentViewDto,
-          LmsVideoRecordingConsentViewDtoBuilder
-        > {
+        Built<LmsVideoRecordingConsentViewDto,
+            LmsVideoRecordingConsentViewDtoBuilder> {
   @BuiltValueField(wireName: r'state')
   LmsVideoRecordingConsentViewDtoStateEnum get state;
   // enum stateEnum {  none,  granted,  withdrawn,  };
@@ -38,9 +36,9 @@ abstract class LmsVideoRecordingConsentViewDto
 
   LmsVideoRecordingConsentViewDto._();
 
-  factory LmsVideoRecordingConsentViewDto([
-    void updates(LmsVideoRecordingConsentViewDtoBuilder b),
-  ]) = _$LmsVideoRecordingConsentViewDto;
+  factory LmsVideoRecordingConsentViewDto(
+          [void updates(LmsVideoRecordingConsentViewDtoBuilder b)]) =
+      _$LmsVideoRecordingConsentViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsVideoRecordingConsentViewDtoBuilder b) => b;
@@ -55,7 +53,7 @@ class _$LmsVideoRecordingConsentViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsVideoRecordingConsentViewDto,
-    _$LmsVideoRecordingConsentViewDto,
+    _$LmsVideoRecordingConsentViewDto
   ];
 
   @override
@@ -100,11 +98,9 @@ class _$LmsVideoRecordingConsentViewDtoSerializer
     LmsVideoRecordingConsentViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,9 +118,8 @@ class _$LmsVideoRecordingConsentViewDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsVideoRecordingConsentViewDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(LmsVideoRecordingConsentViewDtoStateEnum),
           ) as LmsVideoRecordingConsentViewDtoStateEnum;
           result.state = valueDes;
           break;

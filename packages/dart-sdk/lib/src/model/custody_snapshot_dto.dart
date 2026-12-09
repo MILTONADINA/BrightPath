@@ -68,9 +68,8 @@ class _$CustodySnapshotDtoSerializer
     yield r'guardian_links';
     yield serializers.serialize(
       object.guardianLinks,
-      specifiedType: const FullType(BuiltList, [
-        FullType(GuardianCustodyLinkDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(GuardianCustodyLinkDto)]),
     );
   }
 
@@ -80,11 +79,9 @@ class _$CustodySnapshotDtoSerializer
     CustodySnapshotDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -116,9 +113,8 @@ class _$CustodySnapshotDtoSerializer
         case r'guardian_links':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(GuardianCustodyLinkDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(GuardianCustodyLinkDto)]),
           ) as BuiltList<GuardianCustodyLinkDto>;
           result.guardianLinks.replace(valueDes);
           break;

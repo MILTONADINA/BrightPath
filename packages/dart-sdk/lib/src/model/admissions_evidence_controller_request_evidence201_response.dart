@@ -20,10 +20,8 @@ part 'admissions_evidence_controller_request_evidence201_response.g.dart';
 @BuiltValue()
 abstract class AdmissionsEvidenceControllerRequestEvidence201Response
     implements
-        Built<
-          AdmissionsEvidenceControllerRequestEvidence201Response,
-          AdmissionsEvidenceControllerRequestEvidence201ResponseBuilder
-        > {
+        Built<AdmissionsEvidenceControllerRequestEvidence201Response,
+            AdmissionsEvidenceControllerRequestEvidence201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class AdmissionsEvidenceControllerRequestEvidence201Response
 
   AdmissionsEvidenceControllerRequestEvidence201Response._();
 
-  factory AdmissionsEvidenceControllerRequestEvidence201Response([
-    void updates(
-      AdmissionsEvidenceControllerRequestEvidence201ResponseBuilder b,
-    ),
-  ]) = _$AdmissionsEvidenceControllerRequestEvidence201Response;
+  factory AdmissionsEvidenceControllerRequestEvidence201Response(
+      [void updates(
+          AdmissionsEvidenceControllerRequestEvidence201ResponseBuilder
+              b)]) = _$AdmissionsEvidenceControllerRequestEvidence201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AdmissionsEvidenceControllerRequestEvidence201ResponseBuilder b,
-  ) => b;
+          AdmissionsEvidenceControllerRequestEvidence201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AdmissionsEvidenceControllerRequestEvidence201Response>
-  get serializer =>
-      _$AdmissionsEvidenceControllerRequestEvidence201ResponseSerializer();
+      get serializer =>
+          _$AdmissionsEvidenceControllerRequestEvidence201ResponseSerializer();
 }
 
 class _$AdmissionsEvidenceControllerRequestEvidence201ResponseSerializer
     implements
         PrimitiveSerializer<
-          AdmissionsEvidenceControllerRequestEvidence201Response
-        > {
+            AdmissionsEvidenceControllerRequestEvidence201Response> {
   @override
   final Iterable<Type> types = const [
     AdmissionsEvidenceControllerRequestEvidence201Response,
-    _$AdmissionsEvidenceControllerRequestEvidence201Response,
+    _$AdmissionsEvidenceControllerRequestEvidence201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$AdmissionsEvidenceControllerRequestEvidence201ResponseSerializer
     AdmissionsEvidenceControllerRequestEvidence201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$AdmissionsEvidenceControllerRequestEvidence201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AdmissionsEvidenceControllerRequestEvidence201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

@@ -20,10 +20,8 @@ part 'library_custody_reads_controller_copy_custody200_response.g.dart';
 @BuiltValue()
 abstract class LibraryCustodyReadsControllerCopyCustody200Response
     implements
-        Built<
-          LibraryCustodyReadsControllerCopyCustody200Response,
-          LibraryCustodyReadsControllerCopyCustody200ResponseBuilder
-        > {
+        Built<LibraryCustodyReadsControllerCopyCustody200Response,
+            LibraryCustodyReadsControllerCopyCustody200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class LibraryCustodyReadsControllerCopyCustody200Response
 
   LibraryCustodyReadsControllerCopyCustody200Response._();
 
-  factory LibraryCustodyReadsControllerCopyCustody200Response([
-    void updates(LibraryCustodyReadsControllerCopyCustody200ResponseBuilder b),
-  ]) = _$LibraryCustodyReadsControllerCopyCustody200Response;
+  factory LibraryCustodyReadsControllerCopyCustody200Response(
+          [void updates(
+              LibraryCustodyReadsControllerCopyCustody200ResponseBuilder b)]) =
+      _$LibraryCustodyReadsControllerCopyCustody200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LibraryCustodyReadsControllerCopyCustody200ResponseBuilder b,
-  ) => b;
+          LibraryCustodyReadsControllerCopyCustody200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LibraryCustodyReadsControllerCopyCustody200Response>
-  get serializer =>
-      _$LibraryCustodyReadsControllerCopyCustody200ResponseSerializer();
+      get serializer =>
+          _$LibraryCustodyReadsControllerCopyCustody200ResponseSerializer();
 }
 
 class _$LibraryCustodyReadsControllerCopyCustody200ResponseSerializer
     implements
         PrimitiveSerializer<
-          LibraryCustodyReadsControllerCopyCustody200Response
-        > {
+            LibraryCustodyReadsControllerCopyCustody200Response> {
   @override
   final Iterable<Type> types = const [
     LibraryCustodyReadsControllerCopyCustody200Response,
-    _$LibraryCustodyReadsControllerCopyCustody200Response,
+    _$LibraryCustodyReadsControllerCopyCustody200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$LibraryCustodyReadsControllerCopyCustody200ResponseSerializer
     LibraryCustodyReadsControllerCopyCustody200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

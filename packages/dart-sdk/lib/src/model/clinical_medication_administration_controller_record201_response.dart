@@ -20,10 +20,8 @@ part 'clinical_medication_administration_controller_record201_response.g.dart';
 @BuiltValue()
 abstract class ClinicalMedicationAdministrationControllerRecord201Response
     implements
-        Built<
-          ClinicalMedicationAdministrationControllerRecord201Response,
-          ClinicalMedicationAdministrationControllerRecord201ResponseBuilder
-        > {
+        Built<ClinicalMedicationAdministrationControllerRecord201Response,
+            ClinicalMedicationAdministrationControllerRecord201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class ClinicalMedicationAdministrationControllerRecord201Response
 
   ClinicalMedicationAdministrationControllerRecord201Response._();
 
-  factory ClinicalMedicationAdministrationControllerRecord201Response([
-    void updates(
-      ClinicalMedicationAdministrationControllerRecord201ResponseBuilder b,
-    ),
-  ]) = _$ClinicalMedicationAdministrationControllerRecord201Response;
+  factory ClinicalMedicationAdministrationControllerRecord201Response(
+          [void updates(
+              ClinicalMedicationAdministrationControllerRecord201ResponseBuilder
+                  b)]) =
+      _$ClinicalMedicationAdministrationControllerRecord201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ClinicalMedicationAdministrationControllerRecord201ResponseBuilder b,
-  ) => b;
+          ClinicalMedicationAdministrationControllerRecord201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ClinicalMedicationAdministrationControllerRecord201Response>
-  get serializer =>
-      _$ClinicalMedicationAdministrationControllerRecord201ResponseSerializer();
+      get serializer =>
+          _$ClinicalMedicationAdministrationControllerRecord201ResponseSerializer();
 }
 
 class _$ClinicalMedicationAdministrationControllerRecord201ResponseSerializer
     implements
         PrimitiveSerializer<
-          ClinicalMedicationAdministrationControllerRecord201Response
-        > {
+            ClinicalMedicationAdministrationControllerRecord201Response> {
   @override
   final Iterable<Type> types = const [
     ClinicalMedicationAdministrationControllerRecord201Response,
-    _$ClinicalMedicationAdministrationControllerRecord201Response,
+    _$ClinicalMedicationAdministrationControllerRecord201Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$ClinicalMedicationAdministrationControllerRecord201ResponseSerializer
     ClinicalMedicationAdministrationControllerRecord201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$ClinicalMedicationAdministrationControllerRecord201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required ClinicalMedicationAdministrationControllerRecord201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

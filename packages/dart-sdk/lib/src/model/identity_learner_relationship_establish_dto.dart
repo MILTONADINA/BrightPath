@@ -25,10 +25,8 @@ part 'identity_learner_relationship_establish_dto.g.dart';
 @BuiltValue()
 abstract class IdentityLearnerRelationshipEstablishDto
     implements
-        Built<
-          IdentityLearnerRelationshipEstablishDto,
-          IdentityLearnerRelationshipEstablishDtoBuilder
-        > {
+        Built<IdentityLearnerRelationshipEstablishDto,
+            IdentityLearnerRelationshipEstablishDtoBuilder> {
   /// Client intent id (zero-or-one effect)
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -71,9 +69,9 @@ abstract class IdentityLearnerRelationshipEstablishDto
 
   IdentityLearnerRelationshipEstablishDto._();
 
-  factory IdentityLearnerRelationshipEstablishDto([
-    void updates(IdentityLearnerRelationshipEstablishDtoBuilder b),
-  ]) = _$IdentityLearnerRelationshipEstablishDto;
+  factory IdentityLearnerRelationshipEstablishDto(
+          [void updates(IdentityLearnerRelationshipEstablishDtoBuilder b)]) =
+      _$IdentityLearnerRelationshipEstablishDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IdentityLearnerRelationshipEstablishDtoBuilder b) => b;
@@ -88,7 +86,7 @@ class _$IdentityLearnerRelationshipEstablishDtoSerializer
   @override
   final Iterable<Type> types = const [
     IdentityLearnerRelationshipEstablishDto,
-    _$IdentityLearnerRelationshipEstablishDto,
+    _$IdentityLearnerRelationshipEstablishDto
   ];
 
   @override
@@ -112,9 +110,8 @@ class _$IdentityLearnerRelationshipEstablishDtoSerializer
     yield r'party_type';
     yield serializers.serialize(
       object.partyType,
-      specifiedType: const FullType(
-        IdentityLearnerRelationshipEstablishDtoPartyTypeEnum,
-      ),
+      specifiedType:
+          const FullType(IdentityLearnerRelationshipEstablishDtoPartyTypeEnum),
     );
     yield r'party_id';
     yield serializers.serialize(
@@ -124,9 +121,8 @@ class _$IdentityLearnerRelationshipEstablishDtoSerializer
     yield r'purpose';
     yield serializers.serialize(
       object.purpose,
-      specifiedType: const FullType(
-        IdentityLearnerRelationshipEstablishDtoPurposeEnum,
-      ),
+      specifiedType:
+          const FullType(IdentityLearnerRelationshipEstablishDtoPurposeEnum),
     );
     yield r'effective_from';
     yield serializers.serialize(
@@ -167,11 +163,9 @@ class _$IdentityLearnerRelationshipEstablishDtoSerializer
     IdentityLearnerRelationshipEstablishDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -204,8 +198,7 @@ class _$IdentityLearnerRelationshipEstablishDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              IdentityLearnerRelationshipEstablishDtoPartyTypeEnum,
-            ),
+                IdentityLearnerRelationshipEstablishDtoPartyTypeEnum),
           ) as IdentityLearnerRelationshipEstablishDtoPartyTypeEnum;
           result.partyType = valueDes;
           break;
@@ -220,8 +213,7 @@ class _$IdentityLearnerRelationshipEstablishDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              IdentityLearnerRelationshipEstablishDtoPurposeEnum,
-            ),
+                IdentityLearnerRelationshipEstablishDtoPurposeEnum),
           ) as IdentityLearnerRelationshipEstablishDtoPurposeEnum;
           result.purpose = valueDes;
           break;
@@ -298,17 +290,18 @@ class IdentityLearnerRelationshipEstablishDtoPartyTypeEnum extends EnumClass {
       _$identityLearnerRelationshipEstablishDtoPartyTypeEnum_principal;
 
   static Serializer<IdentityLearnerRelationshipEstablishDtoPartyTypeEnum>
-  get serializer =>
-      _$identityLearnerRelationshipEstablishDtoPartyTypeEnumSerializer;
+      get serializer =>
+          _$identityLearnerRelationshipEstablishDtoPartyTypeEnumSerializer;
 
   const IdentityLearnerRelationshipEstablishDtoPartyTypeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<IdentityLearnerRelationshipEstablishDtoPartyTypeEnum>
-  get values => _$identityLearnerRelationshipEstablishDtoPartyTypeEnumValues;
+      get values =>
+          _$identityLearnerRelationshipEstablishDtoPartyTypeEnumValues;
   static IdentityLearnerRelationshipEstablishDtoPartyTypeEnum valueOf(
-    String name,
-  ) => _$identityLearnerRelationshipEstablishDtoPartyTypeEnumValueOf(name);
+          String name) =>
+      _$identityLearnerRelationshipEstablishDtoPartyTypeEnumValueOf(name);
 }
 
 class IdentityLearnerRelationshipEstablishDtoPurposeEnum extends EnumClass {
@@ -326,23 +319,23 @@ class IdentityLearnerRelationshipEstablishDtoPurposeEnum extends EnumClass {
       _$identityLearnerRelationshipEstablishDtoPurposeEnum_pickup;
   @BuiltValueEnumConst(wireName: r'emergency_contact')
   static const IdentityLearnerRelationshipEstablishDtoPurposeEnum
-  emergencyContact =
+      emergencyContact =
       _$identityLearnerRelationshipEstablishDtoPurposeEnum_emergencyContact;
   @BuiltValueEnumConst(wireName: r'communication')
   static const IdentityLearnerRelationshipEstablishDtoPurposeEnum
-  communication =
+      communication =
       _$identityLearnerRelationshipEstablishDtoPurposeEnum_communication;
 
   static Serializer<IdentityLearnerRelationshipEstablishDtoPurposeEnum>
-  get serializer =>
-      _$identityLearnerRelationshipEstablishDtoPurposeEnumSerializer;
+      get serializer =>
+          _$identityLearnerRelationshipEstablishDtoPurposeEnumSerializer;
 
   const IdentityLearnerRelationshipEstablishDtoPurposeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<IdentityLearnerRelationshipEstablishDtoPurposeEnum>
-  get values => _$identityLearnerRelationshipEstablishDtoPurposeEnumValues;
+      get values => _$identityLearnerRelationshipEstablishDtoPurposeEnumValues;
   static IdentityLearnerRelationshipEstablishDtoPurposeEnum valueOf(
-    String name,
-  ) => _$identityLearnerRelationshipEstablishDtoPurposeEnumValueOf(name);
+          String name) =>
+      _$identityLearnerRelationshipEstablishDtoPurposeEnumValueOf(name);
 }

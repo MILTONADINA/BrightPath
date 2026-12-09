@@ -16,7 +16,7 @@ import 'package:brightpath/features/sync_repair/data/sync_repair_scope.dart';
 import 'package:brightpath/features/sync_repair/providers/sync_repair_providers.dart';
 import 'package:brightpath/features/sync_repair/screens/sync_repair_screen.dart';
 import 'package:brightpath/features/sync_repair/sync_repair_policy.dart';
-import 'package:brightpath/l10n/app_localizations.dart';
+import 'package:brightpath/l10n/app_localizations_generated/l10n/app_localizations.dart';
 
 import '../../helpers/fake_auth_notifier.dart';
 

@@ -20,10 +20,8 @@ part 'library_copies_controller_register_copy201_response.g.dart';
 @BuiltValue()
 abstract class LibraryCopiesControllerRegisterCopy201Response
     implements
-        Built<
-          LibraryCopiesControllerRegisterCopy201Response,
-          LibraryCopiesControllerRegisterCopy201ResponseBuilder
-        > {
+        Built<LibraryCopiesControllerRegisterCopy201Response,
+            LibraryCopiesControllerRegisterCopy201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class LibraryCopiesControllerRegisterCopy201Response
 
   LibraryCopiesControllerRegisterCopy201Response._();
 
-  factory LibraryCopiesControllerRegisterCopy201Response([
-    void updates(LibraryCopiesControllerRegisterCopy201ResponseBuilder b),
-  ]) = _$LibraryCopiesControllerRegisterCopy201Response;
+  factory LibraryCopiesControllerRegisterCopy201Response(
+          [void updates(
+              LibraryCopiesControllerRegisterCopy201ResponseBuilder b)]) =
+      _$LibraryCopiesControllerRegisterCopy201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LibraryCopiesControllerRegisterCopy201ResponseBuilder b,
-  ) => b;
+          LibraryCopiesControllerRegisterCopy201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LibraryCopiesControllerRegisterCopy201Response>
-  get serializer =>
-      _$LibraryCopiesControllerRegisterCopy201ResponseSerializer();
+      get serializer =>
+          _$LibraryCopiesControllerRegisterCopy201ResponseSerializer();
 }
 
 class _$LibraryCopiesControllerRegisterCopy201ResponseSerializer
@@ -59,7 +58,7 @@ class _$LibraryCopiesControllerRegisterCopy201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LibraryCopiesControllerRegisterCopy201Response,
-    _$LibraryCopiesControllerRegisterCopy201Response,
+    _$LibraryCopiesControllerRegisterCopy201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$LibraryCopiesControllerRegisterCopy201ResponseSerializer
     LibraryCopiesControllerRegisterCopy201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

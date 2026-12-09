@@ -23,10 +23,8 @@ part 'conduct_protective_measure_reviewed_view.g.dart';
 @BuiltValue()
 abstract class ConductProtectiveMeasureReviewedView
     implements
-        Built<
-          ConductProtectiveMeasureReviewedView,
-          ConductProtectiveMeasureReviewedViewBuilder
-        > {
+        Built<ConductProtectiveMeasureReviewedView,
+            ConductProtectiveMeasureReviewedViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -52,14 +50,14 @@ abstract class ConductProtectiveMeasureReviewedView
   /// Decision of the latest independent review, if any
   @BuiltValueField(wireName: r'last_review_decision')
   ConductProtectiveMeasureReviewedViewLastReviewDecisionEnum?
-  get lastReviewDecision;
+      get lastReviewDecision;
   // enum lastReviewDecisionEnum {  continue,  extend,  end,  };
 
   ConductProtectiveMeasureReviewedView._();
 
-  factory ConductProtectiveMeasureReviewedView([
-    void updates(ConductProtectiveMeasureReviewedViewBuilder b),
-  ]) = _$ConductProtectiveMeasureReviewedView;
+  factory ConductProtectiveMeasureReviewedView(
+          [void updates(ConductProtectiveMeasureReviewedViewBuilder b)]) =
+      _$ConductProtectiveMeasureReviewedView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConductProtectiveMeasureReviewedViewBuilder b) => b;
@@ -74,7 +72,7 @@ class _$ConductProtectiveMeasureReviewedViewSerializer
   @override
   final Iterable<Type> types = const [
     ConductProtectiveMeasureReviewedView,
-    _$ConductProtectiveMeasureReviewedView,
+    _$ConductProtectiveMeasureReviewedView
   ];
 
   @override
@@ -118,9 +116,8 @@ class _$ConductProtectiveMeasureReviewedViewSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        ConductProtectiveMeasureReviewedViewStatusEnum,
-      ),
+      specifiedType:
+          const FullType(ConductProtectiveMeasureReviewedViewStatusEnum),
     );
     yield r'last_review_decision';
     yield object.lastReviewDecision == null
@@ -128,8 +125,7 @@ class _$ConductProtectiveMeasureReviewedViewSerializer
         : serializers.serialize(
             object.lastReviewDecision,
             specifiedType: const FullType.nullable(
-              ConductProtectiveMeasureReviewedViewLastReviewDecisionEnum,
-            ),
+                ConductProtectiveMeasureReviewedViewLastReviewDecisionEnum),
           );
   }
 
@@ -139,11 +135,9 @@ class _$ConductProtectiveMeasureReviewedViewSerializer
     ConductProtectiveMeasureReviewedView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -203,9 +197,8 @@ class _$ConductProtectiveMeasureReviewedViewSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ConductProtectiveMeasureReviewedViewStatusEnum,
-            ),
+            specifiedType:
+                const FullType(ConductProtectiveMeasureReviewedViewStatusEnum),
           ) as ConductProtectiveMeasureReviewedViewStatusEnum;
           result.status = valueDes;
           break;
@@ -213,8 +206,7 @@ class _$ConductProtectiveMeasureReviewedViewSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              ConductProtectiveMeasureReviewedViewLastReviewDecisionEnum,
-            ),
+                ConductProtectiveMeasureReviewedViewLastReviewDecisionEnum),
           ) as ConductProtectiveMeasureReviewedViewLastReviewDecisionEnum?;
           if (valueDes == null) continue;
           result.lastReviewDecision = valueDes;
@@ -263,10 +255,11 @@ class ConductProtectiveMeasureReviewedViewStatusEnum extends EnumClass {
       _$conductProtectiveMeasureReviewedViewStatusEnum_ended;
 
   static Serializer<ConductProtectiveMeasureReviewedViewStatusEnum>
-  get serializer => _$conductProtectiveMeasureReviewedViewStatusEnumSerializer;
+      get serializer =>
+          _$conductProtectiveMeasureReviewedViewStatusEnumSerializer;
 
   const ConductProtectiveMeasureReviewedViewStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ConductProtectiveMeasureReviewedViewStatusEnum> get values =>
       _$conductProtectiveMeasureReviewedViewStatusEnumValues;
@@ -279,13 +272,14 @@ class ConductProtectiveMeasureReviewedViewLastReviewDecisionEnum
   /// Decision of the latest independent review, if any
   @BuiltValueEnumConst(wireName: r'continue')
   static const ConductProtectiveMeasureReviewedViewLastReviewDecisionEnum
-  continue_ =
+      continue_ =
       _$conductProtectiveMeasureReviewedViewLastReviewDecisionEnum_continue_;
 
   /// Decision of the latest independent review, if any
   @BuiltValueEnumConst(wireName: r'extend')
   static const ConductProtectiveMeasureReviewedViewLastReviewDecisionEnum
-  extend = _$conductProtectiveMeasureReviewedViewLastReviewDecisionEnum_extend;
+      extend =
+      _$conductProtectiveMeasureReviewedViewLastReviewDecisionEnum_extend;
 
   /// Decision of the latest independent review, if any
   @BuiltValueEnumConst(wireName: r'end')
@@ -293,18 +287,17 @@ class ConductProtectiveMeasureReviewedViewLastReviewDecisionEnum
       _$conductProtectiveMeasureReviewedViewLastReviewDecisionEnum_end;
 
   static Serializer<ConductProtectiveMeasureReviewedViewLastReviewDecisionEnum>
-  get serializer =>
-      _$conductProtectiveMeasureReviewedViewLastReviewDecisionEnumSerializer;
+      get serializer =>
+          _$conductProtectiveMeasureReviewedViewLastReviewDecisionEnumSerializer;
 
   const ConductProtectiveMeasureReviewedViewLastReviewDecisionEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<ConductProtectiveMeasureReviewedViewLastReviewDecisionEnum>
-  get values =>
-      _$conductProtectiveMeasureReviewedViewLastReviewDecisionEnumValues;
+      get values =>
+          _$conductProtectiveMeasureReviewedViewLastReviewDecisionEnumValues;
   static ConductProtectiveMeasureReviewedViewLastReviewDecisionEnum valueOf(
-    String name,
-  ) =>
+          String name) =>
       _$conductProtectiveMeasureReviewedViewLastReviewDecisionEnumValueOf(name);
 }

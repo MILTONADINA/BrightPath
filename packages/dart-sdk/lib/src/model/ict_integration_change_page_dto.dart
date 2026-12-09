@@ -28,9 +28,9 @@ abstract class IctIntegrationChangePageDto
 
   IctIntegrationChangePageDto._();
 
-  factory IctIntegrationChangePageDto([
-    void updates(IctIntegrationChangePageDtoBuilder b),
-  ]) = _$IctIntegrationChangePageDto;
+  factory IctIntegrationChangePageDto(
+          [void updates(IctIntegrationChangePageDtoBuilder b)]) =
+      _$IctIntegrationChangePageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IctIntegrationChangePageDtoBuilder b) => b;
@@ -45,7 +45,7 @@ class _$IctIntegrationChangePageDtoSerializer
   @override
   final Iterable<Type> types = const [
     IctIntegrationChangePageDto,
-    _$IctIntegrationChangePageDto,
+    _$IctIntegrationChangePageDto
   ];
 
   @override
@@ -59,9 +59,8 @@ class _$IctIntegrationChangePageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(IctIntegrationChangeResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(IctIntegrationChangeResponseDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -76,11 +75,9 @@ class _$IctIntegrationChangePageDtoSerializer
     IctIntegrationChangePageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -98,9 +95,8 @@ class _$IctIntegrationChangePageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(IctIntegrationChangeResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(IctIntegrationChangeResponseDto)]),
           ) as BuiltList<IctIntegrationChangeResponseDto>;
           result.data.replace(valueDes);
           break;

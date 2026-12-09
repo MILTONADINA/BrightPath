@@ -34,10 +34,8 @@ part 'tenancy_lifecycle_cancellation_response_dto.g.dart';
 @BuiltValue()
 abstract class TenancyLifecycleCancellationResponseDto
     implements
-        Built<
-          TenancyLifecycleCancellationResponseDto,
-          TenancyLifecycleCancellationResponseDtoBuilder
-        > {
+        Built<TenancyLifecycleCancellationResponseDto,
+            TenancyLifecycleCancellationResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -78,7 +76,7 @@ abstract class TenancyLifecycleCancellationResponseDto
 
   @BuiltValueField(wireName: r'billing_stop_state')
   TenancyLifecycleCancellationResponseDtoBillingStopStateEnum
-  get billingStopState;
+      get billingStopState;
   // enum billingStopStateEnum {  pending,  stopped,  indeterminate,  };
 
   @BuiltValueField(wireName: r'billing_stop_effect_id')
@@ -101,9 +99,9 @@ abstract class TenancyLifecycleCancellationResponseDto
 
   TenancyLifecycleCancellationResponseDto._();
 
-  factory TenancyLifecycleCancellationResponseDto([
-    void updates(TenancyLifecycleCancellationResponseDtoBuilder b),
-  ]) = _$TenancyLifecycleCancellationResponseDto;
+  factory TenancyLifecycleCancellationResponseDto(
+          [void updates(TenancyLifecycleCancellationResponseDtoBuilder b)]) =
+      _$TenancyLifecycleCancellationResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenancyLifecycleCancellationResponseDtoBuilder b) => b;
@@ -118,7 +116,7 @@ class _$TenancyLifecycleCancellationResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TenancyLifecycleCancellationResponseDto,
-    _$TenancyLifecycleCancellationResponseDto,
+    _$TenancyLifecycleCancellationResponseDto
   ];
 
   @override
@@ -157,9 +155,8 @@ class _$TenancyLifecycleCancellationResponseDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        TenancyLifecycleCancellationResponseDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(TenancyLifecycleCancellationResponseDtoStateEnum),
     );
     yield r'requested_at';
     yield serializers.serialize(
@@ -195,8 +192,7 @@ class _$TenancyLifecycleCancellationResponseDtoSerializer
     yield serializers.serialize(
       object.billingStopState,
       specifiedType: const FullType(
-        TenancyLifecycleCancellationResponseDtoBillingStopStateEnum,
-      ),
+          TenancyLifecycleCancellationResponseDtoBillingStopStateEnum),
     );
     yield r'billing_stop_effect_id';
     yield serializers.serialize(
@@ -238,11 +234,9 @@ class _$TenancyLifecycleCancellationResponseDtoSerializer
     TenancyLifecycleCancellationResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -296,8 +290,7 @@ class _$TenancyLifecycleCancellationResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              TenancyLifecycleCancellationResponseDtoStateEnum,
-            ),
+                TenancyLifecycleCancellationResponseDtoStateEnum),
           ) as TenancyLifecycleCancellationResponseDtoStateEnum;
           result.state = valueDes;
           break;
@@ -347,8 +340,7 @@ class _$TenancyLifecycleCancellationResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              TenancyLifecycleCancellationResponseDtoBillingStopStateEnum,
-            ),
+                TenancyLifecycleCancellationResponseDtoBillingStopStateEnum),
           ) as TenancyLifecycleCancellationResponseDtoBillingStopStateEnum;
           result.billingStopState = valueDes;
           break;
@@ -433,48 +425,47 @@ class TenancyLifecycleCancellationResponseDtoStateEnum extends EnumClass {
       _$tenancyLifecycleCancellationResponseDtoStateEnum_withdrawn;
 
   static Serializer<TenancyLifecycleCancellationResponseDtoStateEnum>
-  get serializer =>
-      _$tenancyLifecycleCancellationResponseDtoStateEnumSerializer;
+      get serializer =>
+          _$tenancyLifecycleCancellationResponseDtoStateEnumSerializer;
 
   const TenancyLifecycleCancellationResponseDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TenancyLifecycleCancellationResponseDtoStateEnum>
-  get values => _$tenancyLifecycleCancellationResponseDtoStateEnumValues;
+      get values => _$tenancyLifecycleCancellationResponseDtoStateEnumValues;
   static TenancyLifecycleCancellationResponseDtoStateEnum valueOf(
-    String name,
-  ) => _$tenancyLifecycleCancellationResponseDtoStateEnumValueOf(name);
+          String name) =>
+      _$tenancyLifecycleCancellationResponseDtoStateEnumValueOf(name);
 }
 
 class TenancyLifecycleCancellationResponseDtoBillingStopStateEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'pending')
   static const TenancyLifecycleCancellationResponseDtoBillingStopStateEnum
-  pending =
+      pending =
       _$tenancyLifecycleCancellationResponseDtoBillingStopStateEnum_pending;
   @BuiltValueEnumConst(wireName: r'stopped')
   static const TenancyLifecycleCancellationResponseDtoBillingStopStateEnum
-  stopped =
+      stopped =
       _$tenancyLifecycleCancellationResponseDtoBillingStopStateEnum_stopped;
   @BuiltValueEnumConst(wireName: r'indeterminate')
   static const TenancyLifecycleCancellationResponseDtoBillingStopStateEnum
-  indeterminate =
+      indeterminate =
       _$tenancyLifecycleCancellationResponseDtoBillingStopStateEnum_indeterminate;
 
   static Serializer<TenancyLifecycleCancellationResponseDtoBillingStopStateEnum>
-  get serializer =>
-      _$tenancyLifecycleCancellationResponseDtoBillingStopStateEnumSerializer;
+      get serializer =>
+          _$tenancyLifecycleCancellationResponseDtoBillingStopStateEnumSerializer;
 
   const TenancyLifecycleCancellationResponseDtoBillingStopStateEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<TenancyLifecycleCancellationResponseDtoBillingStopStateEnum>
-  get values =>
-      _$tenancyLifecycleCancellationResponseDtoBillingStopStateEnumValues;
+      get values =>
+          _$tenancyLifecycleCancellationResponseDtoBillingStopStateEnumValues;
   static TenancyLifecycleCancellationResponseDtoBillingStopStateEnum valueOf(
-    String name,
-  ) => _$tenancyLifecycleCancellationResponseDtoBillingStopStateEnumValueOf(
-    name,
-  );
+          String name) =>
+      _$tenancyLifecycleCancellationResponseDtoBillingStopStateEnumValueOf(
+          name);
 }

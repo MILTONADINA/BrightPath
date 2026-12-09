@@ -27,9 +27,9 @@ abstract class TertiaryWithdrawOfferingDto
 
   TertiaryWithdrawOfferingDto._();
 
-  factory TertiaryWithdrawOfferingDto([
-    void updates(TertiaryWithdrawOfferingDtoBuilder b),
-  ]) = _$TertiaryWithdrawOfferingDto;
+  factory TertiaryWithdrawOfferingDto(
+          [void updates(TertiaryWithdrawOfferingDtoBuilder b)]) =
+      _$TertiaryWithdrawOfferingDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryWithdrawOfferingDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$TertiaryWithdrawOfferingDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryWithdrawOfferingDto,
-    _$TertiaryWithdrawOfferingDto,
+    _$TertiaryWithdrawOfferingDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$TertiaryWithdrawOfferingDtoSerializer
     TertiaryWithdrawOfferingDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

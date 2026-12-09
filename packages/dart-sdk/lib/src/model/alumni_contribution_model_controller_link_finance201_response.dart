@@ -20,10 +20,8 @@ part 'alumni_contribution_model_controller_link_finance201_response.g.dart';
 @BuiltValue()
 abstract class AlumniContributionModelControllerLinkFinance201Response
     implements
-        Built<
-          AlumniContributionModelControllerLinkFinance201Response,
-          AlumniContributionModelControllerLinkFinance201ResponseBuilder
-        > {
+        Built<AlumniContributionModelControllerLinkFinance201Response,
+            AlumniContributionModelControllerLinkFinance201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class AlumniContributionModelControllerLinkFinance201Response
 
   AlumniContributionModelControllerLinkFinance201Response._();
 
-  factory AlumniContributionModelControllerLinkFinance201Response([
-    void updates(
-      AlumniContributionModelControllerLinkFinance201ResponseBuilder b,
-    ),
-  ]) = _$AlumniContributionModelControllerLinkFinance201Response;
+  factory AlumniContributionModelControllerLinkFinance201Response(
+      [void updates(
+          AlumniContributionModelControllerLinkFinance201ResponseBuilder
+              b)]) = _$AlumniContributionModelControllerLinkFinance201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniContributionModelControllerLinkFinance201ResponseBuilder b,
-  ) => b;
+          AlumniContributionModelControllerLinkFinance201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniContributionModelControllerLinkFinance201Response>
-  get serializer =>
-      _$AlumniContributionModelControllerLinkFinance201ResponseSerializer();
+      get serializer =>
+          _$AlumniContributionModelControllerLinkFinance201ResponseSerializer();
 }
 
 class _$AlumniContributionModelControllerLinkFinance201ResponseSerializer
     implements
         PrimitiveSerializer<
-          AlumniContributionModelControllerLinkFinance201Response
-        > {
+            AlumniContributionModelControllerLinkFinance201Response> {
   @override
   final Iterable<Type> types = const [
     AlumniContributionModelControllerLinkFinance201Response,
-    _$AlumniContributionModelControllerLinkFinance201Response,
+    _$AlumniContributionModelControllerLinkFinance201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$AlumniContributionModelControllerLinkFinance201ResponseSerializer
     AlumniContributionModelControllerLinkFinance201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$AlumniContributionModelControllerLinkFinance201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AlumniContributionModelControllerLinkFinance201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +131,8 @@ class _$AlumniContributionModelControllerLinkFinance201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniContributionFinanceLinkResponseDto,
-            ),
+            specifiedType:
+                const FullType(AlumniContributionFinanceLinkResponseDto),
           ) as AlumniContributionFinanceLinkResponseDto;
           result.data.replace(valueDes);
           break;

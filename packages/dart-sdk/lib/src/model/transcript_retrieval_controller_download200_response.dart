@@ -4,9 +4,7 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-
 import 'dart:typed_data';
-
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -22,10 +20,8 @@ part 'transcript_retrieval_controller_download200_response.g.dart';
 @BuiltValue()
 abstract class TranscriptRetrievalControllerDownload200Response
     implements
-        Built<
-          TranscriptRetrievalControllerDownload200Response,
-          TranscriptRetrievalControllerDownload200ResponseBuilder
-        > {
+        Built<TranscriptRetrievalControllerDownload200Response,
+            TranscriptRetrievalControllerDownload200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -40,19 +36,20 @@ abstract class TranscriptRetrievalControllerDownload200Response
 
   TranscriptRetrievalControllerDownload200Response._();
 
-  factory TranscriptRetrievalControllerDownload200Response([
-    void updates(TranscriptRetrievalControllerDownload200ResponseBuilder b),
-  ]) = _$TranscriptRetrievalControllerDownload200Response;
+  factory TranscriptRetrievalControllerDownload200Response(
+          [void updates(
+              TranscriptRetrievalControllerDownload200ResponseBuilder b)]) =
+      _$TranscriptRetrievalControllerDownload200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TranscriptRetrievalControllerDownload200ResponseBuilder b,
-  ) => b;
+          TranscriptRetrievalControllerDownload200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TranscriptRetrievalControllerDownload200Response>
-  get serializer =>
-      _$TranscriptRetrievalControllerDownload200ResponseSerializer();
+      get serializer =>
+          _$TranscriptRetrievalControllerDownload200ResponseSerializer();
 }
 
 class _$TranscriptRetrievalControllerDownload200ResponseSerializer
@@ -61,7 +58,7 @@ class _$TranscriptRetrievalControllerDownload200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptRetrievalControllerDownload200Response,
-    _$TranscriptRetrievalControllerDownload200Response,
+    _$TranscriptRetrievalControllerDownload200Response
   ];
 
   @override
@@ -104,11 +101,9 @@ class _$TranscriptRetrievalControllerDownload200ResponseSerializer
     TranscriptRetrievalControllerDownload200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

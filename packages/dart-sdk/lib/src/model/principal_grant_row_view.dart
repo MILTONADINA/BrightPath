@@ -105,9 +105,8 @@ abstract class PrincipalGrantRowView
 
   PrincipalGrantRowView._();
 
-  factory PrincipalGrantRowView([
-    void updates(PrincipalGrantRowViewBuilder b),
-  ]) = _$PrincipalGrantRowView;
+  factory PrincipalGrantRowView(
+      [void updates(PrincipalGrantRowViewBuilder b)]) = _$PrincipalGrantRowView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrincipalGrantRowViewBuilder b) => b;
@@ -122,7 +121,7 @@ class _$PrincipalGrantRowViewSerializer
   @override
   final Iterable<Type> types = const [
     PrincipalGrantRowView,
-    _$PrincipalGrantRowView,
+    _$PrincipalGrantRowView
   ];
 
   @override
@@ -261,11 +260,9 @@ class _$PrincipalGrantRowViewSerializer
     PrincipalGrantRowView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

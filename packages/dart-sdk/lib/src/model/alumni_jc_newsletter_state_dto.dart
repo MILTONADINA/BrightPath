@@ -30,9 +30,9 @@ abstract class AlumniJcNewsletterStateDto
 
   AlumniJcNewsletterStateDto._();
 
-  factory AlumniJcNewsletterStateDto([
-    void updates(AlumniJcNewsletterStateDtoBuilder b),
-  ]) = _$AlumniJcNewsletterStateDto;
+  factory AlumniJcNewsletterStateDto(
+          [void updates(AlumniJcNewsletterStateDtoBuilder b)]) =
+      _$AlumniJcNewsletterStateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniJcNewsletterStateDtoBuilder b) => b;
@@ -47,7 +47,7 @@ class _$AlumniJcNewsletterStateDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniJcNewsletterStateDto,
-    _$AlumniJcNewsletterStateDto,
+    _$AlumniJcNewsletterStateDto
   ];
 
   @override
@@ -81,11 +81,9 @@ class _$AlumniJcNewsletterStateDtoSerializer
     AlumniJcNewsletterStateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

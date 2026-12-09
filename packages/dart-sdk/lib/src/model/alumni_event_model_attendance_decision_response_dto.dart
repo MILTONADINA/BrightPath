@@ -32,10 +32,8 @@ part 'alumni_event_model_attendance_decision_response_dto.g.dart';
 @BuiltValue()
 abstract class AlumniEventModelAttendanceDecisionResponseDto
     implements
-        Built<
-          AlumniEventModelAttendanceDecisionResponseDto,
-          AlumniEventModelAttendanceDecisionResponseDtoBuilder
-        > {
+        Built<AlumniEventModelAttendanceDecisionResponseDto,
+            AlumniEventModelAttendanceDecisionResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -90,18 +88,20 @@ abstract class AlumniEventModelAttendanceDecisionResponseDto
 
   AlumniEventModelAttendanceDecisionResponseDto._();
 
-  factory AlumniEventModelAttendanceDecisionResponseDto([
-    void updates(AlumniEventModelAttendanceDecisionResponseDtoBuilder b),
-  ]) = _$AlumniEventModelAttendanceDecisionResponseDto;
+  factory AlumniEventModelAttendanceDecisionResponseDto(
+          [void updates(
+              AlumniEventModelAttendanceDecisionResponseDtoBuilder b)]) =
+      _$AlumniEventModelAttendanceDecisionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniEventModelAttendanceDecisionResponseDtoBuilder b,
-  ) => b;
+          AlumniEventModelAttendanceDecisionResponseDtoBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniEventModelAttendanceDecisionResponseDto>
-  get serializer => _$AlumniEventModelAttendanceDecisionResponseDtoSerializer();
+      get serializer =>
+          _$AlumniEventModelAttendanceDecisionResponseDtoSerializer();
 }
 
 class _$AlumniEventModelAttendanceDecisionResponseDtoSerializer
@@ -110,7 +110,7 @@ class _$AlumniEventModelAttendanceDecisionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniEventModelAttendanceDecisionResponseDto,
-    _$AlumniEventModelAttendanceDecisionResponseDto,
+    _$AlumniEventModelAttendanceDecisionResponseDto
   ];
 
   @override
@@ -167,8 +167,7 @@ class _$AlumniEventModelAttendanceDecisionResponseDtoSerializer
     yield serializers.serialize(
       object.decision,
       specifiedType: const FullType(
-        AlumniEventModelAttendanceDecisionResponseDtoDecisionEnum,
-      ),
+          AlumniEventModelAttendanceDecisionResponseDtoDecisionEnum),
     );
     yield r'reason';
     yield serializers.serialize(
@@ -222,11 +221,9 @@ class _$AlumniEventModelAttendanceDecisionResponseDtoSerializer
     AlumniEventModelAttendanceDecisionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -302,8 +299,7 @@ class _$AlumniEventModelAttendanceDecisionResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AlumniEventModelAttendanceDecisionResponseDtoDecisionEnum,
-            ),
+                AlumniEventModelAttendanceDecisionResponseDtoDecisionEnum),
           ) as AlumniEventModelAttendanceDecisionResponseDtoDecisionEnum;
           result.decision = valueDes;
           break;
@@ -398,23 +394,24 @@ class AlumniEventModelAttendanceDecisionResponseDtoDecisionEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'ATTENDED')
   static const AlumniEventModelAttendanceDecisionResponseDtoDecisionEnum
-  ATTENDED =
+      ATTENDED =
       _$alumniEventModelAttendanceDecisionResponseDtoDecisionEnum_ATTENDED;
   @BuiltValueEnumConst(wireName: r'NO_SHOW')
   static const AlumniEventModelAttendanceDecisionResponseDtoDecisionEnum
-  NO_SHOW = _$alumniEventModelAttendanceDecisionResponseDtoDecisionEnum_NO_SHOW;
+      NO_SHOW =
+      _$alumniEventModelAttendanceDecisionResponseDtoDecisionEnum_NO_SHOW;
 
   static Serializer<AlumniEventModelAttendanceDecisionResponseDtoDecisionEnum>
-  get serializer =>
-      _$alumniEventModelAttendanceDecisionResponseDtoDecisionEnumSerializer;
+      get serializer =>
+          _$alumniEventModelAttendanceDecisionResponseDtoDecisionEnumSerializer;
 
   const AlumniEventModelAttendanceDecisionResponseDtoDecisionEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniEventModelAttendanceDecisionResponseDtoDecisionEnum>
-  get values =>
-      _$alumniEventModelAttendanceDecisionResponseDtoDecisionEnumValues;
+      get values =>
+          _$alumniEventModelAttendanceDecisionResponseDtoDecisionEnumValues;
   static AlumniEventModelAttendanceDecisionResponseDtoDecisionEnum valueOf(
-    String name,
-  ) => _$alumniEventModelAttendanceDecisionResponseDtoDecisionEnumValueOf(name);
+          String name) =>
+      _$alumniEventModelAttendanceDecisionResponseDtoDecisionEnumValueOf(name);
 }

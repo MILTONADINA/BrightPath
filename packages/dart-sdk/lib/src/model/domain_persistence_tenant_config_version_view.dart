@@ -22,10 +22,8 @@ part 'domain_persistence_tenant_config_version_view.g.dart';
 @BuiltValue()
 abstract class DomainPersistenceTenantConfigVersionView
     implements
-        Built<
-          DomainPersistenceTenantConfigVersionView,
-          DomainPersistenceTenantConfigVersionViewBuilder
-        > {
+        Built<DomainPersistenceTenantConfigVersionView,
+            DomainPersistenceTenantConfigVersionViewBuilder> {
   @BuiltValueField(wireName: r'key')
   String get key;
 
@@ -47,9 +45,9 @@ abstract class DomainPersistenceTenantConfigVersionView
 
   DomainPersistenceTenantConfigVersionView._();
 
-  factory DomainPersistenceTenantConfigVersionView([
-    void updates(DomainPersistenceTenantConfigVersionViewBuilder b),
-  ]) = _$DomainPersistenceTenantConfigVersionView;
+  factory DomainPersistenceTenantConfigVersionView(
+          [void updates(DomainPersistenceTenantConfigVersionViewBuilder b)]) =
+      _$DomainPersistenceTenantConfigVersionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DomainPersistenceTenantConfigVersionViewBuilder b) => b;
@@ -64,7 +62,7 @@ class _$DomainPersistenceTenantConfigVersionViewSerializer
   @override
   final Iterable<Type> types = const [
     DomainPersistenceTenantConfigVersionView,
-    _$DomainPersistenceTenantConfigVersionView,
+    _$DomainPersistenceTenantConfigVersionView
   ];
 
   @override
@@ -113,11 +111,9 @@ class _$DomainPersistenceTenantConfigVersionViewSerializer
     DomainPersistenceTenantConfigVersionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

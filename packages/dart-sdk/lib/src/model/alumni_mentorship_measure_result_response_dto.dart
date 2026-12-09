@@ -19,10 +19,8 @@ part 'alumni_mentorship_measure_result_response_dto.g.dart';
 @BuiltValue()
 abstract class AlumniMentorshipMeasureResultResponseDto
     implements
-        Built<
-          AlumniMentorshipMeasureResultResponseDto,
-          AlumniMentorshipMeasureResultResponseDtoBuilder
-        > {
+        Built<AlumniMentorshipMeasureResultResponseDto,
+            AlumniMentorshipMeasureResultResponseDtoBuilder> {
   @BuiltValueField(wireName: r'collected')
   bool get collected;
 
@@ -37,9 +35,9 @@ abstract class AlumniMentorshipMeasureResultResponseDto
 
   AlumniMentorshipMeasureResultResponseDto._();
 
-  factory AlumniMentorshipMeasureResultResponseDto([
-    void updates(AlumniMentorshipMeasureResultResponseDtoBuilder b),
-  ]) = _$AlumniMentorshipMeasureResultResponseDto;
+  factory AlumniMentorshipMeasureResultResponseDto(
+          [void updates(AlumniMentorshipMeasureResultResponseDtoBuilder b)]) =
+      _$AlumniMentorshipMeasureResultResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniMentorshipMeasureResultResponseDtoBuilder b) => b;
@@ -54,7 +52,7 @@ class _$AlumniMentorshipMeasureResultResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniMentorshipMeasureResultResponseDto,
-    _$AlumniMentorshipMeasureResultResponseDto,
+    _$AlumniMentorshipMeasureResultResponseDto
   ];
 
   @override
@@ -81,9 +79,8 @@ class _$AlumniMentorshipMeasureResultResponseDtoSerializer
       yield r'status';
       yield serializers.serialize(
         object.status,
-        specifiedType: const FullType(
-          AlumniMentorshipMeasureResultResponseDtoStatusEnum,
-        ),
+        specifiedType:
+            const FullType(AlumniMentorshipMeasureResultResponseDtoStatusEnum),
       );
     }
   }
@@ -94,11 +91,9 @@ class _$AlumniMentorshipMeasureResultResponseDtoSerializer
     AlumniMentorshipMeasureResultResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,9 +118,8 @@ class _$AlumniMentorshipMeasureResultResponseDtoSerializer
         case r'measure':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniMentorshipMeasureRowResponseDto,
-            ),
+            specifiedType:
+                const FullType(AlumniMentorshipMeasureRowResponseDto),
           ) as AlumniMentorshipMeasureRowResponseDto;
           result.measure.replace(valueDes);
           break;
@@ -133,8 +127,7 @@ class _$AlumniMentorshipMeasureResultResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AlumniMentorshipMeasureResultResponseDtoStatusEnum,
-            ),
+                AlumniMentorshipMeasureResultResponseDtoStatusEnum),
           ) as AlumniMentorshipMeasureResultResponseDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -171,19 +164,19 @@ class AlumniMentorshipMeasureResultResponseDtoStatusEnum extends EnumClass {
   /// Present only when not collected
   @BuiltValueEnumConst(wireName: r'NOT_COLLECTED')
   static const AlumniMentorshipMeasureResultResponseDtoStatusEnum
-  NOT_COLLECTED =
+      NOT_COLLECTED =
       _$alumniMentorshipMeasureResultResponseDtoStatusEnum_NOT_COLLECTED;
 
   static Serializer<AlumniMentorshipMeasureResultResponseDtoStatusEnum>
-  get serializer =>
-      _$alumniMentorshipMeasureResultResponseDtoStatusEnumSerializer;
+      get serializer =>
+          _$alumniMentorshipMeasureResultResponseDtoStatusEnumSerializer;
 
   const AlumniMentorshipMeasureResultResponseDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniMentorshipMeasureResultResponseDtoStatusEnum>
-  get values => _$alumniMentorshipMeasureResultResponseDtoStatusEnumValues;
+      get values => _$alumniMentorshipMeasureResultResponseDtoStatusEnumValues;
   static AlumniMentorshipMeasureResultResponseDtoStatusEnum valueOf(
-    String name,
-  ) => _$alumniMentorshipMeasureResultResponseDtoStatusEnumValueOf(name);
+          String name) =>
+      _$alumniMentorshipMeasureResultResponseDtoStatusEnumValueOf(name);
 }

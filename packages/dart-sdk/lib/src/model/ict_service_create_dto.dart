@@ -57,7 +57,7 @@ abstract class IctServiceCreateDto
 
   @BuiltValueField(wireName: r'separate_authority_dependencies')
   BuiltList<IctServiceCreateDtoSeparateAuthorityDependenciesEnum>
-  get separateAuthorityDependencies;
+      get separateAuthorityDependencies;
   // enum separateAuthorityDependenciesEnum {  BP-INT-PROVIDER-001,  BP-RELEASE-ACTIVATION-001,  BP-IDENTITY-RECOVERY-001,  BP-ICT-INTEGRATION-ADMIN-001,  };
 
   IctServiceCreateDto._();
@@ -78,7 +78,7 @@ class _$IctServiceCreateDtoSerializer
   @override
   final Iterable<Type> types = const [
     IctServiceCreateDto,
-    _$IctServiceCreateDto,
+    _$IctServiceCreateDto
   ];
 
   @override
@@ -138,9 +138,8 @@ class _$IctServiceCreateDtoSerializer
     yield r'separate_authority_dependencies';
     yield serializers.serialize(
       object.separateAuthorityDependencies,
-      specifiedType: const FullType(BuiltList, [
-        FullType(IctServiceCreateDtoSeparateAuthorityDependenciesEnum),
-      ]),
+      specifiedType: const FullType(BuiltList,
+          [FullType(IctServiceCreateDtoSeparateAuthorityDependenciesEnum)]),
     );
   }
 
@@ -150,11 +149,9 @@ class _$IctServiceCreateDtoSerializer
     IctServiceCreateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -172,9 +169,8 @@ class _$IctServiceCreateDtoSerializer
         case r'approved_reference':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              IctServiceApprovedReferenceDto,
-            ),
+            specifiedType:
+                const FullType.nullable(IctServiceApprovedReferenceDto),
           ) as IctServiceApprovedReferenceDto?;
           if (valueDes == null) continue;
           result.approvedReference.replace(valueDes);
@@ -234,7 +230,7 @@ class _$IctServiceCreateDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(BuiltList, [
-              FullType(IctServiceCreateDtoSeparateAuthorityDependenciesEnum),
+              FullType(IctServiceCreateDtoSeparateAuthorityDependenciesEnum)
             ]),
           ) as BuiltList<IctServiceCreateDtoSeparateAuthorityDependenciesEnum>;
           result.separateAuthorityDependencies.replace(valueDes);
@@ -293,31 +289,32 @@ class IctServiceCreateDtoStatusEnum extends EnumClass {
 class IctServiceCreateDtoSeparateAuthorityDependenciesEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'BP-INT-PROVIDER-001')
   static const IctServiceCreateDtoSeparateAuthorityDependenciesEnum
-  bPINTPROVIDER001 =
+      bPINTPROVIDER001 =
       _$ictServiceCreateDtoSeparateAuthorityDependenciesEnum_bPINTPROVIDER001;
   @BuiltValueEnumConst(wireName: r'BP-RELEASE-ACTIVATION-001')
   static const IctServiceCreateDtoSeparateAuthorityDependenciesEnum
-  bPRELEASEACTIVATION001 =
+      bPRELEASEACTIVATION001 =
       _$ictServiceCreateDtoSeparateAuthorityDependenciesEnum_bPRELEASEACTIVATION001;
   @BuiltValueEnumConst(wireName: r'BP-IDENTITY-RECOVERY-001')
   static const IctServiceCreateDtoSeparateAuthorityDependenciesEnum
-  bPIDENTITYRECOVERY001 =
+      bPIDENTITYRECOVERY001 =
       _$ictServiceCreateDtoSeparateAuthorityDependenciesEnum_bPIDENTITYRECOVERY001;
   @BuiltValueEnumConst(wireName: r'BP-ICT-INTEGRATION-ADMIN-001')
   static const IctServiceCreateDtoSeparateAuthorityDependenciesEnum
-  bPICTINTEGRATIONADMIN001 =
+      bPICTINTEGRATIONADMIN001 =
       _$ictServiceCreateDtoSeparateAuthorityDependenciesEnum_bPICTINTEGRATIONADMIN001;
 
   static Serializer<IctServiceCreateDtoSeparateAuthorityDependenciesEnum>
-  get serializer =>
-      _$ictServiceCreateDtoSeparateAuthorityDependenciesEnumSerializer;
+      get serializer =>
+          _$ictServiceCreateDtoSeparateAuthorityDependenciesEnumSerializer;
 
   const IctServiceCreateDtoSeparateAuthorityDependenciesEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<IctServiceCreateDtoSeparateAuthorityDependenciesEnum>
-  get values => _$ictServiceCreateDtoSeparateAuthorityDependenciesEnumValues;
+      get values =>
+          _$ictServiceCreateDtoSeparateAuthorityDependenciesEnumValues;
   static IctServiceCreateDtoSeparateAuthorityDependenciesEnum valueOf(
-    String name,
-  ) => _$ictServiceCreateDtoSeparateAuthorityDependenciesEnumValueOf(name);
+          String name) =>
+      _$ictServiceCreateDtoSeparateAuthorityDependenciesEnumValueOf(name);
 }

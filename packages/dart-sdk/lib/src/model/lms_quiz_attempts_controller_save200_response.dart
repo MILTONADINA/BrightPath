@@ -20,10 +20,8 @@ part 'lms_quiz_attempts_controller_save200_response.g.dart';
 @BuiltValue()
 abstract class LmsQuizAttemptsControllerSave200Response
     implements
-        Built<
-          LmsQuizAttemptsControllerSave200Response,
-          LmsQuizAttemptsControllerSave200ResponseBuilder
-        > {
+        Built<LmsQuizAttemptsControllerSave200Response,
+            LmsQuizAttemptsControllerSave200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class LmsQuizAttemptsControllerSave200Response
 
   LmsQuizAttemptsControllerSave200Response._();
 
-  factory LmsQuizAttemptsControllerSave200Response([
-    void updates(LmsQuizAttemptsControllerSave200ResponseBuilder b),
-  ]) = _$LmsQuizAttemptsControllerSave200Response;
+  factory LmsQuizAttemptsControllerSave200Response(
+          [void updates(LmsQuizAttemptsControllerSave200ResponseBuilder b)]) =
+      _$LmsQuizAttemptsControllerSave200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsQuizAttemptsControllerSave200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$LmsQuizAttemptsControllerSave200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LmsQuizAttemptsControllerSave200Response,
-    _$LmsQuizAttemptsControllerSave200Response,
+    _$LmsQuizAttemptsControllerSave200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$LmsQuizAttemptsControllerSave200ResponseSerializer
     LmsQuizAttemptsControllerSave200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

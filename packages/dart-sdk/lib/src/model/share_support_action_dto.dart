@@ -36,9 +36,8 @@ abstract class ShareSupportActionDto
 
   ShareSupportActionDto._();
 
-  factory ShareSupportActionDto([
-    void updates(ShareSupportActionDtoBuilder b),
-  ]) = _$ShareSupportActionDto;
+  factory ShareSupportActionDto(
+      [void updates(ShareSupportActionDtoBuilder b)]) = _$ShareSupportActionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ShareSupportActionDtoBuilder b) => b;
@@ -53,7 +52,7 @@ class _$ShareSupportActionDtoSerializer
   @override
   final Iterable<Type> types = const [
     ShareSupportActionDto,
-    _$ShareSupportActionDto,
+    _$ShareSupportActionDto
   ];
 
   @override
@@ -92,11 +91,9 @@ class _$ShareSupportActionDtoSerializer
     ShareSupportActionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

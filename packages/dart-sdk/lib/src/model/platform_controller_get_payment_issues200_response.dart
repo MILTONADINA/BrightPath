@@ -21,10 +21,8 @@ part 'platform_controller_get_payment_issues200_response.g.dart';
 @BuiltValue()
 abstract class PlatformControllerGetPaymentIssues200Response
     implements
-        Built<
-          PlatformControllerGetPaymentIssues200Response,
-          PlatformControllerGetPaymentIssues200ResponseBuilder
-        > {
+        Built<PlatformControllerGetPaymentIssues200Response,
+            PlatformControllerGetPaymentIssues200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,18 +37,20 @@ abstract class PlatformControllerGetPaymentIssues200Response
 
   PlatformControllerGetPaymentIssues200Response._();
 
-  factory PlatformControllerGetPaymentIssues200Response([
-    void updates(PlatformControllerGetPaymentIssues200ResponseBuilder b),
-  ]) = _$PlatformControllerGetPaymentIssues200Response;
+  factory PlatformControllerGetPaymentIssues200Response(
+          [void updates(
+              PlatformControllerGetPaymentIssues200ResponseBuilder b)]) =
+      _$PlatformControllerGetPaymentIssues200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    PlatformControllerGetPaymentIssues200ResponseBuilder b,
-  ) => b;
+          PlatformControllerGetPaymentIssues200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PlatformControllerGetPaymentIssues200Response>
-  get serializer => _$PlatformControllerGetPaymentIssues200ResponseSerializer();
+      get serializer =>
+          _$PlatformControllerGetPaymentIssues200ResponseSerializer();
 }
 
 class _$PlatformControllerGetPaymentIssues200ResponseSerializer
@@ -59,7 +59,7 @@ class _$PlatformControllerGetPaymentIssues200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     PlatformControllerGetPaymentIssues200Response,
-    _$PlatformControllerGetPaymentIssues200Response,
+    _$PlatformControllerGetPaymentIssues200Response
   ];
 
   @override
@@ -78,9 +78,8 @@ class _$PlatformControllerGetPaymentIssues200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PlatformFailedPaymentResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(PlatformFailedPaymentResponseDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -104,11 +103,9 @@ class _$PlatformControllerGetPaymentIssues200ResponseSerializer
     PlatformControllerGetPaymentIssues200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -133,9 +130,8 @@ class _$PlatformControllerGetPaymentIssues200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PlatformFailedPaymentResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PlatformFailedPaymentResponseDto)]),
           ) as BuiltList<PlatformFailedPaymentResponseDto>;
           result.data.replace(valueDes);
           break;

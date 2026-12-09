@@ -19,10 +19,8 @@ part 'update_competency_assessment_dto.g.dart';
 @BuiltValue()
 abstract class UpdateCompetencyAssessmentDto
     implements
-        Built<
-          UpdateCompetencyAssessmentDto,
-          UpdateCompetencyAssessmentDtoBuilder
-        > {
+        Built<UpdateCompetencyAssessmentDto,
+            UpdateCompetencyAssessmentDtoBuilder> {
   /// Theory result
   @BuiltValueField(wireName: r'theory_result')
   UpdateCompetencyAssessmentDtoTheoryResultEnum? get theoryResult;
@@ -43,9 +41,9 @@ abstract class UpdateCompetencyAssessmentDto
 
   UpdateCompetencyAssessmentDto._();
 
-  factory UpdateCompetencyAssessmentDto([
-    void updates(UpdateCompetencyAssessmentDtoBuilder b),
-  ]) = _$UpdateCompetencyAssessmentDto;
+  factory UpdateCompetencyAssessmentDto(
+          [void updates(UpdateCompetencyAssessmentDtoBuilder b)]) =
+      _$UpdateCompetencyAssessmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateCompetencyAssessmentDtoBuilder b) => b;
@@ -60,7 +58,7 @@ class _$UpdateCompetencyAssessmentDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateCompetencyAssessmentDto,
-    _$UpdateCompetencyAssessmentDto,
+    _$UpdateCompetencyAssessmentDto
   ];
 
   @override
@@ -75,18 +73,16 @@ class _$UpdateCompetencyAssessmentDtoSerializer
       yield r'theory_result';
       yield serializers.serialize(
         object.theoryResult,
-        specifiedType: const FullType(
-          UpdateCompetencyAssessmentDtoTheoryResultEnum,
-        ),
+        specifiedType:
+            const FullType(UpdateCompetencyAssessmentDtoTheoryResultEnum),
       );
     }
     if (object.practicalResult != null) {
       yield r'practical_result';
       yield serializers.serialize(
         object.practicalResult,
-        specifiedType: const FullType(
-          UpdateCompetencyAssessmentDtoPracticalResultEnum,
-        ),
+        specifiedType:
+            const FullType(UpdateCompetencyAssessmentDtoPracticalResultEnum),
       );
     }
     if (object.assessmentDate != null) {
@@ -111,11 +107,9 @@ class _$UpdateCompetencyAssessmentDtoSerializer
     UpdateCompetencyAssessmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -133,9 +127,8 @@ class _$UpdateCompetencyAssessmentDtoSerializer
         case r'theory_result':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UpdateCompetencyAssessmentDtoTheoryResultEnum,
-            ),
+            specifiedType:
+                const FullType(UpdateCompetencyAssessmentDtoTheoryResultEnum),
           ) as UpdateCompetencyAssessmentDtoTheoryResultEnum;
           result.theoryResult = valueDes;
           break;
@@ -143,8 +136,7 @@ class _$UpdateCompetencyAssessmentDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              UpdateCompetencyAssessmentDtoPracticalResultEnum,
-            ),
+                UpdateCompetencyAssessmentDtoPracticalResultEnum),
           ) as UpdateCompetencyAssessmentDtoPracticalResultEnum;
           result.practicalResult = valueDes;
           break;
@@ -208,10 +200,11 @@ class UpdateCompetencyAssessmentDtoTheoryResultEnum extends EnumClass {
       _$updateCompetencyAssessmentDtoTheoryResultEnum_absent;
 
   static Serializer<UpdateCompetencyAssessmentDtoTheoryResultEnum>
-  get serializer => _$updateCompetencyAssessmentDtoTheoryResultEnumSerializer;
+      get serializer =>
+          _$updateCompetencyAssessmentDtoTheoryResultEnumSerializer;
 
   const UpdateCompetencyAssessmentDtoTheoryResultEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UpdateCompetencyAssessmentDtoTheoryResultEnum> get values =>
       _$updateCompetencyAssessmentDtoTheoryResultEnumValues;
@@ -228,7 +221,7 @@ class UpdateCompetencyAssessmentDtoPracticalResultEnum extends EnumClass {
   /// Practical result
   @BuiltValueEnumConst(wireName: r'not_yet_competent')
   static const UpdateCompetencyAssessmentDtoPracticalResultEnum
-  notYetCompetent =
+      notYetCompetent =
       _$updateCompetencyAssessmentDtoPracticalResultEnum_notYetCompetent;
 
   /// Practical result
@@ -237,15 +230,15 @@ class UpdateCompetencyAssessmentDtoPracticalResultEnum extends EnumClass {
       _$updateCompetencyAssessmentDtoPracticalResultEnum_absent;
 
   static Serializer<UpdateCompetencyAssessmentDtoPracticalResultEnum>
-  get serializer =>
-      _$updateCompetencyAssessmentDtoPracticalResultEnumSerializer;
+      get serializer =>
+          _$updateCompetencyAssessmentDtoPracticalResultEnumSerializer;
 
   const UpdateCompetencyAssessmentDtoPracticalResultEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UpdateCompetencyAssessmentDtoPracticalResultEnum>
-  get values => _$updateCompetencyAssessmentDtoPracticalResultEnumValues;
+      get values => _$updateCompetencyAssessmentDtoPracticalResultEnumValues;
   static UpdateCompetencyAssessmentDtoPracticalResultEnum valueOf(
-    String name,
-  ) => _$updateCompetencyAssessmentDtoPracticalResultEnumValueOf(name);
+          String name) =>
+      _$updateCompetencyAssessmentDtoPracticalResultEnumValueOf(name);
 }

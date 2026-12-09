@@ -29,10 +29,8 @@ part 'institution_model_merchant_binding_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelMerchantBindingDto
     implements
-        Built<
-          InstitutionModelMerchantBindingDto,
-          InstitutionModelMerchantBindingDtoBuilder
-        > {
+        Built<InstitutionModelMerchantBindingDto,
+            InstitutionModelMerchantBindingDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -81,9 +79,9 @@ abstract class InstitutionModelMerchantBindingDto
 
   InstitutionModelMerchantBindingDto._();
 
-  factory InstitutionModelMerchantBindingDto([
-    void updates(InstitutionModelMerchantBindingDtoBuilder b),
-  ]) = _$InstitutionModelMerchantBindingDto;
+  factory InstitutionModelMerchantBindingDto(
+          [void updates(InstitutionModelMerchantBindingDtoBuilder b)]) =
+      _$InstitutionModelMerchantBindingDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelMerchantBindingDtoBuilder b) => b;
@@ -98,7 +96,7 @@ class _$InstitutionModelMerchantBindingDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelMerchantBindingDto,
-    _$InstitutionModelMerchantBindingDto,
+    _$InstitutionModelMerchantBindingDto
   ];
 
   @override
@@ -127,9 +125,8 @@ class _$InstitutionModelMerchantBindingDtoSerializer
     yield r'environment';
     yield serializers.serialize(
       object.environment,
-      specifiedType: const FullType(
-        InstitutionModelMerchantBindingDtoEnvironmentEnum,
-      ),
+      specifiedType:
+          const FullType(InstitutionModelMerchantBindingDtoEnvironmentEnum),
     );
     yield r'merchant_owner_ref';
     yield serializers.serialize(
@@ -144,9 +141,8 @@ class _$InstitutionModelMerchantBindingDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        InstitutionModelMerchantBindingDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(InstitutionModelMerchantBindingDtoStateEnum),
     );
     yield r'binding_digest';
     yield serializers.serialize(
@@ -199,11 +195,9 @@ class _$InstitutionModelMerchantBindingDtoSerializer
     InstitutionModelMerchantBindingDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -243,8 +237,7 @@ class _$InstitutionModelMerchantBindingDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              InstitutionModelMerchantBindingDtoEnvironmentEnum,
-            ),
+                InstitutionModelMerchantBindingDtoEnvironmentEnum),
           ) as InstitutionModelMerchantBindingDtoEnvironmentEnum;
           result.environment = valueDes;
           break;
@@ -265,9 +258,8 @@ class _$InstitutionModelMerchantBindingDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              InstitutionModelMerchantBindingDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(InstitutionModelMerchantBindingDtoStateEnum),
           ) as InstitutionModelMerchantBindingDtoStateEnum;
           result.state = valueDes;
           break;
@@ -362,17 +354,17 @@ class InstitutionModelMerchantBindingDtoEnvironmentEnum extends EnumClass {
       _$institutionModelMerchantBindingDtoEnvironmentEnum_production;
 
   static Serializer<InstitutionModelMerchantBindingDtoEnvironmentEnum>
-  get serializer =>
-      _$institutionModelMerchantBindingDtoEnvironmentEnumSerializer;
+      get serializer =>
+          _$institutionModelMerchantBindingDtoEnvironmentEnumSerializer;
 
   const InstitutionModelMerchantBindingDtoEnvironmentEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<InstitutionModelMerchantBindingDtoEnvironmentEnum>
-  get values => _$institutionModelMerchantBindingDtoEnvironmentEnumValues;
+      get values => _$institutionModelMerchantBindingDtoEnvironmentEnumValues;
   static InstitutionModelMerchantBindingDtoEnvironmentEnum valueOf(
-    String name,
-  ) => _$institutionModelMerchantBindingDtoEnvironmentEnumValueOf(name);
+          String name) =>
+      _$institutionModelMerchantBindingDtoEnvironmentEnumValueOf(name);
 }
 
 class InstitutionModelMerchantBindingDtoStateEnum extends EnumClass {
@@ -390,10 +382,10 @@ class InstitutionModelMerchantBindingDtoStateEnum extends EnumClass {
       _$institutionModelMerchantBindingDtoStateEnum_revoked;
 
   static Serializer<InstitutionModelMerchantBindingDtoStateEnum>
-  get serializer => _$institutionModelMerchantBindingDtoStateEnumSerializer;
+      get serializer => _$institutionModelMerchantBindingDtoStateEnumSerializer;
 
   const InstitutionModelMerchantBindingDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<InstitutionModelMerchantBindingDtoStateEnum> get values =>
       _$institutionModelMerchantBindingDtoStateEnumValues;

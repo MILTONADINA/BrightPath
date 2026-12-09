@@ -24,10 +24,8 @@ part 'tenancy_lifecycle_school_create_response_dto.g.dart';
 @BuiltValue()
 abstract class TenancyLifecycleSchoolCreateResponseDto
     implements
-        Built<
-          TenancyLifecycleSchoolCreateResponseDto,
-          TenancyLifecycleSchoolCreateResponseDtoBuilder
-        > {
+        Built<TenancyLifecycleSchoolCreateResponseDto,
+            TenancyLifecycleSchoolCreateResponseDtoBuilder> {
   /// Server effect id of the creation
   @BuiltValueField(wireName: r'id')
   String get id;
@@ -61,9 +59,9 @@ abstract class TenancyLifecycleSchoolCreateResponseDto
 
   TenancyLifecycleSchoolCreateResponseDto._();
 
-  factory TenancyLifecycleSchoolCreateResponseDto([
-    void updates(TenancyLifecycleSchoolCreateResponseDtoBuilder b),
-  ]) = _$TenancyLifecycleSchoolCreateResponseDto;
+  factory TenancyLifecycleSchoolCreateResponseDto(
+          [void updates(TenancyLifecycleSchoolCreateResponseDtoBuilder b)]) =
+      _$TenancyLifecycleSchoolCreateResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenancyLifecycleSchoolCreateResponseDtoBuilder b) => b;
@@ -78,7 +76,7 @@ class _$TenancyLifecycleSchoolCreateResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TenancyLifecycleSchoolCreateResponseDto,
-    _$TenancyLifecycleSchoolCreateResponseDto,
+    _$TenancyLifecycleSchoolCreateResponseDto
   ];
 
   @override
@@ -122,9 +120,8 @@ class _$TenancyLifecycleSchoolCreateResponseDtoSerializer
     yield r'school_type';
     yield serializers.serialize(
       object.schoolType,
-      specifiedType: const FullType(
-        TenancyLifecycleSchoolCreateResponseDtoSchoolTypeEnum,
-      ),
+      specifiedType:
+          const FullType(TenancyLifecycleSchoolCreateResponseDtoSchoolTypeEnum),
     );
     yield r'intent_id';
     yield serializers.serialize(
@@ -144,11 +141,9 @@ class _$TenancyLifecycleSchoolCreateResponseDtoSerializer
     TenancyLifecycleSchoolCreateResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -209,8 +204,7 @@ class _$TenancyLifecycleSchoolCreateResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              TenancyLifecycleSchoolCreateResponseDtoSchoolTypeEnum,
-            ),
+                TenancyLifecycleSchoolCreateResponseDtoSchoolTypeEnum),
           ) as TenancyLifecycleSchoolCreateResponseDtoSchoolTypeEnum;
           result.schoolType = valueDes;
           break;
@@ -260,7 +254,7 @@ class _$TenancyLifecycleSchoolCreateResponseDtoSerializer
 class TenancyLifecycleSchoolCreateResponseDtoSchoolTypeEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'pre_primary')
   static const TenancyLifecycleSchoolCreateResponseDtoSchoolTypeEnum
-  prePrimary =
+      prePrimary =
       _$tenancyLifecycleSchoolCreateResponseDtoSchoolTypeEnum_prePrimary;
   @BuiltValueEnumConst(wireName: r'primary')
   static const TenancyLifecycleSchoolCreateResponseDtoSchoolTypeEnum primary =
@@ -276,15 +270,16 @@ class TenancyLifecycleSchoolCreateResponseDtoSchoolTypeEnum extends EnumClass {
       _$tenancyLifecycleSchoolCreateResponseDtoSchoolTypeEnum_k12;
 
   static Serializer<TenancyLifecycleSchoolCreateResponseDtoSchoolTypeEnum>
-  get serializer =>
-      _$tenancyLifecycleSchoolCreateResponseDtoSchoolTypeEnumSerializer;
+      get serializer =>
+          _$tenancyLifecycleSchoolCreateResponseDtoSchoolTypeEnumSerializer;
 
   const TenancyLifecycleSchoolCreateResponseDtoSchoolTypeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TenancyLifecycleSchoolCreateResponseDtoSchoolTypeEnum>
-  get values => _$tenancyLifecycleSchoolCreateResponseDtoSchoolTypeEnumValues;
+      get values =>
+          _$tenancyLifecycleSchoolCreateResponseDtoSchoolTypeEnumValues;
   static TenancyLifecycleSchoolCreateResponseDtoSchoolTypeEnum valueOf(
-    String name,
-  ) => _$tenancyLifecycleSchoolCreateResponseDtoSchoolTypeEnumValueOf(name);
+          String name) =>
+      _$tenancyLifecycleSchoolCreateResponseDtoSchoolTypeEnumValueOf(name);
 }

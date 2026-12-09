@@ -30,10 +30,8 @@ part 'tvet_logbook_corrected_entry_response_dto.g.dart';
 @BuiltValue()
 abstract class TvetLogbookCorrectedEntryResponseDto
     implements
-        Built<
-          TvetLogbookCorrectedEntryResponseDto,
-          TvetLogbookCorrectedEntryResponseDtoBuilder
-        > {
+        Built<TvetLogbookCorrectedEntryResponseDto,
+            TvetLogbookCorrectedEntryResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -84,9 +82,9 @@ abstract class TvetLogbookCorrectedEntryResponseDto
 
   TvetLogbookCorrectedEntryResponseDto._();
 
-  factory TvetLogbookCorrectedEntryResponseDto([
-    void updates(TvetLogbookCorrectedEntryResponseDtoBuilder b),
-  ]) = _$TvetLogbookCorrectedEntryResponseDto;
+  factory TvetLogbookCorrectedEntryResponseDto(
+          [void updates(TvetLogbookCorrectedEntryResponseDtoBuilder b)]) =
+      _$TvetLogbookCorrectedEntryResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetLogbookCorrectedEntryResponseDtoBuilder b) => b;
@@ -101,7 +99,7 @@ class _$TvetLogbookCorrectedEntryResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TvetLogbookCorrectedEntryResponseDto,
-    _$TvetLogbookCorrectedEntryResponseDto,
+    _$TvetLogbookCorrectedEntryResponseDto
   ];
 
   @override
@@ -216,11 +214,9 @@ class _$TvetLogbookCorrectedEntryResponseDtoSerializer
     TvetLogbookCorrectedEntryResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

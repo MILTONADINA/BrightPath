@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:brightpath/features/payments/domain/payer_view_model.dart';
 import 'package:brightpath/features/payments/presentation/screens/payer_payment_screen.dart';
-import 'package:brightpath/l10n/app_localizations.dart';
+import 'package:brightpath/l10n/app_localizations_generated/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 

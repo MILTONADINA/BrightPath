@@ -20,10 +20,8 @@ part 'alumni_directory_mentorship_controller_search200_response.g.dart';
 @BuiltValue()
 abstract class AlumniDirectoryMentorshipControllerSearch200Response
     implements
-        Built<
-          AlumniDirectoryMentorshipControllerSearch200Response,
-          AlumniDirectoryMentorshipControllerSearch200ResponseBuilder
-        > {
+        Built<AlumniDirectoryMentorshipControllerSearch200Response,
+            AlumniDirectoryMentorshipControllerSearch200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class AlumniDirectoryMentorshipControllerSearch200Response
 
   AlumniDirectoryMentorshipControllerSearch200Response._();
 
-  factory AlumniDirectoryMentorshipControllerSearch200Response([
-    void updates(AlumniDirectoryMentorshipControllerSearch200ResponseBuilder b),
-  ]) = _$AlumniDirectoryMentorshipControllerSearch200Response;
+  factory AlumniDirectoryMentorshipControllerSearch200Response(
+          [void updates(
+              AlumniDirectoryMentorshipControllerSearch200ResponseBuilder b)]) =
+      _$AlumniDirectoryMentorshipControllerSearch200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniDirectoryMentorshipControllerSearch200ResponseBuilder b,
-  ) => b;
+          AlumniDirectoryMentorshipControllerSearch200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniDirectoryMentorshipControllerSearch200Response>
-  get serializer =>
-      _$AlumniDirectoryMentorshipControllerSearch200ResponseSerializer();
+      get serializer =>
+          _$AlumniDirectoryMentorshipControllerSearch200ResponseSerializer();
 }
 
 class _$AlumniDirectoryMentorshipControllerSearch200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AlumniDirectoryMentorshipControllerSearch200Response
-        > {
+            AlumniDirectoryMentorshipControllerSearch200Response> {
   @override
   final Iterable<Type> types = const [
     AlumniDirectoryMentorshipControllerSearch200Response,
-    _$AlumniDirectoryMentorshipControllerSearch200Response,
+    _$AlumniDirectoryMentorshipControllerSearch200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$AlumniDirectoryMentorshipControllerSearch200ResponseSerializer
     AlumniDirectoryMentorshipControllerSearch200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

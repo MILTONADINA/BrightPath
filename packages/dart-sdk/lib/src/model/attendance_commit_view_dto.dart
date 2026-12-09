@@ -54,9 +54,9 @@ abstract class AttendanceCommitViewDto
 
   AttendanceCommitViewDto._();
 
-  factory AttendanceCommitViewDto([
-    void updates(AttendanceCommitViewDtoBuilder b),
-  ]) = _$AttendanceCommitViewDto;
+  factory AttendanceCommitViewDto(
+          [void updates(AttendanceCommitViewDtoBuilder b)]) =
+      _$AttendanceCommitViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AttendanceCommitViewDtoBuilder b) => b;
@@ -71,7 +71,7 @@ class _$AttendanceCommitViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     AttendanceCommitViewDto,
-    _$AttendanceCommitViewDto,
+    _$AttendanceCommitViewDto
   ];
 
   @override
@@ -135,11 +135,9 @@ class _$AttendanceCommitViewDtoSerializer
     AttendanceCommitViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -21,10 +21,8 @@ part 'academic_publication_review_queue_item_dto.g.dart';
 @BuiltValue()
 abstract class AcademicPublicationReviewQueueItemDto
     implements
-        Built<
-          AcademicPublicationReviewQueueItemDto,
-          AcademicPublicationReviewQueueItemDtoBuilder
-        > {
+        Built<AcademicPublicationReviewQueueItemDto,
+            AcademicPublicationReviewQueueItemDtoBuilder> {
   @BuiltValueField(wireName: r'learner_name')
   String? get learnerName;
 
@@ -40,9 +38,9 @@ abstract class AcademicPublicationReviewQueueItemDto
 
   AcademicPublicationReviewQueueItemDto._();
 
-  factory AcademicPublicationReviewQueueItemDto([
-    void updates(AcademicPublicationReviewQueueItemDtoBuilder b),
-  ]) = _$AcademicPublicationReviewQueueItemDto;
+  factory AcademicPublicationReviewQueueItemDto(
+          [void updates(AcademicPublicationReviewQueueItemDtoBuilder b)]) =
+      _$AcademicPublicationReviewQueueItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AcademicPublicationReviewQueueItemDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$AcademicPublicationReviewQueueItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     AcademicPublicationReviewQueueItemDto,
-    _$AcademicPublicationReviewQueueItemDto,
+    _$AcademicPublicationReviewQueueItemDto
   ];
 
   @override
@@ -88,9 +86,8 @@ class _$AcademicPublicationReviewQueueItemDtoSerializer
     yield r'reviews';
     yield serializers.serialize(
       object.reviews,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AcademicPublicationReviewRecordDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(AcademicPublicationReviewRecordDto)]),
     );
   }
 
@@ -100,11 +97,9 @@ class _$AcademicPublicationReviewQueueItemDtoSerializer
     AcademicPublicationReviewQueueItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -144,9 +139,8 @@ class _$AcademicPublicationReviewQueueItemDtoSerializer
         case r'reviews':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AcademicPublicationReviewRecordDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AcademicPublicationReviewRecordDto)]),
           ) as BuiltList<AcademicPublicationReviewRecordDto>;
           result.reviews.replace(valueDes);
           break;

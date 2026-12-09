@@ -38,9 +38,9 @@ abstract class EmploymentProjectionView
 
   EmploymentProjectionView._();
 
-  factory EmploymentProjectionView([
-    void updates(EmploymentProjectionViewBuilder b),
-  ]) = _$EmploymentProjectionView;
+  factory EmploymentProjectionView(
+          [void updates(EmploymentProjectionViewBuilder b)]) =
+      _$EmploymentProjectionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentProjectionViewBuilder b) => b;
@@ -55,7 +55,7 @@ class _$EmploymentProjectionViewSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentProjectionView,
-    _$EmploymentProjectionView,
+    _$EmploymentProjectionView
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$EmploymentProjectionViewSerializer
     EmploymentProjectionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

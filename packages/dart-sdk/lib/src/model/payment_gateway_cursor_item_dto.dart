@@ -63,9 +63,9 @@ abstract class PaymentGatewayCursorItemDto
 
   PaymentGatewayCursorItemDto._();
 
-  factory PaymentGatewayCursorItemDto([
-    void updates(PaymentGatewayCursorItemDtoBuilder b),
-  ]) = _$PaymentGatewayCursorItemDto;
+  factory PaymentGatewayCursorItemDto(
+          [void updates(PaymentGatewayCursorItemDtoBuilder b)]) =
+      _$PaymentGatewayCursorItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PaymentGatewayCursorItemDtoBuilder b) => b;
@@ -80,7 +80,7 @@ class _$PaymentGatewayCursorItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     PaymentGatewayCursorItemDto,
-    _$PaymentGatewayCursorItemDto,
+    _$PaymentGatewayCursorItemDto
   ];
 
   @override
@@ -156,11 +156,9 @@ class _$PaymentGatewayCursorItemDtoSerializer
     PaymentGatewayCursorItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

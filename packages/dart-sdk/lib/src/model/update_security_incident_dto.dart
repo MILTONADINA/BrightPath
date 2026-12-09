@@ -60,9 +60,9 @@ abstract class UpdateSecurityIncidentDto
 
   UpdateSecurityIncidentDto._();
 
-  factory UpdateSecurityIncidentDto([
-    void updates(UpdateSecurityIncidentDtoBuilder b),
-  ]) = _$UpdateSecurityIncidentDto;
+  factory UpdateSecurityIncidentDto(
+          [void updates(UpdateSecurityIncidentDtoBuilder b)]) =
+      _$UpdateSecurityIncidentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateSecurityIncidentDtoBuilder b) => b;
@@ -77,7 +77,7 @@ class _$UpdateSecurityIncidentDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateSecurityIncidentDto,
-    _$UpdateSecurityIncidentDto,
+    _$UpdateSecurityIncidentDto
   ];
 
   @override
@@ -152,11 +152,9 @@ class _$UpdateSecurityIncidentDtoSerializer
     UpdateSecurityIncidentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -195,9 +193,8 @@ class _$UpdateSecurityIncidentDtoSerializer
         case r'severity':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UpdateSecurityIncidentDtoSeverityEnum,
-            ),
+            specifiedType:
+                const FullType(UpdateSecurityIncidentDtoSeverityEnum),
           ) as UpdateSecurityIncidentDtoSeverityEnum;
           result.severity = valueDes;
           break;

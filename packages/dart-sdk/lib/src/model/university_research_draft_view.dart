@@ -49,9 +49,9 @@ abstract class UniversityResearchDraftView
 
   UniversityResearchDraftView._();
 
-  factory UniversityResearchDraftView([
-    void updates(UniversityResearchDraftViewBuilder b),
-  ]) = _$UniversityResearchDraftView;
+  factory UniversityResearchDraftView(
+          [void updates(UniversityResearchDraftViewBuilder b)]) =
+      _$UniversityResearchDraftView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityResearchDraftViewBuilder b) => b;
@@ -66,7 +66,7 @@ class _$UniversityResearchDraftViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityResearchDraftView,
-    _$UniversityResearchDraftView,
+    _$UniversityResearchDraftView
   ];
 
   @override
@@ -127,11 +127,9 @@ class _$UniversityResearchDraftViewSerializer
     UniversityResearchDraftView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

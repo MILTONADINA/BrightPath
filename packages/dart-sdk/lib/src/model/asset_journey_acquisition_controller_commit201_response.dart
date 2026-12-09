@@ -20,10 +20,8 @@ part 'asset_journey_acquisition_controller_commit201_response.g.dart';
 @BuiltValue()
 abstract class AssetJourneyAcquisitionControllerCommit201Response
     implements
-        Built<
-          AssetJourneyAcquisitionControllerCommit201Response,
-          AssetJourneyAcquisitionControllerCommit201ResponseBuilder
-        > {
+        Built<AssetJourneyAcquisitionControllerCommit201Response,
+            AssetJourneyAcquisitionControllerCommit201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class AssetJourneyAcquisitionControllerCommit201Response
 
   AssetJourneyAcquisitionControllerCommit201Response._();
 
-  factory AssetJourneyAcquisitionControllerCommit201Response([
-    void updates(AssetJourneyAcquisitionControllerCommit201ResponseBuilder b),
-  ]) = _$AssetJourneyAcquisitionControllerCommit201Response;
+  factory AssetJourneyAcquisitionControllerCommit201Response(
+          [void updates(
+              AssetJourneyAcquisitionControllerCommit201ResponseBuilder b)]) =
+      _$AssetJourneyAcquisitionControllerCommit201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AssetJourneyAcquisitionControllerCommit201ResponseBuilder b,
-  ) => b;
+          AssetJourneyAcquisitionControllerCommit201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AssetJourneyAcquisitionControllerCommit201Response>
-  get serializer =>
-      _$AssetJourneyAcquisitionControllerCommit201ResponseSerializer();
+      get serializer =>
+          _$AssetJourneyAcquisitionControllerCommit201ResponseSerializer();
 }
 
 class _$AssetJourneyAcquisitionControllerCommit201ResponseSerializer
     implements
         PrimitiveSerializer<
-          AssetJourneyAcquisitionControllerCommit201Response
-        > {
+            AssetJourneyAcquisitionControllerCommit201Response> {
   @override
   final Iterable<Type> types = const [
     AssetJourneyAcquisitionControllerCommit201Response,
-    _$AssetJourneyAcquisitionControllerCommit201Response,
+    _$AssetJourneyAcquisitionControllerCommit201Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$AssetJourneyAcquisitionControllerCommit201ResponseSerializer
     AssetJourneyAcquisitionControllerCommit201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

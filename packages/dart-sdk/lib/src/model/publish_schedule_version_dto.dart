@@ -28,9 +28,9 @@ abstract class PublishScheduleVersionDto
 
   PublishScheduleVersionDto._();
 
-  factory PublishScheduleVersionDto([
-    void updates(PublishScheduleVersionDtoBuilder b),
-  ]) = _$PublishScheduleVersionDto;
+  factory PublishScheduleVersionDto(
+          [void updates(PublishScheduleVersionDtoBuilder b)]) =
+      _$PublishScheduleVersionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PublishScheduleVersionDtoBuilder b) => b;
@@ -45,7 +45,7 @@ class _$PublishScheduleVersionDtoSerializer
   @override
   final Iterable<Type> types = const [
     PublishScheduleVersionDto,
-    _$PublishScheduleVersionDto,
+    _$PublishScheduleVersionDto
   ];
 
   @override
@@ -74,11 +74,9 @@ class _$PublishScheduleVersionDtoSerializer
     PublishScheduleVersionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

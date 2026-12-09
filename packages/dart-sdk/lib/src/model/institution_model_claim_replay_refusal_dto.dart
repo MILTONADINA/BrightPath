@@ -18,10 +18,8 @@ part 'institution_model_claim_replay_refusal_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelClaimReplayRefusalDto
     implements
-        Built<
-          InstitutionModelClaimReplayRefusalDto,
-          InstitutionModelClaimReplayRefusalDtoBuilder
-        > {
+        Built<InstitutionModelClaimReplayRefusalDto,
+            InstitutionModelClaimReplayRefusalDtoBuilder> {
   @BuiltValueField(wireName: r'claim_id')
   String get claimId;
 
@@ -35,9 +33,9 @@ abstract class InstitutionModelClaimReplayRefusalDto
 
   InstitutionModelClaimReplayRefusalDto._();
 
-  factory InstitutionModelClaimReplayRefusalDto([
-    void updates(InstitutionModelClaimReplayRefusalDtoBuilder b),
-  ]) = _$InstitutionModelClaimReplayRefusalDto;
+  factory InstitutionModelClaimReplayRefusalDto(
+          [void updates(InstitutionModelClaimReplayRefusalDtoBuilder b)]) =
+      _$InstitutionModelClaimReplayRefusalDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelClaimReplayRefusalDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$InstitutionModelClaimReplayRefusalDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelClaimReplayRefusalDto,
-    _$InstitutionModelClaimReplayRefusalDto,
+    _$InstitutionModelClaimReplayRefusalDto
   ];
 
   @override
@@ -71,16 +69,14 @@ class _$InstitutionModelClaimReplayRefusalDtoSerializer
     yield r'refusal';
     yield serializers.serialize(
       object.refusal,
-      specifiedType: const FullType(
-        InstitutionModelClaimReplayRefusalDtoRefusalEnum,
-      ),
+      specifiedType:
+          const FullType(InstitutionModelClaimReplayRefusalDtoRefusalEnum),
     );
     yield r'source_class';
     yield serializers.serialize(
       object.sourceClass,
-      specifiedType: const FullType(
-        InstitutionModelClaimReplayRefusalDtoSourceClassEnum,
-      ),
+      specifiedType:
+          const FullType(InstitutionModelClaimReplayRefusalDtoSourceClassEnum),
     );
   }
 
@@ -90,11 +86,9 @@ class _$InstitutionModelClaimReplayRefusalDtoSerializer
     InstitutionModelClaimReplayRefusalDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,8 +114,7 @@ class _$InstitutionModelClaimReplayRefusalDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              InstitutionModelClaimReplayRefusalDtoRefusalEnum,
-            ),
+                InstitutionModelClaimReplayRefusalDtoRefusalEnum),
           ) as InstitutionModelClaimReplayRefusalDtoRefusalEnum;
           result.refusal = valueDes;
           break;
@@ -129,8 +122,7 @@ class _$InstitutionModelClaimReplayRefusalDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              InstitutionModelClaimReplayRefusalDtoSourceClassEnum,
-            ),
+                InstitutionModelClaimReplayRefusalDtoSourceClassEnum),
           ) as InstitutionModelClaimReplayRefusalDtoSourceClassEnum;
           result.sourceClass = valueDes;
           break;
@@ -166,33 +158,33 @@ class _$InstitutionModelClaimReplayRefusalDtoSerializer
 class InstitutionModelClaimReplayRefusalDtoRefusalEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'source_trace_missing')
   static const InstitutionModelClaimReplayRefusalDtoRefusalEnum
-  sourceTraceMissing =
+      sourceTraceMissing =
       _$institutionModelClaimReplayRefusalDtoRefusalEnum_sourceTraceMissing;
   @BuiltValueEnumConst(wireName: r'sketch_cannot_be_promoted')
   static const InstitutionModelClaimReplayRefusalDtoRefusalEnum
-  sketchCannotBePromoted =
+      sketchCannotBePromoted =
       _$institutionModelClaimReplayRefusalDtoRefusalEnum_sketchCannotBePromoted;
   @BuiltValueEnumConst(wireName: r'example_is_not_authority')
   static const InstitutionModelClaimReplayRefusalDtoRefusalEnum
-  exampleIsNotAuthority =
+      exampleIsNotAuthority =
       _$institutionModelClaimReplayRefusalDtoRefusalEnum_exampleIsNotAuthority;
   @BuiltValueEnumConst(wireName: r'matrix_evidence_required')
   static const InstitutionModelClaimReplayRefusalDtoRefusalEnum
-  matrixEvidenceRequired =
+      matrixEvidenceRequired =
       _$institutionModelClaimReplayRefusalDtoRefusalEnum_matrixEvidenceRequired;
 
   static Serializer<InstitutionModelClaimReplayRefusalDtoRefusalEnum>
-  get serializer =>
-      _$institutionModelClaimReplayRefusalDtoRefusalEnumSerializer;
+      get serializer =>
+          _$institutionModelClaimReplayRefusalDtoRefusalEnumSerializer;
 
   const InstitutionModelClaimReplayRefusalDtoRefusalEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<InstitutionModelClaimReplayRefusalDtoRefusalEnum>
-  get values => _$institutionModelClaimReplayRefusalDtoRefusalEnumValues;
+      get values => _$institutionModelClaimReplayRefusalDtoRefusalEnumValues;
   static InstitutionModelClaimReplayRefusalDtoRefusalEnum valueOf(
-    String name,
-  ) => _$institutionModelClaimReplayRefusalDtoRefusalEnumValueOf(name);
+          String name) =>
+      _$institutionModelClaimReplayRefusalDtoRefusalEnumValueOf(name);
 }
 
 class InstitutionModelClaimReplayRefusalDtoSourceClassEnum extends EnumClass {
@@ -210,15 +202,16 @@ class InstitutionModelClaimReplayRefusalDtoSourceClassEnum extends EnumClass {
       _$institutionModelClaimReplayRefusalDtoSourceClassEnum_example;
 
   static Serializer<InstitutionModelClaimReplayRefusalDtoSourceClassEnum>
-  get serializer =>
-      _$institutionModelClaimReplayRefusalDtoSourceClassEnumSerializer;
+      get serializer =>
+          _$institutionModelClaimReplayRefusalDtoSourceClassEnumSerializer;
 
   const InstitutionModelClaimReplayRefusalDtoSourceClassEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<InstitutionModelClaimReplayRefusalDtoSourceClassEnum>
-  get values => _$institutionModelClaimReplayRefusalDtoSourceClassEnumValues;
+      get values =>
+          _$institutionModelClaimReplayRefusalDtoSourceClassEnumValues;
   static InstitutionModelClaimReplayRefusalDtoSourceClassEnum valueOf(
-    String name,
-  ) => _$institutionModelClaimReplayRefusalDtoSourceClassEnumValueOf(name);
+          String name) =>
+      _$institutionModelClaimReplayRefusalDtoSourceClassEnumValueOf(name);
 }

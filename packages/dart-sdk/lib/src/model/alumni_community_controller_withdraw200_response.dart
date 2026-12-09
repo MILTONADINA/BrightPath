@@ -20,10 +20,8 @@ part 'alumni_community_controller_withdraw200_response.g.dart';
 @BuiltValue()
 abstract class AlumniCommunityControllerWithdraw200Response
     implements
-        Built<
-          AlumniCommunityControllerWithdraw200Response,
-          AlumniCommunityControllerWithdraw200ResponseBuilder
-        > {
+        Built<AlumniCommunityControllerWithdraw200Response,
+            AlumniCommunityControllerWithdraw200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class AlumniCommunityControllerWithdraw200Response
 
   AlumniCommunityControllerWithdraw200Response._();
 
-  factory AlumniCommunityControllerWithdraw200Response([
-    void updates(AlumniCommunityControllerWithdraw200ResponseBuilder b),
-  ]) = _$AlumniCommunityControllerWithdraw200Response;
+  factory AlumniCommunityControllerWithdraw200Response(
+          [void updates(
+              AlumniCommunityControllerWithdraw200ResponseBuilder b)]) =
+      _$AlumniCommunityControllerWithdraw200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniCommunityControllerWithdraw200ResponseBuilder b,
-  ) => b;
+          AlumniCommunityControllerWithdraw200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniCommunityControllerWithdraw200Response>
-  get serializer => _$AlumniCommunityControllerWithdraw200ResponseSerializer();
+      get serializer =>
+          _$AlumniCommunityControllerWithdraw200ResponseSerializer();
 }
 
 class _$AlumniCommunityControllerWithdraw200ResponseSerializer
@@ -58,7 +58,7 @@ class _$AlumniCommunityControllerWithdraw200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AlumniCommunityControllerWithdraw200Response,
-    _$AlumniCommunityControllerWithdraw200Response,
+    _$AlumniCommunityControllerWithdraw200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$AlumniCommunityControllerWithdraw200ResponseSerializer
     AlumniCommunityControllerWithdraw200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

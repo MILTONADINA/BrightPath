@@ -20,10 +20,8 @@ part 'conduct_appeal_controller_file_appeal201_response.g.dart';
 @BuiltValue()
 abstract class ConductAppealControllerFileAppeal201Response
     implements
-        Built<
-          ConductAppealControllerFileAppeal201Response,
-          ConductAppealControllerFileAppeal201ResponseBuilder
-        > {
+        Built<ConductAppealControllerFileAppeal201Response,
+            ConductAppealControllerFileAppeal201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class ConductAppealControllerFileAppeal201Response
 
   ConductAppealControllerFileAppeal201Response._();
 
-  factory ConductAppealControllerFileAppeal201Response([
-    void updates(ConductAppealControllerFileAppeal201ResponseBuilder b),
-  ]) = _$ConductAppealControllerFileAppeal201Response;
+  factory ConductAppealControllerFileAppeal201Response(
+          [void updates(
+              ConductAppealControllerFileAppeal201ResponseBuilder b)]) =
+      _$ConductAppealControllerFileAppeal201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ConductAppealControllerFileAppeal201ResponseBuilder b,
-  ) => b;
+          ConductAppealControllerFileAppeal201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ConductAppealControllerFileAppeal201Response>
-  get serializer => _$ConductAppealControllerFileAppeal201ResponseSerializer();
+      get serializer =>
+          _$ConductAppealControllerFileAppeal201ResponseSerializer();
 }
 
 class _$ConductAppealControllerFileAppeal201ResponseSerializer
@@ -58,7 +58,7 @@ class _$ConductAppealControllerFileAppeal201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ConductAppealControllerFileAppeal201Response,
-    _$ConductAppealControllerFileAppeal201Response,
+    _$ConductAppealControllerFileAppeal201Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$ConductAppealControllerFileAppeal201ResponseSerializer
     ConductAppealControllerFileAppeal201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

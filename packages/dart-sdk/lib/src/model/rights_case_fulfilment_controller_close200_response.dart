@@ -20,10 +20,8 @@ part 'rights_case_fulfilment_controller_close200_response.g.dart';
 @BuiltValue()
 abstract class RightsCaseFulfilmentControllerClose200Response
     implements
-        Built<
-          RightsCaseFulfilmentControllerClose200Response,
-          RightsCaseFulfilmentControllerClose200ResponseBuilder
-        > {
+        Built<RightsCaseFulfilmentControllerClose200Response,
+            RightsCaseFulfilmentControllerClose200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class RightsCaseFulfilmentControllerClose200Response
 
   RightsCaseFulfilmentControllerClose200Response._();
 
-  factory RightsCaseFulfilmentControllerClose200Response([
-    void updates(RightsCaseFulfilmentControllerClose200ResponseBuilder b),
-  ]) = _$RightsCaseFulfilmentControllerClose200Response;
+  factory RightsCaseFulfilmentControllerClose200Response(
+          [void updates(
+              RightsCaseFulfilmentControllerClose200ResponseBuilder b)]) =
+      _$RightsCaseFulfilmentControllerClose200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RightsCaseFulfilmentControllerClose200ResponseBuilder b,
-  ) => b;
+          RightsCaseFulfilmentControllerClose200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RightsCaseFulfilmentControllerClose200Response>
-  get serializer =>
-      _$RightsCaseFulfilmentControllerClose200ResponseSerializer();
+      get serializer =>
+          _$RightsCaseFulfilmentControllerClose200ResponseSerializer();
 }
 
 class _$RightsCaseFulfilmentControllerClose200ResponseSerializer
@@ -59,7 +58,7 @@ class _$RightsCaseFulfilmentControllerClose200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     RightsCaseFulfilmentControllerClose200Response,
-    _$RightsCaseFulfilmentControllerClose200Response,
+    _$RightsCaseFulfilmentControllerClose200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$RightsCaseFulfilmentControllerClose200ResponseSerializer
     RightsCaseFulfilmentControllerClose200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

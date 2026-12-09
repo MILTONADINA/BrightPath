@@ -20,10 +20,8 @@ part 'counseling_cases_controller_open_case201_response.g.dart';
 @BuiltValue()
 abstract class CounselingCasesControllerOpenCase201Response
     implements
-        Built<
-          CounselingCasesControllerOpenCase201Response,
-          CounselingCasesControllerOpenCase201ResponseBuilder
-        > {
+        Built<CounselingCasesControllerOpenCase201Response,
+            CounselingCasesControllerOpenCase201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class CounselingCasesControllerOpenCase201Response
 
   CounselingCasesControllerOpenCase201Response._();
 
-  factory CounselingCasesControllerOpenCase201Response([
-    void updates(CounselingCasesControllerOpenCase201ResponseBuilder b),
-  ]) = _$CounselingCasesControllerOpenCase201Response;
+  factory CounselingCasesControllerOpenCase201Response(
+          [void updates(
+              CounselingCasesControllerOpenCase201ResponseBuilder b)]) =
+      _$CounselingCasesControllerOpenCase201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    CounselingCasesControllerOpenCase201ResponseBuilder b,
-  ) => b;
+          CounselingCasesControllerOpenCase201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<CounselingCasesControllerOpenCase201Response>
-  get serializer => _$CounselingCasesControllerOpenCase201ResponseSerializer();
+      get serializer =>
+          _$CounselingCasesControllerOpenCase201ResponseSerializer();
 }
 
 class _$CounselingCasesControllerOpenCase201ResponseSerializer
@@ -58,7 +58,7 @@ class _$CounselingCasesControllerOpenCase201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     CounselingCasesControllerOpenCase201Response,
-    _$CounselingCasesControllerOpenCase201Response,
+    _$CounselingCasesControllerOpenCase201Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$CounselingCasesControllerOpenCase201ResponseSerializer
     CounselingCasesControllerOpenCase201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

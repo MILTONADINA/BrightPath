@@ -33,9 +33,9 @@ abstract class ActivityEventVersionViewDto
 
   ActivityEventVersionViewDto._();
 
-  factory ActivityEventVersionViewDto([
-    void updates(ActivityEventVersionViewDtoBuilder b),
-  ]) = _$ActivityEventVersionViewDto;
+  factory ActivityEventVersionViewDto(
+          [void updates(ActivityEventVersionViewDtoBuilder b)]) =
+      _$ActivityEventVersionViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ActivityEventVersionViewDtoBuilder b) => b;
@@ -50,7 +50,7 @@ class _$ActivityEventVersionViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     ActivityEventVersionViewDto,
-    _$ActivityEventVersionViewDto,
+    _$ActivityEventVersionViewDto
   ];
 
   @override
@@ -89,11 +89,9 @@ class _$ActivityEventVersionViewDtoSerializer
     ActivityEventVersionViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

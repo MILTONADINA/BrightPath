@@ -24,10 +24,8 @@ part 'finance_adjustments_correction_summary_dto.g.dart';
 @BuiltValue()
 abstract class FinanceAdjustmentsCorrectionSummaryDto
     implements
-        Built<
-          FinanceAdjustmentsCorrectionSummaryDto,
-          FinanceAdjustmentsCorrectionSummaryDtoBuilder
-        > {
+        Built<FinanceAdjustmentsCorrectionSummaryDto,
+            FinanceAdjustmentsCorrectionSummaryDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -57,9 +55,9 @@ abstract class FinanceAdjustmentsCorrectionSummaryDto
 
   FinanceAdjustmentsCorrectionSummaryDto._();
 
-  factory FinanceAdjustmentsCorrectionSummaryDto([
-    void updates(FinanceAdjustmentsCorrectionSummaryDtoBuilder b),
-  ]) = _$FinanceAdjustmentsCorrectionSummaryDto;
+  factory FinanceAdjustmentsCorrectionSummaryDto(
+          [void updates(FinanceAdjustmentsCorrectionSummaryDtoBuilder b)]) =
+      _$FinanceAdjustmentsCorrectionSummaryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceAdjustmentsCorrectionSummaryDtoBuilder b) => b;
@@ -74,7 +72,7 @@ class _$FinanceAdjustmentsCorrectionSummaryDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceAdjustmentsCorrectionSummaryDto,
-    _$FinanceAdjustmentsCorrectionSummaryDto,
+    _$FinanceAdjustmentsCorrectionSummaryDto
   ];
 
   @override
@@ -98,9 +96,8 @@ class _$FinanceAdjustmentsCorrectionSummaryDtoSerializer
     yield r'kind';
     yield serializers.serialize(
       object.kind,
-      specifiedType: const FullType(
-        FinanceAdjustmentsCorrectionSummaryDtoKindEnum,
-      ),
+      specifiedType:
+          const FullType(FinanceAdjustmentsCorrectionSummaryDtoKindEnum),
     );
     yield r'money';
     yield serializers.serialize(
@@ -110,9 +107,8 @@ class _$FinanceAdjustmentsCorrectionSummaryDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        FinanceAdjustmentsCorrectionSummaryDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(FinanceAdjustmentsCorrectionSummaryDtoStateEnum),
     );
     yield r'prepared_by';
     yield serializers.serialize(
@@ -137,11 +133,9 @@ class _$FinanceAdjustmentsCorrectionSummaryDtoSerializer
     FinanceAdjustmentsCorrectionSummaryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -173,9 +167,8 @@ class _$FinanceAdjustmentsCorrectionSummaryDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinanceAdjustmentsCorrectionSummaryDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(FinanceAdjustmentsCorrectionSummaryDtoKindEnum),
           ) as FinanceAdjustmentsCorrectionSummaryDtoKindEnum;
           result.kind = valueDes;
           break;
@@ -189,9 +182,8 @@ class _$FinanceAdjustmentsCorrectionSummaryDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinanceAdjustmentsCorrectionSummaryDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(FinanceAdjustmentsCorrectionSummaryDtoStateEnum),
           ) as FinanceAdjustmentsCorrectionSummaryDtoStateEnum;
           result.state = valueDes;
           break;
@@ -263,10 +255,11 @@ class FinanceAdjustmentsCorrectionSummaryDtoKindEnum extends EnumClass {
       _$financeAdjustmentsCorrectionSummaryDtoKindEnum_writeOff;
 
   static Serializer<FinanceAdjustmentsCorrectionSummaryDtoKindEnum>
-  get serializer => _$financeAdjustmentsCorrectionSummaryDtoKindEnumSerializer;
+      get serializer =>
+          _$financeAdjustmentsCorrectionSummaryDtoKindEnumSerializer;
 
   const FinanceAdjustmentsCorrectionSummaryDtoKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<FinanceAdjustmentsCorrectionSummaryDtoKindEnum> get values =>
       _$financeAdjustmentsCorrectionSummaryDtoKindEnumValues;
@@ -286,10 +279,11 @@ class FinanceAdjustmentsCorrectionSummaryDtoStateEnum extends EnumClass {
       _$financeAdjustmentsCorrectionSummaryDtoStateEnum_refused;
 
   static Serializer<FinanceAdjustmentsCorrectionSummaryDtoStateEnum>
-  get serializer => _$financeAdjustmentsCorrectionSummaryDtoStateEnumSerializer;
+      get serializer =>
+          _$financeAdjustmentsCorrectionSummaryDtoStateEnumSerializer;
 
   const FinanceAdjustmentsCorrectionSummaryDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<FinanceAdjustmentsCorrectionSummaryDtoStateEnum> get values =>
       _$financeAdjustmentsCorrectionSummaryDtoStateEnumValues;

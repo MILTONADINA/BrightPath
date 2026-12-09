@@ -29,9 +29,9 @@ abstract class LmsForumItemCapabilitiesDto
 
   LmsForumItemCapabilitiesDto._();
 
-  factory LmsForumItemCapabilitiesDto([
-    void updates(LmsForumItemCapabilitiesDtoBuilder b),
-  ]) = _$LmsForumItemCapabilitiesDto;
+  factory LmsForumItemCapabilitiesDto(
+          [void updates(LmsForumItemCapabilitiesDtoBuilder b)]) =
+      _$LmsForumItemCapabilitiesDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsForumItemCapabilitiesDtoBuilder b) => b;
@@ -46,7 +46,7 @@ class _$LmsForumItemCapabilitiesDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsForumItemCapabilitiesDto,
-    _$LmsForumItemCapabilitiesDto,
+    _$LmsForumItemCapabilitiesDto
   ];
 
   @override
@@ -80,11 +80,9 @@ class _$LmsForumItemCapabilitiesDtoSerializer
     LmsForumItemCapabilitiesDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

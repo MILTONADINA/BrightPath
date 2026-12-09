@@ -19,10 +19,8 @@ part 'full_platform_coverage_family_response_dto.g.dart';
 @BuiltValue()
 abstract class FullPlatformCoverageFamilyResponseDto
     implements
-        Built<
-          FullPlatformCoverageFamilyResponseDto,
-          FullPlatformCoverageFamilyResponseDtoBuilder
-        > {
+        Built<FullPlatformCoverageFamilyResponseDto,
+            FullPlatformCoverageFamilyResponseDtoBuilder> {
   @BuiltValueField(wireName: r'familyId')
   String get familyId;
 
@@ -40,9 +38,9 @@ abstract class FullPlatformCoverageFamilyResponseDto
 
   FullPlatformCoverageFamilyResponseDto._();
 
-  factory FullPlatformCoverageFamilyResponseDto([
-    void updates(FullPlatformCoverageFamilyResponseDtoBuilder b),
-  ]) = _$FullPlatformCoverageFamilyResponseDto;
+  factory FullPlatformCoverageFamilyResponseDto(
+          [void updates(FullPlatformCoverageFamilyResponseDtoBuilder b)]) =
+      _$FullPlatformCoverageFamilyResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FullPlatformCoverageFamilyResponseDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$FullPlatformCoverageFamilyResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     FullPlatformCoverageFamilyResponseDto,
-    _$FullPlatformCoverageFamilyResponseDto,
+    _$FullPlatformCoverageFamilyResponseDto
   ];
 
   @override
@@ -76,9 +74,8 @@ class _$FullPlatformCoverageFamilyResponseDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        FullPlatformCoverageFamilyResponseDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(FullPlatformCoverageFamilyResponseDtoStateEnum),
     );
     yield r'outstandingOutcome';
     yield serializers.serialize(
@@ -98,11 +95,9 @@ class _$FullPlatformCoverageFamilyResponseDtoSerializer
     FullPlatformCoverageFamilyResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -127,9 +122,8 @@ class _$FullPlatformCoverageFamilyResponseDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FullPlatformCoverageFamilyResponseDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(FullPlatformCoverageFamilyResponseDtoStateEnum),
           ) as FullPlatformCoverageFamilyResponseDtoStateEnum;
           result.state = valueDes;
           break;
@@ -182,7 +176,7 @@ class FullPlatformCoverageFamilyResponseDtoStateEnum extends EnumClass {
       _$fullPlatformCoverageFamilyResponseDtoStateEnum_EVIDENCED;
   @BuiltValueEnumConst(wireName: r'ENABLED_IN_PROFILE')
   static const FullPlatformCoverageFamilyResponseDtoStateEnum
-  ENABLED_IN_PROFILE =
+      ENABLED_IN_PROFILE =
       _$fullPlatformCoverageFamilyResponseDtoStateEnum_ENABLED_IN_PROFILE;
   @BuiltValueEnumConst(wireName: r'DISABLED_RUNTIME')
   static const FullPlatformCoverageFamilyResponseDtoStateEnum DISABLED_RUNTIME =
@@ -192,10 +186,11 @@ class FullPlatformCoverageFamilyResponseDtoStateEnum extends EnumClass {
       _$fullPlatformCoverageFamilyResponseDtoStateEnum_LATER_TRANCHE;
 
   static Serializer<FullPlatformCoverageFamilyResponseDtoStateEnum>
-  get serializer => _$fullPlatformCoverageFamilyResponseDtoStateEnumSerializer;
+      get serializer =>
+          _$fullPlatformCoverageFamilyResponseDtoStateEnumSerializer;
 
   const FullPlatformCoverageFamilyResponseDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<FullPlatformCoverageFamilyResponseDtoStateEnum> get values =>
       _$fullPlatformCoverageFamilyResponseDtoStateEnumValues;

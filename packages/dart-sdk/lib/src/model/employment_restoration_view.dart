@@ -55,9 +55,9 @@ abstract class EmploymentRestorationView
 
   EmploymentRestorationView._();
 
-  factory EmploymentRestorationView([
-    void updates(EmploymentRestorationViewBuilder b),
-  ]) = _$EmploymentRestorationView;
+  factory EmploymentRestorationView(
+          [void updates(EmploymentRestorationViewBuilder b)]) =
+      _$EmploymentRestorationView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentRestorationViewBuilder b) => b;
@@ -72,7 +72,7 @@ class _$EmploymentRestorationViewSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentRestorationView,
-    _$EmploymentRestorationView,
+    _$EmploymentRestorationView
   ];
 
   @override
@@ -126,9 +126,8 @@ class _$EmploymentRestorationViewSerializer
     yield r'remedies';
     yield serializers.serialize(
       object.remedies,
-      specifiedType: const FullType(BuiltList, [
-        FullType(EmploymentRestorationRemedyRecordDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(EmploymentRestorationRemedyRecordDto)]),
     );
   }
 
@@ -138,11 +137,9 @@ class _$EmploymentRestorationViewSerializer
     EmploymentRestorationView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -216,9 +213,8 @@ class _$EmploymentRestorationViewSerializer
         case r'remedies':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(EmploymentRestorationRemedyRecordDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(EmploymentRestorationRemedyRecordDto)]),
           ) as BuiltList<EmploymentRestorationRemedyRecordDto>;
           result.remedies.replace(valueDes);
           break;

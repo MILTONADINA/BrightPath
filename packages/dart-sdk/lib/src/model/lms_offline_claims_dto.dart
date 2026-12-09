@@ -47,7 +47,7 @@ class _$LmsOfflineClaimsDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsOfflineClaimsDto,
-    _$LmsOfflineClaimsDto,
+    _$LmsOfflineClaimsDto
   ];
 
   @override
@@ -71,9 +71,8 @@ class _$LmsOfflineClaimsDtoSerializer
     yield r'journeys';
     yield serializers.serialize(
       object.journeys,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LmsOfflineJourneyEvidenceDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(LmsOfflineJourneyEvidenceDto)]),
     );
   }
 
@@ -83,11 +82,9 @@ class _$LmsOfflineClaimsDtoSerializer
     LmsOfflineClaimsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -112,18 +109,16 @@ class _$LmsOfflineClaimsDtoSerializer
         case r'claims':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsOfflineClaimDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(LmsOfflineClaimDto)]),
           ) as BuiltList<LmsOfflineClaimDto>;
           result.claims.replace(valueDes);
           break;
         case r'journeys':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsOfflineJourneyEvidenceDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(LmsOfflineJourneyEvidenceDto)]),
           ) as BuiltList<LmsOfflineJourneyEvidenceDto>;
           result.journeys.replace(valueDes);
           break;

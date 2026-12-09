@@ -33,10 +33,8 @@ part 'activity_participation_record_dto.g.dart';
 @BuiltValue()
 abstract class ActivityParticipationRecordDto
     implements
-        Built<
-          ActivityParticipationRecordDto,
-          ActivityParticipationRecordDtoBuilder
-        > {
+        Built<ActivityParticipationRecordDto,
+            ActivityParticipationRecordDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -96,9 +94,9 @@ abstract class ActivityParticipationRecordDto
 
   ActivityParticipationRecordDto._();
 
-  factory ActivityParticipationRecordDto([
-    void updates(ActivityParticipationRecordDtoBuilder b),
-  ]) = _$ActivityParticipationRecordDto;
+  factory ActivityParticipationRecordDto(
+          [void updates(ActivityParticipationRecordDtoBuilder b)]) =
+      _$ActivityParticipationRecordDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ActivityParticipationRecordDtoBuilder b) => b;
@@ -113,7 +111,7 @@ class _$ActivityParticipationRecordDtoSerializer
   @override
   final Iterable<Type> types = const [
     ActivityParticipationRecordDto,
-    _$ActivityParticipationRecordDto,
+    _$ActivityParticipationRecordDto
   ];
 
   @override
@@ -231,11 +229,9 @@ class _$ActivityParticipationRecordDtoSerializer
     ActivityParticipationRecordDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

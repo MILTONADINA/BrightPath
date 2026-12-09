@@ -38,9 +38,9 @@ abstract class BoardingRollCallReadView
 
   BoardingRollCallReadView._();
 
-  factory BoardingRollCallReadView([
-    void updates(BoardingRollCallReadViewBuilder b),
-  ]) = _$BoardingRollCallReadView;
+  factory BoardingRollCallReadView(
+          [void updates(BoardingRollCallReadViewBuilder b)]) =
+      _$BoardingRollCallReadView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BoardingRollCallReadViewBuilder b) => b;
@@ -55,7 +55,7 @@ class _$BoardingRollCallReadViewSerializer
   @override
   final Iterable<Type> types = const [
     BoardingRollCallReadView,
-    _$BoardingRollCallReadView,
+    _$BoardingRollCallReadView
   ];
 
   @override
@@ -74,9 +74,8 @@ class _$BoardingRollCallReadViewSerializer
     yield r'entries';
     yield serializers.serialize(
       object.entries,
-      specifiedType: const FullType(BuiltList, [
-        FullType(BoardingRollCallEntryView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(BoardingRollCallEntryView)]),
     );
     yield r'next_after';
     yield object.nextAfter == null
@@ -88,9 +87,8 @@ class _$BoardingRollCallReadViewSerializer
     yield r'conflicting_submissions';
     yield serializers.serialize(
       object.conflictingSubmissions,
-      specifiedType: const FullType(BuiltList, [
-        FullType(BoardingRollCallConflictView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(BoardingRollCallConflictView)]),
     );
   }
 
@@ -100,11 +98,9 @@ class _$BoardingRollCallReadViewSerializer
     BoardingRollCallReadView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -129,9 +125,8 @@ class _$BoardingRollCallReadViewSerializer
         case r'entries':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(BoardingRollCallEntryView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(BoardingRollCallEntryView)]),
           ) as BuiltList<BoardingRollCallEntryView>;
           result.entries.replace(valueDes);
           break;
@@ -146,9 +141,8 @@ class _$BoardingRollCallReadViewSerializer
         case r'conflicting_submissions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(BoardingRollCallConflictView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(BoardingRollCallConflictView)]),
           ) as BuiltList<BoardingRollCallConflictView>;
           result.conflictingSubmissions.replace(valueDes);
           break;

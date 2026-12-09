@@ -18,10 +18,8 @@ part 'alumni_outcomes_claim_decision_dto.g.dart';
 @BuiltValue()
 abstract class AlumniOutcomesClaimDecisionDto
     implements
-        Built<
-          AlumniOutcomesClaimDecisionDto,
-          AlumniOutcomesClaimDecisionDtoBuilder
-        > {
+        Built<AlumniOutcomesClaimDecisionDto,
+            AlumniOutcomesClaimDecisionDtoBuilder> {
   @BuiltValueField(wireName: r'claim')
   AlumniOutcomesClaimDecisionDtoClaimEnum get claim;
   // enum claimEnum {  MOBILE_READY,  NATIVE,  PWA,  MPESA_DONATION,  SMS_REMINDER,  WHATSAPP_LINK,  };
@@ -34,9 +32,9 @@ abstract class AlumniOutcomesClaimDecisionDto
 
   AlumniOutcomesClaimDecisionDto._();
 
-  factory AlumniOutcomesClaimDecisionDto([
-    void updates(AlumniOutcomesClaimDecisionDtoBuilder b),
-  ]) = _$AlumniOutcomesClaimDecisionDto;
+  factory AlumniOutcomesClaimDecisionDto(
+          [void updates(AlumniOutcomesClaimDecisionDtoBuilder b)]) =
+      _$AlumniOutcomesClaimDecisionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniOutcomesClaimDecisionDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$AlumniOutcomesClaimDecisionDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniOutcomesClaimDecisionDto,
-    _$AlumniOutcomesClaimDecisionDto,
+    _$AlumniOutcomesClaimDecisionDto
   ];
 
   @override
@@ -85,11 +83,9 @@ class _$AlumniOutcomesClaimDecisionDtoSerializer
     AlumniOutcomesClaimDecisionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -107,9 +103,8 @@ class _$AlumniOutcomesClaimDecisionDtoSerializer
         case r'claim':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniOutcomesClaimDecisionDtoClaimEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniOutcomesClaimDecisionDtoClaimEnum),
           ) as AlumniOutcomesClaimDecisionDtoClaimEnum;
           result.claim = valueDes;
           break;

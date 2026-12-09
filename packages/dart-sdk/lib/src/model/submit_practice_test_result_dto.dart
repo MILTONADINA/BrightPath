@@ -42,9 +42,9 @@ abstract class SubmitPracticeTestResultDto
 
   SubmitPracticeTestResultDto._();
 
-  factory SubmitPracticeTestResultDto([
-    void updates(SubmitPracticeTestResultDtoBuilder b),
-  ]) = _$SubmitPracticeTestResultDto;
+  factory SubmitPracticeTestResultDto(
+          [void updates(SubmitPracticeTestResultDtoBuilder b)]) =
+      _$SubmitPracticeTestResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SubmitPracticeTestResultDtoBuilder b) => b;
@@ -59,7 +59,7 @@ class _$SubmitPracticeTestResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     SubmitPracticeTestResultDto,
-    _$SubmitPracticeTestResultDto,
+    _$SubmitPracticeTestResultDto
   ];
 
   @override
@@ -107,11 +107,9 @@ class _$SubmitPracticeTestResultDtoSerializer
     SubmitPracticeTestResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

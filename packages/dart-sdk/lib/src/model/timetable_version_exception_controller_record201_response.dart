@@ -20,10 +20,8 @@ part 'timetable_version_exception_controller_record201_response.g.dart';
 @BuiltValue()
 abstract class TimetableVersionExceptionControllerRecord201Response
     implements
-        Built<
-          TimetableVersionExceptionControllerRecord201Response,
-          TimetableVersionExceptionControllerRecord201ResponseBuilder
-        > {
+        Built<TimetableVersionExceptionControllerRecord201Response,
+            TimetableVersionExceptionControllerRecord201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class TimetableVersionExceptionControllerRecord201Response
 
   TimetableVersionExceptionControllerRecord201Response._();
 
-  factory TimetableVersionExceptionControllerRecord201Response([
-    void updates(TimetableVersionExceptionControllerRecord201ResponseBuilder b),
-  ]) = _$TimetableVersionExceptionControllerRecord201Response;
+  factory TimetableVersionExceptionControllerRecord201Response(
+          [void updates(
+              TimetableVersionExceptionControllerRecord201ResponseBuilder b)]) =
+      _$TimetableVersionExceptionControllerRecord201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TimetableVersionExceptionControllerRecord201ResponseBuilder b,
-  ) => b;
+          TimetableVersionExceptionControllerRecord201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TimetableVersionExceptionControllerRecord201Response>
-  get serializer =>
-      _$TimetableVersionExceptionControllerRecord201ResponseSerializer();
+      get serializer =>
+          _$TimetableVersionExceptionControllerRecord201ResponseSerializer();
 }
 
 class _$TimetableVersionExceptionControllerRecord201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TimetableVersionExceptionControllerRecord201Response
-        > {
+            TimetableVersionExceptionControllerRecord201Response> {
   @override
   final Iterable<Type> types = const [
     TimetableVersionExceptionControllerRecord201Response,
-    _$TimetableVersionExceptionControllerRecord201Response,
+    _$TimetableVersionExceptionControllerRecord201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$TimetableVersionExceptionControllerRecord201ResponseSerializer
     TimetableVersionExceptionControllerRecord201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -20,10 +20,8 @@ part 'cohort_export_delivery_notice_dto.g.dart';
 @BuiltValue()
 abstract class CohortExportDeliveryNoticeDto
     implements
-        Built<
-          CohortExportDeliveryNoticeDto,
-          CohortExportDeliveryNoticeDtoBuilder
-        > {
+        Built<CohortExportDeliveryNoticeDto,
+            CohortExportDeliveryNoticeDtoBuilder> {
   @BuiltValueField(wireName: r'export_id')
   String get exportId;
 
@@ -43,9 +41,9 @@ abstract class CohortExportDeliveryNoticeDto
 
   CohortExportDeliveryNoticeDto._();
 
-  factory CohortExportDeliveryNoticeDto([
-    void updates(CohortExportDeliveryNoticeDtoBuilder b),
-  ]) = _$CohortExportDeliveryNoticeDto;
+  factory CohortExportDeliveryNoticeDto(
+          [void updates(CohortExportDeliveryNoticeDtoBuilder b)]) =
+      _$CohortExportDeliveryNoticeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CohortExportDeliveryNoticeDtoBuilder b) => b;
@@ -60,7 +58,7 @@ class _$CohortExportDeliveryNoticeDtoSerializer
   @override
   final Iterable<Type> types = const [
     CohortExportDeliveryNoticeDto,
-    _$CohortExportDeliveryNoticeDto,
+    _$CohortExportDeliveryNoticeDto
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$CohortExportDeliveryNoticeDtoSerializer
     CohortExportDeliveryNoticeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -133,9 +129,8 @@ class _$CohortExportDeliveryNoticeDtoSerializer
         case r'purpose':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CohortExportDeliveryNoticeDtoPurposeEnum,
-            ),
+            specifiedType:
+                const FullType(CohortExportDeliveryNoticeDtoPurposeEnum),
           ) as CohortExportDeliveryNoticeDtoPurposeEnum;
           result.purpose = valueDes;
           break;
@@ -192,7 +187,7 @@ class _$CohortExportDeliveryNoticeDtoSerializer
 class CohortExportDeliveryNoticeDtoPurposeEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'DATA_SUBJECT_PORTABILITY')
   static const CohortExportDeliveryNoticeDtoPurposeEnum
-  DATA_SUBJECT_PORTABILITY =
+      DATA_SUBJECT_PORTABILITY =
       _$cohortExportDeliveryNoticeDtoPurposeEnum_DATA_SUBJECT_PORTABILITY;
   @BuiltValueEnumConst(wireName: r'ADMINISTRATIVE_REPORT')
   static const CohortExportDeliveryNoticeDtoPurposeEnum ADMINISTRATIVE_REPORT =

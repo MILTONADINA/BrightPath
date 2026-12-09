@@ -20,10 +20,8 @@ part 'university_research_supervision_read_controller_capacity200_response.g.dar
 @BuiltValue()
 abstract class UniversityResearchSupervisionReadControllerCapacity200Response
     implements
-        Built<
-          UniversityResearchSupervisionReadControllerCapacity200Response,
-          UniversityResearchSupervisionReadControllerCapacity200ResponseBuilder
-        > {
+        Built<UniversityResearchSupervisionReadControllerCapacity200Response,
+            UniversityResearchSupervisionReadControllerCapacity200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class UniversityResearchSupervisionReadControllerCapacity200Response
 
   UniversityResearchSupervisionReadControllerCapacity200Response._();
 
-  factory UniversityResearchSupervisionReadControllerCapacity200Response([
-    void updates(
-      UniversityResearchSupervisionReadControllerCapacity200ResponseBuilder b,
-    ),
-  ]) = _$UniversityResearchSupervisionReadControllerCapacity200Response;
+  factory UniversityResearchSupervisionReadControllerCapacity200Response(
+          [void updates(
+              UniversityResearchSupervisionReadControllerCapacity200ResponseBuilder
+                  b)]) =
+      _$UniversityResearchSupervisionReadControllerCapacity200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityResearchSupervisionReadControllerCapacity200ResponseBuilder b,
-  ) => b;
+          UniversityResearchSupervisionReadControllerCapacity200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    UniversityResearchSupervisionReadControllerCapacity200Response
-  >
-  get serializer =>
-      _$UniversityResearchSupervisionReadControllerCapacity200ResponseSerializer();
+          UniversityResearchSupervisionReadControllerCapacity200Response>
+      get serializer =>
+          _$UniversityResearchSupervisionReadControllerCapacity200ResponseSerializer();
 }
 
 class _$UniversityResearchSupervisionReadControllerCapacity200ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityResearchSupervisionReadControllerCapacity200Response
-        > {
+            UniversityResearchSupervisionReadControllerCapacity200Response> {
   @override
   final Iterable<Type> types = const [
     UniversityResearchSupervisionReadControllerCapacity200Response,
-    _$UniversityResearchSupervisionReadControllerCapacity200Response,
+    _$UniversityResearchSupervisionReadControllerCapacity200Response
   ];
 
   @override
@@ -85,9 +82,8 @@ class _$UniversityResearchSupervisionReadControllerCapacity200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(
-        UniversityResearchSupervisionCapacityViewDto,
-      ),
+      specifiedType:
+          const FullType(UniversityResearchSupervisionCapacityViewDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -111,11 +107,9 @@ class _$UniversityResearchSupervisionReadControllerCapacity200ResponseSerializer
     UniversityResearchSupervisionReadControllerCapacity200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -124,7 +118,7 @@ class _$UniversityResearchSupervisionReadControllerCapacity200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityResearchSupervisionReadControllerCapacity200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -141,9 +135,8 @@ class _$UniversityResearchSupervisionReadControllerCapacity200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityResearchSupervisionCapacityViewDto,
-            ),
+            specifiedType:
+                const FullType(UniversityResearchSupervisionCapacityViewDto),
           ) as UniversityResearchSupervisionCapacityViewDto;
           result.data.replace(valueDes);
           break;

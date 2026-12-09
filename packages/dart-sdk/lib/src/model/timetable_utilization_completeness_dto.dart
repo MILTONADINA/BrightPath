@@ -17,10 +17,8 @@ part 'timetable_utilization_completeness_dto.g.dart';
 @BuiltValue()
 abstract class TimetableUtilizationCompletenessDto
     implements
-        Built<
-          TimetableUtilizationCompletenessDto,
-          TimetableUtilizationCompletenessDtoBuilder
-        > {
+        Built<TimetableUtilizationCompletenessDto,
+            TimetableUtilizationCompletenessDtoBuilder> {
   @BuiltValueField(wireName: r'complete')
   bool get complete;
 
@@ -30,9 +28,9 @@ abstract class TimetableUtilizationCompletenessDto
 
   TimetableUtilizationCompletenessDto._();
 
-  factory TimetableUtilizationCompletenessDto([
-    void updates(TimetableUtilizationCompletenessDtoBuilder b),
-  ]) = _$TimetableUtilizationCompletenessDto;
+  factory TimetableUtilizationCompletenessDto(
+          [void updates(TimetableUtilizationCompletenessDtoBuilder b)]) =
+      _$TimetableUtilizationCompletenessDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableUtilizationCompletenessDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$TimetableUtilizationCompletenessDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableUtilizationCompletenessDto,
-    _$TimetableUtilizationCompletenessDto,
+    _$TimetableUtilizationCompletenessDto
   ];
 
   @override
@@ -66,9 +64,8 @@ class _$TimetableUtilizationCompletenessDtoSerializer
     yield r'reasons';
     yield serializers.serialize(
       object.reasons,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TimetableUtilizationCompletenessDtoReasonsEnum),
-      ]),
+      specifiedType: const FullType(BuiltList,
+          [FullType(TimetableUtilizationCompletenessDtoReasonsEnum)]),
     );
   }
 
@@ -78,11 +75,9 @@ class _$TimetableUtilizationCompletenessDtoSerializer
     TimetableUtilizationCompletenessDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -107,9 +102,8 @@ class _$TimetableUtilizationCompletenessDtoSerializer
         case r'reasons':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TimetableUtilizationCompletenessDtoReasonsEnum),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(TimetableUtilizationCompletenessDtoReasonsEnum)]),
           ) as BuiltList<TimetableUtilizationCompletenessDtoReasonsEnum>;
           result.reasons.replace(valueDes);
           break;
@@ -145,29 +139,30 @@ class _$TimetableUtilizationCompletenessDtoSerializer
 class TimetableUtilizationCompletenessDtoReasonsEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'no_published_version')
   static const TimetableUtilizationCompletenessDtoReasonsEnum
-  noPublishedVersion =
+      noPublishedVersion =
       _$timetableUtilizationCompletenessDtoReasonsEnum_noPublishedVersion;
   @BuiltValueEnumConst(wireName: r'policy_missing')
   static const TimetableUtilizationCompletenessDtoReasonsEnum policyMissing =
       _$timetableUtilizationCompletenessDtoReasonsEnum_policyMissing;
   @BuiltValueEnumConst(wireName: r'stale_policy_source')
   static const TimetableUtilizationCompletenessDtoReasonsEnum
-  stalePolicySource =
+      stalePolicySource =
       _$timetableUtilizationCompletenessDtoReasonsEnum_stalePolicySource;
   @BuiltValueEnumConst(wireName: r'interval_outside_period')
   static const TimetableUtilizationCompletenessDtoReasonsEnum
-  intervalOutsidePeriod =
+      intervalOutsidePeriod =
       _$timetableUtilizationCompletenessDtoReasonsEnum_intervalOutsidePeriod;
   @BuiltValueEnumConst(wireName: r'withdrawal_scheduled')
   static const TimetableUtilizationCompletenessDtoReasonsEnum
-  withdrawalScheduled =
+      withdrawalScheduled =
       _$timetableUtilizationCompletenessDtoReasonsEnum_withdrawalScheduled;
 
   static Serializer<TimetableUtilizationCompletenessDtoReasonsEnum>
-  get serializer => _$timetableUtilizationCompletenessDtoReasonsEnumSerializer;
+      get serializer =>
+          _$timetableUtilizationCompletenessDtoReasonsEnumSerializer;
 
   const TimetableUtilizationCompletenessDtoReasonsEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TimetableUtilizationCompletenessDtoReasonsEnum> get values =>
       _$timetableUtilizationCompletenessDtoReasonsEnumValues;

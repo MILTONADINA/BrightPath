@@ -18,10 +18,8 @@ part 'staff_work_leave_capture_capabilities_response_dto.g.dart';
 @BuiltValue()
 abstract class StaffWorkLeaveCaptureCapabilitiesResponseDto
     implements
-        Built<
-          StaffWorkLeaveCaptureCapabilitiesResponseDto,
-          StaffWorkLeaveCaptureCapabilitiesResponseDtoBuilder
-        > {
+        Built<StaffWorkLeaveCaptureCapabilitiesResponseDto,
+            StaffWorkLeaveCaptureCapabilitiesResponseDtoBuilder> {
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
 
@@ -30,18 +28,20 @@ abstract class StaffWorkLeaveCaptureCapabilitiesResponseDto
 
   StaffWorkLeaveCaptureCapabilitiesResponseDto._();
 
-  factory StaffWorkLeaveCaptureCapabilitiesResponseDto([
-    void updates(StaffWorkLeaveCaptureCapabilitiesResponseDtoBuilder b),
-  ]) = _$StaffWorkLeaveCaptureCapabilitiesResponseDto;
+  factory StaffWorkLeaveCaptureCapabilitiesResponseDto(
+          [void updates(
+              StaffWorkLeaveCaptureCapabilitiesResponseDtoBuilder b)]) =
+      _$StaffWorkLeaveCaptureCapabilitiesResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    StaffWorkLeaveCaptureCapabilitiesResponseDtoBuilder b,
-  ) => b;
+          StaffWorkLeaveCaptureCapabilitiesResponseDtoBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<StaffWorkLeaveCaptureCapabilitiesResponseDto>
-  get serializer => _$StaffWorkLeaveCaptureCapabilitiesResponseDtoSerializer();
+      get serializer =>
+          _$StaffWorkLeaveCaptureCapabilitiesResponseDtoSerializer();
 }
 
 class _$StaffWorkLeaveCaptureCapabilitiesResponseDtoSerializer
@@ -50,7 +50,7 @@ class _$StaffWorkLeaveCaptureCapabilitiesResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffWorkLeaveCaptureCapabilitiesResponseDto,
-    _$StaffWorkLeaveCaptureCapabilitiesResponseDto,
+    _$StaffWorkLeaveCaptureCapabilitiesResponseDto
   ];
 
   @override
@@ -69,9 +69,8 @@ class _$StaffWorkLeaveCaptureCapabilitiesResponseDtoSerializer
     yield r'channels';
     yield serializers.serialize(
       object.channels,
-      specifiedType: const FullType(BuiltList, [
-        FullType(StaffWorkLeaveCaptureChannelDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(StaffWorkLeaveCaptureChannelDto)]),
     );
   }
 
@@ -81,11 +80,9 @@ class _$StaffWorkLeaveCaptureCapabilitiesResponseDtoSerializer
     StaffWorkLeaveCaptureCapabilitiesResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -110,9 +107,8 @@ class _$StaffWorkLeaveCaptureCapabilitiesResponseDtoSerializer
         case r'channels':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(StaffWorkLeaveCaptureChannelDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(StaffWorkLeaveCaptureChannelDto)]),
           ) as BuiltList<StaffWorkLeaveCaptureChannelDto>;
           result.channels.replace(valueDes);
           break;

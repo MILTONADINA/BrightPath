@@ -30,10 +30,8 @@ part 'cohort_profiles_approve_signal_inventory_dto.g.dart';
 @BuiltValue()
 abstract class CohortProfilesApproveSignalInventoryDto
     implements
-        Built<
-          CohortProfilesApproveSignalInventoryDto,
-          CohortProfilesApproveSignalInventoryDtoBuilder
-        > {
+        Built<CohortProfilesApproveSignalInventoryDto,
+            CohortProfilesApproveSignalInventoryDtoBuilder> {
   /// Stable intent id; a replay with a different body is refused
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -82,9 +80,9 @@ abstract class CohortProfilesApproveSignalInventoryDto
 
   CohortProfilesApproveSignalInventoryDto._();
 
-  factory CohortProfilesApproveSignalInventoryDto([
-    void updates(CohortProfilesApproveSignalInventoryDtoBuilder b),
-  ]) = _$CohortProfilesApproveSignalInventoryDto;
+  factory CohortProfilesApproveSignalInventoryDto(
+          [void updates(CohortProfilesApproveSignalInventoryDtoBuilder b)]) =
+      _$CohortProfilesApproveSignalInventoryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CohortProfilesApproveSignalInventoryDtoBuilder b) => b;
@@ -99,7 +97,7 @@ class _$CohortProfilesApproveSignalInventoryDtoSerializer
   @override
   final Iterable<Type> types = const [
     CohortProfilesApproveSignalInventoryDto,
-    _$CohortProfilesApproveSignalInventoryDto,
+    _$CohortProfilesApproveSignalInventoryDto
   ];
 
   @override
@@ -119,8 +117,7 @@ class _$CohortProfilesApproveSignalInventoryDtoSerializer
     yield serializers.serialize(
       object.inventoryType,
       specifiedType: const FullType(
-        CohortProfilesApproveSignalInventoryDtoInventoryTypeEnum,
-      ),
+          CohortProfilesApproveSignalInventoryDtoInventoryTypeEnum),
     );
     yield r'journey';
     yield serializers.serialize(
@@ -135,9 +132,8 @@ class _$CohortProfilesApproveSignalInventoryDtoSerializer
     yield r'unit';
     yield serializers.serialize(
       object.unit,
-      specifiedType: const FullType(
-        CohortProfilesApproveSignalInventoryDtoUnitEnum,
-      ),
+      specifiedType:
+          const FullType(CohortProfilesApproveSignalInventoryDtoUnitEnum),
     );
     yield r'outcome_values';
     yield serializers.serialize(
@@ -147,16 +143,14 @@ class _$CohortProfilesApproveSignalInventoryDtoSerializer
     yield r'fields';
     yield serializers.serialize(
       object.fields,
-      specifiedType: const FullType(BuiltList, [
-        FullType(CohortProfilesSignalFieldDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(CohortProfilesSignalFieldDto)]),
     );
     yield r'labels';
     yield serializers.serialize(
       object.labels,
-      specifiedType: const FullType(BuiltList, [
-        FullType(CohortProfilesSignalLabelDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(CohortProfilesSignalLabelDto)]),
     );
     yield r'retention_class';
     yield serializers.serialize(
@@ -191,11 +185,9 @@ class _$CohortProfilesApproveSignalInventoryDtoSerializer
     CohortProfilesApproveSignalInventoryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -221,8 +213,7 @@ class _$CohortProfilesApproveSignalInventoryDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              CohortProfilesApproveSignalInventoryDtoInventoryTypeEnum,
-            ),
+                CohortProfilesApproveSignalInventoryDtoInventoryTypeEnum),
           ) as CohortProfilesApproveSignalInventoryDtoInventoryTypeEnum;
           result.inventoryType = valueDes;
           break;
@@ -243,9 +234,8 @@ class _$CohortProfilesApproveSignalInventoryDtoSerializer
         case r'unit':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CohortProfilesApproveSignalInventoryDtoUnitEnum,
-            ),
+            specifiedType:
+                const FullType(CohortProfilesApproveSignalInventoryDtoUnitEnum),
           ) as CohortProfilesApproveSignalInventoryDtoUnitEnum;
           result.unit = valueDes;
           break;
@@ -259,18 +249,16 @@ class _$CohortProfilesApproveSignalInventoryDtoSerializer
         case r'fields':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CohortProfilesSignalFieldDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(CohortProfilesSignalFieldDto)]),
           ) as BuiltList<CohortProfilesSignalFieldDto>;
           result.fields.replace(valueDes);
           break;
         case r'labels':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CohortProfilesSignalLabelDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(CohortProfilesSignalLabelDto)]),
           ) as BuiltList<CohortProfilesSignalLabelDto>;
           result.labels.replace(valueDes);
           break;
@@ -342,11 +330,11 @@ class CohortProfilesApproveSignalInventoryDtoInventoryTypeEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'OPERATIONS')
   static const CohortProfilesApproveSignalInventoryDtoInventoryTypeEnum
-  OPERATIONS =
+      OPERATIONS =
       _$cohortProfilesApproveSignalInventoryDtoInventoryTypeEnum_OPERATIONS;
   @BuiltValueEnumConst(wireName: r'ANALYTICS')
   static const CohortProfilesApproveSignalInventoryDtoInventoryTypeEnum
-  ANALYTICS =
+      ANALYTICS =
       _$cohortProfilesApproveSignalInventoryDtoInventoryTypeEnum_ANALYTICS;
   @BuiltValueEnumConst(wireName: r'CRASH')
   static const CohortProfilesApproveSignalInventoryDtoInventoryTypeEnum CRASH =
@@ -356,18 +344,18 @@ class CohortProfilesApproveSignalInventoryDtoInventoryTypeEnum
       _$cohortProfilesApproveSignalInventoryDtoInventoryTypeEnum_REPLAY;
 
   static Serializer<CohortProfilesApproveSignalInventoryDtoInventoryTypeEnum>
-  get serializer =>
-      _$cohortProfilesApproveSignalInventoryDtoInventoryTypeEnumSerializer;
+      get serializer =>
+          _$cohortProfilesApproveSignalInventoryDtoInventoryTypeEnumSerializer;
 
   const CohortProfilesApproveSignalInventoryDtoInventoryTypeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<CohortProfilesApproveSignalInventoryDtoInventoryTypeEnum>
-  get values =>
-      _$cohortProfilesApproveSignalInventoryDtoInventoryTypeEnumValues;
+      get values =>
+          _$cohortProfilesApproveSignalInventoryDtoInventoryTypeEnumValues;
   static CohortProfilesApproveSignalInventoryDtoInventoryTypeEnum valueOf(
-    String name,
-  ) => _$cohortProfilesApproveSignalInventoryDtoInventoryTypeEnumValueOf(name);
+          String name) =>
+      _$cohortProfilesApproveSignalInventoryDtoInventoryTypeEnumValueOf(name);
 }
 
 class CohortProfilesApproveSignalInventoryDtoUnitEnum extends EnumClass {
@@ -388,10 +376,11 @@ class CohortProfilesApproveSignalInventoryDtoUnitEnum extends EnumClass {
       _$cohortProfilesApproveSignalInventoryDtoUnitEnum_ratio;
 
   static Serializer<CohortProfilesApproveSignalInventoryDtoUnitEnum>
-  get serializer => _$cohortProfilesApproveSignalInventoryDtoUnitEnumSerializer;
+      get serializer =>
+          _$cohortProfilesApproveSignalInventoryDtoUnitEnumSerializer;
 
   const CohortProfilesApproveSignalInventoryDtoUnitEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<CohortProfilesApproveSignalInventoryDtoUnitEnum> get values =>
       _$cohortProfilesApproveSignalInventoryDtoUnitEnumValues;

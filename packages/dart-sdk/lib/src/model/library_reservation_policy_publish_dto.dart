@@ -17,10 +17,8 @@ part 'library_reservation_policy_publish_dto.g.dart';
 @BuiltValue()
 abstract class LibraryReservationPolicyPublishDto
     implements
-        Built<
-          LibraryReservationPolicyPublishDto,
-          LibraryReservationPolicyPublishDtoBuilder
-        > {
+        Built<LibraryReservationPolicyPublishDto,
+            LibraryReservationPolicyPublishDtoBuilder> {
   /// School the policy governs
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
@@ -35,9 +33,9 @@ abstract class LibraryReservationPolicyPublishDto
 
   LibraryReservationPolicyPublishDto._();
 
-  factory LibraryReservationPolicyPublishDto([
-    void updates(LibraryReservationPolicyPublishDtoBuilder b),
-  ]) = _$LibraryReservationPolicyPublishDto;
+  factory LibraryReservationPolicyPublishDto(
+          [void updates(LibraryReservationPolicyPublishDtoBuilder b)]) =
+      _$LibraryReservationPolicyPublishDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LibraryReservationPolicyPublishDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$LibraryReservationPolicyPublishDtoSerializer
   @override
   final Iterable<Type> types = const [
     LibraryReservationPolicyPublishDto,
-    _$LibraryReservationPolicyPublishDto,
+    _$LibraryReservationPolicyPublishDto
   ];
 
   @override
@@ -86,11 +84,9 @@ class _$LibraryReservationPolicyPublishDtoSerializer
     LibraryReservationPolicyPublishDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

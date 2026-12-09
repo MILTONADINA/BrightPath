@@ -18,10 +18,8 @@ part 'country_profile_validate_contact_dto.g.dart';
 @BuiltValue()
 abstract class CountryProfileValidateContactDto
     implements
-        Built<
-          CountryProfileValidateContactDto,
-          CountryProfileValidateContactDtoBuilder
-        > {
+        Built<CountryProfileValidateContactDto,
+            CountryProfileValidateContactDtoBuilder> {
   @BuiltValueField(wireName: r'kind')
   CountryProfileValidateContactDtoKindEnum get kind;
   // enum kindEnum {  PHONE,  ADDRESS,  };
@@ -35,9 +33,9 @@ abstract class CountryProfileValidateContactDto
 
   CountryProfileValidateContactDto._();
 
-  factory CountryProfileValidateContactDto([
-    void updates(CountryProfileValidateContactDtoBuilder b),
-  ]) = _$CountryProfileValidateContactDto;
+  factory CountryProfileValidateContactDto(
+          [void updates(CountryProfileValidateContactDtoBuilder b)]) =
+      _$CountryProfileValidateContactDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CountryProfileValidateContactDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$CountryProfileValidateContactDtoSerializer
   @override
   final Iterable<Type> types = const [
     CountryProfileValidateContactDto,
-    _$CountryProfileValidateContactDto,
+    _$CountryProfileValidateContactDto
   ];
 
   @override
@@ -88,11 +86,9 @@ class _$CountryProfileValidateContactDtoSerializer
     CountryProfileValidateContactDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -110,9 +106,8 @@ class _$CountryProfileValidateContactDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CountryProfileValidateContactDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(CountryProfileValidateContactDtoKindEnum),
           ) as CountryProfileValidateContactDtoKindEnum;
           result.kind = valueDes;
           break;

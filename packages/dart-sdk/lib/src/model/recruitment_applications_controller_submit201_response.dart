@@ -20,10 +20,8 @@ part 'recruitment_applications_controller_submit201_response.g.dart';
 @BuiltValue()
 abstract class RecruitmentApplicationsControllerSubmit201Response
     implements
-        Built<
-          RecruitmentApplicationsControllerSubmit201Response,
-          RecruitmentApplicationsControllerSubmit201ResponseBuilder
-        > {
+        Built<RecruitmentApplicationsControllerSubmit201Response,
+            RecruitmentApplicationsControllerSubmit201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class RecruitmentApplicationsControllerSubmit201Response
 
   RecruitmentApplicationsControllerSubmit201Response._();
 
-  factory RecruitmentApplicationsControllerSubmit201Response([
-    void updates(RecruitmentApplicationsControllerSubmit201ResponseBuilder b),
-  ]) = _$RecruitmentApplicationsControllerSubmit201Response;
+  factory RecruitmentApplicationsControllerSubmit201Response(
+          [void updates(
+              RecruitmentApplicationsControllerSubmit201ResponseBuilder b)]) =
+      _$RecruitmentApplicationsControllerSubmit201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RecruitmentApplicationsControllerSubmit201ResponseBuilder b,
-  ) => b;
+          RecruitmentApplicationsControllerSubmit201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RecruitmentApplicationsControllerSubmit201Response>
-  get serializer =>
-      _$RecruitmentApplicationsControllerSubmit201ResponseSerializer();
+      get serializer =>
+          _$RecruitmentApplicationsControllerSubmit201ResponseSerializer();
 }
 
 class _$RecruitmentApplicationsControllerSubmit201ResponseSerializer
     implements
         PrimitiveSerializer<
-          RecruitmentApplicationsControllerSubmit201Response
-        > {
+            RecruitmentApplicationsControllerSubmit201Response> {
   @override
   final Iterable<Type> types = const [
     RecruitmentApplicationsControllerSubmit201Response,
-    _$RecruitmentApplicationsControllerSubmit201Response,
+    _$RecruitmentApplicationsControllerSubmit201Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$RecruitmentApplicationsControllerSubmit201ResponseSerializer
     RecruitmentApplicationsControllerSubmit201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

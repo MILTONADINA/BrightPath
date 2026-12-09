@@ -20,10 +20,8 @@ part 'tertiary_feature_phone_check_in_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryFeaturePhoneCheckInDto
     implements
-        Built<
-          TertiaryFeaturePhoneCheckInDto,
-          TertiaryFeaturePhoneCheckInDtoBuilder
-        > {
+        Built<TertiaryFeaturePhoneCheckInDto,
+            TertiaryFeaturePhoneCheckInDtoBuilder> {
   @BuiltValueField(wireName: r'channel')
   TertiaryFeaturePhoneCheckInDtoChannelEnum get channel;
   // enum channelEnum {  SMS,  USSD,  };
@@ -44,9 +42,9 @@ abstract class TertiaryFeaturePhoneCheckInDto
 
   TertiaryFeaturePhoneCheckInDto._();
 
-  factory TertiaryFeaturePhoneCheckInDto([
-    void updates(TertiaryFeaturePhoneCheckInDtoBuilder b),
-  ]) = _$TertiaryFeaturePhoneCheckInDto;
+  factory TertiaryFeaturePhoneCheckInDto(
+          [void updates(TertiaryFeaturePhoneCheckInDtoBuilder b)]) =
+      _$TertiaryFeaturePhoneCheckInDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryFeaturePhoneCheckInDtoBuilder b) => b;
@@ -61,7 +59,7 @@ class _$TertiaryFeaturePhoneCheckInDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryFeaturePhoneCheckInDto,
-    _$TertiaryFeaturePhoneCheckInDto,
+    _$TertiaryFeaturePhoneCheckInDto
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$TertiaryFeaturePhoneCheckInDtoSerializer
     TertiaryFeaturePhoneCheckInDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -129,9 +125,8 @@ class _$TertiaryFeaturePhoneCheckInDtoSerializer
         case r'channel':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryFeaturePhoneCheckInDtoChannelEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryFeaturePhoneCheckInDtoChannelEnum),
           ) as TertiaryFeaturePhoneCheckInDtoChannelEnum;
           result.channel = valueDes;
           break;

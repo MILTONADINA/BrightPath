@@ -18,10 +18,8 @@ part 'passkey_authentication_result_dto.g.dart';
 @BuiltValue()
 abstract class PasskeyAuthenticationResultDto
     implements
-        Built<
-          PasskeyAuthenticationResultDto,
-          PasskeyAuthenticationResultDtoBuilder
-        > {
+        Built<PasskeyAuthenticationResultDto,
+            PasskeyAuthenticationResultDtoBuilder> {
   @BuiltValueField(wireName: r'assertionVerified')
   bool get assertionVerified;
 
@@ -34,9 +32,9 @@ abstract class PasskeyAuthenticationResultDto
 
   PasskeyAuthenticationResultDto._();
 
-  factory PasskeyAuthenticationResultDto([
-    void updates(PasskeyAuthenticationResultDtoBuilder b),
-  ]) = _$PasskeyAuthenticationResultDto;
+  factory PasskeyAuthenticationResultDto(
+          [void updates(PasskeyAuthenticationResultDtoBuilder b)]) =
+      _$PasskeyAuthenticationResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PasskeyAuthenticationResultDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$PasskeyAuthenticationResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     PasskeyAuthenticationResultDto,
-    _$PasskeyAuthenticationResultDto,
+    _$PasskeyAuthenticationResultDto
   ];
 
   @override
@@ -75,9 +73,8 @@ class _$PasskeyAuthenticationResultDtoSerializer
     yield r'exchangeType';
     yield serializers.serialize(
       object.exchangeType,
-      specifiedType: const FullType(
-        PasskeyAuthenticationResultDtoExchangeTypeEnum,
-      ),
+      specifiedType:
+          const FullType(PasskeyAuthenticationResultDtoExchangeTypeEnum),
     );
   }
 
@@ -87,11 +84,9 @@ class _$PasskeyAuthenticationResultDtoSerializer
     PasskeyAuthenticationResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,9 +118,8 @@ class _$PasskeyAuthenticationResultDtoSerializer
         case r'exchangeType':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PasskeyAuthenticationResultDtoExchangeTypeEnum,
-            ),
+            specifiedType:
+                const FullType(PasskeyAuthenticationResultDtoExchangeTypeEnum),
           ) as PasskeyAuthenticationResultDtoExchangeTypeEnum;
           result.exchangeType = valueDes;
           break;
@@ -164,10 +158,11 @@ class PasskeyAuthenticationResultDtoExchangeTypeEnum extends EnumClass {
       _$passkeyAuthenticationResultDtoExchangeTypeEnum_magiclink;
 
   static Serializer<PasskeyAuthenticationResultDtoExchangeTypeEnum>
-  get serializer => _$passkeyAuthenticationResultDtoExchangeTypeEnumSerializer;
+      get serializer =>
+          _$passkeyAuthenticationResultDtoExchangeTypeEnumSerializer;
 
   const PasskeyAuthenticationResultDtoExchangeTypeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<PasskeyAuthenticationResultDtoExchangeTypeEnum> get values =>
       _$passkeyAuthenticationResultDtoExchangeTypeEnumValues;

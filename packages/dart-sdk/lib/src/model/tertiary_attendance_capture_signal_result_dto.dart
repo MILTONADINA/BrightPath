@@ -25,10 +25,8 @@ part 'tertiary_attendance_capture_signal_result_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryAttendanceCaptureSignalResultDto
     implements
-        Built<
-          TertiaryAttendanceCaptureSignalResultDto,
-          TertiaryAttendanceCaptureSignalResultDtoBuilder
-        > {
+        Built<TertiaryAttendanceCaptureSignalResultDto,
+            TertiaryAttendanceCaptureSignalResultDtoBuilder> {
   @BuiltValueField(wireName: r'signal_id')
   String get signalId;
 
@@ -57,7 +55,7 @@ abstract class TertiaryAttendanceCaptureSignalResultDto
   /// Learner decision after intake (unchanged by the signal); null when off-roster
   @BuiltValueField(wireName: r'learner_decision')
   TertiaryAttendanceCaptureSignalResultDtoLearnerDecisionEnum?
-  get learnerDecision;
+      get learnerDecision;
   // enum learnerDecisionEnum {  unmarked,  present,  absent,  late,  excused,  };
 
   @BuiltValueField(wireName: r'capture_time')
@@ -65,9 +63,9 @@ abstract class TertiaryAttendanceCaptureSignalResultDto
 
   TertiaryAttendanceCaptureSignalResultDto._();
 
-  factory TertiaryAttendanceCaptureSignalResultDto([
-    void updates(TertiaryAttendanceCaptureSignalResultDtoBuilder b),
-  ]) = _$TertiaryAttendanceCaptureSignalResultDto;
+  factory TertiaryAttendanceCaptureSignalResultDto(
+          [void updates(TertiaryAttendanceCaptureSignalResultDtoBuilder b)]) =
+      _$TertiaryAttendanceCaptureSignalResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryAttendanceCaptureSignalResultDtoBuilder b) => b;
@@ -82,7 +80,7 @@ class _$TertiaryAttendanceCaptureSignalResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceCaptureSignalResultDto,
-    _$TertiaryAttendanceCaptureSignalResultDto,
+    _$TertiaryAttendanceCaptureSignalResultDto
   ];
 
   @override
@@ -111,16 +109,14 @@ class _$TertiaryAttendanceCaptureSignalResultDtoSerializer
     yield r'method';
     yield serializers.serialize(
       object.method,
-      specifiedType: const FullType(
-        TertiaryAttendanceCaptureSignalResultDtoMethodEnum,
-      ),
+      specifiedType:
+          const FullType(TertiaryAttendanceCaptureSignalResultDtoMethodEnum),
     );
     yield r'outcome';
     yield serializers.serialize(
       object.outcome,
-      specifiedType: const FullType(
-        TertiaryAttendanceCaptureSignalResultDtoOutcomeEnum,
-      ),
+      specifiedType:
+          const FullType(TertiaryAttendanceCaptureSignalResultDtoOutcomeEnum),
     );
     yield r'rejection_reason';
     yield object.rejectionReason == null
@@ -140,8 +136,7 @@ class _$TertiaryAttendanceCaptureSignalResultDtoSerializer
         : serializers.serialize(
             object.learnerDecision,
             specifiedType: const FullType.nullable(
-              TertiaryAttendanceCaptureSignalResultDtoLearnerDecisionEnum,
-            ),
+                TertiaryAttendanceCaptureSignalResultDtoLearnerDecisionEnum),
           );
     yield r'capture_time';
     yield serializers.serialize(
@@ -156,11 +151,9 @@ class _$TertiaryAttendanceCaptureSignalResultDtoSerializer
     TertiaryAttendanceCaptureSignalResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -200,8 +193,7 @@ class _$TertiaryAttendanceCaptureSignalResultDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              TertiaryAttendanceCaptureSignalResultDtoMethodEnum,
-            ),
+                TertiaryAttendanceCaptureSignalResultDtoMethodEnum),
           ) as TertiaryAttendanceCaptureSignalResultDtoMethodEnum;
           result.method = valueDes;
           break;
@@ -209,8 +201,7 @@ class _$TertiaryAttendanceCaptureSignalResultDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              TertiaryAttendanceCaptureSignalResultDtoOutcomeEnum,
-            ),
+                TertiaryAttendanceCaptureSignalResultDtoOutcomeEnum),
           ) as TertiaryAttendanceCaptureSignalResultDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
@@ -233,8 +224,7 @@ class _$TertiaryAttendanceCaptureSignalResultDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              TertiaryAttendanceCaptureSignalResultDtoLearnerDecisionEnum,
-            ),
+                TertiaryAttendanceCaptureSignalResultDtoLearnerDecisionEnum),
           ) as TertiaryAttendanceCaptureSignalResultDtoLearnerDecisionEnum?;
           if (valueDes == null) continue;
           result.learnerDecision = valueDes;
@@ -290,23 +280,23 @@ class TertiaryAttendanceCaptureSignalResultDtoMethodEnum extends EnumClass {
       _$tertiaryAttendanceCaptureSignalResultDtoMethodEnum_biometric;
 
   static Serializer<TertiaryAttendanceCaptureSignalResultDtoMethodEnum>
-  get serializer =>
-      _$tertiaryAttendanceCaptureSignalResultDtoMethodEnumSerializer;
+      get serializer =>
+          _$tertiaryAttendanceCaptureSignalResultDtoMethodEnumSerializer;
 
   const TertiaryAttendanceCaptureSignalResultDtoMethodEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TertiaryAttendanceCaptureSignalResultDtoMethodEnum>
-  get values => _$tertiaryAttendanceCaptureSignalResultDtoMethodEnumValues;
+      get values => _$tertiaryAttendanceCaptureSignalResultDtoMethodEnumValues;
   static TertiaryAttendanceCaptureSignalResultDtoMethodEnum valueOf(
-    String name,
-  ) => _$tertiaryAttendanceCaptureSignalResultDtoMethodEnumValueOf(name);
+          String name) =>
+      _$tertiaryAttendanceCaptureSignalResultDtoMethodEnumValueOf(name);
 }
 
 class TertiaryAttendanceCaptureSignalResultDtoOutcomeEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'ACCEPTED_AS_EVIDENCE')
   static const TertiaryAttendanceCaptureSignalResultDtoOutcomeEnum
-  ACCEPTED_AS_EVIDENCE =
+      ACCEPTED_AS_EVIDENCE =
       _$tertiaryAttendanceCaptureSignalResultDtoOutcomeEnum_ACCEPTED_AS_EVIDENCE;
   @BuiltValueEnumConst(wireName: r'REJECTED')
   static const TertiaryAttendanceCaptureSignalResultDtoOutcomeEnum REJECTED =
@@ -316,17 +306,17 @@ class TertiaryAttendanceCaptureSignalResultDtoOutcomeEnum extends EnumClass {
       _$tertiaryAttendanceCaptureSignalResultDtoOutcomeEnum_QUARANTINED;
 
   static Serializer<TertiaryAttendanceCaptureSignalResultDtoOutcomeEnum>
-  get serializer =>
-      _$tertiaryAttendanceCaptureSignalResultDtoOutcomeEnumSerializer;
+      get serializer =>
+          _$tertiaryAttendanceCaptureSignalResultDtoOutcomeEnumSerializer;
 
   const TertiaryAttendanceCaptureSignalResultDtoOutcomeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TertiaryAttendanceCaptureSignalResultDtoOutcomeEnum>
-  get values => _$tertiaryAttendanceCaptureSignalResultDtoOutcomeEnumValues;
+      get values => _$tertiaryAttendanceCaptureSignalResultDtoOutcomeEnumValues;
   static TertiaryAttendanceCaptureSignalResultDtoOutcomeEnum valueOf(
-    String name,
-  ) => _$tertiaryAttendanceCaptureSignalResultDtoOutcomeEnumValueOf(name);
+          String name) =>
+      _$tertiaryAttendanceCaptureSignalResultDtoOutcomeEnumValueOf(name);
 }
 
 class TertiaryAttendanceCaptureSignalResultDtoLearnerDecisionEnum
@@ -334,45 +324,46 @@ class TertiaryAttendanceCaptureSignalResultDtoLearnerDecisionEnum
   /// Learner decision after intake (unchanged by the signal); null when off-roster
   @BuiltValueEnumConst(wireName: r'unmarked')
   static const TertiaryAttendanceCaptureSignalResultDtoLearnerDecisionEnum
-  unmarked =
+      unmarked =
       _$tertiaryAttendanceCaptureSignalResultDtoLearnerDecisionEnum_unmarked;
 
   /// Learner decision after intake (unchanged by the signal); null when off-roster
   @BuiltValueEnumConst(wireName: r'present')
   static const TertiaryAttendanceCaptureSignalResultDtoLearnerDecisionEnum
-  present =
+      present =
       _$tertiaryAttendanceCaptureSignalResultDtoLearnerDecisionEnum_present;
 
   /// Learner decision after intake (unchanged by the signal); null when off-roster
   @BuiltValueEnumConst(wireName: r'absent')
   static const TertiaryAttendanceCaptureSignalResultDtoLearnerDecisionEnum
-  absent = _$tertiaryAttendanceCaptureSignalResultDtoLearnerDecisionEnum_absent;
+      absent =
+      _$tertiaryAttendanceCaptureSignalResultDtoLearnerDecisionEnum_absent;
 
   /// Learner decision after intake (unchanged by the signal); null when off-roster
   @BuiltValueEnumConst(wireName: r'late')
   static const TertiaryAttendanceCaptureSignalResultDtoLearnerDecisionEnum
-  late_ = _$tertiaryAttendanceCaptureSignalResultDtoLearnerDecisionEnum_late_;
+      late_ =
+      _$tertiaryAttendanceCaptureSignalResultDtoLearnerDecisionEnum_late_;
 
   /// Learner decision after intake (unchanged by the signal); null when off-roster
   @BuiltValueEnumConst(wireName: r'excused')
   static const TertiaryAttendanceCaptureSignalResultDtoLearnerDecisionEnum
-  excused =
+      excused =
       _$tertiaryAttendanceCaptureSignalResultDtoLearnerDecisionEnum_excused;
 
   static Serializer<TertiaryAttendanceCaptureSignalResultDtoLearnerDecisionEnum>
-  get serializer =>
-      _$tertiaryAttendanceCaptureSignalResultDtoLearnerDecisionEnumSerializer;
+      get serializer =>
+          _$tertiaryAttendanceCaptureSignalResultDtoLearnerDecisionEnumSerializer;
 
   const TertiaryAttendanceCaptureSignalResultDtoLearnerDecisionEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<TertiaryAttendanceCaptureSignalResultDtoLearnerDecisionEnum>
-  get values =>
-      _$tertiaryAttendanceCaptureSignalResultDtoLearnerDecisionEnumValues;
+      get values =>
+          _$tertiaryAttendanceCaptureSignalResultDtoLearnerDecisionEnumValues;
   static TertiaryAttendanceCaptureSignalResultDtoLearnerDecisionEnum valueOf(
-    String name,
-  ) => _$tertiaryAttendanceCaptureSignalResultDtoLearnerDecisionEnumValueOf(
-    name,
-  );
+          String name) =>
+      _$tertiaryAttendanceCaptureSignalResultDtoLearnerDecisionEnumValueOf(
+          name);
 }

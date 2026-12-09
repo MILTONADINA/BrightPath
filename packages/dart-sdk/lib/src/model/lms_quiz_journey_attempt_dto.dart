@@ -71,9 +71,9 @@ abstract class LmsQuizJourneyAttemptDto
 
   LmsQuizJourneyAttemptDto._();
 
-  factory LmsQuizJourneyAttemptDto([
-    void updates(LmsQuizJourneyAttemptDtoBuilder b),
-  ]) = _$LmsQuizJourneyAttemptDto;
+  factory LmsQuizJourneyAttemptDto(
+          [void updates(LmsQuizJourneyAttemptDtoBuilder b)]) =
+      _$LmsQuizJourneyAttemptDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsQuizJourneyAttemptDtoBuilder b) => b;
@@ -88,7 +88,7 @@ class _$LmsQuizJourneyAttemptDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsQuizJourneyAttemptDto,
-    _$LmsQuizJourneyAttemptDto,
+    _$LmsQuizJourneyAttemptDto
   ];
 
   @override
@@ -160,9 +160,8 @@ class _$LmsQuizJourneyAttemptDtoSerializer
       yield r'questions';
       yield serializers.serialize(
         object.questions,
-        specifiedType: const FullType(BuiltList, [
-          FullType(LmsQuizJourneyQuestionRefDto),
-        ]),
+        specifiedType:
+            const FullType(BuiltList, [FullType(LmsQuizJourneyQuestionRefDto)]),
       );
     }
   }
@@ -173,11 +172,9 @@ class _$LmsQuizJourneyAttemptDtoSerializer
     LmsQuizJourneyAttemptDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -273,9 +270,8 @@ class _$LmsQuizJourneyAttemptDtoSerializer
         case r'questions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsQuizJourneyQuestionRefDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(LmsQuizJourneyQuestionRefDto)]),
           ) as BuiltList<LmsQuizJourneyQuestionRefDto>;
           result.questions.replace(valueDes);
           break;

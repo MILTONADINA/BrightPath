@@ -104,9 +104,9 @@ abstract class PrivacyRightsCaseViewDto
 
   PrivacyRightsCaseViewDto._();
 
-  factory PrivacyRightsCaseViewDto([
-    void updates(PrivacyRightsCaseViewDtoBuilder b),
-  ]) = _$PrivacyRightsCaseViewDto;
+  factory PrivacyRightsCaseViewDto(
+          [void updates(PrivacyRightsCaseViewDtoBuilder b)]) =
+      _$PrivacyRightsCaseViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyRightsCaseViewDtoBuilder b) => b;
@@ -121,7 +121,7 @@ class _$PrivacyRightsCaseViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyRightsCaseViewDto,
-    _$PrivacyRightsCaseViewDto,
+    _$PrivacyRightsCaseViewDto
   ];
 
   @override
@@ -162,9 +162,8 @@ class _$PrivacyRightsCaseViewDtoSerializer
     yield r'requester_authority';
     yield serializers.serialize(
       object.requesterAuthority,
-      specifiedType: const FullType(
-        PrivacyRightsCaseViewDtoRequesterAuthorityEnum,
-      ),
+      specifiedType:
+          const FullType(PrivacyRightsCaseViewDtoRequesterAuthorityEnum),
     );
     yield r'subject_ref';
     yield object.subjectRef == null
@@ -218,9 +217,8 @@ class _$PrivacyRightsCaseViewDtoSerializer
         ? null
         : serializers.serialize(
             object.decision,
-            specifiedType: const FullType.nullable(
-              PrivacyRightsCaseViewDtoDecisionEnum,
-            ),
+            specifiedType:
+                const FullType.nullable(PrivacyRightsCaseViewDtoDecisionEnum),
           );
     yield r'decision_reason';
     yield object.decisionReason == null
@@ -266,11 +264,9 @@ class _$PrivacyRightsCaseViewDtoSerializer
     PrivacyRightsCaseViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -317,18 +313,16 @@ class _$PrivacyRightsCaseViewDtoSerializer
         case r'intake_channel':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PrivacyRightsCaseViewDtoIntakeChannelEnum,
-            ),
+            specifiedType:
+                const FullType(PrivacyRightsCaseViewDtoIntakeChannelEnum),
           ) as PrivacyRightsCaseViewDtoIntakeChannelEnum;
           result.intakeChannel = valueDes;
           break;
         case r'requester_authority':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PrivacyRightsCaseViewDtoRequesterAuthorityEnum,
-            ),
+            specifiedType:
+                const FullType(PrivacyRightsCaseViewDtoRequesterAuthorityEnum),
           ) as PrivacyRightsCaseViewDtoRequesterAuthorityEnum;
           result.requesterAuthority = valueDes;
           break;
@@ -390,9 +384,8 @@ class _$PrivacyRightsCaseViewDtoSerializer
         case r'decision':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              PrivacyRightsCaseViewDtoDecisionEnum,
-            ),
+            specifiedType:
+                const FullType.nullable(PrivacyRightsCaseViewDtoDecisionEnum),
           ) as PrivacyRightsCaseViewDtoDecisionEnum?;
           if (valueDes == null) continue;
           result.decision = valueDes;
@@ -573,7 +566,7 @@ class PrivacyRightsCaseViewDtoRequesterAuthorityEnum extends EnumClass {
       _$privacyRightsCaseViewDtoRequesterAuthorityEnum_REPRESENTATIVE;
   @BuiltValueEnumConst(wireName: r'CONTROLLER_INSTRUCTION')
   static const PrivacyRightsCaseViewDtoRequesterAuthorityEnum
-  CONTROLLER_INSTRUCTION =
+      CONTROLLER_INSTRUCTION =
       _$privacyRightsCaseViewDtoRequesterAuthorityEnum_CONTROLLER_INSTRUCTION;
   @BuiltValueEnumConst(wireName: r'UNRELATED')
   static const PrivacyRightsCaseViewDtoRequesterAuthorityEnum UNRELATED =
@@ -583,10 +576,11 @@ class PrivacyRightsCaseViewDtoRequesterAuthorityEnum extends EnumClass {
       _$privacyRightsCaseViewDtoRequesterAuthorityEnum_UNVERIFIED;
 
   static Serializer<PrivacyRightsCaseViewDtoRequesterAuthorityEnum>
-  get serializer => _$privacyRightsCaseViewDtoRequesterAuthorityEnumSerializer;
+      get serializer =>
+          _$privacyRightsCaseViewDtoRequesterAuthorityEnumSerializer;
 
   const PrivacyRightsCaseViewDtoRequesterAuthorityEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<PrivacyRightsCaseViewDtoRequesterAuthorityEnum> get values =>
       _$privacyRightsCaseViewDtoRequesterAuthorityEnumValues;

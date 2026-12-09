@@ -21,9 +21,7 @@ class UniversityProfessionalRegistrationPreparationApi {
   final Serializers _serializers;
 
   const UniversityProfessionalRegistrationPreparationApi(
-    this._dio,
-    this._serializers,
-  );
+      this._dio, this._serializers);
 
   /// Bind (or correct) evidence for one checklist item; verification is derived on the server
   ///
@@ -42,15 +40,13 @@ class UniversityProfessionalRegistrationPreparationApi {
   /// Returns a [Future] containing a [Response] with a [UniversityProfessionalRegistrationControllerBindEvidence200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<
-      UniversityProfessionalRegistrationControllerBindEvidence200Response
-    >
-  >
-  universityProfessionalRegistrationControllerBindEvidence({
+          Response<
+              UniversityProfessionalRegistrationControllerBindEvidence200Response>>
+      universityProfessionalRegistrationControllerBindEvidence({
     required String id,
     required String idempotencyKey,
     required InstitutionModelRegistrationEvidenceDto
-    institutionModelRegistrationEvidenceDto,
+        institutionModelRegistrationEvidenceDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -61,15 +57,9 @@ class UniversityProfessionalRegistrationPreparationApi {
     final _path =
         r'/api/v1/university/professional-registration/cases/{id}/evidence'
             .replaceAll(
-              '{'
-              r'id'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                id,
-                const FullType(String),
-              ).toString(),
-            );
+                '{' r'id' '}',
+                encodeQueryParameter(_serializers, id, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -78,7 +68,11 @@ class UniversityProfessionalRegistrationPreparationApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -91,12 +85,14 @@ class UniversityProfessionalRegistrationPreparationApi {
     try {
       const _type = FullType(InstitutionModelRegistrationEvidenceDto);
       _bodyData = _serializers.serialize(
-        institutionModelRegistrationEvidenceDto,
-        specifiedType: _type,
-      );
+          institutionModelRegistrationEvidenceDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -113,7 +109,7 @@ class UniversityProfessionalRegistrationPreparationApi {
     );
 
     UniversityProfessionalRegistrationControllerBindEvidence200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -122,8 +118,7 @@ class UniversityProfessionalRegistrationPreparationApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                UniversityProfessionalRegistrationControllerBindEvidence200Response,
-              ),
+                  UniversityProfessionalRegistrationControllerBindEvidence200Response),
             ) as UniversityProfessionalRegistrationControllerBindEvidence200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -136,8 +131,7 @@ class UniversityProfessionalRegistrationPreparationApi {
     }
 
     return Response<
-      UniversityProfessionalRegistrationControllerBindEvidence200Response
-    >(
+        UniversityProfessionalRegistrationControllerBindEvidence200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -165,12 +159,12 @@ class UniversityProfessionalRegistrationPreparationApi {
   /// Returns a [Future] containing a [Response] with a [UniversityProfessionalRegistrationControllerCreateCase200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<UniversityProfessionalRegistrationControllerCreateCase200Response>
-  >
-  universityProfessionalRegistrationControllerCreateCase({
+          Response<
+              UniversityProfessionalRegistrationControllerCreateCase200Response>>
+      universityProfessionalRegistrationControllerCreateCase({
     required String idempotencyKey,
     required InstitutionModelRegistrationCaseCreateDto
-    institutionModelRegistrationCaseCreateDto,
+        institutionModelRegistrationCaseCreateDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -187,7 +181,11 @@ class UniversityProfessionalRegistrationPreparationApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -200,12 +198,14 @@ class UniversityProfessionalRegistrationPreparationApi {
     try {
       const _type = FullType(InstitutionModelRegistrationCaseCreateDto);
       _bodyData = _serializers.serialize(
-        institutionModelRegistrationCaseCreateDto,
-        specifiedType: _type,
-      );
+          institutionModelRegistrationCaseCreateDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -222,7 +222,7 @@ class UniversityProfessionalRegistrationPreparationApi {
     );
 
     UniversityProfessionalRegistrationControllerCreateCase200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -231,8 +231,7 @@ class UniversityProfessionalRegistrationPreparationApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                UniversityProfessionalRegistrationControllerCreateCase200Response,
-              ),
+                  UniversityProfessionalRegistrationControllerCreateCase200Response),
             ) as UniversityProfessionalRegistrationControllerCreateCase200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -245,8 +244,7 @@ class UniversityProfessionalRegistrationPreparationApi {
     }
 
     return Response<
-      UniversityProfessionalRegistrationControllerCreateCase200Response
-    >(
+        UniversityProfessionalRegistrationControllerCreateCase200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -273,9 +271,9 @@ class UniversityProfessionalRegistrationPreparationApi {
   /// Returns a [Future] containing a [Response] with a [UniversityProfessionalRegistrationControllerReadiness200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<UniversityProfessionalRegistrationControllerReadiness200Response>
-  >
-  universityProfessionalRegistrationControllerReadiness({
+          Response<
+              UniversityProfessionalRegistrationControllerReadiness200Response>>
+      universityProfessionalRegistrationControllerReadiness({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -287,21 +285,21 @@ class UniversityProfessionalRegistrationPreparationApi {
     final _path =
         r'/api/v1/university/professional-registration/cases/{id}/readiness'
             .replaceAll(
-              '{'
-              r'id'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                id,
-                const FullType(String),
-              ).toString(),
-            );
+                '{' r'id' '}',
+                encodeQueryParameter(_serializers, id, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -317,7 +315,7 @@ class UniversityProfessionalRegistrationPreparationApi {
     );
 
     UniversityProfessionalRegistrationControllerReadiness200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -326,8 +324,7 @@ class UniversityProfessionalRegistrationPreparationApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                UniversityProfessionalRegistrationControllerReadiness200Response,
-              ),
+                  UniversityProfessionalRegistrationControllerReadiness200Response),
             ) as UniversityProfessionalRegistrationControllerReadiness200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -340,8 +337,7 @@ class UniversityProfessionalRegistrationPreparationApi {
     }
 
     return Response<
-      UniversityProfessionalRegistrationControllerReadiness200Response
-    >(
+        UniversityProfessionalRegistrationControllerReadiness200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

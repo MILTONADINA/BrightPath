@@ -27,9 +27,8 @@ abstract class GradesWorkflowPageDto
 
   GradesWorkflowPageDto._();
 
-  factory GradesWorkflowPageDto([
-    void updates(GradesWorkflowPageDtoBuilder b),
-  ]) = _$GradesWorkflowPageDto;
+  factory GradesWorkflowPageDto(
+      [void updates(GradesWorkflowPageDtoBuilder b)]) = _$GradesWorkflowPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(GradesWorkflowPageDtoBuilder b) => b;
@@ -44,7 +43,7 @@ class _$GradesWorkflowPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     GradesWorkflowPageDto,
-    _$GradesWorkflowPageDto,
+    _$GradesWorkflowPageDto
   ];
 
   @override
@@ -58,9 +57,8 @@ class _$GradesWorkflowPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(GradesWorkflowRowDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(GradesWorkflowRowDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -75,11 +73,9 @@ class _$GradesWorkflowPageDtoSerializer
     GradesWorkflowPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -97,9 +93,8 @@ class _$GradesWorkflowPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(GradesWorkflowRowDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(GradesWorkflowRowDto)]),
           ) as BuiltList<GradesWorkflowRowDto>;
           result.data.replace(valueDes);
           break;

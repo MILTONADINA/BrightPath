@@ -18,10 +18,8 @@ part 'alumni_profile_consent_directory_status_dto.g.dart';
 @BuiltValue()
 abstract class AlumniProfileConsentDirectoryStatusDto
     implements
-        Built<
-          AlumniProfileConsentDirectoryStatusDto,
-          AlumniProfileConsentDirectoryStatusDtoBuilder
-        > {
+        Built<AlumniProfileConsentDirectoryStatusDto,
+            AlumniProfileConsentDirectoryStatusDtoBuilder> {
   @BuiltValueField(wireName: r'state')
   AlumniProfileConsentDirectoryStatusDtoStateEnum get state;
   // enum stateEnum {  PRIVATE,  ELIGIBLE,  PUBLISHED,  SUSPENDED,  WITHDRAWN,  CORRECTED,  };
@@ -35,9 +33,9 @@ abstract class AlumniProfileConsentDirectoryStatusDto
 
   AlumniProfileConsentDirectoryStatusDto._();
 
-  factory AlumniProfileConsentDirectoryStatusDto([
-    void updates(AlumniProfileConsentDirectoryStatusDtoBuilder b),
-  ]) = _$AlumniProfileConsentDirectoryStatusDto;
+  factory AlumniProfileConsentDirectoryStatusDto(
+          [void updates(AlumniProfileConsentDirectoryStatusDtoBuilder b)]) =
+      _$AlumniProfileConsentDirectoryStatusDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniProfileConsentDirectoryStatusDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$AlumniProfileConsentDirectoryStatusDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniProfileConsentDirectoryStatusDto,
-    _$AlumniProfileConsentDirectoryStatusDto,
+    _$AlumniProfileConsentDirectoryStatusDto
   ];
 
   @override
@@ -66,9 +64,8 @@ class _$AlumniProfileConsentDirectoryStatusDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        AlumniProfileConsentDirectoryStatusDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(AlumniProfileConsentDirectoryStatusDtoStateEnum),
     );
     yield r'version';
     yield serializers.serialize(
@@ -88,11 +85,9 @@ class _$AlumniProfileConsentDirectoryStatusDtoSerializer
     AlumniProfileConsentDirectoryStatusDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -110,9 +105,8 @@ class _$AlumniProfileConsentDirectoryStatusDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniProfileConsentDirectoryStatusDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniProfileConsentDirectoryStatusDtoStateEnum),
           ) as AlumniProfileConsentDirectoryStatusDtoStateEnum;
           result.state = valueDes;
           break;
@@ -180,10 +174,11 @@ class AlumniProfileConsentDirectoryStatusDtoStateEnum extends EnumClass {
       _$alumniProfileConsentDirectoryStatusDtoStateEnum_CORRECTED;
 
   static Serializer<AlumniProfileConsentDirectoryStatusDtoStateEnum>
-  get serializer => _$alumniProfileConsentDirectoryStatusDtoStateEnumSerializer;
+      get serializer =>
+          _$alumniProfileConsentDirectoryStatusDtoStateEnumSerializer;
 
   const AlumniProfileConsentDirectoryStatusDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniProfileConsentDirectoryStatusDtoStateEnum> get values =>
       _$alumniProfileConsentDirectoryStatusDtoStateEnumValues;

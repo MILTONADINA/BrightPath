@@ -23,10 +23,8 @@ part 'boarding_placement_policy_version_view.g.dart';
 @BuiltValue()
 abstract class BoardingPlacementPolicyVersionView
     implements
-        Built<
-          BoardingPlacementPolicyVersionView,
-          BoardingPlacementPolicyVersionViewBuilder
-        > {
+        Built<BoardingPlacementPolicyVersionView,
+            BoardingPlacementPolicyVersionViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -56,9 +54,9 @@ abstract class BoardingPlacementPolicyVersionView
 
   BoardingPlacementPolicyVersionView._();
 
-  factory BoardingPlacementPolicyVersionView([
-    void updates(BoardingPlacementPolicyVersionViewBuilder b),
-  ]) = _$BoardingPlacementPolicyVersionView;
+  factory BoardingPlacementPolicyVersionView(
+          [void updates(BoardingPlacementPolicyVersionViewBuilder b)]) =
+      _$BoardingPlacementPolicyVersionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BoardingPlacementPolicyVersionViewBuilder b) => b;
@@ -73,7 +71,7 @@ class _$BoardingPlacementPolicyVersionViewSerializer
   @override
   final Iterable<Type> types = const [
     BoardingPlacementPolicyVersionView,
-    _$BoardingPlacementPolicyVersionView,
+    _$BoardingPlacementPolicyVersionView
   ];
 
   @override
@@ -137,11 +135,9 @@ class _$BoardingPlacementPolicyVersionViewSerializer
     BoardingPlacementPolicyVersionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

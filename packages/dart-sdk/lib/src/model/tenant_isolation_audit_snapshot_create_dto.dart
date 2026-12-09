@@ -23,10 +23,8 @@ part 'tenant_isolation_audit_snapshot_create_dto.g.dart';
 @BuiltValue()
 abstract class TenantIsolationAuditSnapshotCreateDto
     implements
-        Built<
-          TenantIsolationAuditSnapshotCreateDto,
-          TenantIsolationAuditSnapshotCreateDtoBuilder
-        > {
+        Built<TenantIsolationAuditSnapshotCreateDto,
+            TenantIsolationAuditSnapshotCreateDtoBuilder> {
   /// Earliest created_at (inclusive), ISO 8601
   @BuiltValueField(wireName: r'created_from')
   String? get createdFrom;
@@ -65,9 +63,9 @@ abstract class TenantIsolationAuditSnapshotCreateDto
 
   TenantIsolationAuditSnapshotCreateDto._();
 
-  factory TenantIsolationAuditSnapshotCreateDto([
-    void updates(TenantIsolationAuditSnapshotCreateDtoBuilder b),
-  ]) = _$TenantIsolationAuditSnapshotCreateDto;
+  factory TenantIsolationAuditSnapshotCreateDto(
+          [void updates(TenantIsolationAuditSnapshotCreateDtoBuilder b)]) =
+      _$TenantIsolationAuditSnapshotCreateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenantIsolationAuditSnapshotCreateDtoBuilder b) => b;
@@ -82,7 +80,7 @@ class _$TenantIsolationAuditSnapshotCreateDtoSerializer
   @override
   final Iterable<Type> types = const [
     TenantIsolationAuditSnapshotCreateDto,
-    _$TenantIsolationAuditSnapshotCreateDto,
+    _$TenantIsolationAuditSnapshotCreateDto
   ];
 
   @override
@@ -162,11 +160,9 @@ class _$TenantIsolationAuditSnapshotCreateDtoSerializer
     TenantIsolationAuditSnapshotCreateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

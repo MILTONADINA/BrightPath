@@ -17,10 +17,8 @@ part 'transcript_issuance_transition_dto.g.dart';
 @BuiltValue()
 abstract class TranscriptIssuanceTransitionDto
     implements
-        Built<
-          TranscriptIssuanceTransitionDto,
-          TranscriptIssuanceTransitionDtoBuilder
-        > {
+        Built<TranscriptIssuanceTransitionDto,
+            TranscriptIssuanceTransitionDtoBuilder> {
   @BuiltValueField(wireName: r'state')
   TranscriptIssuanceTransitionDtoStateEnum get state;
   // enum stateEnum {  requested,  source_frozen,  generating,  verified,  issued,  };
@@ -30,9 +28,9 @@ abstract class TranscriptIssuanceTransitionDto
 
   TranscriptIssuanceTransitionDto._();
 
-  factory TranscriptIssuanceTransitionDto([
-    void updates(TranscriptIssuanceTransitionDtoBuilder b),
-  ]) = _$TranscriptIssuanceTransitionDto;
+  factory TranscriptIssuanceTransitionDto(
+          [void updates(TranscriptIssuanceTransitionDtoBuilder b)]) =
+      _$TranscriptIssuanceTransitionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TranscriptIssuanceTransitionDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$TranscriptIssuanceTransitionDtoSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptIssuanceTransitionDto,
-    _$TranscriptIssuanceTransitionDto,
+    _$TranscriptIssuanceTransitionDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$TranscriptIssuanceTransitionDtoSerializer
     TranscriptIssuanceTransitionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -98,9 +94,8 @@ class _$TranscriptIssuanceTransitionDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TranscriptIssuanceTransitionDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(TranscriptIssuanceTransitionDtoStateEnum),
           ) as TranscriptIssuanceTransitionDtoStateEnum;
           result.state = valueDes;
           break;

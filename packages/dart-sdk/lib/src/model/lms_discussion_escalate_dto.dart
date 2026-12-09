@@ -42,9 +42,9 @@ abstract class LmsDiscussionEscalateDto
 
   LmsDiscussionEscalateDto._();
 
-  factory LmsDiscussionEscalateDto([
-    void updates(LmsDiscussionEscalateDtoBuilder b),
-  ]) = _$LmsDiscussionEscalateDto;
+  factory LmsDiscussionEscalateDto(
+          [void updates(LmsDiscussionEscalateDtoBuilder b)]) =
+      _$LmsDiscussionEscalateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsDiscussionEscalateDtoBuilder b) => b;
@@ -59,7 +59,7 @@ class _$LmsDiscussionEscalateDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsDiscussionEscalateDto,
-    _$LmsDiscussionEscalateDto,
+    _$LmsDiscussionEscalateDto
   ];
 
   @override
@@ -105,11 +105,9 @@ class _$LmsDiscussionEscalateDtoSerializer
     LmsDiscussionEscalateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

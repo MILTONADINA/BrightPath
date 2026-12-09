@@ -18,10 +18,8 @@ part 'ict_integration_change_page_meta_dto.g.dart';
 @BuiltValue()
 abstract class IctIntegrationChangePageMetaDto
     implements
-        Built<
-          IctIntegrationChangePageMetaDto,
-          IctIntegrationChangePageMetaDtoBuilder
-        > {
+        Built<IctIntegrationChangePageMetaDto,
+            IctIntegrationChangePageMetaDtoBuilder> {
   @BuiltValueField(wireName: r'total')
   num get total;
 
@@ -36,9 +34,9 @@ abstract class IctIntegrationChangePageMetaDto
 
   IctIntegrationChangePageMetaDto._();
 
-  factory IctIntegrationChangePageMetaDto([
-    void updates(IctIntegrationChangePageMetaDtoBuilder b),
-  ]) = _$IctIntegrationChangePageMetaDto;
+  factory IctIntegrationChangePageMetaDto(
+          [void updates(IctIntegrationChangePageMetaDtoBuilder b)]) =
+      _$IctIntegrationChangePageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IctIntegrationChangePageMetaDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$IctIntegrationChangePageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     IctIntegrationChangePageMetaDto,
-    _$IctIntegrationChangePageMetaDto,
+    _$IctIntegrationChangePageMetaDto
   ];
 
   @override
@@ -94,11 +92,9 @@ class _$IctIntegrationChangePageMetaDtoSerializer
     IctIntegrationChangePageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

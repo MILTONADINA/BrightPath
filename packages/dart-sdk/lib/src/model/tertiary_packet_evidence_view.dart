@@ -36,9 +36,9 @@ abstract class TertiaryPacketEvidenceView
 
   TertiaryPacketEvidenceView._();
 
-  factory TertiaryPacketEvidenceView([
-    void updates(TertiaryPacketEvidenceViewBuilder b),
-  ]) = _$TertiaryPacketEvidenceView;
+  factory TertiaryPacketEvidenceView(
+          [void updates(TertiaryPacketEvidenceViewBuilder b)]) =
+      _$TertiaryPacketEvidenceView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryPacketEvidenceViewBuilder b) => b;
@@ -53,7 +53,7 @@ class _$TertiaryPacketEvidenceViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryPacketEvidenceView,
-    _$TertiaryPacketEvidenceView,
+    _$TertiaryPacketEvidenceView
   ];
 
   @override
@@ -82,10 +82,8 @@ class _$TertiaryPacketEvidenceViewSerializer
     yield r'fields';
     yield serializers.serialize(
       object.fields,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
   }
 
@@ -95,11 +93,9 @@ class _$TertiaryPacketEvidenceViewSerializer
     TertiaryPacketEvidenceView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -138,10 +134,8 @@ class _$TertiaryPacketEvidenceViewSerializer
         case r'fields':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.fields.replace(valueDes);
           break;

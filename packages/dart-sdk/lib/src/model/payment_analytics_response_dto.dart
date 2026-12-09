@@ -50,9 +50,9 @@ abstract class PaymentAnalyticsResponseDto
 
   PaymentAnalyticsResponseDto._();
 
-  factory PaymentAnalyticsResponseDto([
-    void updates(PaymentAnalyticsResponseDtoBuilder b),
-  ]) = _$PaymentAnalyticsResponseDto;
+  factory PaymentAnalyticsResponseDto(
+          [void updates(PaymentAnalyticsResponseDtoBuilder b)]) =
+      _$PaymentAnalyticsResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PaymentAnalyticsResponseDtoBuilder b) => b;
@@ -67,7 +67,7 @@ class _$PaymentAnalyticsResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PaymentAnalyticsResponseDto,
-    _$PaymentAnalyticsResponseDto,
+    _$PaymentAnalyticsResponseDto
   ];
 
   @override
@@ -113,9 +113,8 @@ class _$PaymentAnalyticsResponseDtoSerializer
     yield r'payment_method_breakdown';
     yield serializers.serialize(
       object.paymentMethodBreakdown,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PaymentMethodBreakdownResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(PaymentMethodBreakdownResponseDto)]),
     );
   }
 
@@ -125,11 +124,9 @@ class _$PaymentAnalyticsResponseDtoSerializer
     PaymentAnalyticsResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -190,9 +187,8 @@ class _$PaymentAnalyticsResponseDtoSerializer
         case r'payment_method_breakdown':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PaymentMethodBreakdownResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PaymentMethodBreakdownResponseDto)]),
           ) as BuiltList<PaymentMethodBreakdownResponseDto>;
           result.paymentMethodBreakdown.replace(valueDes);
           break;

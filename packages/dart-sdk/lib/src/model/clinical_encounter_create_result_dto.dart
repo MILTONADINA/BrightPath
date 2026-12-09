@@ -28,10 +28,8 @@ part 'clinical_encounter_create_result_dto.g.dart';
 @BuiltValue()
 abstract class ClinicalEncounterCreateResultDto
     implements
-        Built<
-          ClinicalEncounterCreateResultDto,
-          ClinicalEncounterCreateResultDtoBuilder
-        > {
+        Built<ClinicalEncounterCreateResultDto,
+            ClinicalEncounterCreateResultDtoBuilder> {
   /// Contract version of this DTO
   @BuiltValueField(wireName: r'schema_version')
   ClinicalEncounterCreateResultDtoSchemaVersionEnum get schemaVersion;
@@ -79,9 +77,9 @@ abstract class ClinicalEncounterCreateResultDto
 
   ClinicalEncounterCreateResultDto._();
 
-  factory ClinicalEncounterCreateResultDto([
-    void updates(ClinicalEncounterCreateResultDtoBuilder b),
-  ]) = _$ClinicalEncounterCreateResultDto;
+  factory ClinicalEncounterCreateResultDto(
+          [void updates(ClinicalEncounterCreateResultDtoBuilder b)]) =
+      _$ClinicalEncounterCreateResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ClinicalEncounterCreateResultDtoBuilder b) => b;
@@ -96,7 +94,7 @@ class _$ClinicalEncounterCreateResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     ClinicalEncounterCreateResultDto,
-    _$ClinicalEncounterCreateResultDto,
+    _$ClinicalEncounterCreateResultDto
   ];
 
   @override
@@ -110,9 +108,8 @@ class _$ClinicalEncounterCreateResultDtoSerializer
     yield r'schema_version';
     yield serializers.serialize(
       object.schemaVersion,
-      specifiedType: const FullType(
-        ClinicalEncounterCreateResultDtoSchemaVersionEnum,
-      ),
+      specifiedType:
+          const FullType(ClinicalEncounterCreateResultDtoSchemaVersionEnum),
     );
     yield r'id';
     yield serializers.serialize(
@@ -167,9 +164,8 @@ class _$ClinicalEncounterCreateResultDtoSerializer
     yield r'projection';
     yield serializers.serialize(
       object.projection,
-      specifiedType: const FullType(
-        ClinicalEncounterCreateResultDtoProjectionEnum,
-      ),
+      specifiedType:
+          const FullType(ClinicalEncounterCreateResultDtoProjectionEnum),
     );
     yield r'clinical';
     yield object.clinical == null
@@ -191,11 +187,9 @@ class _$ClinicalEncounterCreateResultDtoSerializer
     ClinicalEncounterCreateResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -214,8 +208,7 @@ class _$ClinicalEncounterCreateResultDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              ClinicalEncounterCreateResultDtoSchemaVersionEnum,
-            ),
+                ClinicalEncounterCreateResultDtoSchemaVersionEnum),
           ) as ClinicalEncounterCreateResultDtoSchemaVersionEnum;
           result.schemaVersion = valueDes;
           break;
@@ -236,9 +229,8 @@ class _$ClinicalEncounterCreateResultDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ClinicalEncounterCreateResultDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(ClinicalEncounterCreateResultDtoStatusEnum),
           ) as ClinicalEncounterCreateResultDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -285,9 +277,8 @@ class _$ClinicalEncounterCreateResultDtoSerializer
         case r'projection':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ClinicalEncounterCreateResultDtoProjectionEnum,
-            ),
+            specifiedType:
+                const FullType(ClinicalEncounterCreateResultDtoProjectionEnum),
           ) as ClinicalEncounterCreateResultDtoProjectionEnum;
           result.projection = valueDes;
           break;
@@ -342,17 +333,17 @@ class ClinicalEncounterCreateResultDtoSchemaVersionEnum extends EnumClass {
       _$clinicalEncounterCreateResultDtoSchemaVersionEnum_n1;
 
   static Serializer<ClinicalEncounterCreateResultDtoSchemaVersionEnum>
-  get serializer =>
-      _$clinicalEncounterCreateResultDtoSchemaVersionEnumSerializer;
+      get serializer =>
+          _$clinicalEncounterCreateResultDtoSchemaVersionEnumSerializer;
 
   const ClinicalEncounterCreateResultDtoSchemaVersionEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ClinicalEncounterCreateResultDtoSchemaVersionEnum>
-  get values => _$clinicalEncounterCreateResultDtoSchemaVersionEnumValues;
+      get values => _$clinicalEncounterCreateResultDtoSchemaVersionEnumValues;
   static ClinicalEncounterCreateResultDtoSchemaVersionEnum valueOf(
-    String name,
-  ) => _$clinicalEncounterCreateResultDtoSchemaVersionEnumValueOf(name);
+          String name) =>
+      _$clinicalEncounterCreateResultDtoSchemaVersionEnumValueOf(name);
 }
 
 class ClinicalEncounterCreateResultDtoStatusEnum extends EnumClass {
@@ -370,7 +361,7 @@ class ClinicalEncounterCreateResultDtoStatusEnum extends EnumClass {
       _$clinicalEncounterCreateResultDtoStatusEnum_referred;
 
   static Serializer<ClinicalEncounterCreateResultDtoStatusEnum>
-  get serializer => _$clinicalEncounterCreateResultDtoStatusEnumSerializer;
+      get serializer => _$clinicalEncounterCreateResultDtoStatusEnumSerializer;
 
   const ClinicalEncounterCreateResultDtoStatusEnum._(String name) : super(name);
 
@@ -389,10 +380,11 @@ class ClinicalEncounterCreateResultDtoProjectionEnum extends EnumClass {
       _$clinicalEncounterCreateResultDtoProjectionEnum_general;
 
   static Serializer<ClinicalEncounterCreateResultDtoProjectionEnum>
-  get serializer => _$clinicalEncounterCreateResultDtoProjectionEnumSerializer;
+      get serializer =>
+          _$clinicalEncounterCreateResultDtoProjectionEnumSerializer;
 
   const ClinicalEncounterCreateResultDtoProjectionEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ClinicalEncounterCreateResultDtoProjectionEnum> get values =>
       _$clinicalEncounterCreateResultDtoProjectionEnumValues;

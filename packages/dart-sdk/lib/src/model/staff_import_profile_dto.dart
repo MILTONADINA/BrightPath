@@ -62,9 +62,8 @@ abstract class StaffImportProfileDto
 
   StaffImportProfileDto._();
 
-  factory StaffImportProfileDto([
-    void updates(StaffImportProfileDtoBuilder b),
-  ]) = _$StaffImportProfileDto;
+  factory StaffImportProfileDto(
+      [void updates(StaffImportProfileDtoBuilder b)]) = _$StaffImportProfileDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffImportProfileDtoBuilder b) =>
@@ -80,7 +79,7 @@ class _$StaffImportProfileDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffImportProfileDto,
-    _$StaffImportProfileDto,
+    _$StaffImportProfileDto
   ];
 
   @override
@@ -160,11 +159,9 @@ class _$StaffImportProfileDtoSerializer
     StaffImportProfileDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -95,9 +95,8 @@ class _$CreateRubricDtoSerializer
       yield r'criteria';
       yield serializers.serialize(
         object.criteria,
-        specifiedType: const FullType(BuiltList, [
-          FullType(CreateRubricCriterionDto),
-        ]),
+        specifiedType:
+            const FullType(BuiltList, [FullType(CreateRubricCriterionDto)]),
       );
     }
   }
@@ -108,11 +107,9 @@ class _$CreateRubricDtoSerializer
     CreateRubricDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -158,9 +155,8 @@ class _$CreateRubricDtoSerializer
         case r'criteria':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CreateRubricCriterionDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(CreateRubricCriterionDto)]),
           ) as BuiltList<CreateRubricCriterionDto>;
           result.criteria.replace(valueDes);
           break;

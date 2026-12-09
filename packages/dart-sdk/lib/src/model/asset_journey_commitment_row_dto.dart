@@ -30,10 +30,8 @@ part 'asset_journey_commitment_row_dto.g.dart';
 @BuiltValue()
 abstract class AssetJourneyCommitmentRowDto
     implements
-        Built<
-          AssetJourneyCommitmentRowDto,
-          AssetJourneyCommitmentRowDtoBuilder
-        > {
+        Built<AssetJourneyCommitmentRowDto,
+            AssetJourneyCommitmentRowDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -86,9 +84,9 @@ abstract class AssetJourneyCommitmentRowDto
 
   AssetJourneyCommitmentRowDto._();
 
-  factory AssetJourneyCommitmentRowDto([
-    void updates(AssetJourneyCommitmentRowDtoBuilder b),
-  ]) = _$AssetJourneyCommitmentRowDto;
+  factory AssetJourneyCommitmentRowDto(
+          [void updates(AssetJourneyCommitmentRowDtoBuilder b)]) =
+      _$AssetJourneyCommitmentRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyCommitmentRowDtoBuilder b) => b;
@@ -103,7 +101,7 @@ class _$AssetJourneyCommitmentRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyCommitmentRowDto,
-    _$AssetJourneyCommitmentRowDto,
+    _$AssetJourneyCommitmentRowDto
   ];
 
   @override
@@ -202,11 +200,9 @@ class _$AssetJourneyCommitmentRowDtoSerializer
     AssetJourneyCommitmentRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

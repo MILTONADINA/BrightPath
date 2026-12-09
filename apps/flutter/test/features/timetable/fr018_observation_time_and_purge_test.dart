@@ -17,7 +17,7 @@ import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/features/timetable/data/timetable_cache.dart';
 import 'package:brightpath/features/timetable/providers/timetable_view_provider.dart';
 import 'package:brightpath/features/timetable/screens/timetable_offline_banner.dart';
-import 'package:brightpath/l10n/app_localizations.dart';
+import 'package:brightpath/l10n/app_localizations_generated/l10n/app_localizations.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:material_ui/material_ui.dart';

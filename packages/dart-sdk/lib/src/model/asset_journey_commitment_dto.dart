@@ -55,9 +55,9 @@ abstract class AssetJourneyCommitmentDto
 
   AssetJourneyCommitmentDto._();
 
-  factory AssetJourneyCommitmentDto([
-    void updates(AssetJourneyCommitmentDtoBuilder b),
-  ]) = _$AssetJourneyCommitmentDto;
+  factory AssetJourneyCommitmentDto(
+          [void updates(AssetJourneyCommitmentDtoBuilder b)]) =
+      _$AssetJourneyCommitmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyCommitmentDtoBuilder b) => b;
@@ -72,7 +72,7 @@ class _$AssetJourneyCommitmentDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyCommitmentDto,
-    _$AssetJourneyCommitmentDto,
+    _$AssetJourneyCommitmentDto
   ];
 
   @override
@@ -131,11 +131,9 @@ class _$AssetJourneyCommitmentDtoSerializer
     AssetJourneyCommitmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

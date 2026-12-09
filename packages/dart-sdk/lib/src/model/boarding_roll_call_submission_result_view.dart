@@ -19,10 +19,8 @@ part 'boarding_roll_call_submission_result_view.g.dart';
 @BuiltValue()
 abstract class BoardingRollCallSubmissionResultView
     implements
-        Built<
-          BoardingRollCallSubmissionResultView,
-          BoardingRollCallSubmissionResultViewBuilder
-        > {
+        Built<BoardingRollCallSubmissionResultView,
+            BoardingRollCallSubmissionResultViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -38,9 +36,9 @@ abstract class BoardingRollCallSubmissionResultView
 
   BoardingRollCallSubmissionResultView._();
 
-  factory BoardingRollCallSubmissionResultView([
-    void updates(BoardingRollCallSubmissionResultViewBuilder b),
-  ]) = _$BoardingRollCallSubmissionResultView;
+  factory BoardingRollCallSubmissionResultView(
+          [void updates(BoardingRollCallSubmissionResultViewBuilder b)]) =
+      _$BoardingRollCallSubmissionResultView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BoardingRollCallSubmissionResultViewBuilder b) => b;
@@ -55,7 +53,7 @@ class _$BoardingRollCallSubmissionResultViewSerializer
   @override
   final Iterable<Type> types = const [
     BoardingRollCallSubmissionResultView,
-    _$BoardingRollCallSubmissionResultView,
+    _$BoardingRollCallSubmissionResultView
   ];
 
   @override
@@ -84,9 +82,8 @@ class _$BoardingRollCallSubmissionResultViewSerializer
     yield r'outcome';
     yield serializers.serialize(
       object.outcome,
-      specifiedType: const FullType(
-        BoardingRollCallSubmissionResultViewOutcomeEnum,
-      ),
+      specifiedType:
+          const FullType(BoardingRollCallSubmissionResultViewOutcomeEnum),
     );
   }
 
@@ -96,11 +93,9 @@ class _$BoardingRollCallSubmissionResultViewSerializer
     BoardingRollCallSubmissionResultView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -139,9 +134,8 @@ class _$BoardingRollCallSubmissionResultViewSerializer
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              BoardingRollCallSubmissionResultViewOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(BoardingRollCallSubmissionResultViewOutcomeEnum),
           ) as BoardingRollCallSubmissionResultViewOutcomeEnum;
           result.outcome = valueDes;
           break;
@@ -180,10 +174,11 @@ class BoardingRollCallSubmissionResultViewOutcomeEnum extends EnumClass {
       _$boardingRollCallSubmissionResultViewOutcomeEnum_APPLIED;
 
   static Serializer<BoardingRollCallSubmissionResultViewOutcomeEnum>
-  get serializer => _$boardingRollCallSubmissionResultViewOutcomeEnumSerializer;
+      get serializer =>
+          _$boardingRollCallSubmissionResultViewOutcomeEnumSerializer;
 
   const BoardingRollCallSubmissionResultViewOutcomeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<BoardingRollCallSubmissionResultViewOutcomeEnum> get values =>
       _$boardingRollCallSubmissionResultViewOutcomeEnumValues;

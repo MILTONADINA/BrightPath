@@ -28,9 +28,9 @@ abstract class RecordBoundaryCohortPageDto
 
   RecordBoundaryCohortPageDto._();
 
-  factory RecordBoundaryCohortPageDto([
-    void updates(RecordBoundaryCohortPageDtoBuilder b),
-  ]) = _$RecordBoundaryCohortPageDto;
+  factory RecordBoundaryCohortPageDto(
+          [void updates(RecordBoundaryCohortPageDtoBuilder b)]) =
+      _$RecordBoundaryCohortPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundaryCohortPageDtoBuilder b) => b;
@@ -45,7 +45,7 @@ class _$RecordBoundaryCohortPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundaryCohortPageDto,
-    _$RecordBoundaryCohortPageDto,
+    _$RecordBoundaryCohortPageDto
   ];
 
   @override
@@ -59,9 +59,8 @@ class _$RecordBoundaryCohortPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(RecordBoundaryCohortViewDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(RecordBoundaryCohortViewDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -76,11 +75,9 @@ class _$RecordBoundaryCohortPageDtoSerializer
     RecordBoundaryCohortPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -98,9 +95,8 @@ class _$RecordBoundaryCohortPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RecordBoundaryCohortViewDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(RecordBoundaryCohortViewDto)]),
           ) as BuiltList<RecordBoundaryCohortViewDto>;
           result.data.replace(valueDes);
           break;

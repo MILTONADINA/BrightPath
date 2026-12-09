@@ -26,10 +26,8 @@ part 'asset_stock_model_register_row_dto.g.dart';
 @BuiltValue()
 abstract class AssetStockModelRegisterRowDto
     implements
-        Built<
-          AssetStockModelRegisterRowDto,
-          AssetStockModelRegisterRowDtoBuilder
-        > {
+        Built<AssetStockModelRegisterRowDto,
+            AssetStockModelRegisterRowDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -64,9 +62,9 @@ abstract class AssetStockModelRegisterRowDto
 
   AssetStockModelRegisterRowDto._();
 
-  factory AssetStockModelRegisterRowDto([
-    void updates(AssetStockModelRegisterRowDtoBuilder b),
-  ]) = _$AssetStockModelRegisterRowDto;
+  factory AssetStockModelRegisterRowDto(
+          [void updates(AssetStockModelRegisterRowDtoBuilder b)]) =
+      _$AssetStockModelRegisterRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetStockModelRegisterRowDtoBuilder b) => b;
@@ -81,7 +79,7 @@ class _$AssetStockModelRegisterRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetStockModelRegisterRowDto,
-    _$AssetStockModelRegisterRowDto,
+    _$AssetStockModelRegisterRowDto
   ];
 
   @override
@@ -139,9 +137,8 @@ class _$AssetStockModelRegisterRowDtoSerializer
     yield r'valuation_status';
     yield serializers.serialize(
       object.valuationStatus,
-      specifiedType: const FullType(
-        AssetStockModelRegisterRowDtoValuationStatusEnum,
-      ),
+      specifiedType:
+          const FullType(AssetStockModelRegisterRowDtoValuationStatusEnum),
     );
     yield r'custody_version';
     yield serializers.serialize(
@@ -156,11 +153,9 @@ class _$AssetStockModelRegisterRowDtoSerializer
     AssetStockModelRegisterRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -237,8 +232,7 @@ class _$AssetStockModelRegisterRowDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AssetStockModelRegisterRowDtoValuationStatusEnum,
-            ),
+                AssetStockModelRegisterRowDtoValuationStatusEnum),
           ) as AssetStockModelRegisterRowDtoValuationStatusEnum;
           result.valuationStatus = valueDes;
           break;
@@ -284,19 +278,19 @@ class AssetStockModelRegisterRowDtoValuationStatusEnum extends EnumClass {
       _$assetStockModelRegisterRowDtoValuationStatusEnum_POLICY_MISSING;
   @BuiltValueEnumConst(wireName: r'CLASS_NOT_ENABLED')
   static const AssetStockModelRegisterRowDtoValuationStatusEnum
-  CLASS_NOT_ENABLED =
+      CLASS_NOT_ENABLED =
       _$assetStockModelRegisterRowDtoValuationStatusEnum_CLASS_NOT_ENABLED;
 
   static Serializer<AssetStockModelRegisterRowDtoValuationStatusEnum>
-  get serializer =>
-      _$assetStockModelRegisterRowDtoValuationStatusEnumSerializer;
+      get serializer =>
+          _$assetStockModelRegisterRowDtoValuationStatusEnumSerializer;
 
   const AssetStockModelRegisterRowDtoValuationStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AssetStockModelRegisterRowDtoValuationStatusEnum>
-  get values => _$assetStockModelRegisterRowDtoValuationStatusEnumValues;
+      get values => _$assetStockModelRegisterRowDtoValuationStatusEnumValues;
   static AssetStockModelRegisterRowDtoValuationStatusEnum valueOf(
-    String name,
-  ) => _$assetStockModelRegisterRowDtoValuationStatusEnumValueOf(name);
+          String name) =>
+      _$assetStockModelRegisterRowDtoValuationStatusEnumValueOf(name);
 }

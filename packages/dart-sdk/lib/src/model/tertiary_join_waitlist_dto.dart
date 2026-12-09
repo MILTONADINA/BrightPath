@@ -31,9 +31,9 @@ abstract class TertiaryJoinWaitlistDto
 
   TertiaryJoinWaitlistDto._();
 
-  factory TertiaryJoinWaitlistDto([
-    void updates(TertiaryJoinWaitlistDtoBuilder b),
-  ]) = _$TertiaryJoinWaitlistDto;
+  factory TertiaryJoinWaitlistDto(
+          [void updates(TertiaryJoinWaitlistDtoBuilder b)]) =
+      _$TertiaryJoinWaitlistDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryJoinWaitlistDtoBuilder b) => b;
@@ -48,7 +48,7 @@ class _$TertiaryJoinWaitlistDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryJoinWaitlistDto,
-    _$TertiaryJoinWaitlistDto,
+    _$TertiaryJoinWaitlistDto
   ];
 
   @override
@@ -82,11 +82,9 @@ class _$TertiaryJoinWaitlistDtoSerializer
     TertiaryJoinWaitlistDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -57,7 +57,7 @@ class _$EventFeedResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     EventFeedResponseDto,
-    _$EventFeedResponseDto,
+    _$EventFeedResponseDto
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$EventFeedResponseDtoSerializer
     EventFeedResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,9 +121,8 @@ class _$EventFeedResponseDtoSerializer
         case r'events':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(EventFeedItemDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(EventFeedItemDto)]),
           ) as BuiltList<EventFeedItemDto>;
           result.events.replace(valueDes);
           break;

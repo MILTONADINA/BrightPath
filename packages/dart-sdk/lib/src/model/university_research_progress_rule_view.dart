@@ -25,10 +25,8 @@ part 'university_research_progress_rule_view.g.dart';
 @BuiltValue()
 abstract class UniversityResearchProgressRuleView
     implements
-        Built<
-          UniversityResearchProgressRuleView,
-          UniversityResearchProgressRuleViewBuilder
-        > {
+        Built<UniversityResearchProgressRuleView,
+            UniversityResearchProgressRuleViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -61,9 +59,9 @@ abstract class UniversityResearchProgressRuleView
 
   UniversityResearchProgressRuleView._();
 
-  factory UniversityResearchProgressRuleView([
-    void updates(UniversityResearchProgressRuleViewBuilder b),
-  ]) = _$UniversityResearchProgressRuleView;
+  factory UniversityResearchProgressRuleView(
+          [void updates(UniversityResearchProgressRuleViewBuilder b)]) =
+      _$UniversityResearchProgressRuleView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityResearchProgressRuleViewBuilder b) => b;
@@ -78,7 +76,7 @@ class _$UniversityResearchProgressRuleViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityResearchProgressRuleView,
-    _$UniversityResearchProgressRuleView,
+    _$UniversityResearchProgressRuleView
   ];
 
   @override
@@ -147,11 +145,9 @@ class _$UniversityResearchProgressRuleViewSerializer
     UniversityResearchProgressRuleView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

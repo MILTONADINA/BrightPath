@@ -22,9 +22,9 @@ abstract class FileIssuanceSchoolScopeDto
 
   FileIssuanceSchoolScopeDto._();
 
-  factory FileIssuanceSchoolScopeDto([
-    void updates(FileIssuanceSchoolScopeDtoBuilder b),
-  ]) = _$FileIssuanceSchoolScopeDto;
+  factory FileIssuanceSchoolScopeDto(
+          [void updates(FileIssuanceSchoolScopeDtoBuilder b)]) =
+      _$FileIssuanceSchoolScopeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FileIssuanceSchoolScopeDtoBuilder b) => b;
@@ -39,7 +39,7 @@ class _$FileIssuanceSchoolScopeDtoSerializer
   @override
   final Iterable<Type> types = const [
     FileIssuanceSchoolScopeDto,
-    _$FileIssuanceSchoolScopeDto,
+    _$FileIssuanceSchoolScopeDto
   ];
 
   @override
@@ -63,11 +63,9 @@ class _$FileIssuanceSchoolScopeDtoSerializer
     FileIssuanceSchoolScopeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

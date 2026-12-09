@@ -20,10 +20,8 @@ part 'staff_payroll_recovery_instruction_dto.g.dart';
 @BuiltValue()
 abstract class StaffPayrollRecoveryInstructionDto
     implements
-        Built<
-          StaffPayrollRecoveryInstructionDto,
-          StaffPayrollRecoveryInstructionDtoBuilder
-        > {
+        Built<StaffPayrollRecoveryInstructionDto,
+            StaffPayrollRecoveryInstructionDtoBuilder> {
   @BuiltValueField(wireName: r'instructionId')
   String get instructionId;
 
@@ -43,9 +41,9 @@ abstract class StaffPayrollRecoveryInstructionDto
 
   StaffPayrollRecoveryInstructionDto._();
 
-  factory StaffPayrollRecoveryInstructionDto([
-    void updates(StaffPayrollRecoveryInstructionDtoBuilder b),
-  ]) = _$StaffPayrollRecoveryInstructionDto;
+  factory StaffPayrollRecoveryInstructionDto(
+          [void updates(StaffPayrollRecoveryInstructionDtoBuilder b)]) =
+      _$StaffPayrollRecoveryInstructionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffPayrollRecoveryInstructionDtoBuilder b) => b;
@@ -60,7 +58,7 @@ class _$StaffPayrollRecoveryInstructionDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffPayrollRecoveryInstructionDto,
-    _$StaffPayrollRecoveryInstructionDto,
+    _$StaffPayrollRecoveryInstructionDto
   ];
 
   @override
@@ -94,9 +92,8 @@ class _$StaffPayrollRecoveryInstructionDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        StaffPayrollRecoveryInstructionDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(StaffPayrollRecoveryInstructionDtoStateEnum),
     );
   }
 
@@ -106,11 +103,9 @@ class _$StaffPayrollRecoveryInstructionDtoSerializer
     StaffPayrollRecoveryInstructionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -156,9 +151,8 @@ class _$StaffPayrollRecoveryInstructionDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              StaffPayrollRecoveryInstructionDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(StaffPayrollRecoveryInstructionDtoStateEnum),
           ) as StaffPayrollRecoveryInstructionDtoStateEnum;
           result.state = valueDes;
           break;
@@ -212,10 +206,10 @@ class StaffPayrollRecoveryInstructionDtoStateEnum extends EnumClass {
       _$staffPayrollRecoveryInstructionDtoStateEnum_UNRESOLVED;
 
   static Serializer<StaffPayrollRecoveryInstructionDtoStateEnum>
-  get serializer => _$staffPayrollRecoveryInstructionDtoStateEnumSerializer;
+      get serializer => _$staffPayrollRecoveryInstructionDtoStateEnumSerializer;
 
   const StaffPayrollRecoveryInstructionDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<StaffPayrollRecoveryInstructionDtoStateEnum> get values =>
       _$staffPayrollRecoveryInstructionDtoStateEnumValues;

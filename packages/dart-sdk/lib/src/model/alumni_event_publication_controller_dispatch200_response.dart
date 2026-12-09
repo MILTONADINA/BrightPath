@@ -20,10 +20,8 @@ part 'alumni_event_publication_controller_dispatch200_response.g.dart';
 @BuiltValue()
 abstract class AlumniEventPublicationControllerDispatch200Response
     implements
-        Built<
-          AlumniEventPublicationControllerDispatch200Response,
-          AlumniEventPublicationControllerDispatch200ResponseBuilder
-        > {
+        Built<AlumniEventPublicationControllerDispatch200Response,
+            AlumniEventPublicationControllerDispatch200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class AlumniEventPublicationControllerDispatch200Response
 
   AlumniEventPublicationControllerDispatch200Response._();
 
-  factory AlumniEventPublicationControllerDispatch200Response([
-    void updates(AlumniEventPublicationControllerDispatch200ResponseBuilder b),
-  ]) = _$AlumniEventPublicationControllerDispatch200Response;
+  factory AlumniEventPublicationControllerDispatch200Response(
+          [void updates(
+              AlumniEventPublicationControllerDispatch200ResponseBuilder b)]) =
+      _$AlumniEventPublicationControllerDispatch200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniEventPublicationControllerDispatch200ResponseBuilder b,
-  ) => b;
+          AlumniEventPublicationControllerDispatch200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniEventPublicationControllerDispatch200Response>
-  get serializer =>
-      _$AlumniEventPublicationControllerDispatch200ResponseSerializer();
+      get serializer =>
+          _$AlumniEventPublicationControllerDispatch200ResponseSerializer();
 }
 
 class _$AlumniEventPublicationControllerDispatch200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AlumniEventPublicationControllerDispatch200Response
-        > {
+            AlumniEventPublicationControllerDispatch200Response> {
   @override
   final Iterable<Type> types = const [
     AlumniEventPublicationControllerDispatch200Response,
-    _$AlumniEventPublicationControllerDispatch200Response,
+    _$AlumniEventPublicationControllerDispatch200Response
   ];
 
   @override
@@ -81,9 +79,8 @@ class _$AlumniEventPublicationControllerDispatch200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(
-        AlumniEventOpsInvitationDispatchResponseDto,
-      ),
+      specifiedType:
+          const FullType(AlumniEventOpsInvitationDispatchResponseDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -107,11 +104,9 @@ class _$AlumniEventPublicationControllerDispatch200ResponseSerializer
     AlumniEventPublicationControllerDispatch200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -136,9 +131,8 @@ class _$AlumniEventPublicationControllerDispatch200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniEventOpsInvitationDispatchResponseDto,
-            ),
+            specifiedType:
+                const FullType(AlumniEventOpsInvitationDispatchResponseDto),
           ) as AlumniEventOpsInvitationDispatchResponseDto;
           result.data.replace(valueDes);
           break;

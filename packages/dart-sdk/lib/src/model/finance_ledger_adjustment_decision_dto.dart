@@ -17,10 +17,8 @@ part 'finance_ledger_adjustment_decision_dto.g.dart';
 @BuiltValue()
 abstract class FinanceLedgerAdjustmentDecisionDto
     implements
-        Built<
-          FinanceLedgerAdjustmentDecisionDto,
-          FinanceLedgerAdjustmentDecisionDtoBuilder
-        > {
+        Built<FinanceLedgerAdjustmentDecisionDto,
+            FinanceLedgerAdjustmentDecisionDtoBuilder> {
   /// Decision intent id
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -31,9 +29,9 @@ abstract class FinanceLedgerAdjustmentDecisionDto
 
   FinanceLedgerAdjustmentDecisionDto._();
 
-  factory FinanceLedgerAdjustmentDecisionDto([
-    void updates(FinanceLedgerAdjustmentDecisionDtoBuilder b),
-  ]) = _$FinanceLedgerAdjustmentDecisionDto;
+  factory FinanceLedgerAdjustmentDecisionDto(
+          [void updates(FinanceLedgerAdjustmentDecisionDtoBuilder b)]) =
+      _$FinanceLedgerAdjustmentDecisionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceLedgerAdjustmentDecisionDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$FinanceLedgerAdjustmentDecisionDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceLedgerAdjustmentDecisionDto,
-    _$FinanceLedgerAdjustmentDecisionDto,
+    _$FinanceLedgerAdjustmentDecisionDto
   ];
 
   @override
@@ -67,9 +65,8 @@ class _$FinanceLedgerAdjustmentDecisionDtoSerializer
     yield r'decision';
     yield serializers.serialize(
       object.decision,
-      specifiedType: const FullType(
-        FinanceLedgerAdjustmentDecisionDtoDecisionEnum,
-      ),
+      specifiedType:
+          const FullType(FinanceLedgerAdjustmentDecisionDtoDecisionEnum),
     );
   }
 
@@ -79,11 +76,9 @@ class _$FinanceLedgerAdjustmentDecisionDtoSerializer
     FinanceLedgerAdjustmentDecisionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -108,9 +103,8 @@ class _$FinanceLedgerAdjustmentDecisionDtoSerializer
         case r'decision':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinanceLedgerAdjustmentDecisionDtoDecisionEnum,
-            ),
+            specifiedType:
+                const FullType(FinanceLedgerAdjustmentDecisionDtoDecisionEnum),
           ) as FinanceLedgerAdjustmentDecisionDtoDecisionEnum;
           result.decision = valueDes;
           break;
@@ -152,10 +146,11 @@ class FinanceLedgerAdjustmentDecisionDtoDecisionEnum extends EnumClass {
       _$financeLedgerAdjustmentDecisionDtoDecisionEnum_reject;
 
   static Serializer<FinanceLedgerAdjustmentDecisionDtoDecisionEnum>
-  get serializer => _$financeLedgerAdjustmentDecisionDtoDecisionEnumSerializer;
+      get serializer =>
+          _$financeLedgerAdjustmentDecisionDtoDecisionEnumSerializer;
 
   const FinanceLedgerAdjustmentDecisionDtoDecisionEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<FinanceLedgerAdjustmentDecisionDtoDecisionEnum> get values =>
       _$financeLedgerAdjustmentDecisionDtoDecisionEnumValues;

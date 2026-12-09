@@ -20,10 +20,8 @@ part 'counseling_referrals_controller_list_mine200_response.g.dart';
 @BuiltValue()
 abstract class CounselingReferralsControllerListMine200Response
     implements
-        Built<
-          CounselingReferralsControllerListMine200Response,
-          CounselingReferralsControllerListMine200ResponseBuilder
-        > {
+        Built<CounselingReferralsControllerListMine200Response,
+            CounselingReferralsControllerListMine200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class CounselingReferralsControllerListMine200Response
 
   CounselingReferralsControllerListMine200Response._();
 
-  factory CounselingReferralsControllerListMine200Response([
-    void updates(CounselingReferralsControllerListMine200ResponseBuilder b),
-  ]) = _$CounselingReferralsControllerListMine200Response;
+  factory CounselingReferralsControllerListMine200Response(
+          [void updates(
+              CounselingReferralsControllerListMine200ResponseBuilder b)]) =
+      _$CounselingReferralsControllerListMine200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    CounselingReferralsControllerListMine200ResponseBuilder b,
-  ) => b;
+          CounselingReferralsControllerListMine200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<CounselingReferralsControllerListMine200Response>
-  get serializer =>
-      _$CounselingReferralsControllerListMine200ResponseSerializer();
+      get serializer =>
+          _$CounselingReferralsControllerListMine200ResponseSerializer();
 }
 
 class _$CounselingReferralsControllerListMine200ResponseSerializer
@@ -59,7 +58,7 @@ class _$CounselingReferralsControllerListMine200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     CounselingReferralsControllerListMine200Response,
-    _$CounselingReferralsControllerListMine200Response,
+    _$CounselingReferralsControllerListMine200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$CounselingReferralsControllerListMine200ResponseSerializer
     CounselingReferralsControllerListMine200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

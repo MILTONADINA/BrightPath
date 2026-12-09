@@ -21,10 +21,8 @@ part 'staff_work_leave_timesheet_entry_dto.g.dart';
 @BuiltValue()
 abstract class StaffWorkLeaveTimesheetEntryDto
     implements
-        Built<
-          StaffWorkLeaveTimesheetEntryDto,
-          StaffWorkLeaveTimesheetEntryDtoBuilder
-        > {
+        Built<StaffWorkLeaveTimesheetEntryDto,
+            StaffWorkLeaveTimesheetEntryDtoBuilder> {
   @BuiltValueField(wireName: r'work_date')
   Date get workDate;
 
@@ -42,9 +40,9 @@ abstract class StaffWorkLeaveTimesheetEntryDto
 
   StaffWorkLeaveTimesheetEntryDto._();
 
-  factory StaffWorkLeaveTimesheetEntryDto([
-    void updates(StaffWorkLeaveTimesheetEntryDtoBuilder b),
-  ]) = _$StaffWorkLeaveTimesheetEntryDto;
+  factory StaffWorkLeaveTimesheetEntryDto(
+          [void updates(StaffWorkLeaveTimesheetEntryDtoBuilder b)]) =
+      _$StaffWorkLeaveTimesheetEntryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffWorkLeaveTimesheetEntryDtoBuilder b) => b;
@@ -59,7 +57,7 @@ class _$StaffWorkLeaveTimesheetEntryDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffWorkLeaveTimesheetEntryDto,
-    _$StaffWorkLeaveTimesheetEntryDto,
+    _$StaffWorkLeaveTimesheetEntryDto
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$StaffWorkLeaveTimesheetEntryDtoSerializer
     StaffWorkLeaveTimesheetEntryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

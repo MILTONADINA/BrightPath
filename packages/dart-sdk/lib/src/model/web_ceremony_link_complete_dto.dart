@@ -36,9 +36,9 @@ abstract class WebCeremonyLinkCompleteDto
 
   WebCeremonyLinkCompleteDto._();
 
-  factory WebCeremonyLinkCompleteDto([
-    void updates(WebCeremonyLinkCompleteDtoBuilder b),
-  ]) = _$WebCeremonyLinkCompleteDto;
+  factory WebCeremonyLinkCompleteDto(
+          [void updates(WebCeremonyLinkCompleteDtoBuilder b)]) =
+      _$WebCeremonyLinkCompleteDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WebCeremonyLinkCompleteDtoBuilder b) => b;
@@ -53,7 +53,7 @@ class _$WebCeremonyLinkCompleteDtoSerializer
   @override
   final Iterable<Type> types = const [
     WebCeremonyLinkCompleteDto,
-    _$WebCeremonyLinkCompleteDto,
+    _$WebCeremonyLinkCompleteDto
   ];
 
   @override
@@ -94,11 +94,9 @@ class _$WebCeremonyLinkCompleteDtoSerializer
     WebCeremonyLinkCompleteDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

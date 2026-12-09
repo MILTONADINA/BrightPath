@@ -16,10 +16,8 @@ part 'update_boarding_allocation_status_dto.g.dart';
 @BuiltValue()
 abstract class UpdateBoardingAllocationStatusDto
     implements
-        Built<
-          UpdateBoardingAllocationStatusDto,
-          UpdateBoardingAllocationStatusDtoBuilder
-        > {
+        Built<UpdateBoardingAllocationStatusDto,
+            UpdateBoardingAllocationStatusDtoBuilder> {
   /// Target status for a pending allocation request
   @BuiltValueField(wireName: r'status')
   UpdateBoardingAllocationStatusDtoStatusEnum get status;
@@ -27,9 +25,9 @@ abstract class UpdateBoardingAllocationStatusDto
 
   UpdateBoardingAllocationStatusDto._();
 
-  factory UpdateBoardingAllocationStatusDto([
-    void updates(UpdateBoardingAllocationStatusDtoBuilder b),
-  ]) = _$UpdateBoardingAllocationStatusDto;
+  factory UpdateBoardingAllocationStatusDto(
+          [void updates(UpdateBoardingAllocationStatusDtoBuilder b)]) =
+      _$UpdateBoardingAllocationStatusDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateBoardingAllocationStatusDtoBuilder b) => b;
@@ -44,7 +42,7 @@ class _$UpdateBoardingAllocationStatusDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateBoardingAllocationStatusDto,
-    _$UpdateBoardingAllocationStatusDto,
+    _$UpdateBoardingAllocationStatusDto
   ];
 
   @override
@@ -58,9 +56,8 @@ class _$UpdateBoardingAllocationStatusDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        UpdateBoardingAllocationStatusDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(UpdateBoardingAllocationStatusDtoStatusEnum),
     );
   }
 
@@ -70,11 +67,9 @@ class _$UpdateBoardingAllocationStatusDtoSerializer
     UpdateBoardingAllocationStatusDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -92,9 +87,8 @@ class _$UpdateBoardingAllocationStatusDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UpdateBoardingAllocationStatusDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(UpdateBoardingAllocationStatusDtoStatusEnum),
           ) as UpdateBoardingAllocationStatusDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -139,10 +133,10 @@ class UpdateBoardingAllocationStatusDtoStatusEnum extends EnumClass {
       _$updateBoardingAllocationStatusDtoStatusEnum_rejected;
 
   static Serializer<UpdateBoardingAllocationStatusDtoStatusEnum>
-  get serializer => _$updateBoardingAllocationStatusDtoStatusEnumSerializer;
+      get serializer => _$updateBoardingAllocationStatusDtoStatusEnumSerializer;
 
   const UpdateBoardingAllocationStatusDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UpdateBoardingAllocationStatusDtoStatusEnum> get values =>
       _$updateBoardingAllocationStatusDtoStatusEnumValues;

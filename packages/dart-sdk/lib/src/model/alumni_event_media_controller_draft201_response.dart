@@ -20,10 +20,8 @@ part 'alumni_event_media_controller_draft201_response.g.dart';
 @BuiltValue()
 abstract class AlumniEventMediaControllerDraft201Response
     implements
-        Built<
-          AlumniEventMediaControllerDraft201Response,
-          AlumniEventMediaControllerDraft201ResponseBuilder
-        > {
+        Built<AlumniEventMediaControllerDraft201Response,
+            AlumniEventMediaControllerDraft201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class AlumniEventMediaControllerDraft201Response
 
   AlumniEventMediaControllerDraft201Response._();
 
-  factory AlumniEventMediaControllerDraft201Response([
-    void updates(AlumniEventMediaControllerDraft201ResponseBuilder b),
-  ]) = _$AlumniEventMediaControllerDraft201Response;
+  factory AlumniEventMediaControllerDraft201Response(
+          [void updates(AlumniEventMediaControllerDraft201ResponseBuilder b)]) =
+      _$AlumniEventMediaControllerDraft201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniEventMediaControllerDraft201ResponseBuilder b) =>
@@ -48,7 +46,8 @@ abstract class AlumniEventMediaControllerDraft201Response
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniEventMediaControllerDraft201Response>
-  get serializer => _$AlumniEventMediaControllerDraft201ResponseSerializer();
+      get serializer =>
+          _$AlumniEventMediaControllerDraft201ResponseSerializer();
 }
 
 class _$AlumniEventMediaControllerDraft201ResponseSerializer
@@ -56,7 +55,7 @@ class _$AlumniEventMediaControllerDraft201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AlumniEventMediaControllerDraft201Response,
-    _$AlumniEventMediaControllerDraft201Response,
+    _$AlumniEventMediaControllerDraft201Response
   ];
 
   @override
@@ -99,11 +98,9 @@ class _$AlumniEventMediaControllerDraft201ResponseSerializer
     AlumniEventMediaControllerDraft201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -128,9 +125,8 @@ class _$AlumniEventMediaControllerDraft201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniEventOpsMediaVersionResponseDto,
-            ),
+            specifiedType:
+                const FullType(AlumniEventOpsMediaVersionResponseDto),
           ) as AlumniEventOpsMediaVersionResponseDto;
           result.data.replace(valueDes);
           break;

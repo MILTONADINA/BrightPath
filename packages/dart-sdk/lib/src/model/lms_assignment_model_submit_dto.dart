@@ -47,9 +47,9 @@ abstract class LmsAssignmentModelSubmitDto
 
   LmsAssignmentModelSubmitDto._();
 
-  factory LmsAssignmentModelSubmitDto([
-    void updates(LmsAssignmentModelSubmitDtoBuilder b),
-  ]) = _$LmsAssignmentModelSubmitDto;
+  factory LmsAssignmentModelSubmitDto(
+          [void updates(LmsAssignmentModelSubmitDtoBuilder b)]) =
+      _$LmsAssignmentModelSubmitDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsAssignmentModelSubmitDtoBuilder b) => b;
@@ -64,7 +64,7 @@ class _$LmsAssignmentModelSubmitDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsAssignmentModelSubmitDto,
-    _$LmsAssignmentModelSubmitDto,
+    _$LmsAssignmentModelSubmitDto
   ];
 
   @override
@@ -123,11 +123,9 @@ class _$LmsAssignmentModelSubmitDtoSerializer
     LmsAssignmentModelSubmitDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -23,10 +23,8 @@ part 'principal_delegable_operation_view.g.dart';
 @BuiltValue()
 abstract class PrincipalDelegableOperationView
     implements
-        Built<
-          PrincipalDelegableOperationView,
-          PrincipalDelegableOperationViewBuilder
-        > {
+        Built<PrincipalDelegableOperationView,
+            PrincipalDelegableOperationViewBuilder> {
   @BuiltValueField(wireName: r'operationId')
   String get operationId;
 
@@ -54,9 +52,9 @@ abstract class PrincipalDelegableOperationView
 
   PrincipalDelegableOperationView._();
 
-  factory PrincipalDelegableOperationView([
-    void updates(PrincipalDelegableOperationViewBuilder b),
-  ]) = _$PrincipalDelegableOperationView;
+  factory PrincipalDelegableOperationView(
+          [void updates(PrincipalDelegableOperationViewBuilder b)]) =
+      _$PrincipalDelegableOperationView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrincipalDelegableOperationViewBuilder b) => b;
@@ -71,7 +69,7 @@ class _$PrincipalDelegableOperationViewSerializer
   @override
   final Iterable<Type> types = const [
     PrincipalDelegableOperationView,
-    _$PrincipalDelegableOperationView,
+    _$PrincipalDelegableOperationView
   ];
 
   @override
@@ -90,9 +88,8 @@ class _$PrincipalDelegableOperationViewSerializer
     yield r'scopeKind';
     yield serializers.serialize(
       object.scopeKind,
-      specifiedType: const FullType(
-        PrincipalDelegableOperationViewScopeKindEnum,
-      ),
+      specifiedType:
+          const FullType(PrincipalDelegableOperationViewScopeKindEnum),
     );
     yield r'organizationId';
     yield object.organizationId == null
@@ -136,11 +133,9 @@ class _$PrincipalDelegableOperationViewSerializer
     PrincipalDelegableOperationView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -165,9 +160,8 @@ class _$PrincipalDelegableOperationViewSerializer
         case r'scopeKind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PrincipalDelegableOperationViewScopeKindEnum,
-            ),
+            specifiedType:
+                const FullType(PrincipalDelegableOperationViewScopeKindEnum),
           ) as PrincipalDelegableOperationViewScopeKindEnum;
           result.scopeKind = valueDes;
           break;
@@ -253,10 +247,11 @@ class PrincipalDelegableOperationViewScopeKindEnum extends EnumClass {
       _$principalDelegableOperationViewScopeKindEnum_TENANT;
 
   static Serializer<PrincipalDelegableOperationViewScopeKindEnum>
-  get serializer => _$principalDelegableOperationViewScopeKindEnumSerializer;
+      get serializer =>
+          _$principalDelegableOperationViewScopeKindEnumSerializer;
 
   const PrincipalDelegableOperationViewScopeKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<PrincipalDelegableOperationViewScopeKindEnum> get values =>
       _$principalDelegableOperationViewScopeKindEnumValues;

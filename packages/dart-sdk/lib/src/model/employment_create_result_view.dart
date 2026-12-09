@@ -27,9 +27,9 @@ abstract class EmploymentCreateResultView
 
   EmploymentCreateResultView._();
 
-  factory EmploymentCreateResultView([
-    void updates(EmploymentCreateResultViewBuilder b),
-  ]) = _$EmploymentCreateResultView;
+  factory EmploymentCreateResultView(
+          [void updates(EmploymentCreateResultViewBuilder b)]) =
+      _$EmploymentCreateResultView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentCreateResultViewBuilder b) => b;
@@ -44,7 +44,7 @@ class _$EmploymentCreateResultViewSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentCreateResultView,
-    _$EmploymentCreateResultView,
+    _$EmploymentCreateResultView
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$EmploymentCreateResultViewSerializer
     EmploymentCreateResultView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

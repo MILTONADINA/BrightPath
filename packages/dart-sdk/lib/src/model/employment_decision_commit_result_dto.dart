@@ -18,10 +18,8 @@ part 'employment_decision_commit_result_dto.g.dart';
 @BuiltValue()
 abstract class EmploymentDecisionCommitResultDto
     implements
-        Built<
-          EmploymentDecisionCommitResultDto,
-          EmploymentDecisionCommitResultDtoBuilder
-        > {
+        Built<EmploymentDecisionCommitResultDto,
+            EmploymentDecisionCommitResultDtoBuilder> {
   @BuiltValueField(wireName: r'decision')
   EmploymentDecisionRecordDto get decision;
 
@@ -30,9 +28,9 @@ abstract class EmploymentDecisionCommitResultDto
 
   EmploymentDecisionCommitResultDto._();
 
-  factory EmploymentDecisionCommitResultDto([
-    void updates(EmploymentDecisionCommitResultDtoBuilder b),
-  ]) = _$EmploymentDecisionCommitResultDto;
+  factory EmploymentDecisionCommitResultDto(
+          [void updates(EmploymentDecisionCommitResultDtoBuilder b)]) =
+      _$EmploymentDecisionCommitResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentDecisionCommitResultDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$EmploymentDecisionCommitResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentDecisionCommitResultDto,
-    _$EmploymentDecisionCommitResultDto,
+    _$EmploymentDecisionCommitResultDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$EmploymentDecisionCommitResultDtoSerializer
     EmploymentDecisionCommitResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

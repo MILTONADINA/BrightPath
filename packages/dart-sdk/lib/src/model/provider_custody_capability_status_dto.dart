@@ -24,10 +24,8 @@ part 'provider_custody_capability_status_dto.g.dart';
 @BuiltValue()
 abstract class ProviderCustodyCapabilityStatusDto
     implements
-        Built<
-          ProviderCustodyCapabilityStatusDto,
-          ProviderCustodyCapabilityStatusDtoBuilder
-        > {
+        Built<ProviderCustodyCapabilityStatusDto,
+            ProviderCustodyCapabilityStatusDtoBuilder> {
   @BuiltValueField(wireName: r'catalogue_operation_id')
   String get catalogueOperationId;
 
@@ -59,9 +57,9 @@ abstract class ProviderCustodyCapabilityStatusDto
 
   ProviderCustodyCapabilityStatusDto._();
 
-  factory ProviderCustodyCapabilityStatusDto([
-    void updates(ProviderCustodyCapabilityStatusDtoBuilder b),
-  ]) = _$ProviderCustodyCapabilityStatusDto;
+  factory ProviderCustodyCapabilityStatusDto(
+          [void updates(ProviderCustodyCapabilityStatusDtoBuilder b)]) =
+      _$ProviderCustodyCapabilityStatusDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderCustodyCapabilityStatusDtoBuilder b) => b;
@@ -76,7 +74,7 @@ class _$ProviderCustodyCapabilityStatusDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProviderCustodyCapabilityStatusDto,
-    _$ProviderCustodyCapabilityStatusDto,
+    _$ProviderCustodyCapabilityStatusDto
   ];
 
   @override
@@ -112,16 +110,14 @@ class _$ProviderCustodyCapabilityStatusDtoSerializer
     yield r'environment';
     yield serializers.serialize(
       object.environment,
-      specifiedType: const FullType(
-        ProviderCustodyCapabilityStatusDtoEnvironmentEnum,
-      ),
+      specifiedType:
+          const FullType(ProviderCustodyCapabilityStatusDtoEnvironmentEnum),
     );
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        ProviderCustodyCapabilityStatusDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(ProviderCustodyCapabilityStatusDtoStatusEnum),
     );
     yield r'new_effects_admitted';
     yield serializers.serialize(
@@ -148,11 +144,9 @@ class _$ProviderCustodyCapabilityStatusDtoSerializer
     ProviderCustodyCapabilityStatusDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -200,17 +194,15 @@ class _$ProviderCustodyCapabilityStatusDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              ProviderCustodyCapabilityStatusDtoEnvironmentEnum,
-            ),
+                ProviderCustodyCapabilityStatusDtoEnvironmentEnum),
           ) as ProviderCustodyCapabilityStatusDtoEnvironmentEnum;
           result.environment = valueDes;
           break;
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ProviderCustodyCapabilityStatusDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(ProviderCustodyCapabilityStatusDtoStatusEnum),
           ) as ProviderCustodyCapabilityStatusDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -274,17 +266,17 @@ class ProviderCustodyCapabilityStatusDtoEnvironmentEnum extends EnumClass {
       _$providerCustodyCapabilityStatusDtoEnvironmentEnum_live;
 
   static Serializer<ProviderCustodyCapabilityStatusDtoEnvironmentEnum>
-  get serializer =>
-      _$providerCustodyCapabilityStatusDtoEnvironmentEnumSerializer;
+      get serializer =>
+          _$providerCustodyCapabilityStatusDtoEnvironmentEnumSerializer;
 
   const ProviderCustodyCapabilityStatusDtoEnvironmentEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ProviderCustodyCapabilityStatusDtoEnvironmentEnum>
-  get values => _$providerCustodyCapabilityStatusDtoEnvironmentEnumValues;
+      get values => _$providerCustodyCapabilityStatusDtoEnvironmentEnumValues;
   static ProviderCustodyCapabilityStatusDtoEnvironmentEnum valueOf(
-    String name,
-  ) => _$providerCustodyCapabilityStatusDtoEnvironmentEnumValueOf(name);
+          String name) =>
+      _$providerCustodyCapabilityStatusDtoEnvironmentEnumValueOf(name);
 }
 
 class ProviderCustodyCapabilityStatusDtoStatusEnum extends EnumClass {
@@ -293,7 +285,7 @@ class ProviderCustodyCapabilityStatusDtoStatusEnum extends EnumClass {
       _$providerCustodyCapabilityStatusDtoStatusEnum_ENABLED;
   @BuiltValueEnumConst(wireName: r'LIVE_PENDING_RELEASE')
   static const ProviderCustodyCapabilityStatusDtoStatusEnum
-  LIVE_PENDING_RELEASE =
+      LIVE_PENDING_RELEASE =
       _$providerCustodyCapabilityStatusDtoStatusEnum_LIVE_PENDING_RELEASE;
   @BuiltValueEnumConst(wireName: r'SANDBOX')
   static const ProviderCustodyCapabilityStatusDtoStatusEnum SANDBOX =
@@ -309,10 +301,11 @@ class ProviderCustodyCapabilityStatusDtoStatusEnum extends EnumClass {
       _$providerCustodyCapabilityStatusDtoStatusEnum_CANDIDATE;
 
   static Serializer<ProviderCustodyCapabilityStatusDtoStatusEnum>
-  get serializer => _$providerCustodyCapabilityStatusDtoStatusEnumSerializer;
+      get serializer =>
+          _$providerCustodyCapabilityStatusDtoStatusEnumSerializer;
 
   const ProviderCustodyCapabilityStatusDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ProviderCustodyCapabilityStatusDtoStatusEnum> get values =>
       _$providerCustodyCapabilityStatusDtoStatusEnumValues;

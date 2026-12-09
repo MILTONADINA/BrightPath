@@ -57,7 +57,7 @@ class _$CreateDepartmentDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateDepartmentDto,
-    _$CreateDepartmentDto,
+    _$CreateDepartmentDto
   ];
 
   @override
@@ -105,11 +105,9 @@ class _$CreateDepartmentDtoSerializer
     CreateDepartmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

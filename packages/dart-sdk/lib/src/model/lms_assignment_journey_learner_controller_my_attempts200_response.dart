@@ -20,10 +20,8 @@ part 'lms_assignment_journey_learner_controller_my_attempts200_response.g.dart';
 @BuiltValue()
 abstract class LmsAssignmentJourneyLearnerControllerMyAttempts200Response
     implements
-        Built<
-          LmsAssignmentJourneyLearnerControllerMyAttempts200Response,
-          LmsAssignmentJourneyLearnerControllerMyAttempts200ResponseBuilder
-        > {
+        Built<LmsAssignmentJourneyLearnerControllerMyAttempts200Response,
+            LmsAssignmentJourneyLearnerControllerMyAttempts200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class LmsAssignmentJourneyLearnerControllerMyAttempts200Response
 
   LmsAssignmentJourneyLearnerControllerMyAttempts200Response._();
 
-  factory LmsAssignmentJourneyLearnerControllerMyAttempts200Response([
-    void updates(
-      LmsAssignmentJourneyLearnerControllerMyAttempts200ResponseBuilder b,
-    ),
-  ]) = _$LmsAssignmentJourneyLearnerControllerMyAttempts200Response;
+  factory LmsAssignmentJourneyLearnerControllerMyAttempts200Response(
+          [void updates(
+              LmsAssignmentJourneyLearnerControllerMyAttempts200ResponseBuilder
+                  b)]) =
+      _$LmsAssignmentJourneyLearnerControllerMyAttempts200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LmsAssignmentJourneyLearnerControllerMyAttempts200ResponseBuilder b,
-  ) => b;
+          LmsAssignmentJourneyLearnerControllerMyAttempts200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LmsAssignmentJourneyLearnerControllerMyAttempts200Response>
-  get serializer =>
-      _$LmsAssignmentJourneyLearnerControllerMyAttempts200ResponseSerializer();
+      get serializer =>
+          _$LmsAssignmentJourneyLearnerControllerMyAttempts200ResponseSerializer();
 }
 
 class _$LmsAssignmentJourneyLearnerControllerMyAttempts200ResponseSerializer
     implements
         PrimitiveSerializer<
-          LmsAssignmentJourneyLearnerControllerMyAttempts200Response
-        > {
+            LmsAssignmentJourneyLearnerControllerMyAttempts200Response> {
   @override
   final Iterable<Type> types = const [
     LmsAssignmentJourneyLearnerControllerMyAttempts200Response,
-    _$LmsAssignmentJourneyLearnerControllerMyAttempts200Response,
+    _$LmsAssignmentJourneyLearnerControllerMyAttempts200Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$LmsAssignmentJourneyLearnerControllerMyAttempts200ResponseSerializer
     LmsAssignmentJourneyLearnerControllerMyAttempts200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$LmsAssignmentJourneyLearnerControllerMyAttempts200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required LmsAssignmentJourneyLearnerControllerMyAttempts200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +133,8 @@ class _$LmsAssignmentJourneyLearnerControllerMyAttempts200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsAssignmentJourneyLearnerAttemptPageDto,
-            ),
+            specifiedType:
+                const FullType(LmsAssignmentJourneyLearnerAttemptPageDto),
           ) as LmsAssignmentJourneyLearnerAttemptPageDto;
           result.data.replace(valueDes);
           break;

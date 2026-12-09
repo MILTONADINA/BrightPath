@@ -20,10 +20,8 @@ part 'tertiary_classification_course_view.g.dart';
 @BuiltValue()
 abstract class TertiaryClassificationCourseView
     implements
-        Built<
-          TertiaryClassificationCourseView,
-          TertiaryClassificationCourseViewBuilder
-        > {
+        Built<TertiaryClassificationCourseView,
+            TertiaryClassificationCourseViewBuilder> {
   @BuiltValueField(wireName: r'course_ref')
   String get courseRef;
 
@@ -39,9 +37,9 @@ abstract class TertiaryClassificationCourseView
 
   TertiaryClassificationCourseView._();
 
-  factory TertiaryClassificationCourseView([
-    void updates(TertiaryClassificationCourseViewBuilder b),
-  ]) = _$TertiaryClassificationCourseView;
+  factory TertiaryClassificationCourseView(
+          [void updates(TertiaryClassificationCourseViewBuilder b)]) =
+      _$TertiaryClassificationCourseView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryClassificationCourseViewBuilder b) => b;
@@ -56,7 +54,7 @@ class _$TertiaryClassificationCourseViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryClassificationCourseView,
-    _$TertiaryClassificationCourseView,
+    _$TertiaryClassificationCourseView
   ];
 
   @override
@@ -85,9 +83,8 @@ class _$TertiaryClassificationCourseViewSerializer
     yield r'attempts';
     yield serializers.serialize(
       object.attempts,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryClassificationAttemptView),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(TertiaryClassificationAttemptView)]),
     );
   }
 
@@ -97,11 +94,9 @@ class _$TertiaryClassificationCourseViewSerializer
     TertiaryClassificationCourseView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -140,9 +135,8 @@ class _$TertiaryClassificationCourseViewSerializer
         case r'attempts':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryClassificationAttemptView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TertiaryClassificationAttemptView)]),
           ) as BuiltList<TertiaryClassificationAttemptView>;
           result.attempts.replace(valueDes);
           break;

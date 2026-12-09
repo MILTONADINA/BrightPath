@@ -18,10 +18,8 @@ part 'alumni_contribution_read_page_dto.g.dart';
 @BuiltValue()
 abstract class AlumniContributionReadPageDto
     implements
-        Built<
-          AlumniContributionReadPageDto,
-          AlumniContributionReadPageDtoBuilder
-        > {
+        Built<AlumniContributionReadPageDto,
+            AlumniContributionReadPageDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<AlumniContributionReadItemDto> get items;
 
@@ -31,9 +29,9 @@ abstract class AlumniContributionReadPageDto
 
   AlumniContributionReadPageDto._();
 
-  factory AlumniContributionReadPageDto([
-    void updates(AlumniContributionReadPageDtoBuilder b),
-  ]) = _$AlumniContributionReadPageDto;
+  factory AlumniContributionReadPageDto(
+          [void updates(AlumniContributionReadPageDtoBuilder b)]) =
+      _$AlumniContributionReadPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniContributionReadPageDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$AlumniContributionReadPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniContributionReadPageDto,
-    _$AlumniContributionReadPageDto,
+    _$AlumniContributionReadPageDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$AlumniContributionReadPageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AlumniContributionReadItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AlumniContributionReadItemDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -81,11 +78,9 @@ class _$AlumniContributionReadPageDtoSerializer
     AlumniContributionReadPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -103,9 +98,8 @@ class _$AlumniContributionReadPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AlumniContributionReadItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AlumniContributionReadItemDto)]),
           ) as BuiltList<AlumniContributionReadItemDto>;
           result.items.replace(valueDes);
           break;

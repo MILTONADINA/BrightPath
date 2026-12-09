@@ -20,10 +20,8 @@ part 'rights_case_export_controller_prepare200_response.g.dart';
 @BuiltValue()
 abstract class RightsCaseExportControllerPrepare200Response
     implements
-        Built<
-          RightsCaseExportControllerPrepare200Response,
-          RightsCaseExportControllerPrepare200ResponseBuilder
-        > {
+        Built<RightsCaseExportControllerPrepare200Response,
+            RightsCaseExportControllerPrepare200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class RightsCaseExportControllerPrepare200Response
 
   RightsCaseExportControllerPrepare200Response._();
 
-  factory RightsCaseExportControllerPrepare200Response([
-    void updates(RightsCaseExportControllerPrepare200ResponseBuilder b),
-  ]) = _$RightsCaseExportControllerPrepare200Response;
+  factory RightsCaseExportControllerPrepare200Response(
+          [void updates(
+              RightsCaseExportControllerPrepare200ResponseBuilder b)]) =
+      _$RightsCaseExportControllerPrepare200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RightsCaseExportControllerPrepare200ResponseBuilder b,
-  ) => b;
+          RightsCaseExportControllerPrepare200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RightsCaseExportControllerPrepare200Response>
-  get serializer => _$RightsCaseExportControllerPrepare200ResponseSerializer();
+      get serializer =>
+          _$RightsCaseExportControllerPrepare200ResponseSerializer();
 }
 
 class _$RightsCaseExportControllerPrepare200ResponseSerializer
@@ -58,7 +58,7 @@ class _$RightsCaseExportControllerPrepare200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     RightsCaseExportControllerPrepare200Response,
-    _$RightsCaseExportControllerPrepare200Response,
+    _$RightsCaseExportControllerPrepare200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$RightsCaseExportControllerPrepare200ResponseSerializer
     RightsCaseExportControllerPrepare200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

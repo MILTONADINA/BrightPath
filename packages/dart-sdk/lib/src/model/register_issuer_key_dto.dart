@@ -52,7 +52,7 @@ class _$RegisterIssuerKeyDtoSerializer
   @override
   final Iterable<Type> types = const [
     RegisterIssuerKeyDto,
-    _$RegisterIssuerKeyDto,
+    _$RegisterIssuerKeyDto
   ];
 
   @override
@@ -91,11 +91,9 @@ class _$RegisterIssuerKeyDtoSerializer
     RegisterIssuerKeyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

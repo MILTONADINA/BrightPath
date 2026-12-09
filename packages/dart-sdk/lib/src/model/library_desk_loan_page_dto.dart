@@ -27,9 +27,9 @@ abstract class LibraryDeskLoanPageDto
 
   LibraryDeskLoanPageDto._();
 
-  factory LibraryDeskLoanPageDto([
-    void updates(LibraryDeskLoanPageDtoBuilder b),
-  ]) = _$LibraryDeskLoanPageDto;
+  factory LibraryDeskLoanPageDto(
+          [void updates(LibraryDeskLoanPageDtoBuilder b)]) =
+      _$LibraryDeskLoanPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LibraryDeskLoanPageDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$LibraryDeskLoanPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     LibraryDeskLoanPageDto,
-    _$LibraryDeskLoanPageDto,
+    _$LibraryDeskLoanPageDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$LibraryDeskLoanPageDtoSerializer
     LibraryDeskLoanPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -95,9 +93,8 @@ class _$LibraryDeskLoanPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LibraryDeskLoanDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(LibraryDeskLoanDto)]),
           ) as BuiltList<LibraryDeskLoanDto>;
           result.data.replace(valueDes);
           break;

@@ -24,10 +24,8 @@ part 'principal_capabilities_exit_checklist_dto.g.dart';
 @BuiltValue()
 abstract class PrincipalCapabilitiesExitChecklistDto
     implements
-        Built<
-          PrincipalCapabilitiesExitChecklistDto,
-          PrincipalCapabilitiesExitChecklistDtoBuilder
-        > {
+        Built<PrincipalCapabilitiesExitChecklistDto,
+            PrincipalCapabilitiesExitChecklistDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -57,9 +55,9 @@ abstract class PrincipalCapabilitiesExitChecklistDto
 
   PrincipalCapabilitiesExitChecklistDto._();
 
-  factory PrincipalCapabilitiesExitChecklistDto([
-    void updates(PrincipalCapabilitiesExitChecklistDtoBuilder b),
-  ]) = _$PrincipalCapabilitiesExitChecklistDto;
+  factory PrincipalCapabilitiesExitChecklistDto(
+          [void updates(PrincipalCapabilitiesExitChecklistDtoBuilder b)]) =
+      _$PrincipalCapabilitiesExitChecklistDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrincipalCapabilitiesExitChecklistDtoBuilder b) => b;
@@ -74,7 +72,7 @@ class _$PrincipalCapabilitiesExitChecklistDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrincipalCapabilitiesExitChecklistDto,
-    _$PrincipalCapabilitiesExitChecklistDto,
+    _$PrincipalCapabilitiesExitChecklistDto
   ];
 
   @override
@@ -108,9 +106,8 @@ class _$PrincipalCapabilitiesExitChecklistDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        PrincipalCapabilitiesExitChecklistDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(PrincipalCapabilitiesExitChecklistDtoStatusEnum),
     );
     yield r'created_at';
     yield serializers.serialize(
@@ -125,9 +122,8 @@ class _$PrincipalCapabilitiesExitChecklistDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PrincipalCapabilitiesExitWorkItemDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(PrincipalCapabilitiesExitWorkItemDto)]),
     );
   }
 
@@ -137,11 +133,9 @@ class _$PrincipalCapabilitiesExitChecklistDtoSerializer
     PrincipalCapabilitiesExitChecklistDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -187,9 +181,8 @@ class _$PrincipalCapabilitiesExitChecklistDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PrincipalCapabilitiesExitChecklistDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(PrincipalCapabilitiesExitChecklistDtoStatusEnum),
           ) as PrincipalCapabilitiesExitChecklistDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -210,9 +203,8 @@ class _$PrincipalCapabilitiesExitChecklistDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PrincipalCapabilitiesExitWorkItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PrincipalCapabilitiesExitWorkItemDto)]),
           ) as BuiltList<PrincipalCapabilitiesExitWorkItemDto>;
           result.items.replace(valueDes);
           break;
@@ -257,10 +249,11 @@ class PrincipalCapabilitiesExitChecklistDtoStatusEnum extends EnumClass {
       _$principalCapabilitiesExitChecklistDtoStatusEnum_ATTENTION;
 
   static Serializer<PrincipalCapabilitiesExitChecklistDtoStatusEnum>
-  get serializer => _$principalCapabilitiesExitChecklistDtoStatusEnumSerializer;
+      get serializer =>
+          _$principalCapabilitiesExitChecklistDtoStatusEnumSerializer;
 
   const PrincipalCapabilitiesExitChecklistDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<PrincipalCapabilitiesExitChecklistDtoStatusEnum> get values =>
       _$principalCapabilitiesExitChecklistDtoStatusEnumValues;

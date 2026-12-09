@@ -20,10 +20,8 @@ part 'alumni_self_profile_controller_put_external_link200_response.g.dart';
 @BuiltValue()
 abstract class AlumniSelfProfileControllerPutExternalLink200Response
     implements
-        Built<
-          AlumniSelfProfileControllerPutExternalLink200Response,
-          AlumniSelfProfileControllerPutExternalLink200ResponseBuilder
-        > {
+        Built<AlumniSelfProfileControllerPutExternalLink200Response,
+            AlumniSelfProfileControllerPutExternalLink200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class AlumniSelfProfileControllerPutExternalLink200Response
 
   AlumniSelfProfileControllerPutExternalLink200Response._();
 
-  factory AlumniSelfProfileControllerPutExternalLink200Response([
-    void updates(
-      AlumniSelfProfileControllerPutExternalLink200ResponseBuilder b,
-    ),
-  ]) = _$AlumniSelfProfileControllerPutExternalLink200Response;
+  factory AlumniSelfProfileControllerPutExternalLink200Response(
+      [void updates(
+          AlumniSelfProfileControllerPutExternalLink200ResponseBuilder
+              b)]) = _$AlumniSelfProfileControllerPutExternalLink200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniSelfProfileControllerPutExternalLink200ResponseBuilder b,
-  ) => b;
+          AlumniSelfProfileControllerPutExternalLink200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniSelfProfileControllerPutExternalLink200Response>
-  get serializer =>
-      _$AlumniSelfProfileControllerPutExternalLink200ResponseSerializer();
+      get serializer =>
+          _$AlumniSelfProfileControllerPutExternalLink200ResponseSerializer();
 }
 
 class _$AlumniSelfProfileControllerPutExternalLink200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AlumniSelfProfileControllerPutExternalLink200Response
-        > {
+            AlumniSelfProfileControllerPutExternalLink200Response> {
   @override
   final Iterable<Type> types = const [
     AlumniSelfProfileControllerPutExternalLink200Response,
-    _$AlumniSelfProfileControllerPutExternalLink200Response,
+    _$AlumniSelfProfileControllerPutExternalLink200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$AlumniSelfProfileControllerPutExternalLink200ResponseSerializer
     AlumniSelfProfileControllerPutExternalLink200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$AlumniSelfProfileControllerPutExternalLink200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AlumniSelfProfileControllerPutExternalLink200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +131,8 @@ class _$AlumniSelfProfileControllerPutExternalLink200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniProfileConsentExternalLinkVersionDto,
-            ),
+            specifiedType:
+                const FullType(AlumniProfileConsentExternalLinkVersionDto),
           ) as AlumniProfileConsentExternalLinkVersionDto;
           result.data.replace(valueDes);
           break;

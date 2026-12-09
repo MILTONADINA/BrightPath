@@ -16,10 +16,8 @@ part 'release_control_emergency_disable_dto.g.dart';
 @BuiltValue()
 abstract class ReleaseControlEmergencyDisableDto
     implements
-        Built<
-          ReleaseControlEmergencyDisableDto,
-          ReleaseControlEmergencyDisableDtoBuilder
-        > {
+        Built<ReleaseControlEmergencyDisableDto,
+            ReleaseControlEmergencyDisableDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -28,9 +26,9 @@ abstract class ReleaseControlEmergencyDisableDto
 
   ReleaseControlEmergencyDisableDto._();
 
-  factory ReleaseControlEmergencyDisableDto([
-    void updates(ReleaseControlEmergencyDisableDtoBuilder b),
-  ]) = _$ReleaseControlEmergencyDisableDto;
+  factory ReleaseControlEmergencyDisableDto(
+          [void updates(ReleaseControlEmergencyDisableDtoBuilder b)]) =
+      _$ReleaseControlEmergencyDisableDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ReleaseControlEmergencyDisableDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$ReleaseControlEmergencyDisableDtoSerializer
   @override
   final Iterable<Type> types = const [
     ReleaseControlEmergencyDisableDto,
-    _$ReleaseControlEmergencyDisableDto,
+    _$ReleaseControlEmergencyDisableDto
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$ReleaseControlEmergencyDisableDtoSerializer
     ReleaseControlEmergencyDisableDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

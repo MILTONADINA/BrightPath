@@ -20,10 +20,8 @@ part 'recognition_audience_controller_list_student_awards200_response.g.dart';
 @BuiltValue()
 abstract class RecognitionAudienceControllerListStudentAwards200Response
     implements
-        Built<
-          RecognitionAudienceControllerListStudentAwards200Response,
-          RecognitionAudienceControllerListStudentAwards200ResponseBuilder
-        > {
+        Built<RecognitionAudienceControllerListStudentAwards200Response,
+            RecognitionAudienceControllerListStudentAwards200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,31 @@ abstract class RecognitionAudienceControllerListStudentAwards200Response
 
   RecognitionAudienceControllerListStudentAwards200Response._();
 
-  factory RecognitionAudienceControllerListStudentAwards200Response([
-    void updates(
-      RecognitionAudienceControllerListStudentAwards200ResponseBuilder b,
-    ),
-  ]) = _$RecognitionAudienceControllerListStudentAwards200Response;
+  factory RecognitionAudienceControllerListStudentAwards200Response(
+          [void updates(
+              RecognitionAudienceControllerListStudentAwards200ResponseBuilder
+                  b)]) =
+      _$RecognitionAudienceControllerListStudentAwards200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RecognitionAudienceControllerListStudentAwards200ResponseBuilder b,
-  ) => b;
+          RecognitionAudienceControllerListStudentAwards200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RecognitionAudienceControllerListStudentAwards200Response>
-  get serializer =>
-      _$RecognitionAudienceControllerListStudentAwards200ResponseSerializer();
+      get serializer =>
+          _$RecognitionAudienceControllerListStudentAwards200ResponseSerializer();
 }
 
 class _$RecognitionAudienceControllerListStudentAwards200ResponseSerializer
     implements
         PrimitiveSerializer<
-          RecognitionAudienceControllerListStudentAwards200Response
-        > {
+            RecognitionAudienceControllerListStudentAwards200Response> {
   @override
   final Iterable<Type> types = const [
     RecognitionAudienceControllerListStudentAwards200Response,
-    _$RecognitionAudienceControllerListStudentAwards200Response,
+    _$RecognitionAudienceControllerListStudentAwards200Response
   ];
 
   @override
@@ -107,11 +104,9 @@ class _$RecognitionAudienceControllerListStudentAwards200ResponseSerializer
     RecognitionAudienceControllerListStudentAwards200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +115,7 @@ class _$RecognitionAudienceControllerListStudentAwards200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required RecognitionAudienceControllerListStudentAwards200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

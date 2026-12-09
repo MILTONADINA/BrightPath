@@ -20,10 +20,8 @@ part 'tertiary_attendance_capture_remark_view_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryAttendanceCaptureRemarkViewDto
     implements
-        Built<
-          TertiaryAttendanceCaptureRemarkViewDto,
-          TertiaryAttendanceCaptureRemarkViewDtoBuilder
-        > {
+        Built<TertiaryAttendanceCaptureRemarkViewDto,
+            TertiaryAttendanceCaptureRemarkViewDtoBuilder> {
   @BuiltValueField(wireName: r'purpose')
   String get purpose;
 
@@ -46,9 +44,9 @@ abstract class TertiaryAttendanceCaptureRemarkViewDto
 
   TertiaryAttendanceCaptureRemarkViewDto._();
 
-  factory TertiaryAttendanceCaptureRemarkViewDto([
-    void updates(TertiaryAttendanceCaptureRemarkViewDtoBuilder b),
-  ]) = _$TertiaryAttendanceCaptureRemarkViewDto;
+  factory TertiaryAttendanceCaptureRemarkViewDto(
+          [void updates(TertiaryAttendanceCaptureRemarkViewDtoBuilder b)]) =
+      _$TertiaryAttendanceCaptureRemarkViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryAttendanceCaptureRemarkViewDtoBuilder b) => b;
@@ -63,7 +61,7 @@ class _$TertiaryAttendanceCaptureRemarkViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceCaptureRemarkViewDto,
-    _$TertiaryAttendanceCaptureRemarkViewDto,
+    _$TertiaryAttendanceCaptureRemarkViewDto
   ];
 
   @override
@@ -112,11 +110,9 @@ class _$TertiaryAttendanceCaptureRemarkViewDtoSerializer
     TertiaryAttendanceCaptureRemarkViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -65,9 +65,9 @@ abstract class TvetCompetencyAttemptView
 
   TvetCompetencyAttemptView._();
 
-  factory TvetCompetencyAttemptView([
-    void updates(TvetCompetencyAttemptViewBuilder b),
-  ]) = _$TvetCompetencyAttemptView;
+  factory TvetCompetencyAttemptView(
+          [void updates(TvetCompetencyAttemptViewBuilder b)]) =
+      _$TvetCompetencyAttemptView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetCompetencyAttemptViewBuilder b) => b;
@@ -82,7 +82,7 @@ class _$TvetCompetencyAttemptViewSerializer
   @override
   final Iterable<Type> types = const [
     TvetCompetencyAttemptView,
-    _$TvetCompetencyAttemptView,
+    _$TvetCompetencyAttemptView
   ];
 
   @override
@@ -148,9 +148,8 @@ class _$TvetCompetencyAttemptViewSerializer
     yield r'outcomes';
     yield serializers.serialize(
       object.outcomes,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TvetCompetencyComponentOutcomeView),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(TvetCompetencyComponentOutcomeView)]),
     );
   }
 
@@ -160,11 +159,9 @@ class _$TvetCompetencyAttemptViewSerializer
     TvetCompetencyAttemptView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -217,9 +214,8 @@ class _$TvetCompetencyAttemptViewSerializer
         case r'policy_snapshot':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TvetCompetencyAttemptPolicySnapshotView,
-            ),
+            specifiedType:
+                const FullType(TvetCompetencyAttemptPolicySnapshotView),
           ) as TvetCompetencyAttemptPolicySnapshotView;
           result.policySnapshot.replace(valueDes);
           break;
@@ -255,9 +251,8 @@ class _$TvetCompetencyAttemptViewSerializer
         case r'outcomes':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TvetCompetencyComponentOutcomeView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TvetCompetencyComponentOutcomeView)]),
           ) as BuiltList<TvetCompetencyComponentOutcomeView>;
           result.outcomes.replace(valueDes);
           break;

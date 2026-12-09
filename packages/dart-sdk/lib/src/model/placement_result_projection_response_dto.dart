@@ -18,10 +18,8 @@ part 'placement_result_projection_response_dto.g.dart';
 @BuiltValue()
 abstract class PlacementResultProjectionResponseDto
     implements
-        Built<
-          PlacementResultProjectionResponseDto,
-          PlacementResultProjectionResponseDtoBuilder
-        > {
+        Built<PlacementResultProjectionResponseDto,
+            PlacementResultProjectionResponseDtoBuilder> {
   @BuiltValueField(wireName: r'state')
   PlacementResultProjectionResponseDtoStateEnum get state;
   // enum stateEnum {  none,  outcome_unpublished,  appeal_pending,  published,  };
@@ -31,9 +29,9 @@ abstract class PlacementResultProjectionResponseDto
 
   PlacementResultProjectionResponseDto._();
 
-  factory PlacementResultProjectionResponseDto([
-    void updates(PlacementResultProjectionResponseDtoBuilder b),
-  ]) = _$PlacementResultProjectionResponseDto;
+  factory PlacementResultProjectionResponseDto(
+          [void updates(PlacementResultProjectionResponseDtoBuilder b)]) =
+      _$PlacementResultProjectionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PlacementResultProjectionResponseDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$PlacementResultProjectionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PlacementResultProjectionResponseDto,
-    _$PlacementResultProjectionResponseDto,
+    _$PlacementResultProjectionResponseDto
   ];
 
   @override
@@ -62,18 +60,16 @@ class _$PlacementResultProjectionResponseDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        PlacementResultProjectionResponseDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(PlacementResultProjectionResponseDtoStateEnum),
     );
     yield r'result';
     yield object.result == null
         ? null
         : serializers.serialize(
             object.result,
-            specifiedType: const FullType.nullable(
-              PlacementResultVersionResponseDto,
-            ),
+            specifiedType:
+                const FullType.nullable(PlacementResultVersionResponseDto),
           );
   }
 
@@ -83,11 +79,9 @@ class _$PlacementResultProjectionResponseDtoSerializer
     PlacementResultProjectionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -105,18 +99,16 @@ class _$PlacementResultProjectionResponseDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PlacementResultProjectionResponseDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(PlacementResultProjectionResponseDtoStateEnum),
           ) as PlacementResultProjectionResponseDtoStateEnum;
           result.state = valueDes;
           break;
         case r'result':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              PlacementResultVersionResponseDto,
-            ),
+            specifiedType:
+                const FullType.nullable(PlacementResultVersionResponseDto),
           ) as PlacementResultVersionResponseDto?;
           if (valueDes == null) continue;
           result.result.replace(valueDes);
@@ -156,7 +148,7 @@ class PlacementResultProjectionResponseDtoStateEnum extends EnumClass {
       _$placementResultProjectionResponseDtoStateEnum_none;
   @BuiltValueEnumConst(wireName: r'outcome_unpublished')
   static const PlacementResultProjectionResponseDtoStateEnum
-  outcomeUnpublished =
+      outcomeUnpublished =
       _$placementResultProjectionResponseDtoStateEnum_outcomeUnpublished;
   @BuiltValueEnumConst(wireName: r'appeal_pending')
   static const PlacementResultProjectionResponseDtoStateEnum appealPending =
@@ -166,10 +158,11 @@ class PlacementResultProjectionResponseDtoStateEnum extends EnumClass {
       _$placementResultProjectionResponseDtoStateEnum_published;
 
   static Serializer<PlacementResultProjectionResponseDtoStateEnum>
-  get serializer => _$placementResultProjectionResponseDtoStateEnumSerializer;
+      get serializer =>
+          _$placementResultProjectionResponseDtoStateEnumSerializer;
 
   const PlacementResultProjectionResponseDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<PlacementResultProjectionResponseDtoStateEnum> get values =>
       _$placementResultProjectionResponseDtoStateEnumValues;

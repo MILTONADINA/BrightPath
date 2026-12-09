@@ -18,10 +18,8 @@ part 'file_lifecycle_transition_response_dto.g.dart';
 @BuiltValue()
 abstract class FileLifecycleTransitionResponseDto
     implements
-        Built<
-          FileLifecycleTransitionResponseDto,
-          FileLifecycleTransitionResponseDtoBuilder
-        > {
+        Built<FileLifecycleTransitionResponseDto,
+            FileLifecycleTransitionResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -35,9 +33,9 @@ abstract class FileLifecycleTransitionResponseDto
 
   FileLifecycleTransitionResponseDto._();
 
-  factory FileLifecycleTransitionResponseDto([
-    void updates(FileLifecycleTransitionResponseDtoBuilder b),
-  ]) = _$FileLifecycleTransitionResponseDto;
+  factory FileLifecycleTransitionResponseDto(
+          [void updates(FileLifecycleTransitionResponseDtoBuilder b)]) =
+      _$FileLifecycleTransitionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FileLifecycleTransitionResponseDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$FileLifecycleTransitionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     FileLifecycleTransitionResponseDto,
-    _$FileLifecycleTransitionResponseDto,
+    _$FileLifecycleTransitionResponseDto
   ];
 
   @override
@@ -71,9 +69,8 @@ class _$FileLifecycleTransitionResponseDtoSerializer
     yield r'lifecycle_state';
     yield serializers.serialize(
       object.lifecycleState,
-      specifiedType: const FullType(
-        FileLifecycleTransitionResponseDtoLifecycleStateEnum,
-      ),
+      specifiedType:
+          const FullType(FileLifecycleTransitionResponseDtoLifecycleStateEnum),
     );
     yield r'reason';
     yield object.reason == null
@@ -90,11 +87,9 @@ class _$FileLifecycleTransitionResponseDtoSerializer
     FileLifecycleTransitionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,8 +115,7 @@ class _$FileLifecycleTransitionResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              FileLifecycleTransitionResponseDtoLifecycleStateEnum,
-            ),
+                FileLifecycleTransitionResponseDtoLifecycleStateEnum),
           ) as FileLifecycleTransitionResponseDtoLifecycleStateEnum;
           result.lifecycleState = valueDes;
           break;
@@ -165,7 +159,7 @@ class _$FileLifecycleTransitionResponseDtoSerializer
 class FileLifecycleTransitionResponseDtoLifecycleStateEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'QUARANTINED')
   static const FileLifecycleTransitionResponseDtoLifecycleStateEnum
-  QUARANTINED =
+      QUARANTINED =
       _$fileLifecycleTransitionResponseDtoLifecycleStateEnum_QUARANTINED;
   @BuiltValueEnumConst(wireName: r'USABLE')
   static const FileLifecycleTransitionResponseDtoLifecycleStateEnum USABLE =
@@ -175,15 +169,16 @@ class FileLifecycleTransitionResponseDtoLifecycleStateEnum extends EnumClass {
       _$fileLifecycleTransitionResponseDtoLifecycleStateEnum_REJECTED;
 
   static Serializer<FileLifecycleTransitionResponseDtoLifecycleStateEnum>
-  get serializer =>
-      _$fileLifecycleTransitionResponseDtoLifecycleStateEnumSerializer;
+      get serializer =>
+          _$fileLifecycleTransitionResponseDtoLifecycleStateEnumSerializer;
 
   const FileLifecycleTransitionResponseDtoLifecycleStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<FileLifecycleTransitionResponseDtoLifecycleStateEnum>
-  get values => _$fileLifecycleTransitionResponseDtoLifecycleStateEnumValues;
+      get values =>
+          _$fileLifecycleTransitionResponseDtoLifecycleStateEnumValues;
   static FileLifecycleTransitionResponseDtoLifecycleStateEnum valueOf(
-    String name,
-  ) => _$fileLifecycleTransitionResponseDtoLifecycleStateEnumValueOf(name);
+          String name) =>
+      _$fileLifecycleTransitionResponseDtoLifecycleStateEnumValueOf(name);
 }

@@ -15,18 +15,16 @@ part 'finance_adjustments_intent_only_dto.g.dart';
 @BuiltValue()
 abstract class FinanceAdjustmentsIntentOnlyDto
     implements
-        Built<
-          FinanceAdjustmentsIntentOnlyDto,
-          FinanceAdjustmentsIntentOnlyDtoBuilder
-        > {
+        Built<FinanceAdjustmentsIntentOnlyDto,
+            FinanceAdjustmentsIntentOnlyDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
   FinanceAdjustmentsIntentOnlyDto._();
 
-  factory FinanceAdjustmentsIntentOnlyDto([
-    void updates(FinanceAdjustmentsIntentOnlyDtoBuilder b),
-  ]) = _$FinanceAdjustmentsIntentOnlyDto;
+  factory FinanceAdjustmentsIntentOnlyDto(
+          [void updates(FinanceAdjustmentsIntentOnlyDtoBuilder b)]) =
+      _$FinanceAdjustmentsIntentOnlyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceAdjustmentsIntentOnlyDtoBuilder b) => b;
@@ -41,7 +39,7 @@ class _$FinanceAdjustmentsIntentOnlyDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceAdjustmentsIntentOnlyDto,
-    _$FinanceAdjustmentsIntentOnlyDto,
+    _$FinanceAdjustmentsIntentOnlyDto
   ];
 
   @override
@@ -65,11 +63,9 @@ class _$FinanceAdjustmentsIntentOnlyDtoSerializer
     FinanceAdjustmentsIntentOnlyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

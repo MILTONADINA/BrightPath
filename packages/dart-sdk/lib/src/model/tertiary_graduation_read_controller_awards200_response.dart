@@ -20,10 +20,8 @@ part 'tertiary_graduation_read_controller_awards200_response.g.dart';
 @BuiltValue()
 abstract class TertiaryGraduationReadControllerAwards200Response
     implements
-        Built<
-          TertiaryGraduationReadControllerAwards200Response,
-          TertiaryGraduationReadControllerAwards200ResponseBuilder
-        > {
+        Built<TertiaryGraduationReadControllerAwards200Response,
+            TertiaryGraduationReadControllerAwards200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class TertiaryGraduationReadControllerAwards200Response
 
   TertiaryGraduationReadControllerAwards200Response._();
 
-  factory TertiaryGraduationReadControllerAwards200Response([
-    void updates(TertiaryGraduationReadControllerAwards200ResponseBuilder b),
-  ]) = _$TertiaryGraduationReadControllerAwards200Response;
+  factory TertiaryGraduationReadControllerAwards200Response(
+          [void updates(
+              TertiaryGraduationReadControllerAwards200ResponseBuilder b)]) =
+      _$TertiaryGraduationReadControllerAwards200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryGraduationReadControllerAwards200ResponseBuilder b,
-  ) => b;
+          TertiaryGraduationReadControllerAwards200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryGraduationReadControllerAwards200Response>
-  get serializer =>
-      _$TertiaryGraduationReadControllerAwards200ResponseSerializer();
+      get serializer =>
+          _$TertiaryGraduationReadControllerAwards200ResponseSerializer();
 }
 
 class _$TertiaryGraduationReadControllerAwards200ResponseSerializer
@@ -59,7 +58,7 @@ class _$TertiaryGraduationReadControllerAwards200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryGraduationReadControllerAwards200Response,
-    _$TertiaryGraduationReadControllerAwards200Response,
+    _$TertiaryGraduationReadControllerAwards200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$TertiaryGraduationReadControllerAwards200ResponseSerializer
     TertiaryGraduationReadControllerAwards200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

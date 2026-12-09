@@ -20,10 +20,8 @@ part 'tertiary_admission_controller_submit201_response.g.dart';
 @BuiltValue()
 abstract class TertiaryAdmissionControllerSubmit201Response
     implements
-        Built<
-          TertiaryAdmissionControllerSubmit201Response,
-          TertiaryAdmissionControllerSubmit201ResponseBuilder
-        > {
+        Built<TertiaryAdmissionControllerSubmit201Response,
+            TertiaryAdmissionControllerSubmit201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class TertiaryAdmissionControllerSubmit201Response
 
   TertiaryAdmissionControllerSubmit201Response._();
 
-  factory TertiaryAdmissionControllerSubmit201Response([
-    void updates(TertiaryAdmissionControllerSubmit201ResponseBuilder b),
-  ]) = _$TertiaryAdmissionControllerSubmit201Response;
+  factory TertiaryAdmissionControllerSubmit201Response(
+          [void updates(
+              TertiaryAdmissionControllerSubmit201ResponseBuilder b)]) =
+      _$TertiaryAdmissionControllerSubmit201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryAdmissionControllerSubmit201ResponseBuilder b,
-  ) => b;
+          TertiaryAdmissionControllerSubmit201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryAdmissionControllerSubmit201Response>
-  get serializer => _$TertiaryAdmissionControllerSubmit201ResponseSerializer();
+      get serializer =>
+          _$TertiaryAdmissionControllerSubmit201ResponseSerializer();
 }
 
 class _$TertiaryAdmissionControllerSubmit201ResponseSerializer
@@ -58,7 +58,7 @@ class _$TertiaryAdmissionControllerSubmit201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAdmissionControllerSubmit201Response,
-    _$TertiaryAdmissionControllerSubmit201Response,
+    _$TertiaryAdmissionControllerSubmit201Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$TertiaryAdmissionControllerSubmit201ResponseSerializer
     TertiaryAdmissionControllerSubmit201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

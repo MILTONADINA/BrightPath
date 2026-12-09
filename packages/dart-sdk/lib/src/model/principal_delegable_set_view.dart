@@ -41,9 +41,9 @@ abstract class PrincipalDelegableSetView
 
   PrincipalDelegableSetView._();
 
-  factory PrincipalDelegableSetView([
-    void updates(PrincipalDelegableSetViewBuilder b),
-  ]) = _$PrincipalDelegableSetView;
+  factory PrincipalDelegableSetView(
+          [void updates(PrincipalDelegableSetViewBuilder b)]) =
+      _$PrincipalDelegableSetView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrincipalDelegableSetViewBuilder b) => b;
@@ -58,7 +58,7 @@ class _$PrincipalDelegableSetViewSerializer
   @override
   final Iterable<Type> types = const [
     PrincipalDelegableSetView,
-    _$PrincipalDelegableSetView,
+    _$PrincipalDelegableSetView
   ];
 
   @override
@@ -89,9 +89,8 @@ class _$PrincipalDelegableSetViewSerializer
     yield r'operations';
     yield serializers.serialize(
       object.operations,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PrincipalDelegableOperationView),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(PrincipalDelegableOperationView)]),
     );
     yield r'authorityStamp';
     yield serializers.serialize(
@@ -106,11 +105,9 @@ class _$PrincipalDelegableSetViewSerializer
     PrincipalDelegableSetView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -135,9 +132,8 @@ class _$PrincipalDelegableSetViewSerializer
         case r'scopeKind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PrincipalDelegableSetViewScopeKindEnum,
-            ),
+            specifiedType:
+                const FullType(PrincipalDelegableSetViewScopeKindEnum),
           ) as PrincipalDelegableSetViewScopeKindEnum;
           result.scopeKind = valueDes;
           break;
@@ -152,9 +148,8 @@ class _$PrincipalDelegableSetViewSerializer
         case r'operations':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PrincipalDelegableOperationView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PrincipalDelegableOperationView)]),
           ) as BuiltList<PrincipalDelegableOperationView>;
           result.operations.replace(valueDes);
           break;

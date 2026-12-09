@@ -36,7 +36,7 @@ class WorkflowContractApi {
   /// Returns a [Future] containing a [Response] with a [WorkflowAdmissionControllerEvaluate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<WorkflowAdmissionControllerEvaluate201Response>>
-  workflowAdmissionControllerEvaluate({
+      workflowAdmissionControllerEvaluate({
     required WorkflowOutcomeDeclarationDto workflowOutcomeDeclarationDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -48,10 +48,16 @@ class WorkflowContractApi {
     final _path = r'/api/v1/workflow-contract/admissions';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -63,13 +69,14 @@ class WorkflowContractApi {
 
     try {
       const _type = FullType(WorkflowOutcomeDeclarationDto);
-      _bodyData = _serializers.serialize(
-        workflowOutcomeDeclarationDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(workflowOutcomeDeclarationDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -94,8 +101,7 @@ class WorkflowContractApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                WorkflowAdmissionControllerEvaluate201Response,
-              ),
+                  WorkflowAdmissionControllerEvaluate201Response),
             ) as WorkflowAdmissionControllerEvaluate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -134,7 +140,7 @@ class WorkflowContractApi {
   /// Returns a [Future] containing a [Response] with a [WorkflowAdmissionControllerEvaluate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<WorkflowAdmissionControllerEvaluate201Response>>
-  workflowAdmissionControllerEvaluateEntry({
+      workflowAdmissionControllerEvaluateEntry({
     required WorkflowEntryAdmissionDto workflowEntryAdmissionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -146,10 +152,16 @@ class WorkflowContractApi {
     final _path = r'/api/v1/workflow-contract/admissions/entries';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -161,13 +173,14 @@ class WorkflowContractApi {
 
     try {
       const _type = FullType(WorkflowEntryAdmissionDto);
-      _bodyData = _serializers.serialize(
-        workflowEntryAdmissionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(workflowEntryAdmissionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -192,8 +205,7 @@ class WorkflowContractApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                WorkflowAdmissionControllerEvaluate201Response,
-              ),
+                  WorkflowAdmissionControllerEvaluate201Response),
             ) as WorkflowAdmissionControllerEvaluate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -235,7 +247,7 @@ class WorkflowContractApi {
   /// Returns a [Future] containing a [Response] with a [WorkflowAdmissionControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<WorkflowAdmissionControllerList200Response>>
-  workflowAdmissionControllerList({
+      workflowAdmissionControllerList({
     num? limit = 20,
     String? organizationId,
     String? verdict,
@@ -250,10 +262,16 @@ class WorkflowContractApi {
     final _path = r'/api/v1/workflow-contract/admissions';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -262,29 +280,17 @@ class WorkflowContractApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (organizationId != null)
         r'organization_id': encodeQueryParameter(
-          _serializers,
-          organizationId,
-          const FullType(String),
-        ),
+            _serializers, organizationId, const FullType(String)),
       if (verdict != null)
-        r'verdict': encodeQueryParameter(
-          _serializers,
-          verdict,
-          const FullType(String),
-        ),
+        r'verdict':
+            encodeQueryParameter(_serializers, verdict, const FullType(String)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -304,9 +310,8 @@ class WorkflowContractApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                WorkflowAdmissionControllerList200Response,
-              ),
+              specifiedType:
+                  const FullType(WorkflowAdmissionControllerList200Response),
             ) as WorkflowAdmissionControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(

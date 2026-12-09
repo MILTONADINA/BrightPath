@@ -20,10 +20,8 @@ part 'university_research_reminder_controller_record_consent201_response.g.dart'
 @BuiltValue()
 abstract class UniversityResearchReminderControllerRecordConsent201Response
     implements
-        Built<
-          UniversityResearchReminderControllerRecordConsent201Response,
-          UniversityResearchReminderControllerRecordConsent201ResponseBuilder
-        > {
+        Built<UniversityResearchReminderControllerRecordConsent201Response,
+            UniversityResearchReminderControllerRecordConsent201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class UniversityResearchReminderControllerRecordConsent201Response
 
   UniversityResearchReminderControllerRecordConsent201Response._();
 
-  factory UniversityResearchReminderControllerRecordConsent201Response([
-    void updates(
-      UniversityResearchReminderControllerRecordConsent201ResponseBuilder b,
-    ),
-  ]) = _$UniversityResearchReminderControllerRecordConsent201Response;
+  factory UniversityResearchReminderControllerRecordConsent201Response(
+          [void updates(
+              UniversityResearchReminderControllerRecordConsent201ResponseBuilder
+                  b)]) =
+      _$UniversityResearchReminderControllerRecordConsent201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityResearchReminderControllerRecordConsent201ResponseBuilder b,
-  ) => b;
+          UniversityResearchReminderControllerRecordConsent201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    UniversityResearchReminderControllerRecordConsent201Response
-  >
-  get serializer =>
-      _$UniversityResearchReminderControllerRecordConsent201ResponseSerializer();
+          UniversityResearchReminderControllerRecordConsent201Response>
+      get serializer =>
+          _$UniversityResearchReminderControllerRecordConsent201ResponseSerializer();
 }
 
 class _$UniversityResearchReminderControllerRecordConsent201ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityResearchReminderControllerRecordConsent201Response
-        > {
+            UniversityResearchReminderControllerRecordConsent201Response> {
   @override
   final Iterable<Type> types = const [
     UniversityResearchReminderControllerRecordConsent201Response,
-    _$UniversityResearchReminderControllerRecordConsent201Response,
+    _$UniversityResearchReminderControllerRecordConsent201Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$UniversityResearchReminderControllerRecordConsent201ResponseSerializer
     UniversityResearchReminderControllerRecordConsent201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$UniversityResearchReminderControllerRecordConsent201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityResearchReminderControllerRecordConsent201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -139,9 +134,8 @@ class _$UniversityResearchReminderControllerRecordConsent201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityResearchReminderConsentView,
-            ),
+            specifiedType:
+                const FullType(UniversityResearchReminderConsentView),
           ) as UniversityResearchReminderConsentView;
           result.data.replace(valueDes);
           break;

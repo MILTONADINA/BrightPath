@@ -17,10 +17,8 @@ part 'tvet_competency_unit_derivation_view.g.dart';
 @BuiltValue()
 abstract class TvetCompetencyUnitDerivationView
     implements
-        Built<
-          TvetCompetencyUnitDerivationView,
-          TvetCompetencyUnitDerivationViewBuilder
-        > {
+        Built<TvetCompetencyUnitDerivationView,
+            TvetCompetencyUnitDerivationViewBuilder> {
   @BuiltValueField(wireName: r'ruleVersionId')
   String get ruleVersionId;
 
@@ -29,9 +27,9 @@ abstract class TvetCompetencyUnitDerivationView
 
   TvetCompetencyUnitDerivationView._();
 
-  factory TvetCompetencyUnitDerivationView([
-    void updates(TvetCompetencyUnitDerivationViewBuilder b),
-  ]) = _$TvetCompetencyUnitDerivationView;
+  factory TvetCompetencyUnitDerivationView(
+          [void updates(TvetCompetencyUnitDerivationViewBuilder b)]) =
+      _$TvetCompetencyUnitDerivationView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetCompetencyUnitDerivationViewBuilder b) => b;
@@ -46,7 +44,7 @@ class _$TvetCompetencyUnitDerivationViewSerializer
   @override
   final Iterable<Type> types = const [
     TvetCompetencyUnitDerivationView,
-    _$TvetCompetencyUnitDerivationView,
+    _$TvetCompetencyUnitDerivationView
   ];
 
   @override
@@ -75,11 +73,9 @@ class _$TvetCompetencyUnitDerivationViewSerializer
     TvetCompetencyUnitDerivationView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

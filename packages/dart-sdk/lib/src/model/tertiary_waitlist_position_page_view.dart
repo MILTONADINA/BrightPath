@@ -19,10 +19,8 @@ part 'tertiary_waitlist_position_page_view.g.dart';
 @BuiltValue()
 abstract class TertiaryWaitlistPositionPageView
     implements
-        Built<
-          TertiaryWaitlistPositionPageView,
-          TertiaryWaitlistPositionPageViewBuilder
-        > {
+        Built<TertiaryWaitlistPositionPageView,
+            TertiaryWaitlistPositionPageViewBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<TertiaryWaitlistPositionItemView> get data;
 
@@ -35,9 +33,9 @@ abstract class TertiaryWaitlistPositionPageView
 
   TertiaryWaitlistPositionPageView._();
 
-  factory TertiaryWaitlistPositionPageView([
-    void updates(TertiaryWaitlistPositionPageViewBuilder b),
-  ]) = _$TertiaryWaitlistPositionPageView;
+  factory TertiaryWaitlistPositionPageView(
+          [void updates(TertiaryWaitlistPositionPageViewBuilder b)]) =
+      _$TertiaryWaitlistPositionPageView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryWaitlistPositionPageViewBuilder b) => b;
@@ -52,7 +50,7 @@ class _$TertiaryWaitlistPositionPageViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryWaitlistPositionPageView,
-    _$TertiaryWaitlistPositionPageView,
+    _$TertiaryWaitlistPositionPageView
   ];
 
   @override
@@ -66,9 +64,8 @@ class _$TertiaryWaitlistPositionPageViewSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryWaitlistPositionItemView),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(TertiaryWaitlistPositionItemView)]),
     );
     yield r'next_rank';
     yield object.nextRank == null
@@ -90,11 +87,9 @@ class _$TertiaryWaitlistPositionPageViewSerializer
     TertiaryWaitlistPositionPageView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -112,9 +107,8 @@ class _$TertiaryWaitlistPositionPageViewSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryWaitlistPositionItemView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TertiaryWaitlistPositionItemView)]),
           ) as BuiltList<TertiaryWaitlistPositionItemView>;
           result.data.replace(valueDes);
           break;

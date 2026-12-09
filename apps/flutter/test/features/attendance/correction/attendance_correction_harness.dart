@@ -3,7 +3,7 @@ import 'package:brightpath/core/capabilities/capability_projection.dart';
 import 'package:brightpath/core/capabilities/capability_projection_source.dart';
 import 'package:brightpath/core/capabilities/capability_providers.dart';
 import 'package:brightpath/features/attendance/correction/committed_attendance_mark.dart';
-import 'package:brightpath/l10n/app_localizations.dart';
+import 'package:brightpath/l10n/app_localizations_generated/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;

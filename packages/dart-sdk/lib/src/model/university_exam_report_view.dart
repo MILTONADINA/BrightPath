@@ -53,9 +53,9 @@ abstract class UniversityExamReportView
 
   UniversityExamReportView._();
 
-  factory UniversityExamReportView([
-    void updates(UniversityExamReportViewBuilder b),
-  ]) = _$UniversityExamReportView;
+  factory UniversityExamReportView(
+          [void updates(UniversityExamReportViewBuilder b)]) =
+      _$UniversityExamReportView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityExamReportViewBuilder b) => b;
@@ -70,7 +70,7 @@ class _$UniversityExamReportViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamReportView,
-    _$UniversityExamReportView,
+    _$UniversityExamReportView
   ];
 
   @override
@@ -114,9 +114,8 @@ class _$UniversityExamReportViewSerializer
     yield r'rows';
     yield serializers.serialize(
       object.rows,
-      specifiedType: const FullType(BuiltList, [
-        FullType(UniversityExamReportViewRowsInner),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(UniversityExamReportViewRowsInner)]),
     );
   }
 
@@ -126,11 +125,9 @@ class _$UniversityExamReportViewSerializer
     UniversityExamReportView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -148,9 +145,8 @@ class _$UniversityExamReportViewSerializer
         case r'report_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityExamReportViewReportKindEnum,
-            ),
+            specifiedType:
+                const FullType(UniversityExamReportViewReportKindEnum),
           ) as UniversityExamReportViewReportKindEnum;
           result.reportKind = valueDes;
           break;
@@ -164,9 +160,8 @@ class _$UniversityExamReportViewSerializer
         case r'source_version':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityExamReportSourceVersionView,
-            ),
+            specifiedType:
+                const FullType(UniversityExamReportSourceVersionView),
           ) as UniversityExamReportSourceVersionView;
           result.sourceVersion.replace(valueDes);
           break;
@@ -180,9 +175,8 @@ class _$UniversityExamReportViewSerializer
         case r'completeness':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityExamReportViewCompletenessEnum,
-            ),
+            specifiedType:
+                const FullType(UniversityExamReportViewCompletenessEnum),
           ) as UniversityExamReportViewCompletenessEnum;
           result.completeness = valueDes;
           break;
@@ -196,9 +190,8 @@ class _$UniversityExamReportViewSerializer
         case r'rows':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(UniversityExamReportViewRowsInner),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(UniversityExamReportViewRowsInner)]),
           ) as BuiltList<UniversityExamReportViewRowsInner>;
           result.rows.replace(valueDes);
           break;

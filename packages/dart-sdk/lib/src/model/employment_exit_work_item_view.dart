@@ -69,9 +69,9 @@ abstract class EmploymentExitWorkItemView
 
   EmploymentExitWorkItemView._();
 
-  factory EmploymentExitWorkItemView([
-    void updates(EmploymentExitWorkItemViewBuilder b),
-  ]) = _$EmploymentExitWorkItemView;
+  factory EmploymentExitWorkItemView(
+          [void updates(EmploymentExitWorkItemViewBuilder b)]) =
+      _$EmploymentExitWorkItemView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentExitWorkItemViewBuilder b) => b;
@@ -86,7 +86,7 @@ class _$EmploymentExitWorkItemViewSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentExitWorkItemView,
-    _$EmploymentExitWorkItemView,
+    _$EmploymentExitWorkItemView
   ];
 
   @override
@@ -176,11 +176,9 @@ class _$EmploymentExitWorkItemViewSerializer
     EmploymentExitWorkItemView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

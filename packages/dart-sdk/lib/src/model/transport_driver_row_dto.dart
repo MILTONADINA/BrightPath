@@ -92,9 +92,8 @@ abstract class TransportDriverRowDto
 
   TransportDriverRowDto._();
 
-  factory TransportDriverRowDto([
-    void updates(TransportDriverRowDtoBuilder b),
-  ]) = _$TransportDriverRowDto;
+  factory TransportDriverRowDto(
+      [void updates(TransportDriverRowDtoBuilder b)]) = _$TransportDriverRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TransportDriverRowDtoBuilder b) => b;
@@ -109,7 +108,7 @@ class _$TransportDriverRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     TransportDriverRowDto,
-    _$TransportDriverRowDto,
+    _$TransportDriverRowDto
   ];
 
   @override
@@ -241,11 +240,9 @@ class _$TransportDriverRowDtoSerializer
     TransportDriverRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

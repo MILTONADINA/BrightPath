@@ -28,10 +28,8 @@ part 'feature96_learner_batch_item_view_dto.g.dart';
 @BuiltValue()
 abstract class Feature96LearnerBatchItemViewDto
     implements
-        Built<
-          Feature96LearnerBatchItemViewDto,
-          Feature96LearnerBatchItemViewDtoBuilder
-        > {
+        Built<Feature96LearnerBatchItemViewDto,
+            Feature96LearnerBatchItemViewDtoBuilder> {
   @BuiltValueField(wireName: r'item_index')
   num get itemIndex;
 
@@ -75,9 +73,9 @@ abstract class Feature96LearnerBatchItemViewDto
 
   Feature96LearnerBatchItemViewDto._();
 
-  factory Feature96LearnerBatchItemViewDto([
-    void updates(Feature96LearnerBatchItemViewDtoBuilder b),
-  ]) = _$Feature96LearnerBatchItemViewDto;
+  factory Feature96LearnerBatchItemViewDto(
+          [void updates(Feature96LearnerBatchItemViewDtoBuilder b)]) =
+      _$Feature96LearnerBatchItemViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(Feature96LearnerBatchItemViewDtoBuilder b) => b;
@@ -92,7 +90,7 @@ class _$Feature96LearnerBatchItemViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     Feature96LearnerBatchItemViewDto,
-    _$Feature96LearnerBatchItemViewDto,
+    _$Feature96LearnerBatchItemViewDto
   ];
 
   @override
@@ -131,9 +129,8 @@ class _$Feature96LearnerBatchItemViewDtoSerializer
     yield r'outcome';
     yield serializers.serialize(
       object.outcome,
-      specifiedType: const FullType(
-        Feature96LearnerBatchItemViewDtoOutcomeEnum,
-      ),
+      specifiedType:
+          const FullType(Feature96LearnerBatchItemViewDtoOutcomeEnum),
     );
     if (object.errorCode != null) {
       yield r'error_code';
@@ -192,11 +189,9 @@ class _$Feature96LearnerBatchItemViewDtoSerializer
     Feature96LearnerBatchItemViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -249,9 +244,8 @@ class _$Feature96LearnerBatchItemViewDtoSerializer
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              Feature96LearnerBatchItemViewDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(Feature96LearnerBatchItemViewDtoOutcomeEnum),
           ) as Feature96LearnerBatchItemViewDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
@@ -361,10 +355,10 @@ class Feature96LearnerBatchItemViewDtoOutcomeEnum extends EnumClass {
       _$feature96LearnerBatchItemViewDtoOutcomeEnum_skippedDuplicate;
 
   static Serializer<Feature96LearnerBatchItemViewDtoOutcomeEnum>
-  get serializer => _$feature96LearnerBatchItemViewDtoOutcomeEnumSerializer;
+      get serializer => _$feature96LearnerBatchItemViewDtoOutcomeEnumSerializer;
 
   const Feature96LearnerBatchItemViewDtoOutcomeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<Feature96LearnerBatchItemViewDtoOutcomeEnum> get values =>
       _$feature96LearnerBatchItemViewDtoOutcomeEnumValues;

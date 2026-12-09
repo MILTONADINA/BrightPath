@@ -20,10 +20,8 @@ part 'record_boundaries_messages_send_controller_send_class202_response.g.dart';
 @BuiltValue()
 abstract class RecordBoundariesMessagesSendControllerSendClass202Response
     implements
-        Built<
-          RecordBoundariesMessagesSendControllerSendClass202Response,
-          RecordBoundariesMessagesSendControllerSendClass202ResponseBuilder
-        > {
+        Built<RecordBoundariesMessagesSendControllerSendClass202Response,
+            RecordBoundariesMessagesSendControllerSendClass202ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class RecordBoundariesMessagesSendControllerSendClass202Response
 
   RecordBoundariesMessagesSendControllerSendClass202Response._();
 
-  factory RecordBoundariesMessagesSendControllerSendClass202Response([
-    void updates(
-      RecordBoundariesMessagesSendControllerSendClass202ResponseBuilder b,
-    ),
-  ]) = _$RecordBoundariesMessagesSendControllerSendClass202Response;
+  factory RecordBoundariesMessagesSendControllerSendClass202Response(
+          [void updates(
+              RecordBoundariesMessagesSendControllerSendClass202ResponseBuilder
+                  b)]) =
+      _$RecordBoundariesMessagesSendControllerSendClass202Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RecordBoundariesMessagesSendControllerSendClass202ResponseBuilder b,
-  ) => b;
+          RecordBoundariesMessagesSendControllerSendClass202ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RecordBoundariesMessagesSendControllerSendClass202Response>
-  get serializer =>
-      _$RecordBoundariesMessagesSendControllerSendClass202ResponseSerializer();
+      get serializer =>
+          _$RecordBoundariesMessagesSendControllerSendClass202ResponseSerializer();
 }
 
 class _$RecordBoundariesMessagesSendControllerSendClass202ResponseSerializer
     implements
         PrimitiveSerializer<
-          RecordBoundariesMessagesSendControllerSendClass202Response
-        > {
+            RecordBoundariesMessagesSendControllerSendClass202Response> {
   @override
   final Iterable<Type> types = const [
     RecordBoundariesMessagesSendControllerSendClass202Response,
-    _$RecordBoundariesMessagesSendControllerSendClass202Response,
+    _$RecordBoundariesMessagesSendControllerSendClass202Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$RecordBoundariesMessagesSendControllerSendClass202ResponseSerializer
     RecordBoundariesMessagesSendControllerSendClass202Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$RecordBoundariesMessagesSendControllerSendClass202ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required RecordBoundariesMessagesSendControllerSendClass202ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

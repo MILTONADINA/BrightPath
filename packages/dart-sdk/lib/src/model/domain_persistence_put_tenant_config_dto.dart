@@ -19,10 +19,8 @@ part 'domain_persistence_put_tenant_config_dto.g.dart';
 @BuiltValue()
 abstract class DomainPersistencePutTenantConfigDto
     implements
-        Built<
-          DomainPersistencePutTenantConfigDto,
-          DomainPersistencePutTenantConfigDtoBuilder
-        > {
+        Built<DomainPersistencePutTenantConfigDto,
+            DomainPersistencePutTenantConfigDtoBuilder> {
   /// Override value, validated by the key registry
   @BuiltValueField(wireName: r'value')
   JsonObject get value;
@@ -40,9 +38,9 @@ abstract class DomainPersistencePutTenantConfigDto
 
   DomainPersistencePutTenantConfigDto._();
 
-  factory DomainPersistencePutTenantConfigDto([
-    void updates(DomainPersistencePutTenantConfigDtoBuilder b),
-  ]) = _$DomainPersistencePutTenantConfigDto;
+  factory DomainPersistencePutTenantConfigDto(
+          [void updates(DomainPersistencePutTenantConfigDtoBuilder b)]) =
+      _$DomainPersistencePutTenantConfigDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DomainPersistencePutTenantConfigDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$DomainPersistencePutTenantConfigDtoSerializer
   @override
   final Iterable<Type> types = const [
     DomainPersistencePutTenantConfigDto,
-    _$DomainPersistencePutTenantConfigDto,
+    _$DomainPersistencePutTenantConfigDto
   ];
 
   @override
@@ -96,11 +94,9 @@ class _$DomainPersistencePutTenantConfigDtoSerializer
     DomainPersistencePutTenantConfigDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

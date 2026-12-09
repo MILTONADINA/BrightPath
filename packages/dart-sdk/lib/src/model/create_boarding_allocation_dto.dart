@@ -37,9 +37,9 @@ abstract class CreateBoardingAllocationDto
 
   CreateBoardingAllocationDto._();
 
-  factory CreateBoardingAllocationDto([
-    void updates(CreateBoardingAllocationDtoBuilder b),
-  ]) = _$CreateBoardingAllocationDto;
+  factory CreateBoardingAllocationDto(
+          [void updates(CreateBoardingAllocationDtoBuilder b)]) =
+      _$CreateBoardingAllocationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateBoardingAllocationDtoBuilder b) => b;
@@ -54,7 +54,7 @@ class _$CreateBoardingAllocationDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateBoardingAllocationDto,
-    _$CreateBoardingAllocationDto,
+    _$CreateBoardingAllocationDto
   ];
 
   @override
@@ -97,11 +97,9 @@ class _$CreateBoardingAllocationDtoSerializer
     CreateBoardingAllocationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

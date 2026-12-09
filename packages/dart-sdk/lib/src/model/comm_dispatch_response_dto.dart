@@ -40,9 +40,9 @@ abstract class CommDispatchResponseDto
 
   CommDispatchResponseDto._();
 
-  factory CommDispatchResponseDto([
-    void updates(CommDispatchResponseDtoBuilder b),
-  ]) = _$CommDispatchResponseDto;
+  factory CommDispatchResponseDto(
+          [void updates(CommDispatchResponseDtoBuilder b)]) =
+      _$CommDispatchResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommDispatchResponseDtoBuilder b) => b;
@@ -57,7 +57,7 @@ class _$CommDispatchResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommDispatchResponseDto,
-    _$CommDispatchResponseDto,
+    _$CommDispatchResponseDto
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$CommDispatchResponseDtoSerializer
     CommDispatchResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

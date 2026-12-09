@@ -52,7 +52,7 @@ class _$ClinicalReferralViewSerializer
   @override
   final Iterable<Type> types = const [
     ClinicalReferralView,
-    _$ClinicalReferralView,
+    _$ClinicalReferralView
   ];
 
   @override
@@ -96,11 +96,9 @@ class _$ClinicalReferralViewSerializer
     ClinicalReferralView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

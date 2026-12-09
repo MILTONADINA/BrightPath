@@ -17,10 +17,8 @@ part 'activity_result_correction_view_dto.g.dart';
 @BuiltValue()
 abstract class ActivityResultCorrectionViewDto
     implements
-        Built<
-          ActivityResultCorrectionViewDto,
-          ActivityResultCorrectionViewDtoBuilder
-        > {
+        Built<ActivityResultCorrectionViewDto,
+            ActivityResultCorrectionViewDtoBuilder> {
   @BuiltValueField(wireName: r'result_id')
   String get resultId;
 
@@ -32,9 +30,9 @@ abstract class ActivityResultCorrectionViewDto
 
   ActivityResultCorrectionViewDto._();
 
-  factory ActivityResultCorrectionViewDto([
-    void updates(ActivityResultCorrectionViewDtoBuilder b),
-  ]) = _$ActivityResultCorrectionViewDto;
+  factory ActivityResultCorrectionViewDto(
+          [void updates(ActivityResultCorrectionViewDtoBuilder b)]) =
+      _$ActivityResultCorrectionViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ActivityResultCorrectionViewDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$ActivityResultCorrectionViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     ActivityResultCorrectionViewDto,
-    _$ActivityResultCorrectionViewDto,
+    _$ActivityResultCorrectionViewDto
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$ActivityResultCorrectionViewDtoSerializer
     ActivityResultCorrectionViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

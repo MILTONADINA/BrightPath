@@ -18,10 +18,8 @@ part 'passkey_credential_descriptor_dto.g.dart';
 @BuiltValue()
 abstract class PasskeyCredentialDescriptorDto
     implements
-        Built<
-          PasskeyCredentialDescriptorDto,
-          PasskeyCredentialDescriptorDtoBuilder
-        > {
+        Built<PasskeyCredentialDescriptorDto,
+            PasskeyCredentialDescriptorDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -34,9 +32,9 @@ abstract class PasskeyCredentialDescriptorDto
 
   PasskeyCredentialDescriptorDto._();
 
-  factory PasskeyCredentialDescriptorDto([
-    void updates(PasskeyCredentialDescriptorDtoBuilder b),
-  ]) = _$PasskeyCredentialDescriptorDto;
+  factory PasskeyCredentialDescriptorDto(
+          [void updates(PasskeyCredentialDescriptorDtoBuilder b)]) =
+      _$PasskeyCredentialDescriptorDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PasskeyCredentialDescriptorDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$PasskeyCredentialDescriptorDtoSerializer
   @override
   final Iterable<Type> types = const [
     PasskeyCredentialDescriptorDto,
-    _$PasskeyCredentialDescriptorDto,
+    _$PasskeyCredentialDescriptorDto
   ];
 
   @override
@@ -87,11 +85,9 @@ class _$PasskeyCredentialDescriptorDtoSerializer
     PasskeyCredentialDescriptorDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -116,9 +112,8 @@ class _$PasskeyCredentialDescriptorDtoSerializer
         case r'type':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PasskeyCredentialDescriptorDtoTypeEnum,
-            ),
+            specifiedType:
+                const FullType(PasskeyCredentialDescriptorDtoTypeEnum),
           ) as PasskeyCredentialDescriptorDtoTypeEnum;
           result.type = valueDes;
           break;

@@ -20,10 +20,8 @@ part 'employment_transition_controller_record_transition201_response.g.dart';
 @BuiltValue()
 abstract class EmploymentTransitionControllerRecordTransition201Response
     implements
-        Built<
-          EmploymentTransitionControllerRecordTransition201Response,
-          EmploymentTransitionControllerRecordTransition201ResponseBuilder
-        > {
+        Built<EmploymentTransitionControllerRecordTransition201Response,
+            EmploymentTransitionControllerRecordTransition201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,31 @@ abstract class EmploymentTransitionControllerRecordTransition201Response
 
   EmploymentTransitionControllerRecordTransition201Response._();
 
-  factory EmploymentTransitionControllerRecordTransition201Response([
-    void updates(
-      EmploymentTransitionControllerRecordTransition201ResponseBuilder b,
-    ),
-  ]) = _$EmploymentTransitionControllerRecordTransition201Response;
+  factory EmploymentTransitionControllerRecordTransition201Response(
+          [void updates(
+              EmploymentTransitionControllerRecordTransition201ResponseBuilder
+                  b)]) =
+      _$EmploymentTransitionControllerRecordTransition201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    EmploymentTransitionControllerRecordTransition201ResponseBuilder b,
-  ) => b;
+          EmploymentTransitionControllerRecordTransition201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<EmploymentTransitionControllerRecordTransition201Response>
-  get serializer =>
-      _$EmploymentTransitionControllerRecordTransition201ResponseSerializer();
+      get serializer =>
+          _$EmploymentTransitionControllerRecordTransition201ResponseSerializer();
 }
 
 class _$EmploymentTransitionControllerRecordTransition201ResponseSerializer
     implements
         PrimitiveSerializer<
-          EmploymentTransitionControllerRecordTransition201Response
-        > {
+            EmploymentTransitionControllerRecordTransition201Response> {
   @override
   final Iterable<Type> types = const [
     EmploymentTransitionControllerRecordTransition201Response,
-    _$EmploymentTransitionControllerRecordTransition201Response,
+    _$EmploymentTransitionControllerRecordTransition201Response
   ];
 
   @override
@@ -107,11 +104,9 @@ class _$EmploymentTransitionControllerRecordTransition201ResponseSerializer
     EmploymentTransitionControllerRecordTransition201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +115,7 @@ class _$EmploymentTransitionControllerRecordTransition201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required EmploymentTransitionControllerRecordTransition201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

@@ -20,10 +20,8 @@ part 'payroll_return_controller_record_return201_response.g.dart';
 @BuiltValue()
 abstract class PayrollReturnControllerRecordReturn201Response
     implements
-        Built<
-          PayrollReturnControllerRecordReturn201Response,
-          PayrollReturnControllerRecordReturn201ResponseBuilder
-        > {
+        Built<PayrollReturnControllerRecordReturn201Response,
+            PayrollReturnControllerRecordReturn201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class PayrollReturnControllerRecordReturn201Response
 
   PayrollReturnControllerRecordReturn201Response._();
 
-  factory PayrollReturnControllerRecordReturn201Response([
-    void updates(PayrollReturnControllerRecordReturn201ResponseBuilder b),
-  ]) = _$PayrollReturnControllerRecordReturn201Response;
+  factory PayrollReturnControllerRecordReturn201Response(
+          [void updates(
+              PayrollReturnControllerRecordReturn201ResponseBuilder b)]) =
+      _$PayrollReturnControllerRecordReturn201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    PayrollReturnControllerRecordReturn201ResponseBuilder b,
-  ) => b;
+          PayrollReturnControllerRecordReturn201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PayrollReturnControllerRecordReturn201Response>
-  get serializer =>
-      _$PayrollReturnControllerRecordReturn201ResponseSerializer();
+      get serializer =>
+          _$PayrollReturnControllerRecordReturn201ResponseSerializer();
 }
 
 class _$PayrollReturnControllerRecordReturn201ResponseSerializer
@@ -59,7 +58,7 @@ class _$PayrollReturnControllerRecordReturn201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     PayrollReturnControllerRecordReturn201Response,
-    _$PayrollReturnControllerRecordReturn201Response,
+    _$PayrollReturnControllerRecordReturn201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$PayrollReturnControllerRecordReturn201ResponseSerializer
     PayrollReturnControllerRecordReturn201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

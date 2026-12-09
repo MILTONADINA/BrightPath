@@ -23,10 +23,8 @@ part 'employment_complaint_event_view.g.dart';
 @BuiltValue()
 abstract class EmploymentComplaintEventView
     implements
-        Built<
-          EmploymentComplaintEventView,
-          EmploymentComplaintEventViewBuilder
-        > {
+        Built<EmploymentComplaintEventView,
+            EmploymentComplaintEventViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -56,9 +54,9 @@ abstract class EmploymentComplaintEventView
 
   EmploymentComplaintEventView._();
 
-  factory EmploymentComplaintEventView([
-    void updates(EmploymentComplaintEventViewBuilder b),
-  ]) = _$EmploymentComplaintEventView;
+  factory EmploymentComplaintEventView(
+          [void updates(EmploymentComplaintEventViewBuilder b)]) =
+      _$EmploymentComplaintEventView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentComplaintEventViewBuilder b) => b;
@@ -73,7 +71,7 @@ class _$EmploymentComplaintEventViewSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentComplaintEventView,
-    _$EmploymentComplaintEventView,
+    _$EmploymentComplaintEventView
   ];
 
   @override
@@ -139,11 +137,9 @@ class _$EmploymentComplaintEventViewSerializer
     EmploymentComplaintEventView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

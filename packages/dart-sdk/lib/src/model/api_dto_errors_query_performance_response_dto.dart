@@ -16,10 +16,8 @@ part 'api_dto_errors_query_performance_response_dto.g.dart';
 @BuiltValue()
 abstract class ApiDtoErrorsQueryPerformanceResponseDto
     implements
-        Built<
-          ApiDtoErrorsQueryPerformanceResponseDto,
-          ApiDtoErrorsQueryPerformanceResponseDtoBuilder
-        > {
+        Built<ApiDtoErrorsQueryPerformanceResponseDto,
+            ApiDtoErrorsQueryPerformanceResponseDtoBuilder> {
   @BuiltValueField(wireName: r'slowQueries')
   int get slowQueries;
 
@@ -28,9 +26,9 @@ abstract class ApiDtoErrorsQueryPerformanceResponseDto
 
   ApiDtoErrorsQueryPerformanceResponseDto._();
 
-  factory ApiDtoErrorsQueryPerformanceResponseDto([
-    void updates(ApiDtoErrorsQueryPerformanceResponseDtoBuilder b),
-  ]) = _$ApiDtoErrorsQueryPerformanceResponseDto;
+  factory ApiDtoErrorsQueryPerformanceResponseDto(
+          [void updates(ApiDtoErrorsQueryPerformanceResponseDtoBuilder b)]) =
+      _$ApiDtoErrorsQueryPerformanceResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApiDtoErrorsQueryPerformanceResponseDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$ApiDtoErrorsQueryPerformanceResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiDtoErrorsQueryPerformanceResponseDto,
-    _$ApiDtoErrorsQueryPerformanceResponseDto,
+    _$ApiDtoErrorsQueryPerformanceResponseDto
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$ApiDtoErrorsQueryPerformanceResponseDtoSerializer
     ApiDtoErrorsQueryPerformanceResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

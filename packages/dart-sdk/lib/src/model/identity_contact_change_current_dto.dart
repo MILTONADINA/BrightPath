@@ -16,19 +16,17 @@ part 'identity_contact_change_current_dto.g.dart';
 @BuiltValue()
 abstract class IdentityContactChangeCurrentDto
     implements
-        Built<
-          IdentityContactChangeCurrentDto,
-          IdentityContactChangeCurrentDtoBuilder
-        > {
+        Built<IdentityContactChangeCurrentDto,
+            IdentityContactChangeCurrentDtoBuilder> {
   /// The caller's one open change, or null
   @BuiltValueField(wireName: r'item')
   IdentityContactChangeViewDto? get item;
 
   IdentityContactChangeCurrentDto._();
 
-  factory IdentityContactChangeCurrentDto([
-    void updates(IdentityContactChangeCurrentDtoBuilder b),
-  ]) = _$IdentityContactChangeCurrentDto;
+  factory IdentityContactChangeCurrentDto(
+          [void updates(IdentityContactChangeCurrentDtoBuilder b)]) =
+      _$IdentityContactChangeCurrentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IdentityContactChangeCurrentDtoBuilder b) => b;
@@ -43,7 +41,7 @@ class _$IdentityContactChangeCurrentDtoSerializer
   @override
   final Iterable<Type> types = const [
     IdentityContactChangeCurrentDto,
-    _$IdentityContactChangeCurrentDto,
+    _$IdentityContactChangeCurrentDto
   ];
 
   @override
@@ -59,9 +57,8 @@ class _$IdentityContactChangeCurrentDtoSerializer
         ? null
         : serializers.serialize(
             object.item,
-            specifiedType: const FullType.nullable(
-              IdentityContactChangeViewDto,
-            ),
+            specifiedType:
+                const FullType.nullable(IdentityContactChangeViewDto),
           );
   }
 
@@ -71,11 +68,9 @@ class _$IdentityContactChangeCurrentDtoSerializer
     IdentityContactChangeCurrentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -93,9 +88,8 @@ class _$IdentityContactChangeCurrentDtoSerializer
         case r'item':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              IdentityContactChangeViewDto,
-            ),
+            specifiedType:
+                const FullType.nullable(IdentityContactChangeViewDto),
           ) as IdentityContactChangeViewDto?;
           if (valueDes == null) continue;
           result.item.replace(valueDes);

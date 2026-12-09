@@ -27,10 +27,8 @@ part 'institution_model_faculty_version_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelFacultyVersionDto
     implements
-        Built<
-          InstitutionModelFacultyVersionDto,
-          InstitutionModelFacultyVersionDtoBuilder
-        > {
+        Built<InstitutionModelFacultyVersionDto,
+            InstitutionModelFacultyVersionDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -73,9 +71,9 @@ abstract class InstitutionModelFacultyVersionDto
 
   InstitutionModelFacultyVersionDto._();
 
-  factory InstitutionModelFacultyVersionDto([
-    void updates(InstitutionModelFacultyVersionDtoBuilder b),
-  ]) = _$InstitutionModelFacultyVersionDto;
+  factory InstitutionModelFacultyVersionDto(
+          [void updates(InstitutionModelFacultyVersionDtoBuilder b)]) =
+      _$InstitutionModelFacultyVersionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelFacultyVersionDtoBuilder b) => b;
@@ -90,7 +88,7 @@ class _$InstitutionModelFacultyVersionDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelFacultyVersionDto,
-    _$InstitutionModelFacultyVersionDto,
+    _$InstitutionModelFacultyVersionDto
   ];
 
   @override
@@ -148,9 +146,8 @@ class _$InstitutionModelFacultyVersionDtoSerializer
     yield r'publication_state';
     yield serializers.serialize(
       object.publicationState,
-      specifiedType: const FullType(
-        InstitutionModelFacultyVersionDtoPublicationStateEnum,
-      ),
+      specifiedType:
+          const FullType(InstitutionModelFacultyVersionDtoPublicationStateEnum),
     );
     yield r'published_at';
     yield object.publishedAt == null
@@ -167,9 +164,8 @@ class _$InstitutionModelFacultyVersionDtoSerializer
     yield r'authority_effect';
     yield serializers.serialize(
       object.authorityEffect,
-      specifiedType: const FullType(
-        InstitutionModelFacultyVersionDtoAuthorityEffectEnum,
-      ),
+      specifiedType:
+          const FullType(InstitutionModelFacultyVersionDtoAuthorityEffectEnum),
     );
   }
 
@@ -179,11 +175,9 @@ class _$InstitutionModelFacultyVersionDtoSerializer
     InstitutionModelFacultyVersionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -260,8 +254,7 @@ class _$InstitutionModelFacultyVersionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              InstitutionModelFacultyVersionDtoPublicationStateEnum,
-            ),
+                InstitutionModelFacultyVersionDtoPublicationStateEnum),
           ) as InstitutionModelFacultyVersionDtoPublicationStateEnum;
           result.publicationState = valueDes;
           break;
@@ -284,8 +277,7 @@ class _$InstitutionModelFacultyVersionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              InstitutionModelFacultyVersionDtoAuthorityEffectEnum,
-            ),
+                InstitutionModelFacultyVersionDtoAuthorityEffectEnum),
           ) as InstitutionModelFacultyVersionDtoAuthorityEffectEnum;
           result.authorityEffect = valueDes;
           break;
@@ -327,17 +319,18 @@ class InstitutionModelFacultyVersionDtoPublicationStateEnum extends EnumClass {
       _$institutionModelFacultyVersionDtoPublicationStateEnum_published;
 
   static Serializer<InstitutionModelFacultyVersionDtoPublicationStateEnum>
-  get serializer =>
-      _$institutionModelFacultyVersionDtoPublicationStateEnumSerializer;
+      get serializer =>
+          _$institutionModelFacultyVersionDtoPublicationStateEnumSerializer;
 
   const InstitutionModelFacultyVersionDtoPublicationStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<InstitutionModelFacultyVersionDtoPublicationStateEnum>
-  get values => _$institutionModelFacultyVersionDtoPublicationStateEnumValues;
+      get values =>
+          _$institutionModelFacultyVersionDtoPublicationStateEnumValues;
   static InstitutionModelFacultyVersionDtoPublicationStateEnum valueOf(
-    String name,
-  ) => _$institutionModelFacultyVersionDtoPublicationStateEnumValueOf(name);
+          String name) =>
+      _$institutionModelFacultyVersionDtoPublicationStateEnumValueOf(name);
 }
 
 class InstitutionModelFacultyVersionDtoAuthorityEffectEnum extends EnumClass {
@@ -347,15 +340,16 @@ class InstitutionModelFacultyVersionDtoAuthorityEffectEnum extends EnumClass {
       _$institutionModelFacultyVersionDtoAuthorityEffectEnum_none;
 
   static Serializer<InstitutionModelFacultyVersionDtoAuthorityEffectEnum>
-  get serializer =>
-      _$institutionModelFacultyVersionDtoAuthorityEffectEnumSerializer;
+      get serializer =>
+          _$institutionModelFacultyVersionDtoAuthorityEffectEnumSerializer;
 
   const InstitutionModelFacultyVersionDtoAuthorityEffectEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<InstitutionModelFacultyVersionDtoAuthorityEffectEnum>
-  get values => _$institutionModelFacultyVersionDtoAuthorityEffectEnumValues;
+      get values =>
+          _$institutionModelFacultyVersionDtoAuthorityEffectEnumValues;
   static InstitutionModelFacultyVersionDtoAuthorityEffectEnum valueOf(
-    String name,
-  ) => _$institutionModelFacultyVersionDtoAuthorityEffectEnumValueOf(name);
+          String name) =>
+      _$institutionModelFacultyVersionDtoAuthorityEffectEnumValueOf(name);
 }

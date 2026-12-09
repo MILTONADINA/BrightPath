@@ -23,10 +23,8 @@ part 'tertiary_excuse_evidence_view_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryExcuseEvidenceViewDto
     implements
-        Built<
-          TertiaryExcuseEvidenceViewDto,
-          TertiaryExcuseEvidenceViewDtoBuilder
-        > {
+        Built<TertiaryExcuseEvidenceViewDto,
+            TertiaryExcuseEvidenceViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -51,9 +49,9 @@ abstract class TertiaryExcuseEvidenceViewDto
 
   TertiaryExcuseEvidenceViewDto._();
 
-  factory TertiaryExcuseEvidenceViewDto([
-    void updates(TertiaryExcuseEvidenceViewDtoBuilder b),
-  ]) = _$TertiaryExcuseEvidenceViewDto;
+  factory TertiaryExcuseEvidenceViewDto(
+          [void updates(TertiaryExcuseEvidenceViewDtoBuilder b)]) =
+      _$TertiaryExcuseEvidenceViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryExcuseEvidenceViewDtoBuilder b) => b;
@@ -68,7 +66,7 @@ class _$TertiaryExcuseEvidenceViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryExcuseEvidenceViewDto,
-    _$TertiaryExcuseEvidenceViewDto,
+    _$TertiaryExcuseEvidenceViewDto
   ];
 
   @override
@@ -114,9 +112,8 @@ class _$TertiaryExcuseEvidenceViewDtoSerializer
     yield r'evidence';
     yield serializers.serialize(
       object.evidence,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryExcuseEvidenceItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(TertiaryExcuseEvidenceItemDto)]),
     );
   }
 
@@ -126,11 +123,9 @@ class _$TertiaryExcuseEvidenceViewDtoSerializer
     TertiaryExcuseEvidenceViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -169,9 +164,8 @@ class _$TertiaryExcuseEvidenceViewDtoSerializer
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryExcuseEvidenceViewDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryExcuseEvidenceViewDtoOutcomeEnum),
           ) as TertiaryExcuseEvidenceViewDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
@@ -193,9 +187,8 @@ class _$TertiaryExcuseEvidenceViewDtoSerializer
         case r'evidence':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryExcuseEvidenceItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TertiaryExcuseEvidenceItemDto)]),
           ) as BuiltList<TertiaryExcuseEvidenceItemDto>;
           result.evidence.replace(valueDes);
           break;

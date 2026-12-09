@@ -60,11 +60,9 @@ class _$ReorderStopsDtoSerializer
     ReorderStopsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -82,9 +80,8 @@ class _$ReorderStopsDtoSerializer
         case r'stops':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(StopOrderItemDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(StopOrderItemDto)]),
           ) as BuiltList<StopOrderItemDto>;
           result.stops.replace(valueDes);
           break;

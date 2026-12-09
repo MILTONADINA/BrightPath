@@ -36,7 +36,7 @@ class TertiaryAcademicPeriodsApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryAcademicPeriodControllerCreateVersion200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryAcademicPeriodControllerCreateVersion200Response>>
-  tertiaryAcademicPeriodControllerCreateVersion({
+      tertiaryAcademicPeriodControllerCreateVersion({
     required CreateAcademicPeriodVersionDto createAcademicPeriodVersionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -48,10 +48,16 @@ class TertiaryAcademicPeriodsApi {
     final _path = r'/api/v1/tertiary/academic-periods/versions';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -63,13 +69,14 @@ class TertiaryAcademicPeriodsApi {
 
     try {
       const _type = FullType(CreateAcademicPeriodVersionDto);
-      _bodyData = _serializers.serialize(
-        createAcademicPeriodVersionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(createAcademicPeriodVersionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -94,8 +101,7 @@ class TertiaryAcademicPeriodsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryAcademicPeriodControllerCreateVersion200Response,
-              ),
+                  TertiaryAcademicPeriodControllerCreateVersion200Response),
             ) as TertiaryAcademicPeriodControllerCreateVersion200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -136,7 +142,7 @@ class TertiaryAcademicPeriodsApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryAcademicPeriodControllerEffectiveOn200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryAcademicPeriodControllerEffectiveOn200Response>>
-  tertiaryAcademicPeriodControllerEffectiveOn({
+      tertiaryAcademicPeriodControllerEffectiveOn({
     required String periodKey,
     required String organizationId,
     String? on_,
@@ -149,21 +155,22 @@ class TertiaryAcademicPeriodsApi {
   }) async {
     final _path = r'/api/v1/tertiary/academic-periods/{periodKey}/effective'
         .replaceAll(
-          '{'
-          r'periodKey'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            periodKey,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'periodKey' '}',
+            encodeQueryParameter(
+                    _serializers, periodKey, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -172,10 +179,7 @@ class TertiaryAcademicPeriodsApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (on_ != null)
         r'on': encodeQueryParameter(_serializers, on_, const FullType(String)),
     };
@@ -198,8 +202,7 @@ class TertiaryAcademicPeriodsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryAcademicPeriodControllerEffectiveOn200Response,
-              ),
+                  TertiaryAcademicPeriodControllerEffectiveOn200Response),
             ) as TertiaryAcademicPeriodControllerEffectiveOn200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -240,7 +243,7 @@ class TertiaryAcademicPeriodsApi {
   /// Returns a [Future] containing a [Response] with a [TertiaryAcademicPeriodControllerListVersions200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TertiaryAcademicPeriodControllerListVersions200Response>>
-  tertiaryAcademicPeriodControllerListVersions({
+      tertiaryAcademicPeriodControllerListVersions({
     required String periodKey,
     required String organizationId,
     String? on_,
@@ -253,21 +256,22 @@ class TertiaryAcademicPeriodsApi {
   }) async {
     final _path = r'/api/v1/tertiary/academic-periods/{periodKey}/versions'
         .replaceAll(
-          '{'
-          r'periodKey'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            periodKey,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'periodKey' '}',
+            encodeQueryParameter(
+                    _serializers, periodKey, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -276,10 +280,7 @@ class TertiaryAcademicPeriodsApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (on_ != null)
         r'on': encodeQueryParameter(_serializers, on_, const FullType(String)),
     };
@@ -302,8 +303,7 @@ class TertiaryAcademicPeriodsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TertiaryAcademicPeriodControllerListVersions200Response,
-              ),
+                  TertiaryAcademicPeriodControllerListVersions200Response),
             ) as TertiaryAcademicPeriodControllerListVersions200Response;
     } catch (error, stackTrace) {
       throw DioException(

@@ -17,10 +17,8 @@ part 'activity_media_withdrawal_view_dto.g.dart';
 @BuiltValue()
 abstract class ActivityMediaWithdrawalViewDto
     implements
-        Built<
-          ActivityMediaWithdrawalViewDto,
-          ActivityMediaWithdrawalViewDtoBuilder
-        > {
+        Built<ActivityMediaWithdrawalViewDto,
+            ActivityMediaWithdrawalViewDtoBuilder> {
   @BuiltValueField(wireName: r'media_publication_id')
   String get mediaPublicationId;
 
@@ -30,9 +28,9 @@ abstract class ActivityMediaWithdrawalViewDto
 
   ActivityMediaWithdrawalViewDto._();
 
-  factory ActivityMediaWithdrawalViewDto([
-    void updates(ActivityMediaWithdrawalViewDtoBuilder b),
-  ]) = _$ActivityMediaWithdrawalViewDto;
+  factory ActivityMediaWithdrawalViewDto(
+          [void updates(ActivityMediaWithdrawalViewDtoBuilder b)]) =
+      _$ActivityMediaWithdrawalViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ActivityMediaWithdrawalViewDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$ActivityMediaWithdrawalViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     ActivityMediaWithdrawalViewDto,
-    _$ActivityMediaWithdrawalViewDto,
+    _$ActivityMediaWithdrawalViewDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$ActivityMediaWithdrawalViewDtoSerializer
     ActivityMediaWithdrawalViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -105,9 +101,8 @@ class _$ActivityMediaWithdrawalViewDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ActivityMediaWithdrawalViewDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(ActivityMediaWithdrawalViewDtoStateEnum),
           ) as ActivityMediaWithdrawalViewDtoStateEnum;
           result.state = valueDes;
           break;

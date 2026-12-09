@@ -18,10 +18,8 @@ part 'lms_offline_quiz_package_dto_manifest.g.dart';
 @BuiltValue()
 abstract class LmsOfflineQuizPackageDtoManifest
     implements
-        Built<
-          LmsOfflineQuizPackageDtoManifest,
-          LmsOfflineQuizPackageDtoManifestBuilder
-        > {
+        Built<LmsOfflineQuizPackageDtoManifest,
+            LmsOfflineQuizPackageDtoManifestBuilder> {
   @BuiltValueField(wireName: r'version')
   JsonObject? get version;
 
@@ -33,9 +31,9 @@ abstract class LmsOfflineQuizPackageDtoManifest
 
   LmsOfflineQuizPackageDtoManifest._();
 
-  factory LmsOfflineQuizPackageDtoManifest([
-    void updates(LmsOfflineQuizPackageDtoManifestBuilder b),
-  ]) = _$LmsOfflineQuizPackageDtoManifest;
+  factory LmsOfflineQuizPackageDtoManifest(
+          [void updates(LmsOfflineQuizPackageDtoManifestBuilder b)]) =
+      _$LmsOfflineQuizPackageDtoManifest;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsOfflineQuizPackageDtoManifestBuilder b) => b;
@@ -50,7 +48,7 @@ class _$LmsOfflineQuizPackageDtoManifestSerializer
   @override
   final Iterable<Type> types = const [
     LmsOfflineQuizPackageDtoManifest,
-    _$LmsOfflineQuizPackageDtoManifest,
+    _$LmsOfflineQuizPackageDtoManifest
   ];
 
   @override
@@ -90,11 +88,9 @@ class _$LmsOfflineQuizPackageDtoManifestSerializer
     LmsOfflineQuizPackageDtoManifest object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

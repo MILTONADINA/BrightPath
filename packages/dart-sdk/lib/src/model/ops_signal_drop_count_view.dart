@@ -24,9 +24,9 @@ abstract class OpsSignalDropCountView
 
   OpsSignalDropCountView._();
 
-  factory OpsSignalDropCountView([
-    void updates(OpsSignalDropCountViewBuilder b),
-  ]) = _$OpsSignalDropCountView;
+  factory OpsSignalDropCountView(
+          [void updates(OpsSignalDropCountViewBuilder b)]) =
+      _$OpsSignalDropCountView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(OpsSignalDropCountViewBuilder b) => b;
@@ -41,7 +41,7 @@ class _$OpsSignalDropCountViewSerializer
   @override
   final Iterable<Type> types = const [
     OpsSignalDropCountView,
-    _$OpsSignalDropCountView,
+    _$OpsSignalDropCountView
   ];
 
   @override
@@ -70,11 +70,9 @@ class _$OpsSignalDropCountViewSerializer
     OpsSignalDropCountView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

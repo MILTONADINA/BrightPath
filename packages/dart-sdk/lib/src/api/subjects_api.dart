@@ -48,10 +48,16 @@ class SubjectsApi {
     final _path = r'/api/v1/academic/subjects';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -63,13 +69,14 @@ class SubjectsApi {
 
     try {
       const _type = FullType(CreateSubjectDto);
-      _bodyData = _serializers.serialize(
-        createSubjectDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createSubjectDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -112,17 +119,21 @@ class SubjectsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/academic/subjects/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -166,17 +177,21 @@ class SubjectsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/academic/subjects/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -188,13 +203,14 @@ class SubjectsApi {
 
     try {
       const _type = FullType(UpdateSubjectDto);
-      _bodyData = _serializers.serialize(
-        updateSubjectDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updateSubjectDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -239,10 +255,16 @@ class SubjectsApi {
     final _path = r'/api/v1/academic/subjects/option-groups';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -254,13 +276,14 @@ class SubjectsApi {
 
     try {
       const _type = FullType(CreateOptionGroupDto);
-      _bodyData = _serializers.serialize(
-        createOptionGroupDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createOptionGroupDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -313,10 +336,16 @@ class SubjectsApi {
     final _path = r'/api/v1/academic/subjects';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -327,29 +356,17 @@ class SubjectsApi {
       if (page != null)
         r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (search != null)
-        r'search': encodeQueryParameter(
-          _serializers,
-          search,
-          const FullType(String),
-        ),
+        r'search':
+            encodeQueryParameter(_serializers, search, const FullType(String)),
       if (category != null)
         r'category': encodeQueryParameter(
-          _serializers,
-          category,
-          const FullType(String),
-        ),
+            _serializers, category, const FullType(String)),
       if (isActive != null)
-        r'isActive': encodeQueryParameter(
-          _serializers,
-          isActive,
-          const FullType(bool),
-        ),
+        r'isActive':
+            encodeQueryParameter(_serializers, isActive, const FullType(bool)),
     };
 
     final _response = await _dio.request<Object>(
@@ -388,17 +405,21 @@ class SubjectsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/academic/subjects/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -444,10 +465,16 @@ class SubjectsApi {
     final _path = r'/api/v1/academic/subjects/option-groups';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -456,17 +483,11 @@ class SubjectsApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -507,10 +528,16 @@ class SubjectsApi {
     final _path = r'/api/v1/academic/subjects/enrollments';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -522,13 +549,14 @@ class SubjectsApi {
 
     try {
       const _type = FullType(EnrollStudentCourseDto);
-      _bodyData = _serializers.serialize(
-        enrollStudentCourseDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(enrollStudentCourseDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -576,21 +604,22 @@ class SubjectsApi {
   }) async {
     final _path = r'/api/v1/academic/subjects/enrollments/student/{studentId}'
         .replaceAll(
-          '{'
-          r'studentId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            studentId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'studentId' '}',
+            encodeQueryParameter(
+                    _serializers, studentId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -599,17 +628,11 @@ class SubjectsApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -649,21 +672,22 @@ class SubjectsApi {
   }) async {
     final _path = r'/api/v1/academic/subjects/enrollments/{enrollmentId}'
         .replaceAll(
-          '{'
-          r'enrollmentId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            enrollmentId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'enrollmentId' '}',
+            encodeQueryParameter(
+                    _serializers, enrollmentId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'DELETE',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -709,21 +733,22 @@ class SubjectsApi {
     final _path =
         r'/api/v1/academic/subjects/enrollments/{enrollmentId}/withdraw'
             .replaceAll(
-              '{'
-              r'enrollmentId'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                enrollmentId,
-                const FullType(String),
-              ).toString(),
-            );
+                '{' r'enrollmentId' '}',
+                encodeQueryParameter(
+                        _serializers, enrollmentId, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -735,13 +760,14 @@ class SubjectsApi {
 
     try {
       const _type = FullType(WithdrawCourseEnrollmentDto);
-      _bodyData = _serializers.serialize(
-        withdrawCourseEnrollmentDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(withdrawCourseEnrollmentDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,

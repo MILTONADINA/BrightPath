@@ -18,10 +18,8 @@ part 'conduct_learner_status_aggregate_view.g.dart';
 @BuiltValue()
 abstract class ConductLearnerStatusAggregateView
     implements
-        Built<
-          ConductLearnerStatusAggregateView,
-          ConductLearnerStatusAggregateViewBuilder
-        > {
+        Built<ConductLearnerStatusAggregateView,
+            ConductLearnerStatusAggregateViewBuilder> {
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
 
@@ -30,9 +28,9 @@ abstract class ConductLearnerStatusAggregateView
 
   ConductLearnerStatusAggregateView._();
 
-  factory ConductLearnerStatusAggregateView([
-    void updates(ConductLearnerStatusAggregateViewBuilder b),
-  ]) = _$ConductLearnerStatusAggregateView;
+  factory ConductLearnerStatusAggregateView(
+          [void updates(ConductLearnerStatusAggregateViewBuilder b)]) =
+      _$ConductLearnerStatusAggregateView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConductLearnerStatusAggregateViewBuilder b) => b;
@@ -47,7 +45,7 @@ class _$ConductLearnerStatusAggregateViewSerializer
   @override
   final Iterable<Type> types = const [
     ConductLearnerStatusAggregateView,
-    _$ConductLearnerStatusAggregateView,
+    _$ConductLearnerStatusAggregateView
   ];
 
   @override
@@ -66,9 +64,8 @@ class _$ConductLearnerStatusAggregateViewSerializer
     yield r'cells';
     yield serializers.serialize(
       object.cells,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ConductAggregateCellView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(ConductAggregateCellView)]),
     );
   }
 
@@ -78,11 +75,9 @@ class _$ConductLearnerStatusAggregateViewSerializer
     ConductLearnerStatusAggregateView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -107,9 +102,8 @@ class _$ConductLearnerStatusAggregateViewSerializer
         case r'cells':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ConductAggregateCellView),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(ConductAggregateCellView)]),
           ) as BuiltList<ConductAggregateCellView>;
           result.cells.replace(valueDes);
           break;

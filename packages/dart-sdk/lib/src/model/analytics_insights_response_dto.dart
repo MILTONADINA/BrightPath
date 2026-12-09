@@ -17,18 +17,16 @@ part 'analytics_insights_response_dto.g.dart';
 @BuiltValue()
 abstract class AnalyticsInsightsResponseDto
     implements
-        Built<
-          AnalyticsInsightsResponseDto,
-          AnalyticsInsightsResponseDtoBuilder
-        > {
+        Built<AnalyticsInsightsResponseDto,
+            AnalyticsInsightsResponseDtoBuilder> {
   @BuiltValueField(wireName: r'insights')
   BuiltList<AnalyticsInsightResponseDto> get insights;
 
   AnalyticsInsightsResponseDto._();
 
-  factory AnalyticsInsightsResponseDto([
-    void updates(AnalyticsInsightsResponseDtoBuilder b),
-  ]) = _$AnalyticsInsightsResponseDto;
+  factory AnalyticsInsightsResponseDto(
+          [void updates(AnalyticsInsightsResponseDtoBuilder b)]) =
+      _$AnalyticsInsightsResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AnalyticsInsightsResponseDtoBuilder b) => b;
@@ -43,7 +41,7 @@ class _$AnalyticsInsightsResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AnalyticsInsightsResponseDto,
-    _$AnalyticsInsightsResponseDto,
+    _$AnalyticsInsightsResponseDto
   ];
 
   @override
@@ -57,9 +55,8 @@ class _$AnalyticsInsightsResponseDtoSerializer
     yield r'insights';
     yield serializers.serialize(
       object.insights,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AnalyticsInsightResponseDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AnalyticsInsightResponseDto)]),
     );
   }
 
@@ -69,11 +66,9 @@ class _$AnalyticsInsightsResponseDtoSerializer
     AnalyticsInsightsResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -91,9 +86,8 @@ class _$AnalyticsInsightsResponseDtoSerializer
         case r'insights':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AnalyticsInsightResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AnalyticsInsightResponseDto)]),
           ) as BuiltList<AnalyticsInsightResponseDto>;
           result.insights.replace(valueDes);
           break;

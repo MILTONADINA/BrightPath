@@ -21,10 +21,8 @@ part 'alumni_contribution_correction_response_dto.g.dart';
 @BuiltValue()
 abstract class AlumniContributionCorrectionResponseDto
     implements
-        Built<
-          AlumniContributionCorrectionResponseDto,
-          AlumniContributionCorrectionResponseDtoBuilder
-        > {
+        Built<AlumniContributionCorrectionResponseDto,
+            AlumniContributionCorrectionResponseDtoBuilder> {
   /// Family id
   @BuiltValueField(wireName: r'id')
   String get id;
@@ -48,9 +46,9 @@ abstract class AlumniContributionCorrectionResponseDto
 
   AlumniContributionCorrectionResponseDto._();
 
-  factory AlumniContributionCorrectionResponseDto([
-    void updates(AlumniContributionCorrectionResponseDtoBuilder b),
-  ]) = _$AlumniContributionCorrectionResponseDto;
+  factory AlumniContributionCorrectionResponseDto(
+          [void updates(AlumniContributionCorrectionResponseDtoBuilder b)]) =
+      _$AlumniContributionCorrectionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniContributionCorrectionResponseDtoBuilder b) => b;
@@ -65,7 +63,7 @@ class _$AlumniContributionCorrectionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniContributionCorrectionResponseDto,
-    _$AlumniContributionCorrectionResponseDto,
+    _$AlumniContributionCorrectionResponseDto
   ];
 
   @override
@@ -101,9 +99,8 @@ class _$AlumniContributionCorrectionResponseDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        AlumniContributionCorrectionResponseDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(AlumniContributionCorrectionResponseDtoStateEnum),
     );
     yield r'custody_outcome';
     yield serializers.serialize(
@@ -118,11 +115,9 @@ class _$AlumniContributionCorrectionResponseDtoSerializer
     AlumniContributionCorrectionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -170,8 +165,7 @@ class _$AlumniContributionCorrectionResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AlumniContributionCorrectionResponseDtoStateEnum,
-            ),
+                AlumniContributionCorrectionResponseDtoStateEnum),
           ) as AlumniContributionCorrectionResponseDtoStateEnum;
           result.state = valueDes;
           break;
@@ -217,15 +211,15 @@ class AlumniContributionCorrectionResponseDtoStateEnum extends EnumClass {
       _$alumniContributionCorrectionResponseDtoStateEnum_CORRECTED;
 
   static Serializer<AlumniContributionCorrectionResponseDtoStateEnum>
-  get serializer =>
-      _$alumniContributionCorrectionResponseDtoStateEnumSerializer;
+      get serializer =>
+          _$alumniContributionCorrectionResponseDtoStateEnumSerializer;
 
   const AlumniContributionCorrectionResponseDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniContributionCorrectionResponseDtoStateEnum>
-  get values => _$alumniContributionCorrectionResponseDtoStateEnumValues;
+      get values => _$alumniContributionCorrectionResponseDtoStateEnumValues;
   static AlumniContributionCorrectionResponseDtoStateEnum valueOf(
-    String name,
-  ) => _$alumniContributionCorrectionResponseDtoStateEnumValueOf(name);
+          String name) =>
+      _$alumniContributionCorrectionResponseDtoStateEnumValueOf(name);
 }

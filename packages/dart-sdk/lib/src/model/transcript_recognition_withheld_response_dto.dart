@@ -17,10 +17,8 @@ part 'transcript_recognition_withheld_response_dto.g.dart';
 @BuiltValue()
 abstract class TranscriptRecognitionWithheldResponseDto
     implements
-        Built<
-          TranscriptRecognitionWithheldResponseDto,
-          TranscriptRecognitionWithheldResponseDtoBuilder
-        > {
+        Built<TranscriptRecognitionWithheldResponseDto,
+            TranscriptRecognitionWithheldResponseDtoBuilder> {
   @BuiltValueField(wireName: r'award_code')
   String get awardCode;
 
@@ -30,9 +28,9 @@ abstract class TranscriptRecognitionWithheldResponseDto
 
   TranscriptRecognitionWithheldResponseDto._();
 
-  factory TranscriptRecognitionWithheldResponseDto([
-    void updates(TranscriptRecognitionWithheldResponseDtoBuilder b),
-  ]) = _$TranscriptRecognitionWithheldResponseDto;
+  factory TranscriptRecognitionWithheldResponseDto(
+          [void updates(TranscriptRecognitionWithheldResponseDtoBuilder b)]) =
+      _$TranscriptRecognitionWithheldResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TranscriptRecognitionWithheldResponseDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$TranscriptRecognitionWithheldResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptRecognitionWithheldResponseDto,
-    _$TranscriptRecognitionWithheldResponseDto,
+    _$TranscriptRecognitionWithheldResponseDto
   ];
 
   @override
@@ -66,9 +64,8 @@ class _$TranscriptRecognitionWithheldResponseDtoSerializer
     yield r'reason';
     yield serializers.serialize(
       object.reason,
-      specifiedType: const FullType(
-        TranscriptRecognitionWithheldResponseDtoReasonEnum,
-      ),
+      specifiedType:
+          const FullType(TranscriptRecognitionWithheldResponseDtoReasonEnum),
     );
   }
 
@@ -78,11 +75,9 @@ class _$TranscriptRecognitionWithheldResponseDtoSerializer
     TranscriptRecognitionWithheldResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -108,8 +103,7 @@ class _$TranscriptRecognitionWithheldResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              TranscriptRecognitionWithheldResponseDtoReasonEnum,
-            ),
+                TranscriptRecognitionWithheldResponseDtoReasonEnum),
           ) as TranscriptRecognitionWithheldResponseDtoReasonEnum;
           result.reason = valueDes;
           break;
@@ -145,31 +139,31 @@ class _$TranscriptRecognitionWithheldResponseDtoSerializer
 class TranscriptRecognitionWithheldResponseDtoReasonEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'policy_not_configured')
   static const TranscriptRecognitionWithheldResponseDtoReasonEnum
-  policyNotConfigured =
+      policyNotConfigured =
       _$transcriptRecognitionWithheldResponseDtoReasonEnum_policyNotConfigured;
   @BuiltValueEnumConst(wireName: r'no_approved_award')
   static const TranscriptRecognitionWithheldResponseDtoReasonEnum
-  noApprovedAward =
+      noApprovedAward =
       _$transcriptRecognitionWithheldResponseDtoReasonEnum_noApprovedAward;
   @BuiltValueEnumConst(wireName: r'consent_not_granted')
   static const TranscriptRecognitionWithheldResponseDtoReasonEnum
-  consentNotGranted =
+      consentNotGranted =
       _$transcriptRecognitionWithheldResponseDtoReasonEnum_consentNotGranted;
   @BuiltValueEnumConst(wireName: r'disclosure_not_authorized')
   static const TranscriptRecognitionWithheldResponseDtoReasonEnum
-  disclosureNotAuthorized =
+      disclosureNotAuthorized =
       _$transcriptRecognitionWithheldResponseDtoReasonEnum_disclosureNotAuthorized;
 
   static Serializer<TranscriptRecognitionWithheldResponseDtoReasonEnum>
-  get serializer =>
-      _$transcriptRecognitionWithheldResponseDtoReasonEnumSerializer;
+      get serializer =>
+          _$transcriptRecognitionWithheldResponseDtoReasonEnumSerializer;
 
   const TranscriptRecognitionWithheldResponseDtoReasonEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TranscriptRecognitionWithheldResponseDtoReasonEnum>
-  get values => _$transcriptRecognitionWithheldResponseDtoReasonEnumValues;
+      get values => _$transcriptRecognitionWithheldResponseDtoReasonEnumValues;
   static TranscriptRecognitionWithheldResponseDtoReasonEnum valueOf(
-    String name,
-  ) => _$transcriptRecognitionWithheldResponseDtoReasonEnumValueOf(name);
+          String name) =>
+      _$transcriptRecognitionWithheldResponseDtoReasonEnumValueOf(name);
 }

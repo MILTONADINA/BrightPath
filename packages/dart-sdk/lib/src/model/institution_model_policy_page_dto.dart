@@ -18,10 +18,8 @@ part 'institution_model_policy_page_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelPolicyPageDto
     implements
-        Built<
-          InstitutionModelPolicyPageDto,
-          InstitutionModelPolicyPageDtoBuilder
-        > {
+        Built<InstitutionModelPolicyPageDto,
+            InstitutionModelPolicyPageDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<InstitutionModelPolicyVersionResponseDto> get items;
 
@@ -30,9 +28,9 @@ abstract class InstitutionModelPolicyPageDto
 
   InstitutionModelPolicyPageDto._();
 
-  factory InstitutionModelPolicyPageDto([
-    void updates(InstitutionModelPolicyPageDtoBuilder b),
-  ]) = _$InstitutionModelPolicyPageDto;
+  factory InstitutionModelPolicyPageDto(
+          [void updates(InstitutionModelPolicyPageDtoBuilder b)]) =
+      _$InstitutionModelPolicyPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelPolicyPageDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$InstitutionModelPolicyPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelPolicyPageDto,
-    _$InstitutionModelPolicyPageDto,
+    _$InstitutionModelPolicyPageDto
   ];
 
   @override
@@ -61,9 +59,8 @@ class _$InstitutionModelPolicyPageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(InstitutionModelPolicyVersionResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(InstitutionModelPolicyVersionResponseDto)]),
     );
     yield r'next_before_version_no';
     yield object.nextBeforeVersionNo == null
@@ -80,11 +77,9 @@ class _$InstitutionModelPolicyPageDtoSerializer
     InstitutionModelPolicyPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -102,9 +97,8 @@ class _$InstitutionModelPolicyPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(InstitutionModelPolicyVersionResponseDto),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(InstitutionModelPolicyVersionResponseDto)]),
           ) as BuiltList<InstitutionModelPolicyVersionResponseDto>;
           result.items.replace(valueDes);
           break;

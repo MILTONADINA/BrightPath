@@ -24,10 +24,8 @@ part 'tvet_competency_accommodation_view.g.dart';
 @BuiltValue()
 abstract class TvetCompetencyAccommodationView
     implements
-        Built<
-          TvetCompetencyAccommodationView,
-          TvetCompetencyAccommodationViewBuilder
-        > {
+        Built<TvetCompetencyAccommodationView,
+            TvetCompetencyAccommodationViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -60,9 +58,9 @@ abstract class TvetCompetencyAccommodationView
 
   TvetCompetencyAccommodationView._();
 
-  factory TvetCompetencyAccommodationView([
-    void updates(TvetCompetencyAccommodationViewBuilder b),
-  ]) = _$TvetCompetencyAccommodationView;
+  factory TvetCompetencyAccommodationView(
+          [void updates(TvetCompetencyAccommodationViewBuilder b)]) =
+      _$TvetCompetencyAccommodationView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetCompetencyAccommodationViewBuilder b) => b;
@@ -77,7 +75,7 @@ class _$TvetCompetencyAccommodationViewSerializer
   @override
   final Iterable<Type> types = const [
     TvetCompetencyAccommodationView,
-    _$TvetCompetencyAccommodationView,
+    _$TvetCompetencyAccommodationView
   ];
 
   @override
@@ -148,11 +146,9 @@ class _$TvetCompetencyAccommodationViewSerializer
     TvetCompetencyAccommodationView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

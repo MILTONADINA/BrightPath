@@ -27,9 +27,9 @@ abstract class PrivacyIncidentReportDto
 
   PrivacyIncidentReportDto._();
 
-  factory PrivacyIncidentReportDto([
-    void updates(PrivacyIncidentReportDtoBuilder b),
-  ]) = _$PrivacyIncidentReportDto;
+  factory PrivacyIncidentReportDto(
+          [void updates(PrivacyIncidentReportDtoBuilder b)]) =
+      _$PrivacyIncidentReportDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyIncidentReportDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$PrivacyIncidentReportDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyIncidentReportDto,
-    _$PrivacyIncidentReportDto,
+    _$PrivacyIncidentReportDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$PrivacyIncidentReportDtoSerializer
     PrivacyIncidentReportDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

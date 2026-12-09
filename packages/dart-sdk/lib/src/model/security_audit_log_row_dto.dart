@@ -36,9 +36,9 @@ abstract class SecurityAuditLogRowDto
 
   SecurityAuditLogRowDto._();
 
-  factory SecurityAuditLogRowDto([
-    void updates(SecurityAuditLogRowDtoBuilder b),
-  ]) = _$SecurityAuditLogRowDto;
+  factory SecurityAuditLogRowDto(
+          [void updates(SecurityAuditLogRowDtoBuilder b)]) =
+      _$SecurityAuditLogRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityAuditLogRowDtoBuilder b) => b;
@@ -53,7 +53,7 @@ class _$SecurityAuditLogRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     SecurityAuditLogRowDto,
-    _$SecurityAuditLogRowDto,
+    _$SecurityAuditLogRowDto
   ];
 
   @override
@@ -92,11 +92,9 @@ class _$SecurityAuditLogRowDtoSerializer
     SecurityAuditLogRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -121,18 +119,16 @@ class _$SecurityAuditLogRowDtoSerializer
         case r'assertion_class':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SecurityAuditLogRowDtoAssertionClassEnum,
-            ),
+            specifiedType:
+                const FullType(SecurityAuditLogRowDtoAssertionClassEnum),
           ) as SecurityAuditLogRowDtoAssertionClassEnum;
           result.assertionClass = valueDes;
           break;
         case r'evidence_label':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SecurityAuditLogRowDtoEvidenceLabelEnum,
-            ),
+            specifiedType:
+                const FullType(SecurityAuditLogRowDtoEvidenceLabelEnum),
           ) as SecurityAuditLogRowDtoEvidenceLabelEnum;
           result.evidenceLabel = valueDes;
           break;

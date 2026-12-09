@@ -46,9 +46,9 @@ abstract class UpdateTimetableEntryDto
 
   UpdateTimetableEntryDto._();
 
-  factory UpdateTimetableEntryDto([
-    void updates(UpdateTimetableEntryDtoBuilder b),
-  ]) = _$UpdateTimetableEntryDto;
+  factory UpdateTimetableEntryDto(
+          [void updates(UpdateTimetableEntryDtoBuilder b)]) =
+      _$UpdateTimetableEntryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateTimetableEntryDtoBuilder b) => b;
@@ -63,7 +63,7 @@ class _$UpdateTimetableEntryDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateTimetableEntryDto,
-    _$UpdateTimetableEntryDto,
+    _$UpdateTimetableEntryDto
   ];
 
   @override
@@ -124,11 +124,9 @@ class _$UpdateTimetableEntryDtoSerializer
     UpdateTimetableEntryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -17,10 +17,8 @@ part 'asset_stock_correction_result_dto.g.dart';
 @BuiltValue()
 abstract class AssetStockCorrectionResultDto
     implements
-        Built<
-          AssetStockCorrectionResultDto,
-          AssetStockCorrectionResultDtoBuilder
-        > {
+        Built<AssetStockCorrectionResultDto,
+            AssetStockCorrectionResultDtoBuilder> {
   @BuiltValueField(wireName: r'correction')
   AssetStockCorrectionRowDto get correction;
 
@@ -30,9 +28,9 @@ abstract class AssetStockCorrectionResultDto
 
   AssetStockCorrectionResultDto._();
 
-  factory AssetStockCorrectionResultDto([
-    void updates(AssetStockCorrectionResultDtoBuilder b),
-  ]) = _$AssetStockCorrectionResultDto;
+  factory AssetStockCorrectionResultDto(
+          [void updates(AssetStockCorrectionResultDtoBuilder b)]) =
+      _$AssetStockCorrectionResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetStockCorrectionResultDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$AssetStockCorrectionResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetStockCorrectionResultDto,
-    _$AssetStockCorrectionResultDto,
+    _$AssetStockCorrectionResultDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$AssetStockCorrectionResultDtoSerializer
     AssetStockCorrectionResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

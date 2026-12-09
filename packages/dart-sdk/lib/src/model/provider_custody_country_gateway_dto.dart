@@ -20,10 +20,8 @@ part 'provider_custody_country_gateway_dto.g.dart';
 @BuiltValue()
 abstract class ProviderCustodyCountryGatewayDto
     implements
-        Built<
-          ProviderCustodyCountryGatewayDto,
-          ProviderCustodyCountryGatewayDtoBuilder
-        > {
+        Built<ProviderCustodyCountryGatewayDto,
+            ProviderCustodyCountryGatewayDtoBuilder> {
   @BuiltValueField(wireName: r'provider')
   String get provider;
 
@@ -42,9 +40,9 @@ abstract class ProviderCustodyCountryGatewayDto
 
   ProviderCustodyCountryGatewayDto._();
 
-  factory ProviderCustodyCountryGatewayDto([
-    void updates(ProviderCustodyCountryGatewayDtoBuilder b),
-  ]) = _$ProviderCustodyCountryGatewayDto;
+  factory ProviderCustodyCountryGatewayDto(
+          [void updates(ProviderCustodyCountryGatewayDtoBuilder b)]) =
+      _$ProviderCustodyCountryGatewayDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderCustodyCountryGatewayDtoBuilder b) => b;
@@ -59,7 +57,7 @@ class _$ProviderCustodyCountryGatewayDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProviderCustodyCountryGatewayDto,
-    _$ProviderCustodyCountryGatewayDto,
+    _$ProviderCustodyCountryGatewayDto
   ];
 
   @override
@@ -88,9 +86,8 @@ class _$ProviderCustodyCountryGatewayDtoSerializer
     yield r'custody_status';
     yield serializers.serialize(
       object.custodyStatus,
-      specifiedType: const FullType(
-        ProviderCustodyCountryGatewayDtoCustodyStatusEnum,
-      ),
+      specifiedType:
+          const FullType(ProviderCustodyCountryGatewayDtoCustodyStatusEnum),
     );
     yield r'advertised_operations';
     yield serializers.serialize(
@@ -105,11 +102,9 @@ class _$ProviderCustodyCountryGatewayDtoSerializer
     ProviderCustodyCountryGatewayDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -149,8 +144,7 @@ class _$ProviderCustodyCountryGatewayDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              ProviderCustodyCountryGatewayDtoCustodyStatusEnum,
-            ),
+                ProviderCustodyCountryGatewayDtoCustodyStatusEnum),
           ) as ProviderCustodyCountryGatewayDtoCustodyStatusEnum;
           result.custodyStatus = valueDes;
           break;
@@ -196,14 +190,14 @@ class ProviderCustodyCountryGatewayDtoCustodyStatusEnum extends EnumClass {
       _$providerCustodyCountryGatewayDtoCustodyStatusEnum_ENABLED;
   @BuiltValueEnumConst(wireName: r'LIVE_PENDING_RELEASE')
   static const ProviderCustodyCountryGatewayDtoCustodyStatusEnum
-  LIVE_PENDING_RELEASE =
+      LIVE_PENDING_RELEASE =
       _$providerCustodyCountryGatewayDtoCustodyStatusEnum_LIVE_PENDING_RELEASE;
   @BuiltValueEnumConst(wireName: r'SANDBOX')
   static const ProviderCustodyCountryGatewayDtoCustodyStatusEnum SANDBOX =
       _$providerCustodyCountryGatewayDtoCustodyStatusEnum_SANDBOX;
   @BuiltValueEnumConst(wireName: r'NEEDS_REVALIDATION')
   static const ProviderCustodyCountryGatewayDtoCustodyStatusEnum
-  NEEDS_REVALIDATION =
+      NEEDS_REVALIDATION =
       _$providerCustodyCountryGatewayDtoCustodyStatusEnum_NEEDS_REVALIDATION;
   @BuiltValueEnumConst(wireName: r'DISABLED')
   static const ProviderCustodyCountryGatewayDtoCustodyStatusEnum DISABLED =
@@ -213,15 +207,15 @@ class ProviderCustodyCountryGatewayDtoCustodyStatusEnum extends EnumClass {
       _$providerCustodyCountryGatewayDtoCustodyStatusEnum_CANDIDATE;
 
   static Serializer<ProviderCustodyCountryGatewayDtoCustodyStatusEnum>
-  get serializer =>
-      _$providerCustodyCountryGatewayDtoCustodyStatusEnumSerializer;
+      get serializer =>
+          _$providerCustodyCountryGatewayDtoCustodyStatusEnumSerializer;
 
   const ProviderCustodyCountryGatewayDtoCustodyStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ProviderCustodyCountryGatewayDtoCustodyStatusEnum>
-  get values => _$providerCustodyCountryGatewayDtoCustodyStatusEnumValues;
+      get values => _$providerCustodyCountryGatewayDtoCustodyStatusEnumValues;
   static ProviderCustodyCountryGatewayDtoCustodyStatusEnum valueOf(
-    String name,
-  ) => _$providerCustodyCountryGatewayDtoCustodyStatusEnumValueOf(name);
+          String name) =>
+      _$providerCustodyCountryGatewayDtoCustodyStatusEnumValueOf(name);
 }

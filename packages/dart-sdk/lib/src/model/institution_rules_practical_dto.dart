@@ -16,10 +16,8 @@ part 'institution_rules_practical_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionRulesPracticalDto
     implements
-        Built<
-          InstitutionRulesPracticalDto,
-          InstitutionRulesPracticalDtoBuilder
-        > {
+        Built<InstitutionRulesPracticalDto,
+            InstitutionRulesPracticalDtoBuilder> {
   @BuiltValueField(wireName: r'required')
   bool? get required_;
 
@@ -28,9 +26,9 @@ abstract class InstitutionRulesPracticalDto
 
   InstitutionRulesPracticalDto._();
 
-  factory InstitutionRulesPracticalDto([
-    void updates(InstitutionRulesPracticalDtoBuilder b),
-  ]) = _$InstitutionRulesPracticalDto;
+  factory InstitutionRulesPracticalDto(
+          [void updates(InstitutionRulesPracticalDtoBuilder b)]) =
+      _$InstitutionRulesPracticalDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionRulesPracticalDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$InstitutionRulesPracticalDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionRulesPracticalDto,
-    _$InstitutionRulesPracticalDto,
+    _$InstitutionRulesPracticalDto
   ];
 
   @override
@@ -78,11 +76,9 @@ class _$InstitutionRulesPracticalDtoSerializer
     InstitutionRulesPracticalDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -21,9 +21,8 @@ part 'provider_data_exchange_diagnostics_controller_evaluate_admission200_respon
 abstract class ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200Response
     implements
         Built<
-          ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200Response,
-          ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200ResponseBuilder
-        > {
+            ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200Response,
+            ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,36 +37,33 @@ abstract class ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200Resp
 
   ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200Response._();
 
-  factory ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200Response([
-    void updates(
-      ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200ResponseBuilder
-      b,
-    ),
-  ]) = _$ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200Response;
+  factory ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200Response(
+          [void updates(
+              ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200ResponseBuilder
+                  b)]) =
+      _$ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200ResponseBuilder
-    b,
-  ) => b;
+          ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200Response
-  >
-  get serializer =>
-      _$ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200ResponseSerializer();
+          ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200Response>
+      get serializer =>
+          _$ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200ResponseSerializer();
 }
 
 class _$ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200ResponseSerializer
     implements
         PrimitiveSerializer<
-          ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200Response
-        > {
+            ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200Response> {
   @override
   final Iterable<Type> types = const [
     ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200Response,
-    _$ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200Response,
+    _$ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200Response
   ];
 
   @override
@@ -77,7 +73,7 @@ class _$ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200ResponseSer
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
     ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -110,14 +106,12 @@ class _$ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200ResponseSer
   Object serialize(
     Serializers serializers,
     ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -126,7 +120,7 @@ class _$ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200ResponseSer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -171,7 +165,7 @@ class _$ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200ResponseSer
 
   @override
   ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200Response
-  deserialize(
+      deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,

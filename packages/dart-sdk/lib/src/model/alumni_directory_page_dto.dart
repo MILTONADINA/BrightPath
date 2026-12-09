@@ -31,9 +31,9 @@ abstract class AlumniDirectoryPageDto
 
   AlumniDirectoryPageDto._();
 
-  factory AlumniDirectoryPageDto([
-    void updates(AlumniDirectoryPageDtoBuilder b),
-  ]) = _$AlumniDirectoryPageDto;
+  factory AlumniDirectoryPageDto(
+          [void updates(AlumniDirectoryPageDtoBuilder b)]) =
+      _$AlumniDirectoryPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniDirectoryPageDtoBuilder b) => b;
@@ -48,7 +48,7 @@ class _$AlumniDirectoryPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniDirectoryPageDto,
-    _$AlumniDirectoryPageDto,
+    _$AlumniDirectoryPageDto
   ];
 
   @override
@@ -62,9 +62,8 @@ class _$AlumniDirectoryPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AlumniDirectoryEntryDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AlumniDirectoryEntryDto)]),
     );
     yield r'disclosed';
     yield serializers.serialize(
@@ -86,11 +85,9 @@ class _$AlumniDirectoryPageDtoSerializer
     AlumniDirectoryPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -108,9 +105,8 @@ class _$AlumniDirectoryPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AlumniDirectoryEntryDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(AlumniDirectoryEntryDto)]),
           ) as BuiltList<AlumniDirectoryEntryDto>;
           result.data.replace(valueDes);
           break;

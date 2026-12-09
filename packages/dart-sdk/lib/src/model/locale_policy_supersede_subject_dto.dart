@@ -20,10 +20,8 @@ part 'locale_policy_supersede_subject_dto.g.dart';
 @BuiltValue()
 abstract class LocalePolicySupersedeSubjectDto
     implements
-        Built<
-          LocalePolicySupersedeSubjectDto,
-          LocalePolicySupersedeSubjectDtoBuilder
-        > {
+        Built<LocalePolicySupersedeSubjectDto,
+            LocalePolicySupersedeSubjectDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -49,9 +47,9 @@ abstract class LocalePolicySupersedeSubjectDto
 
   LocalePolicySupersedeSubjectDto._();
 
-  factory LocalePolicySupersedeSubjectDto([
-    void updates(LocalePolicySupersedeSubjectDtoBuilder b),
-  ]) = _$LocalePolicySupersedeSubjectDto;
+  factory LocalePolicySupersedeSubjectDto(
+          [void updates(LocalePolicySupersedeSubjectDtoBuilder b)]) =
+      _$LocalePolicySupersedeSubjectDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LocalePolicySupersedeSubjectDtoBuilder b) => b;
@@ -66,7 +64,7 @@ class _$LocalePolicySupersedeSubjectDtoSerializer
   @override
   final Iterable<Type> types = const [
     LocalePolicySupersedeSubjectDto,
-    _$LocalePolicySupersedeSubjectDto,
+    _$LocalePolicySupersedeSubjectDto
   ];
 
   @override
@@ -115,11 +113,9 @@ class _$LocalePolicySupersedeSubjectDtoSerializer
     LocalePolicySupersedeSubjectDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

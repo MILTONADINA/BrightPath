@@ -18,10 +18,8 @@ part 'saas_lifecycle_renewals_due_page_dto.g.dart';
 @BuiltValue()
 abstract class SaasLifecycleRenewalsDuePageDto
     implements
-        Built<
-          SaasLifecycleRenewalsDuePageDto,
-          SaasLifecycleRenewalsDuePageDtoBuilder
-        > {
+        Built<SaasLifecycleRenewalsDuePageDto,
+            SaasLifecycleRenewalsDuePageDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<SaasLifecycleRenewalDueRowDto> get data;
 
@@ -30,9 +28,9 @@ abstract class SaasLifecycleRenewalsDuePageDto
 
   SaasLifecycleRenewalsDuePageDto._();
 
-  factory SaasLifecycleRenewalsDuePageDto([
-    void updates(SaasLifecycleRenewalsDuePageDtoBuilder b),
-  ]) = _$SaasLifecycleRenewalsDuePageDto;
+  factory SaasLifecycleRenewalsDuePageDto(
+          [void updates(SaasLifecycleRenewalsDuePageDtoBuilder b)]) =
+      _$SaasLifecycleRenewalsDuePageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SaasLifecycleRenewalsDuePageDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$SaasLifecycleRenewalsDuePageDtoSerializer
   @override
   final Iterable<Type> types = const [
     SaasLifecycleRenewalsDuePageDto,
-    _$SaasLifecycleRenewalsDuePageDto,
+    _$SaasLifecycleRenewalsDuePageDto
   ];
 
   @override
@@ -61,9 +59,8 @@ class _$SaasLifecycleRenewalsDuePageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(SaasLifecycleRenewalDueRowDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(SaasLifecycleRenewalDueRowDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -80,11 +77,9 @@ class _$SaasLifecycleRenewalsDuePageDtoSerializer
     SaasLifecycleRenewalsDuePageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -102,9 +97,8 @@ class _$SaasLifecycleRenewalsDuePageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SaasLifecycleRenewalDueRowDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(SaasLifecycleRenewalDueRowDto)]),
           ) as BuiltList<SaasLifecycleRenewalDueRowDto>;
           result.data.replace(valueDes);
           break;

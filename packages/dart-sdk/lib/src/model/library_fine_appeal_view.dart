@@ -75,9 +75,8 @@ abstract class LibraryFineAppealView
 
   LibraryFineAppealView._();
 
-  factory LibraryFineAppealView([
-    void updates(LibraryFineAppealViewBuilder b),
-  ]) = _$LibraryFineAppealView;
+  factory LibraryFineAppealView(
+      [void updates(LibraryFineAppealViewBuilder b)]) = _$LibraryFineAppealView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LibraryFineAppealViewBuilder b) => b;
@@ -92,7 +91,7 @@ class _$LibraryFineAppealViewSerializer
   @override
   final Iterable<Type> types = const [
     LibraryFineAppealView,
-    _$LibraryFineAppealView,
+    _$LibraryFineAppealView
   ];
 
   @override
@@ -187,11 +186,9 @@ class _$LibraryFineAppealViewSerializer
     LibraryFineAppealView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

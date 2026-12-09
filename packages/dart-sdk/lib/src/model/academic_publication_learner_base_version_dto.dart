@@ -16,10 +16,8 @@ part 'academic_publication_learner_base_version_dto.g.dart';
 @BuiltValue()
 abstract class AcademicPublicationLearnerBaseVersionDto
     implements
-        Built<
-          AcademicPublicationLearnerBaseVersionDto,
-          AcademicPublicationLearnerBaseVersionDtoBuilder
-        > {
+        Built<AcademicPublicationLearnerBaseVersionDto,
+            AcademicPublicationLearnerBaseVersionDtoBuilder> {
   @BuiltValueField(wireName: r'learner_id')
   String get learnerId;
 
@@ -28,9 +26,9 @@ abstract class AcademicPublicationLearnerBaseVersionDto
 
   AcademicPublicationLearnerBaseVersionDto._();
 
-  factory AcademicPublicationLearnerBaseVersionDto([
-    void updates(AcademicPublicationLearnerBaseVersionDtoBuilder b),
-  ]) = _$AcademicPublicationLearnerBaseVersionDto;
+  factory AcademicPublicationLearnerBaseVersionDto(
+          [void updates(AcademicPublicationLearnerBaseVersionDtoBuilder b)]) =
+      _$AcademicPublicationLearnerBaseVersionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AcademicPublicationLearnerBaseVersionDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$AcademicPublicationLearnerBaseVersionDtoSerializer
   @override
   final Iterable<Type> types = const [
     AcademicPublicationLearnerBaseVersionDto,
-    _$AcademicPublicationLearnerBaseVersionDto,
+    _$AcademicPublicationLearnerBaseVersionDto
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$AcademicPublicationLearnerBaseVersionDtoSerializer
     AcademicPublicationLearnerBaseVersionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

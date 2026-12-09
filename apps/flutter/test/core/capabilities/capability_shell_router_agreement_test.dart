@@ -10,7 +10,7 @@ import 'package:brightpath/core/capabilities/capability_unavailable_screen.dart'
 import 'package:brightpath/core/router/app_router.dart';
 import 'package:brightpath/features/timetable/data/timetable_feed.dart';
 import 'package:brightpath/features/timetable/screens/timetable_screen.dart';
-import 'package:brightpath/l10n/app_localizations.dart';
+import 'package:brightpath/l10n/app_localizations_generated/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

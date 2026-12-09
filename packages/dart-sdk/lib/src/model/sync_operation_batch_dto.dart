@@ -23,9 +23,8 @@ abstract class SyncOperationBatchDto
 
   SyncOperationBatchDto._();
 
-  factory SyncOperationBatchDto([
-    void updates(SyncOperationBatchDtoBuilder b),
-  ]) = _$SyncOperationBatchDto;
+  factory SyncOperationBatchDto(
+      [void updates(SyncOperationBatchDtoBuilder b)]) = _$SyncOperationBatchDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SyncOperationBatchDtoBuilder b) => b;
@@ -40,7 +39,7 @@ class _$SyncOperationBatchDtoSerializer
   @override
   final Iterable<Type> types = const [
     SyncOperationBatchDto,
-    _$SyncOperationBatchDto,
+    _$SyncOperationBatchDto
   ];
 
   @override
@@ -54,9 +53,8 @@ class _$SyncOperationBatchDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(SyncOperationRecordDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(SyncOperationRecordDto)]),
     );
   }
 
@@ -66,11 +64,9 @@ class _$SyncOperationBatchDtoSerializer
     SyncOperationBatchDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -88,9 +84,8 @@ class _$SyncOperationBatchDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SyncOperationRecordDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(SyncOperationRecordDto)]),
           ) as BuiltList<SyncOperationRecordDto>;
           result.items.replace(valueDes);
           break;

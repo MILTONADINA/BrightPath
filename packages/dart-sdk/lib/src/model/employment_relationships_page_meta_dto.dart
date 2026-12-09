@@ -18,10 +18,8 @@ part 'employment_relationships_page_meta_dto.g.dart';
 @BuiltValue()
 abstract class EmploymentRelationshipsPageMetaDto
     implements
-        Built<
-          EmploymentRelationshipsPageMetaDto,
-          EmploymentRelationshipsPageMetaDtoBuilder
-        > {
+        Built<EmploymentRelationshipsPageMetaDto,
+            EmploymentRelationshipsPageMetaDtoBuilder> {
   @BuiltValueField(wireName: r'limit')
   num get limit;
 
@@ -37,9 +35,9 @@ abstract class EmploymentRelationshipsPageMetaDto
 
   EmploymentRelationshipsPageMetaDto._();
 
-  factory EmploymentRelationshipsPageMetaDto([
-    void updates(EmploymentRelationshipsPageMetaDtoBuilder b),
-  ]) = _$EmploymentRelationshipsPageMetaDto;
+  factory EmploymentRelationshipsPageMetaDto(
+          [void updates(EmploymentRelationshipsPageMetaDtoBuilder b)]) =
+      _$EmploymentRelationshipsPageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentRelationshipsPageMetaDtoBuilder b) => b;
@@ -54,7 +52,7 @@ class _$EmploymentRelationshipsPageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentRelationshipsPageMetaDto,
-    _$EmploymentRelationshipsPageMetaDto,
+    _$EmploymentRelationshipsPageMetaDto
   ];
 
   @override
@@ -97,11 +95,9 @@ class _$EmploymentRelationshipsPageMetaDtoSerializer
     EmploymentRelationshipsPageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

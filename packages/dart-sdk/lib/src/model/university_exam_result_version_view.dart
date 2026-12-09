@@ -26,10 +26,8 @@ part 'university_exam_result_version_view.g.dart';
 @BuiltValue()
 abstract class UniversityExamResultVersionView
     implements
-        Built<
-          UniversityExamResultVersionView,
-          UniversityExamResultVersionViewBuilder
-        > {
+        Built<UniversityExamResultVersionView,
+            UniversityExamResultVersionViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -68,9 +66,9 @@ abstract class UniversityExamResultVersionView
 
   UniversityExamResultVersionView._();
 
-  factory UniversityExamResultVersionView([
-    void updates(UniversityExamResultVersionViewBuilder b),
-  ]) = _$UniversityExamResultVersionView;
+  factory UniversityExamResultVersionView(
+          [void updates(UniversityExamResultVersionViewBuilder b)]) =
+      _$UniversityExamResultVersionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityExamResultVersionViewBuilder b) => b;
@@ -85,7 +83,7 @@ class _$UniversityExamResultVersionViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamResultVersionView,
-    _$UniversityExamResultVersionView,
+    _$UniversityExamResultVersionView
   ];
 
   @override
@@ -172,11 +170,9 @@ class _$UniversityExamResultVersionViewSerializer
     UniversityExamResultVersionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -23,10 +23,8 @@ part 'durable_process_release_profile_dto.g.dart';
 @BuiltValue()
 abstract class DurableProcessReleaseProfileDto
     implements
-        Built<
-          DurableProcessReleaseProfileDto,
-          DurableProcessReleaseProfileDtoBuilder
-        > {
+        Built<DurableProcessReleaseProfileDto,
+            DurableProcessReleaseProfileDtoBuilder> {
   @BuiltValueField(wireName: r'profile_id')
   String get profileId;
 
@@ -46,7 +44,7 @@ abstract class DurableProcessReleaseProfileDto
 
   @BuiltValueField(wireName: r'allowed_next_states')
   BuiltList<DurableProcessReleaseProfileDtoAllowedNextStatesEnum>
-  get allowedNextStates;
+      get allowedNextStates;
   // enum allowedNextStatesEnum {  DISABLED,  STAGED,  ENABLED,  SUSPENDED,  REVOKED,  EXPIRED,  SUPERSEDED,  };
 
   /// Most recent activations for this profile (at most 25).
@@ -55,9 +53,9 @@ abstract class DurableProcessReleaseProfileDto
 
   DurableProcessReleaseProfileDto._();
 
-  factory DurableProcessReleaseProfileDto([
-    void updates(DurableProcessReleaseProfileDtoBuilder b),
-  ]) = _$DurableProcessReleaseProfileDto;
+  factory DurableProcessReleaseProfileDto(
+          [void updates(DurableProcessReleaseProfileDtoBuilder b)]) =
+      _$DurableProcessReleaseProfileDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DurableProcessReleaseProfileDtoBuilder b) => b;
@@ -72,7 +70,7 @@ class _$DurableProcessReleaseProfileDtoSerializer
   @override
   final Iterable<Type> types = const [
     DurableProcessReleaseProfileDto,
-    _$DurableProcessReleaseProfileDto,
+    _$DurableProcessReleaseProfileDto
   ];
 
   @override
@@ -92,9 +90,8 @@ class _$DurableProcessReleaseProfileDtoSerializer
       yield r'state';
       yield serializers.serialize(
         object.state,
-        specifiedType: const FullType.nullable(
-          DurableProcessReleaseProfileDtoStateEnum,
-        ),
+        specifiedType:
+            const FullType.nullable(DurableProcessReleaseProfileDtoStateEnum),
       );
     }
     if (object.manifestDigest != null) {
@@ -119,16 +116,14 @@ class _$DurableProcessReleaseProfileDtoSerializer
     yield r'allowed_next_states';
     yield serializers.serialize(
       object.allowedNextStates,
-      specifiedType: const FullType(BuiltList, [
-        FullType(DurableProcessReleaseProfileDtoAllowedNextStatesEnum),
-      ]),
+      specifiedType: const FullType(BuiltList,
+          [FullType(DurableProcessReleaseProfileDtoAllowedNextStatesEnum)]),
     );
     yield r'activations';
     yield serializers.serialize(
       object.activations,
-      specifiedType: const FullType(BuiltList, [
-        FullType(DurableProcessActivationSummaryDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(DurableProcessActivationSummaryDto)]),
     );
   }
 
@@ -138,11 +133,9 @@ class _$DurableProcessReleaseProfileDtoSerializer
     DurableProcessReleaseProfileDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -168,8 +161,7 @@ class _$DurableProcessReleaseProfileDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              DurableProcessReleaseProfileDtoStateEnum,
-            ),
+                DurableProcessReleaseProfileDtoStateEnum),
           ) as DurableProcessReleaseProfileDtoStateEnum?;
           if (valueDes == null) continue;
           result.state = valueDes;
@@ -201,7 +193,7 @@ class _$DurableProcessReleaseProfileDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(BuiltList, [
-              FullType(DurableProcessReleaseProfileDtoAllowedNextStatesEnum),
+              FullType(DurableProcessReleaseProfileDtoAllowedNextStatesEnum)
             ]),
           ) as BuiltList<DurableProcessReleaseProfileDtoAllowedNextStatesEnum>;
           result.allowedNextStates.replace(valueDes);
@@ -209,9 +201,8 @@ class _$DurableProcessReleaseProfileDtoSerializer
         case r'activations':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(DurableProcessActivationSummaryDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(DurableProcessActivationSummaryDto)]),
           ) as BuiltList<DurableProcessActivationSummaryDto>;
           result.activations.replace(valueDes);
           break;
@@ -302,15 +293,16 @@ class DurableProcessReleaseProfileDtoAllowedNextStatesEnum extends EnumClass {
       _$durableProcessReleaseProfileDtoAllowedNextStatesEnum_SUPERSEDED;
 
   static Serializer<DurableProcessReleaseProfileDtoAllowedNextStatesEnum>
-  get serializer =>
-      _$durableProcessReleaseProfileDtoAllowedNextStatesEnumSerializer;
+      get serializer =>
+          _$durableProcessReleaseProfileDtoAllowedNextStatesEnumSerializer;
 
   const DurableProcessReleaseProfileDtoAllowedNextStatesEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<DurableProcessReleaseProfileDtoAllowedNextStatesEnum>
-  get values => _$durableProcessReleaseProfileDtoAllowedNextStatesEnumValues;
+      get values =>
+          _$durableProcessReleaseProfileDtoAllowedNextStatesEnumValues;
   static DurableProcessReleaseProfileDtoAllowedNextStatesEnum valueOf(
-    String name,
-  ) => _$durableProcessReleaseProfileDtoAllowedNextStatesEnumValueOf(name);
+          String name) =>
+      _$durableProcessReleaseProfileDtoAllowedNextStatesEnumValueOf(name);
 }

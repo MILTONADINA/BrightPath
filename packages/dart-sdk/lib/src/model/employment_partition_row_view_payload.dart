@@ -5,9 +5,7 @@
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
 import 'package:built_value/json_object.dart';
-
 import 'dart:core';
-
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 import 'package:one_of/one_of.dart';
@@ -18,18 +16,16 @@ part 'employment_partition_row_view_payload.g.dart';
 @BuiltValue()
 abstract class EmploymentPartitionRowViewPayload
     implements
-        Built<
-          EmploymentPartitionRowViewPayload,
-          EmploymentPartitionRowViewPayloadBuilder
-        > {
+        Built<EmploymentPartitionRowViewPayload,
+            EmploymentPartitionRowViewPayloadBuilder> {
   /// One Of [BuiltList<JsonObject>], [JsonObject], [String], [bool], [num]
   OneOf get oneOf;
 
   EmploymentPartitionRowViewPayload._();
 
-  factory EmploymentPartitionRowViewPayload([
-    void updates(EmploymentPartitionRowViewPayloadBuilder b),
-  ]) = _$EmploymentPartitionRowViewPayload;
+  factory EmploymentPartitionRowViewPayload(
+          [void updates(EmploymentPartitionRowViewPayloadBuilder b)]) =
+      _$EmploymentPartitionRowViewPayload;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentPartitionRowViewPayloadBuilder b) => b;
@@ -44,7 +40,7 @@ class _$EmploymentPartitionRowViewPayloadSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentPartitionRowViewPayload,
-    _$EmploymentPartitionRowViewPayload,
+    _$EmploymentPartitionRowViewPayload
   ];
 
   @override
@@ -63,10 +59,8 @@ class _$EmploymentPartitionRowViewPayloadSerializer
     FullType specifiedType = FullType.unspecified,
   }) {
     final oneOf = object.oneOf;
-    return serializers.serialize(
-      oneOf.value,
-      specifiedType: FullType(oneOf.valueType),
-    )!;
+    return serializers.serialize(oneOf.value,
+        specifiedType: FullType(oneOf.valueType))!;
   }
 
   @override
@@ -85,10 +79,8 @@ class _$EmploymentPartitionRowViewPayloadSerializer
       FullType(bool),
     ]);
     oneOfDataSrc = serialized;
-    result.oneOf = serializers.deserialize(
-      oneOfDataSrc,
-      specifiedType: targetType,
-    ) as OneOf;
+    result.oneOf = serializers.deserialize(oneOfDataSrc,
+        specifiedType: targetType) as OneOf;
     return result.build();
   }
 }

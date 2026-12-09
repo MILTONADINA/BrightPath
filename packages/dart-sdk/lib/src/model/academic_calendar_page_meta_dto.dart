@@ -25,9 +25,9 @@ abstract class AcademicCalendarPageMetaDto
 
   AcademicCalendarPageMetaDto._();
 
-  factory AcademicCalendarPageMetaDto([
-    void updates(AcademicCalendarPageMetaDtoBuilder b),
-  ]) = _$AcademicCalendarPageMetaDto;
+  factory AcademicCalendarPageMetaDto(
+          [void updates(AcademicCalendarPageMetaDtoBuilder b)]) =
+      _$AcademicCalendarPageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AcademicCalendarPageMetaDtoBuilder b) => b;
@@ -42,7 +42,7 @@ class _$AcademicCalendarPageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     AcademicCalendarPageMetaDto,
-    _$AcademicCalendarPageMetaDto,
+    _$AcademicCalendarPageMetaDto
   ];
 
   @override
@@ -71,11 +71,9 @@ class _$AcademicCalendarPageMetaDtoSerializer
     AcademicCalendarPageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

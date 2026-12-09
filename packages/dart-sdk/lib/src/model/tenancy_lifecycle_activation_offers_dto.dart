@@ -18,10 +18,8 @@ part 'tenancy_lifecycle_activation_offers_dto.g.dart';
 @BuiltValue()
 abstract class TenancyLifecycleActivationOffersDto
     implements
-        Built<
-          TenancyLifecycleActivationOffersDto,
-          TenancyLifecycleActivationOffersDtoBuilder
-        > {
+        Built<TenancyLifecycleActivationOffersDto,
+            TenancyLifecycleActivationOffersDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<TenancyLifecycleActivationOfferDto> get items;
 
@@ -31,9 +29,9 @@ abstract class TenancyLifecycleActivationOffersDto
 
   TenancyLifecycleActivationOffersDto._();
 
-  factory TenancyLifecycleActivationOffersDto([
-    void updates(TenancyLifecycleActivationOffersDtoBuilder b),
-  ]) = _$TenancyLifecycleActivationOffersDto;
+  factory TenancyLifecycleActivationOffersDto(
+          [void updates(TenancyLifecycleActivationOffersDtoBuilder b)]) =
+      _$TenancyLifecycleActivationOffersDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenancyLifecycleActivationOffersDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$TenancyLifecycleActivationOffersDtoSerializer
   @override
   final Iterable<Type> types = const [
     TenancyLifecycleActivationOffersDto,
-    _$TenancyLifecycleActivationOffersDto,
+    _$TenancyLifecycleActivationOffersDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$TenancyLifecycleActivationOffersDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TenancyLifecycleActivationOfferDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(TenancyLifecycleActivationOfferDto)]),
     );
     yield r'truncated';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$TenancyLifecycleActivationOffersDtoSerializer
     TenancyLifecycleActivationOffersDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$TenancyLifecycleActivationOffersDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TenancyLifecycleActivationOfferDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TenancyLifecycleActivationOfferDto)]),
           ) as BuiltList<TenancyLifecycleActivationOfferDto>;
           result.items.replace(valueDes);
           break;

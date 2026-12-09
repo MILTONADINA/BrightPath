@@ -20,10 +20,8 @@ part 'asset_categories_controller_get_category_policy_status200_response.g.dart'
 @BuiltValue()
 abstract class AssetCategoriesControllerGetCategoryPolicyStatus200Response
     implements
-        Built<
-          AssetCategoriesControllerGetCategoryPolicyStatus200Response,
-          AssetCategoriesControllerGetCategoryPolicyStatus200ResponseBuilder
-        > {
+        Built<AssetCategoriesControllerGetCategoryPolicyStatus200Response,
+            AssetCategoriesControllerGetCategoryPolicyStatus200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class AssetCategoriesControllerGetCategoryPolicyStatus200Response
 
   AssetCategoriesControllerGetCategoryPolicyStatus200Response._();
 
-  factory AssetCategoriesControllerGetCategoryPolicyStatus200Response([
-    void updates(
-      AssetCategoriesControllerGetCategoryPolicyStatus200ResponseBuilder b,
-    ),
-  ]) = _$AssetCategoriesControllerGetCategoryPolicyStatus200Response;
+  factory AssetCategoriesControllerGetCategoryPolicyStatus200Response(
+          [void updates(
+              AssetCategoriesControllerGetCategoryPolicyStatus200ResponseBuilder
+                  b)]) =
+      _$AssetCategoriesControllerGetCategoryPolicyStatus200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AssetCategoriesControllerGetCategoryPolicyStatus200ResponseBuilder b,
-  ) => b;
+          AssetCategoriesControllerGetCategoryPolicyStatus200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AssetCategoriesControllerGetCategoryPolicyStatus200Response>
-  get serializer =>
-      _$AssetCategoriesControllerGetCategoryPolicyStatus200ResponseSerializer();
+      get serializer =>
+          _$AssetCategoriesControllerGetCategoryPolicyStatus200ResponseSerializer();
 }
 
 class _$AssetCategoriesControllerGetCategoryPolicyStatus200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AssetCategoriesControllerGetCategoryPolicyStatus200Response
-        > {
+            AssetCategoriesControllerGetCategoryPolicyStatus200Response> {
   @override
   final Iterable<Type> types = const [
     AssetCategoriesControllerGetCategoryPolicyStatus200Response,
-    _$AssetCategoriesControllerGetCategoryPolicyStatus200Response,
+    _$AssetCategoriesControllerGetCategoryPolicyStatus200Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$AssetCategoriesControllerGetCategoryPolicyStatus200ResponseSerializer
     AssetCategoriesControllerGetCategoryPolicyStatus200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$AssetCategoriesControllerGetCategoryPolicyStatus200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AssetCategoriesControllerGetCategoryPolicyStatus200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

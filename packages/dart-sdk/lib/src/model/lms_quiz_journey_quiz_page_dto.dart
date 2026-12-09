@@ -27,9 +27,9 @@ abstract class LmsQuizJourneyQuizPageDto
 
   LmsQuizJourneyQuizPageDto._();
 
-  factory LmsQuizJourneyQuizPageDto([
-    void updates(LmsQuizJourneyQuizPageDtoBuilder b),
-  ]) = _$LmsQuizJourneyQuizPageDto;
+  factory LmsQuizJourneyQuizPageDto(
+          [void updates(LmsQuizJourneyQuizPageDtoBuilder b)]) =
+      _$LmsQuizJourneyQuizPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsQuizJourneyQuizPageDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$LmsQuizJourneyQuizPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsQuizJourneyQuizPageDto,
-    _$LmsQuizJourneyQuizPageDto,
+    _$LmsQuizJourneyQuizPageDto
   ];
 
   @override
@@ -58,9 +58,8 @@ class _$LmsQuizJourneyQuizPageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LmsQuizJourneyQuizSummaryDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(LmsQuizJourneyQuizSummaryDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -77,11 +76,9 @@ class _$LmsQuizJourneyQuizPageDtoSerializer
     LmsQuizJourneyQuizPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -99,9 +96,8 @@ class _$LmsQuizJourneyQuizPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsQuizJourneyQuizSummaryDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(LmsQuizJourneyQuizSummaryDto)]),
           ) as BuiltList<LmsQuizJourneyQuizSummaryDto>;
           result.items.replace(valueDes);
           break;

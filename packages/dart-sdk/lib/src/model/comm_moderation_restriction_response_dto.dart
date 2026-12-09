@@ -18,10 +18,8 @@ part 'comm_moderation_restriction_response_dto.g.dart';
 @BuiltValue()
 abstract class CommModerationRestrictionResponseDto
     implements
-        Built<
-          CommModerationRestrictionResponseDto,
-          CommModerationRestrictionResponseDtoBuilder
-        > {
+        Built<CommModerationRestrictionResponseDto,
+            CommModerationRestrictionResponseDtoBuilder> {
   @BuiltValueField(wireName: r'step')
   CommModerationStepResponseDto get step;
 
@@ -30,9 +28,9 @@ abstract class CommModerationRestrictionResponseDto
 
   CommModerationRestrictionResponseDto._();
 
-  factory CommModerationRestrictionResponseDto([
-    void updates(CommModerationRestrictionResponseDtoBuilder b),
-  ]) = _$CommModerationRestrictionResponseDto;
+  factory CommModerationRestrictionResponseDto(
+          [void updates(CommModerationRestrictionResponseDtoBuilder b)]) =
+      _$CommModerationRestrictionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommModerationRestrictionResponseDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$CommModerationRestrictionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommModerationRestrictionResponseDto,
-    _$CommModerationRestrictionResponseDto,
+    _$CommModerationRestrictionResponseDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$CommModerationRestrictionResponseDtoSerializer
     CommModerationRestrictionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

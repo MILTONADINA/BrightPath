@@ -20,10 +20,8 @@ part 'academic_cohort_version_controller_publish201_response.g.dart';
 @BuiltValue()
 abstract class AcademicCohortVersionControllerPublish201Response
     implements
-        Built<
-          AcademicCohortVersionControllerPublish201Response,
-          AcademicCohortVersionControllerPublish201ResponseBuilder
-        > {
+        Built<AcademicCohortVersionControllerPublish201Response,
+            AcademicCohortVersionControllerPublish201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AcademicCohortVersionControllerPublish201Response
 
   AcademicCohortVersionControllerPublish201Response._();
 
-  factory AcademicCohortVersionControllerPublish201Response([
-    void updates(AcademicCohortVersionControllerPublish201ResponseBuilder b),
-  ]) = _$AcademicCohortVersionControllerPublish201Response;
+  factory AcademicCohortVersionControllerPublish201Response(
+          [void updates(
+              AcademicCohortVersionControllerPublish201ResponseBuilder b)]) =
+      _$AcademicCohortVersionControllerPublish201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AcademicCohortVersionControllerPublish201ResponseBuilder b,
-  ) => b;
+          AcademicCohortVersionControllerPublish201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AcademicCohortVersionControllerPublish201Response>
-  get serializer =>
-      _$AcademicCohortVersionControllerPublish201ResponseSerializer();
+      get serializer =>
+          _$AcademicCohortVersionControllerPublish201ResponseSerializer();
 }
 
 class _$AcademicCohortVersionControllerPublish201ResponseSerializer
@@ -59,7 +58,7 @@ class _$AcademicCohortVersionControllerPublish201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AcademicCohortVersionControllerPublish201Response,
-    _$AcademicCohortVersionControllerPublish201Response,
+    _$AcademicCohortVersionControllerPublish201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AcademicCohortVersionControllerPublish201ResponseSerializer
     AcademicCohortVersionControllerPublish201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

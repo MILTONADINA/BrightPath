@@ -20,10 +20,8 @@ part 'recovery_ceremony_controller_start_recovery202_response.g.dart';
 @BuiltValue()
 abstract class RecoveryCeremonyControllerStartRecovery202Response
     implements
-        Built<
-          RecoveryCeremonyControllerStartRecovery202Response,
-          RecoveryCeremonyControllerStartRecovery202ResponseBuilder
-        > {
+        Built<RecoveryCeremonyControllerStartRecovery202Response,
+            RecoveryCeremonyControllerStartRecovery202ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class RecoveryCeremonyControllerStartRecovery202Response
 
   RecoveryCeremonyControllerStartRecovery202Response._();
 
-  factory RecoveryCeremonyControllerStartRecovery202Response([
-    void updates(RecoveryCeremonyControllerStartRecovery202ResponseBuilder b),
-  ]) = _$RecoveryCeremonyControllerStartRecovery202Response;
+  factory RecoveryCeremonyControllerStartRecovery202Response(
+          [void updates(
+              RecoveryCeremonyControllerStartRecovery202ResponseBuilder b)]) =
+      _$RecoveryCeremonyControllerStartRecovery202Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RecoveryCeremonyControllerStartRecovery202ResponseBuilder b,
-  ) => b;
+          RecoveryCeremonyControllerStartRecovery202ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RecoveryCeremonyControllerStartRecovery202Response>
-  get serializer =>
-      _$RecoveryCeremonyControllerStartRecovery202ResponseSerializer();
+      get serializer =>
+          _$RecoveryCeremonyControllerStartRecovery202ResponseSerializer();
 }
 
 class _$RecoveryCeremonyControllerStartRecovery202ResponseSerializer
     implements
         PrimitiveSerializer<
-          RecoveryCeremonyControllerStartRecovery202Response
-        > {
+            RecoveryCeremonyControllerStartRecovery202Response> {
   @override
   final Iterable<Type> types = const [
     RecoveryCeremonyControllerStartRecovery202Response,
-    _$RecoveryCeremonyControllerStartRecovery202Response,
+    _$RecoveryCeremonyControllerStartRecovery202Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$RecoveryCeremonyControllerStartRecovery202ResponseSerializer
     RecoveryCeremonyControllerStartRecovery202Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

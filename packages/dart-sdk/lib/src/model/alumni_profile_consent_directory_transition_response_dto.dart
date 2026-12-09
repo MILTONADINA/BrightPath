@@ -24,10 +24,8 @@ part 'alumni_profile_consent_directory_transition_response_dto.g.dart';
 @BuiltValue()
 abstract class AlumniProfileConsentDirectoryTransitionResponseDto
     implements
-        Built<
-          AlumniProfileConsentDirectoryTransitionResponseDto,
-          AlumniProfileConsentDirectoryTransitionResponseDtoBuilder
-        > {
+        Built<AlumniProfileConsentDirectoryTransitionResponseDto,
+            AlumniProfileConsentDirectoryTransitionResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -59,30 +57,30 @@ abstract class AlumniProfileConsentDirectoryTransitionResponseDto
 
   AlumniProfileConsentDirectoryTransitionResponseDto._();
 
-  factory AlumniProfileConsentDirectoryTransitionResponseDto([
-    void updates(AlumniProfileConsentDirectoryTransitionResponseDtoBuilder b),
-  ]) = _$AlumniProfileConsentDirectoryTransitionResponseDto;
+  factory AlumniProfileConsentDirectoryTransitionResponseDto(
+          [void updates(
+              AlumniProfileConsentDirectoryTransitionResponseDtoBuilder b)]) =
+      _$AlumniProfileConsentDirectoryTransitionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniProfileConsentDirectoryTransitionResponseDtoBuilder b,
-  ) => b;
+          AlumniProfileConsentDirectoryTransitionResponseDtoBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniProfileConsentDirectoryTransitionResponseDto>
-  get serializer =>
-      _$AlumniProfileConsentDirectoryTransitionResponseDtoSerializer();
+      get serializer =>
+          _$AlumniProfileConsentDirectoryTransitionResponseDtoSerializer();
 }
 
 class _$AlumniProfileConsentDirectoryTransitionResponseDtoSerializer
     implements
         PrimitiveSerializer<
-          AlumniProfileConsentDirectoryTransitionResponseDto
-        > {
+            AlumniProfileConsentDirectoryTransitionResponseDto> {
   @override
   final Iterable<Type> types = const [
     AlumniProfileConsentDirectoryTransitionResponseDto,
-    _$AlumniProfileConsentDirectoryTransitionResponseDto,
+    _$AlumniProfileConsentDirectoryTransitionResponseDto
   ];
 
   @override
@@ -112,8 +110,7 @@ class _$AlumniProfileConsentDirectoryTransitionResponseDtoSerializer
     yield serializers.serialize(
       object.state,
       specifiedType: const FullType(
-        AlumniProfileConsentDirectoryTransitionResponseDtoStateEnum,
-      ),
+          AlumniProfileConsentDirectoryTransitionResponseDtoStateEnum),
     );
     yield r'grant_version';
     yield object.grantVersion == null
@@ -126,8 +123,7 @@ class _$AlumniProfileConsentDirectoryTransitionResponseDtoSerializer
     yield serializers.serialize(
       object.actorKind,
       specifiedType: const FullType(
-        AlumniProfileConsentDirectoryTransitionResponseDtoActorKindEnum,
-      ),
+          AlumniProfileConsentDirectoryTransitionResponseDtoActorKindEnum),
     );
     yield r'actor_id';
     yield object.actorId == null
@@ -154,11 +150,9 @@ class _$AlumniProfileConsentDirectoryTransitionResponseDtoSerializer
     AlumniProfileConsentDirectoryTransitionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -198,8 +192,7 @@ class _$AlumniProfileConsentDirectoryTransitionResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AlumniProfileConsentDirectoryTransitionResponseDtoStateEnum,
-            ),
+                AlumniProfileConsentDirectoryTransitionResponseDtoStateEnum),
           ) as AlumniProfileConsentDirectoryTransitionResponseDtoStateEnum;
           result.state = valueDes;
           break;
@@ -215,8 +208,7 @@ class _$AlumniProfileConsentDirectoryTransitionResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AlumniProfileConsentDirectoryTransitionResponseDtoActorKindEnum,
-            ),
+                AlumniProfileConsentDirectoryTransitionResponseDtoActorKindEnum),
           ) as AlumniProfileConsentDirectoryTransitionResponseDtoActorKindEnum;
           result.actorKind = valueDes;
           break;
@@ -275,72 +267,68 @@ class AlumniProfileConsentDirectoryTransitionResponseDtoStateEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'ELIGIBLE')
   static const AlumniProfileConsentDirectoryTransitionResponseDtoStateEnum
-  ELIGIBLE =
+      ELIGIBLE =
       _$alumniProfileConsentDirectoryTransitionResponseDtoStateEnum_ELIGIBLE;
   @BuiltValueEnumConst(wireName: r'PUBLISHED')
   static const AlumniProfileConsentDirectoryTransitionResponseDtoStateEnum
-  PUBLISHED =
+      PUBLISHED =
       _$alumniProfileConsentDirectoryTransitionResponseDtoStateEnum_PUBLISHED;
   @BuiltValueEnumConst(wireName: r'SUSPENDED')
   static const AlumniProfileConsentDirectoryTransitionResponseDtoStateEnum
-  SUSPENDED =
+      SUSPENDED =
       _$alumniProfileConsentDirectoryTransitionResponseDtoStateEnum_SUSPENDED;
   @BuiltValueEnumConst(wireName: r'WITHDRAWN')
   static const AlumniProfileConsentDirectoryTransitionResponseDtoStateEnum
-  WITHDRAWN =
+      WITHDRAWN =
       _$alumniProfileConsentDirectoryTransitionResponseDtoStateEnum_WITHDRAWN;
   @BuiltValueEnumConst(wireName: r'CORRECTED')
   static const AlumniProfileConsentDirectoryTransitionResponseDtoStateEnum
-  CORRECTED =
+      CORRECTED =
       _$alumniProfileConsentDirectoryTransitionResponseDtoStateEnum_CORRECTED;
 
   static Serializer<AlumniProfileConsentDirectoryTransitionResponseDtoStateEnum>
-  get serializer =>
-      _$alumniProfileConsentDirectoryTransitionResponseDtoStateEnumSerializer;
+      get serializer =>
+          _$alumniProfileConsentDirectoryTransitionResponseDtoStateEnumSerializer;
 
   const AlumniProfileConsentDirectoryTransitionResponseDtoStateEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<AlumniProfileConsentDirectoryTransitionResponseDtoStateEnum>
-  get values =>
-      _$alumniProfileConsentDirectoryTransitionResponseDtoStateEnumValues;
+      get values =>
+          _$alumniProfileConsentDirectoryTransitionResponseDtoStateEnumValues;
   static AlumniProfileConsentDirectoryTransitionResponseDtoStateEnum valueOf(
-    String name,
-  ) => _$alumniProfileConsentDirectoryTransitionResponseDtoStateEnumValueOf(
-    name,
-  );
+          String name) =>
+      _$alumniProfileConsentDirectoryTransitionResponseDtoStateEnumValueOf(
+          name);
 }
 
 class AlumniProfileConsentDirectoryTransitionResponseDtoActorKindEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'SUBJECT')
   static const AlumniProfileConsentDirectoryTransitionResponseDtoActorKindEnum
-  SUBJECT =
+      SUBJECT =
       _$alumniProfileConsentDirectoryTransitionResponseDtoActorKindEnum_SUBJECT;
   @BuiltValueEnumConst(wireName: r'STAFF')
   static const AlumniProfileConsentDirectoryTransitionResponseDtoActorKindEnum
-  STAFF =
+      STAFF =
       _$alumniProfileConsentDirectoryTransitionResponseDtoActorKindEnum_STAFF;
 
   static Serializer<
-    AlumniProfileConsentDirectoryTransitionResponseDtoActorKindEnum
-  >
-  get serializer =>
-      _$alumniProfileConsentDirectoryTransitionResponseDtoActorKindEnumSerializer;
+          AlumniProfileConsentDirectoryTransitionResponseDtoActorKindEnum>
+      get serializer =>
+          _$alumniProfileConsentDirectoryTransitionResponseDtoActorKindEnumSerializer;
 
   const AlumniProfileConsentDirectoryTransitionResponseDtoActorKindEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<
-    AlumniProfileConsentDirectoryTransitionResponseDtoActorKindEnum
-  >
-  get values =>
-      _$alumniProfileConsentDirectoryTransitionResponseDtoActorKindEnumValues;
-  static AlumniProfileConsentDirectoryTransitionResponseDtoActorKindEnum
-  valueOf(String name) =>
+          AlumniProfileConsentDirectoryTransitionResponseDtoActorKindEnum>
+      get values =>
+          _$alumniProfileConsentDirectoryTransitionResponseDtoActorKindEnumValues;
+  static AlumniProfileConsentDirectoryTransitionResponseDtoActorKindEnum valueOf(
+          String name) =>
       _$alumniProfileConsentDirectoryTransitionResponseDtoActorKindEnumValueOf(
-        name,
-      );
+          name);
 }

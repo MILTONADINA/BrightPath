@@ -19,10 +19,8 @@ part 'payment_plan_detailed_page_response_dto.g.dart';
 @BuiltValue()
 abstract class PaymentPlanDetailedPageResponseDto
     implements
-        Built<
-          PaymentPlanDetailedPageResponseDto,
-          PaymentPlanDetailedPageResponseDtoBuilder
-        > {
+        Built<PaymentPlanDetailedPageResponseDto,
+            PaymentPlanDetailedPageResponseDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<PaymentPlanDetailedResponseDto> get data;
 
@@ -31,9 +29,9 @@ abstract class PaymentPlanDetailedPageResponseDto
 
   PaymentPlanDetailedPageResponseDto._();
 
-  factory PaymentPlanDetailedPageResponseDto([
-    void updates(PaymentPlanDetailedPageResponseDtoBuilder b),
-  ]) = _$PaymentPlanDetailedPageResponseDto;
+  factory PaymentPlanDetailedPageResponseDto(
+          [void updates(PaymentPlanDetailedPageResponseDtoBuilder b)]) =
+      _$PaymentPlanDetailedPageResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PaymentPlanDetailedPageResponseDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$PaymentPlanDetailedPageResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PaymentPlanDetailedPageResponseDto,
-    _$PaymentPlanDetailedPageResponseDto,
+    _$PaymentPlanDetailedPageResponseDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$PaymentPlanDetailedPageResponseDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PaymentPlanDetailedResponseDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(PaymentPlanDetailedResponseDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$PaymentPlanDetailedPageResponseDtoSerializer
     PaymentPlanDetailedPageResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$PaymentPlanDetailedPageResponseDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PaymentPlanDetailedResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PaymentPlanDetailedResponseDto)]),
           ) as BuiltList<PaymentPlanDetailedResponseDto>;
           result.data.replace(valueDes);
           break;

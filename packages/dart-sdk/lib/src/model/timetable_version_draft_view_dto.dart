@@ -27,10 +27,8 @@ part 'timetable_version_draft_view_dto.g.dart';
 @BuiltValue()
 abstract class TimetableVersionDraftViewDto
     implements
-        Built<
-          TimetableVersionDraftViewDto,
-          TimetableVersionDraftViewDtoBuilder
-        > {
+        Built<TimetableVersionDraftViewDto,
+            TimetableVersionDraftViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -69,9 +67,9 @@ abstract class TimetableVersionDraftViewDto
 
   TimetableVersionDraftViewDto._();
 
-  factory TimetableVersionDraftViewDto([
-    void updates(TimetableVersionDraftViewDtoBuilder b),
-  ]) = _$TimetableVersionDraftViewDto;
+  factory TimetableVersionDraftViewDto(
+          [void updates(TimetableVersionDraftViewDtoBuilder b)]) =
+      _$TimetableVersionDraftViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableVersionDraftViewDtoBuilder b) => b;
@@ -86,7 +84,7 @@ class _$TimetableVersionDraftViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableVersionDraftViewDto,
-    _$TimetableVersionDraftViewDto,
+    _$TimetableVersionDraftViewDto
   ];
 
   @override
@@ -160,11 +158,9 @@ class _$TimetableVersionDraftViewDtoSerializer
     TimetableVersionDraftViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -196,9 +192,8 @@ class _$TimetableVersionDraftViewDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TimetableVersionDraftViewDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(TimetableVersionDraftViewDtoStateEnum),
           ) as TimetableVersionDraftViewDtoStateEnum;
           result.state = valueDes;
           break;

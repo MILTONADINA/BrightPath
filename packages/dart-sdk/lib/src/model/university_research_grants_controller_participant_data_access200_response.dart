@@ -21,9 +21,8 @@ part 'university_research_grants_controller_participant_data_access200_response.
 abstract class UniversityResearchGrantsControllerParticipantDataAccess200Response
     implements
         Built<
-          UniversityResearchGrantsControllerParticipantDataAccess200Response,
-          UniversityResearchGrantsControllerParticipantDataAccess200ResponseBuilder
-        > {
+            UniversityResearchGrantsControllerParticipantDataAccess200Response,
+            UniversityResearchGrantsControllerParticipantDataAccess200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,35 +37,33 @@ abstract class UniversityResearchGrantsControllerParticipantDataAccess200Respons
 
   UniversityResearchGrantsControllerParticipantDataAccess200Response._();
 
-  factory UniversityResearchGrantsControllerParticipantDataAccess200Response([
-    void updates(
-      UniversityResearchGrantsControllerParticipantDataAccess200ResponseBuilder
-      b,
-    ),
-  ]) = _$UniversityResearchGrantsControllerParticipantDataAccess200Response;
+  factory UniversityResearchGrantsControllerParticipantDataAccess200Response(
+          [void updates(
+              UniversityResearchGrantsControllerParticipantDataAccess200ResponseBuilder
+                  b)]) =
+      _$UniversityResearchGrantsControllerParticipantDataAccess200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityResearchGrantsControllerParticipantDataAccess200ResponseBuilder b,
-  ) => b;
+          UniversityResearchGrantsControllerParticipantDataAccess200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    UniversityResearchGrantsControllerParticipantDataAccess200Response
-  >
-  get serializer =>
-      _$UniversityResearchGrantsControllerParticipantDataAccess200ResponseSerializer();
+          UniversityResearchGrantsControllerParticipantDataAccess200Response>
+      get serializer =>
+          _$UniversityResearchGrantsControllerParticipantDataAccess200ResponseSerializer();
 }
 
 class _$UniversityResearchGrantsControllerParticipantDataAccess200ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityResearchGrantsControllerParticipantDataAccess200Response
-        > {
+            UniversityResearchGrantsControllerParticipantDataAccess200Response> {
   @override
   final Iterable<Type> types = const [
     UniversityResearchGrantsControllerParticipantDataAccess200Response,
-    _$UniversityResearchGrantsControllerParticipantDataAccess200Response,
+    _$UniversityResearchGrantsControllerParticipantDataAccess200Response
   ];
 
   @override
@@ -86,9 +83,8 @@ class _$UniversityResearchGrantsControllerParticipantDataAccess200ResponseSerial
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(
-        UniversityResearchParticipantDataAccessView,
-      ),
+      specifiedType:
+          const FullType(UniversityResearchParticipantDataAccessView),
     );
     if (object.message != null) {
       yield r'message';
@@ -112,11 +108,9 @@ class _$UniversityResearchGrantsControllerParticipantDataAccess200ResponseSerial
     UniversityResearchGrantsControllerParticipantDataAccess200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -125,7 +119,7 @@ class _$UniversityResearchGrantsControllerParticipantDataAccess200ResponseSerial
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityResearchGrantsControllerParticipantDataAccess200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -142,9 +136,8 @@ class _$UniversityResearchGrantsControllerParticipantDataAccess200ResponseSerial
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityResearchParticipantDataAccessView,
-            ),
+            specifiedType:
+                const FullType(UniversityResearchParticipantDataAccessView),
           ) as UniversityResearchParticipantDataAccessView;
           result.data.replace(valueDes);
           break;
@@ -172,7 +165,7 @@ class _$UniversityResearchGrantsControllerParticipantDataAccess200ResponseSerial
 
   @override
   UniversityResearchGrantsControllerParticipantDataAccess200Response
-  deserialize(
+      deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,

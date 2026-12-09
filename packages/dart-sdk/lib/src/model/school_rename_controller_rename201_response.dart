@@ -20,10 +20,8 @@ part 'school_rename_controller_rename201_response.g.dart';
 @BuiltValue()
 abstract class SchoolRenameControllerRename201Response
     implements
-        Built<
-          SchoolRenameControllerRename201Response,
-          SchoolRenameControllerRename201ResponseBuilder
-        > {
+        Built<SchoolRenameControllerRename201Response,
+            SchoolRenameControllerRename201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class SchoolRenameControllerRename201Response
 
   SchoolRenameControllerRename201Response._();
 
-  factory SchoolRenameControllerRename201Response([
-    void updates(SchoolRenameControllerRename201ResponseBuilder b),
-  ]) = _$SchoolRenameControllerRename201Response;
+  factory SchoolRenameControllerRename201Response(
+          [void updates(SchoolRenameControllerRename201ResponseBuilder b)]) =
+      _$SchoolRenameControllerRename201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SchoolRenameControllerRename201ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$SchoolRenameControllerRename201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     SchoolRenameControllerRename201Response,
-    _$SchoolRenameControllerRename201Response,
+    _$SchoolRenameControllerRename201Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$SchoolRenameControllerRename201ResponseSerializer
     SchoolRenameControllerRename201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

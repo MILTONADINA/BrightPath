@@ -216,9 +216,9 @@ abstract class CreateProvisionedStudentDto
 
   CreateProvisionedStudentDto._();
 
-  factory CreateProvisionedStudentDto([
-    void updates(CreateProvisionedStudentDtoBuilder b),
-  ]) = _$CreateProvisionedStudentDto;
+  factory CreateProvisionedStudentDto(
+          [void updates(CreateProvisionedStudentDtoBuilder b)]) =
+      _$CreateProvisionedStudentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateProvisionedStudentDtoBuilder b) => b;
@@ -233,7 +233,7 @@ class _$CreateProvisionedStudentDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateProvisionedStudentDto,
-    _$CreateProvisionedStudentDto,
+    _$CreateProvisionedStudentDto
   ];
 
   @override
@@ -406,9 +406,8 @@ class _$CreateProvisionedStudentDtoSerializer
       yield r'blood_group';
       yield serializers.serialize(
         object.bloodGroup,
-        specifiedType: const FullType(
-          CreateProvisionedStudentDtoBloodGroupEnum,
-        ),
+        specifiedType:
+            const FullType(CreateProvisionedStudentDtoBloodGroupEnum),
       );
     }
     if (object.genotype != null) {
@@ -513,11 +512,9 @@ class _$CreateProvisionedStudentDtoSerializer
     CreateProvisionedStudentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -577,9 +574,8 @@ class _$CreateProvisionedStudentDtoSerializer
         case r'gender':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CreateProvisionedStudentDtoGenderEnum,
-            ),
+            specifiedType:
+                const FullType(CreateProvisionedStudentDtoGenderEnum),
           ) as CreateProvisionedStudentDtoGenderEnum;
           result.gender = valueDes;
           break;
@@ -705,18 +701,16 @@ class _$CreateProvisionedStudentDtoSerializer
         case r'blood_group':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CreateProvisionedStudentDtoBloodGroupEnum,
-            ),
+            specifiedType:
+                const FullType(CreateProvisionedStudentDtoBloodGroupEnum),
           ) as CreateProvisionedStudentDtoBloodGroupEnum;
           result.bloodGroup = valueDes;
           break;
         case r'genotype':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CreateProvisionedStudentDtoGenotypeEnum,
-            ),
+            specifiedType:
+                const FullType(CreateProvisionedStudentDtoGenotypeEnum),
           ) as CreateProvisionedStudentDtoGenotypeEnum;
           result.genotype = valueDes;
           break;

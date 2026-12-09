@@ -20,10 +20,8 @@ part 'security_incident_records_controller_append201_response.g.dart';
 @BuiltValue()
 abstract class SecurityIncidentRecordsControllerAppend201Response
     implements
-        Built<
-          SecurityIncidentRecordsControllerAppend201Response,
-          SecurityIncidentRecordsControllerAppend201ResponseBuilder
-        > {
+        Built<SecurityIncidentRecordsControllerAppend201Response,
+            SecurityIncidentRecordsControllerAppend201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class SecurityIncidentRecordsControllerAppend201Response
 
   SecurityIncidentRecordsControllerAppend201Response._();
 
-  factory SecurityIncidentRecordsControllerAppend201Response([
-    void updates(SecurityIncidentRecordsControllerAppend201ResponseBuilder b),
-  ]) = _$SecurityIncidentRecordsControllerAppend201Response;
+  factory SecurityIncidentRecordsControllerAppend201Response(
+          [void updates(
+              SecurityIncidentRecordsControllerAppend201ResponseBuilder b)]) =
+      _$SecurityIncidentRecordsControllerAppend201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    SecurityIncidentRecordsControllerAppend201ResponseBuilder b,
-  ) => b;
+          SecurityIncidentRecordsControllerAppend201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SecurityIncidentRecordsControllerAppend201Response>
-  get serializer =>
-      _$SecurityIncidentRecordsControllerAppend201ResponseSerializer();
+      get serializer =>
+          _$SecurityIncidentRecordsControllerAppend201ResponseSerializer();
 }
 
 class _$SecurityIncidentRecordsControllerAppend201ResponseSerializer
     implements
         PrimitiveSerializer<
-          SecurityIncidentRecordsControllerAppend201Response
-        > {
+            SecurityIncidentRecordsControllerAppend201Response> {
   @override
   final Iterable<Type> types = const [
     SecurityIncidentRecordsControllerAppend201Response,
-    _$SecurityIncidentRecordsControllerAppend201Response,
+    _$SecurityIncidentRecordsControllerAppend201Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$SecurityIncidentRecordsControllerAppend201ResponseSerializer
     SecurityIncidentRecordsControllerAppend201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -20,10 +20,8 @@ part 'lms_discussion_curation_controller_execute200_response.g.dart';
 @BuiltValue()
 abstract class LmsDiscussionCurationControllerExecute200Response
     implements
-        Built<
-          LmsDiscussionCurationControllerExecute200Response,
-          LmsDiscussionCurationControllerExecute200ResponseBuilder
-        > {
+        Built<LmsDiscussionCurationControllerExecute200Response,
+            LmsDiscussionCurationControllerExecute200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class LmsDiscussionCurationControllerExecute200Response
 
   LmsDiscussionCurationControllerExecute200Response._();
 
-  factory LmsDiscussionCurationControllerExecute200Response([
-    void updates(LmsDiscussionCurationControllerExecute200ResponseBuilder b),
-  ]) = _$LmsDiscussionCurationControllerExecute200Response;
+  factory LmsDiscussionCurationControllerExecute200Response(
+          [void updates(
+              LmsDiscussionCurationControllerExecute200ResponseBuilder b)]) =
+      _$LmsDiscussionCurationControllerExecute200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LmsDiscussionCurationControllerExecute200ResponseBuilder b,
-  ) => b;
+          LmsDiscussionCurationControllerExecute200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LmsDiscussionCurationControllerExecute200Response>
-  get serializer =>
-      _$LmsDiscussionCurationControllerExecute200ResponseSerializer();
+      get serializer =>
+          _$LmsDiscussionCurationControllerExecute200ResponseSerializer();
 }
 
 class _$LmsDiscussionCurationControllerExecute200ResponseSerializer
@@ -59,7 +58,7 @@ class _$LmsDiscussionCurationControllerExecute200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LmsDiscussionCurationControllerExecute200Response,
-    _$LmsDiscussionCurationControllerExecute200Response,
+    _$LmsDiscussionCurationControllerExecute200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$LmsDiscussionCurationControllerExecute200ResponseSerializer
     LmsDiscussionCurationControllerExecute200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

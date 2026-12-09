@@ -37,9 +37,9 @@ abstract class AssetJourneyMissingRowDto
 
   AssetJourneyMissingRowDto._();
 
-  factory AssetJourneyMissingRowDto([
-    void updates(AssetJourneyMissingRowDtoBuilder b),
-  ]) = _$AssetJourneyMissingRowDto;
+  factory AssetJourneyMissingRowDto(
+          [void updates(AssetJourneyMissingRowDtoBuilder b)]) =
+      _$AssetJourneyMissingRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyMissingRowDtoBuilder b) => b;
@@ -54,7 +54,7 @@ class _$AssetJourneyMissingRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyMissingRowDto,
-    _$AssetJourneyMissingRowDto,
+    _$AssetJourneyMissingRowDto
   ];
 
   @override
@@ -100,11 +100,9 @@ class _$AssetJourneyMissingRowDtoSerializer
     AssetJourneyMissingRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

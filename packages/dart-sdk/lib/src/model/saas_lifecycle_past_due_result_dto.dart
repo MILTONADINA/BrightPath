@@ -18,10 +18,8 @@ part 'saas_lifecycle_past_due_result_dto.g.dart';
 @BuiltValue()
 abstract class SaasLifecyclePastDueResultDto
     implements
-        Built<
-          SaasLifecyclePastDueResultDto,
-          SaasLifecyclePastDueResultDtoBuilder
-        > {
+        Built<SaasLifecyclePastDueResultDto,
+            SaasLifecyclePastDueResultDtoBuilder> {
   @BuiltValueField(wireName: r'subscription_id')
   String get subscriptionId;
 
@@ -34,9 +32,9 @@ abstract class SaasLifecyclePastDueResultDto
 
   SaasLifecyclePastDueResultDto._();
 
-  factory SaasLifecyclePastDueResultDto([
-    void updates(SaasLifecyclePastDueResultDtoBuilder b),
-  ]) = _$SaasLifecyclePastDueResultDto;
+  factory SaasLifecyclePastDueResultDto(
+          [void updates(SaasLifecyclePastDueResultDtoBuilder b)]) =
+      _$SaasLifecyclePastDueResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SaasLifecyclePastDueResultDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$SaasLifecyclePastDueResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     SaasLifecyclePastDueResultDto,
-    _$SaasLifecyclePastDueResultDto,
+    _$SaasLifecyclePastDueResultDto
   ];
 
   @override
@@ -85,11 +83,9 @@ class _$SaasLifecyclePastDueResultDtoSerializer
     SaasLifecyclePastDueResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -114,9 +110,8 @@ class _$SaasLifecyclePastDueResultDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SaasLifecyclePastDueResultDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(SaasLifecyclePastDueResultDtoStatusEnum),
           ) as SaasLifecyclePastDueResultDtoStatusEnum;
           result.status = valueDes;
           break;

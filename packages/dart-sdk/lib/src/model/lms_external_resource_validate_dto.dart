@@ -15,18 +15,16 @@ part 'lms_external_resource_validate_dto.g.dart';
 @BuiltValue()
 abstract class LmsExternalResourceValidateDto
     implements
-        Built<
-          LmsExternalResourceValidateDto,
-          LmsExternalResourceValidateDtoBuilder
-        > {
+        Built<LmsExternalResourceValidateDto,
+            LmsExternalResourceValidateDtoBuilder> {
   @BuiltValueField(wireName: r'external_url')
   String get externalUrl;
 
   LmsExternalResourceValidateDto._();
 
-  factory LmsExternalResourceValidateDto([
-    void updates(LmsExternalResourceValidateDtoBuilder b),
-  ]) = _$LmsExternalResourceValidateDto;
+  factory LmsExternalResourceValidateDto(
+          [void updates(LmsExternalResourceValidateDtoBuilder b)]) =
+      _$LmsExternalResourceValidateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsExternalResourceValidateDtoBuilder b) => b;
@@ -41,7 +39,7 @@ class _$LmsExternalResourceValidateDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsExternalResourceValidateDto,
-    _$LmsExternalResourceValidateDto,
+    _$LmsExternalResourceValidateDto
   ];
 
   @override
@@ -65,11 +63,9 @@ class _$LmsExternalResourceValidateDtoSerializer
     LmsExternalResourceValidateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

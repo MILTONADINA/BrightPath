@@ -28,10 +28,8 @@ part 'tenant_subscription_activation_view.g.dart';
 @BuiltValue()
 abstract class TenantSubscriptionActivationView
     implements
-        Built<
-          TenantSubscriptionActivationView,
-          TenantSubscriptionActivationViewBuilder
-        > {
+        Built<TenantSubscriptionActivationView,
+            TenantSubscriptionActivationViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -73,9 +71,9 @@ abstract class TenantSubscriptionActivationView
 
   TenantSubscriptionActivationView._();
 
-  factory TenantSubscriptionActivationView([
-    void updates(TenantSubscriptionActivationViewBuilder b),
-  ]) = _$TenantSubscriptionActivationView;
+  factory TenantSubscriptionActivationView(
+          [void updates(TenantSubscriptionActivationViewBuilder b)]) =
+      _$TenantSubscriptionActivationView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenantSubscriptionActivationViewBuilder b) => b;
@@ -90,7 +88,7 @@ class _$TenantSubscriptionActivationViewSerializer
   @override
   final Iterable<Type> types = const [
     TenantSubscriptionActivationView,
-    _$TenantSubscriptionActivationView,
+    _$TenantSubscriptionActivationView
   ];
 
   @override
@@ -170,9 +168,8 @@ class _$TenantSubscriptionActivationViewSerializer
         ? null
         : serializers.serialize(
             object.subscription,
-            specifiedType: const FullType.nullable(
-              ActivatedSubscriptionResponse,
-            ),
+            specifiedType:
+                const FullType.nullable(ActivatedSubscriptionResponse),
           );
   }
 
@@ -182,11 +179,9 @@ class _$TenantSubscriptionActivationViewSerializer
     TenantSubscriptionActivationView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -290,9 +285,8 @@ class _$TenantSubscriptionActivationViewSerializer
         case r'subscription':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              ActivatedSubscriptionResponse,
-            ),
+            specifiedType:
+                const FullType.nullable(ActivatedSubscriptionResponse),
           ) as ActivatedSubscriptionResponse?;
           if (valueDes == null) continue;
           result.subscription.replace(valueDes);

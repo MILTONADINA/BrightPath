@@ -31,9 +31,8 @@ abstract class ResubmitCorrectionDto
 
   ResubmitCorrectionDto._();
 
-  factory ResubmitCorrectionDto([
-    void updates(ResubmitCorrectionDtoBuilder b),
-  ]) = _$ResubmitCorrectionDto;
+  factory ResubmitCorrectionDto(
+      [void updates(ResubmitCorrectionDtoBuilder b)]) = _$ResubmitCorrectionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ResubmitCorrectionDtoBuilder b) => b;
@@ -48,7 +47,7 @@ class _$ResubmitCorrectionDtoSerializer
   @override
   final Iterable<Type> types = const [
     ResubmitCorrectionDto,
-    _$ResubmitCorrectionDto,
+    _$ResubmitCorrectionDto
   ];
 
   @override
@@ -82,11 +81,9 @@ class _$ResubmitCorrectionDtoSerializer
     ResubmitCorrectionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

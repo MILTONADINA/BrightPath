@@ -20,10 +20,8 @@ part 'tertiary_invitation_controller_invite201_response.g.dart';
 @BuiltValue()
 abstract class TertiaryInvitationControllerInvite201Response
     implements
-        Built<
-          TertiaryInvitationControllerInvite201Response,
-          TertiaryInvitationControllerInvite201ResponseBuilder
-        > {
+        Built<TertiaryInvitationControllerInvite201Response,
+            TertiaryInvitationControllerInvite201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class TertiaryInvitationControllerInvite201Response
 
   TertiaryInvitationControllerInvite201Response._();
 
-  factory TertiaryInvitationControllerInvite201Response([
-    void updates(TertiaryInvitationControllerInvite201ResponseBuilder b),
-  ]) = _$TertiaryInvitationControllerInvite201Response;
+  factory TertiaryInvitationControllerInvite201Response(
+          [void updates(
+              TertiaryInvitationControllerInvite201ResponseBuilder b)]) =
+      _$TertiaryInvitationControllerInvite201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryInvitationControllerInvite201ResponseBuilder b,
-  ) => b;
+          TertiaryInvitationControllerInvite201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryInvitationControllerInvite201Response>
-  get serializer => _$TertiaryInvitationControllerInvite201ResponseSerializer();
+      get serializer =>
+          _$TertiaryInvitationControllerInvite201ResponseSerializer();
 }
 
 class _$TertiaryInvitationControllerInvite201ResponseSerializer
@@ -58,7 +58,7 @@ class _$TertiaryInvitationControllerInvite201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryInvitationControllerInvite201Response,
-    _$TertiaryInvitationControllerInvite201Response,
+    _$TertiaryInvitationControllerInvite201Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$TertiaryInvitationControllerInvite201ResponseSerializer
     TertiaryInvitationControllerInvite201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

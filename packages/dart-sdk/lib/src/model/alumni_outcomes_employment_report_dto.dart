@@ -25,10 +25,8 @@ part 'alumni_outcomes_employment_report_dto.g.dart';
 @BuiltValue()
 abstract class AlumniOutcomesEmploymentReportDto
     implements
-        Built<
-          AlumniOutcomesEmploymentReportDto,
-          AlumniOutcomesEmploymentReportDtoBuilder
-        > {
+        Built<AlumniOutcomesEmploymentReportDto,
+            AlumniOutcomesEmploymentReportDtoBuilder> {
   @BuiltValueField(wireName: r'cohort')
   AlumniOutcomesEmploymentCohortDto get cohort;
 
@@ -53,9 +51,9 @@ abstract class AlumniOutcomesEmploymentReportDto
 
   AlumniOutcomesEmploymentReportDto._();
 
-  factory AlumniOutcomesEmploymentReportDto([
-    void updates(AlumniOutcomesEmploymentReportDtoBuilder b),
-  ]) = _$AlumniOutcomesEmploymentReportDto;
+  factory AlumniOutcomesEmploymentReportDto(
+          [void updates(AlumniOutcomesEmploymentReportDtoBuilder b)]) =
+      _$AlumniOutcomesEmploymentReportDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniOutcomesEmploymentReportDtoBuilder b) => b;
@@ -70,7 +68,7 @@ class _$AlumniOutcomesEmploymentReportDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniOutcomesEmploymentReportDto,
-    _$AlumniOutcomesEmploymentReportDto,
+    _$AlumniOutcomesEmploymentReportDto
   ];
 
   @override
@@ -96,23 +94,20 @@ class _$AlumniOutcomesEmploymentReportDtoSerializer
     yield r'coverage';
     yield serializers.serialize(
       object.coverage,
-      specifiedType: const FullType(
-        AlumniOutcomesEmploymentReportDtoCoverageEnum,
-      ),
+      specifiedType:
+          const FullType(AlumniOutcomesEmploymentReportDtoCoverageEnum),
     );
     yield r'categories';
     yield serializers.serialize(
       object.categories,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AlumniOutcomesDisclosedCellDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AlumniOutcomesDisclosedCellDto)]),
     );
     yield r'industries';
     yield serializers.serialize(
       object.industries,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AlumniOutcomesDisclosedCellDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AlumniOutcomesDisclosedCellDto)]),
     );
     yield r'salary';
     yield serializers.serialize(
@@ -132,11 +127,9 @@ class _$AlumniOutcomesEmploymentReportDtoSerializer
     AlumniOutcomesEmploymentReportDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -169,27 +162,24 @@ class _$AlumniOutcomesEmploymentReportDtoSerializer
         case r'coverage':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniOutcomesEmploymentReportDtoCoverageEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniOutcomesEmploymentReportDtoCoverageEnum),
           ) as AlumniOutcomesEmploymentReportDtoCoverageEnum;
           result.coverage = valueDes;
           break;
         case r'categories':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AlumniOutcomesDisclosedCellDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AlumniOutcomesDisclosedCellDto)]),
           ) as BuiltList<AlumniOutcomesDisclosedCellDto>;
           result.categories.replace(valueDes);
           break;
         case r'industries':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AlumniOutcomesDisclosedCellDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AlumniOutcomesDisclosedCellDto)]),
           ) as BuiltList<AlumniOutcomesDisclosedCellDto>;
           result.industries.replace(valueDes);
           break;
@@ -242,17 +232,18 @@ class AlumniOutcomesEmploymentReportDtoCoverageEnum extends EnumClass {
       _$alumniOutcomesEmploymentReportDtoCoverageEnum_PARTIAL;
   @BuiltValueEnumConst(wireName: r'COMPLETE_POPULATION')
   static const AlumniOutcomesEmploymentReportDtoCoverageEnum
-  COMPLETE_POPULATION =
+      COMPLETE_POPULATION =
       _$alumniOutcomesEmploymentReportDtoCoverageEnum_COMPLETE_POPULATION;
   @BuiltValueEnumConst(wireName: r'SUPPRESSED')
   static const AlumniOutcomesEmploymentReportDtoCoverageEnum SUPPRESSED =
       _$alumniOutcomesEmploymentReportDtoCoverageEnum_SUPPRESSED;
 
   static Serializer<AlumniOutcomesEmploymentReportDtoCoverageEnum>
-  get serializer => _$alumniOutcomesEmploymentReportDtoCoverageEnumSerializer;
+      get serializer =>
+          _$alumniOutcomesEmploymentReportDtoCoverageEnumSerializer;
 
   const AlumniOutcomesEmploymentReportDtoCoverageEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniOutcomesEmploymentReportDtoCoverageEnum> get values =>
       _$alumniOutcomesEmploymentReportDtoCoverageEnumValues;

@@ -25,10 +25,8 @@ part 'create_recognition_definition_dto.g.dart';
 @BuiltValue()
 abstract class CreateRecognitionDefinitionDto
     implements
-        Built<
-          CreateRecognitionDefinitionDto,
-          CreateRecognitionDefinitionDtoBuilder
-        > {
+        Built<CreateRecognitionDefinitionDto,
+            CreateRecognitionDefinitionDtoBuilder> {
   @BuiltValueField(wireName: r'code')
   String get code;
 
@@ -59,9 +57,9 @@ abstract class CreateRecognitionDefinitionDto
 
   CreateRecognitionDefinitionDto._();
 
-  factory CreateRecognitionDefinitionDto([
-    void updates(CreateRecognitionDefinitionDtoBuilder b),
-  ]) = _$CreateRecognitionDefinitionDto;
+  factory CreateRecognitionDefinitionDto(
+          [void updates(CreateRecognitionDefinitionDtoBuilder b)]) =
+      _$CreateRecognitionDefinitionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateRecognitionDefinitionDtoBuilder b) => b;
@@ -76,7 +74,7 @@ class _$CreateRecognitionDefinitionDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateRecognitionDefinitionDto,
-    _$CreateRecognitionDefinitionDto,
+    _$CreateRecognitionDefinitionDto
   ];
 
   @override
@@ -95,10 +93,8 @@ class _$CreateRecognitionDefinitionDtoSerializer
     yield r'criteria';
     yield serializers.serialize(
       object.criteria,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
     yield r'criteriaKind';
     yield serializers.serialize(
@@ -145,11 +141,9 @@ class _$CreateRecognitionDefinitionDtoSerializer
     CreateRecognitionDefinitionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -174,10 +168,8 @@ class _$CreateRecognitionDefinitionDtoSerializer
         case r'criteria':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.criteria.replace(valueDes);
           break;
@@ -191,9 +183,8 @@ class _$CreateRecognitionDefinitionDtoSerializer
         case r'audience':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CreateRecognitionDefinitionDtoAudienceEnum,
-            ),
+            specifiedType:
+                const FullType(CreateRecognitionDefinitionDtoAudienceEnum),
           ) as CreateRecognitionDefinitionDtoAudienceEnum;
           result.audience = valueDes;
           break;
@@ -264,11 +255,11 @@ class _$CreateRecognitionDefinitionDtoSerializer
 class CreateRecognitionDefinitionDtoAudienceEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'learner_and_authorised_staff')
   static const CreateRecognitionDefinitionDtoAudienceEnum
-  learnerAndAuthorisedStaff =
+      learnerAndAuthorisedStaff =
       _$createRecognitionDefinitionDtoAudienceEnum_learnerAndAuthorisedStaff;
 
   static Serializer<CreateRecognitionDefinitionDtoAudienceEnum>
-  get serializer => _$createRecognitionDefinitionDtoAudienceEnumSerializer;
+      get serializer => _$createRecognitionDefinitionDtoAudienceEnumSerializer;
 
   const CreateRecognitionDefinitionDtoAudienceEnum._(String name) : super(name);
 

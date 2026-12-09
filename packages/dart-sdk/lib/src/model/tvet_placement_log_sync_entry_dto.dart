@@ -27,10 +27,8 @@ part 'tvet_placement_log_sync_entry_dto.g.dart';
 @BuiltValue()
 abstract class TvetPlacementLogSyncEntryDto
     implements
-        Built<
-          TvetPlacementLogSyncEntryDto,
-          TvetPlacementLogSyncEntryDtoBuilder
-        > {
+        Built<TvetPlacementLogSyncEntryDto,
+            TvetPlacementLogSyncEntryDtoBuilder> {
   /// Client-generated stable entry identity. Re-submitting the same identity with the same content returns the stored version; different content is PLACEMENT.SYNC.DIVERGENT
   @BuiltValueField(wireName: r'client_entry_id')
   String get clientEntryId;
@@ -82,9 +80,9 @@ abstract class TvetPlacementLogSyncEntryDto
 
   TvetPlacementLogSyncEntryDto._();
 
-  factory TvetPlacementLogSyncEntryDto([
-    void updates(TvetPlacementLogSyncEntryDtoBuilder b),
-  ]) = _$TvetPlacementLogSyncEntryDto;
+  factory TvetPlacementLogSyncEntryDto(
+          [void updates(TvetPlacementLogSyncEntryDtoBuilder b)]) =
+      _$TvetPlacementLogSyncEntryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetPlacementLogSyncEntryDtoBuilder b) => b;
@@ -99,7 +97,7 @@ class _$TvetPlacementLogSyncEntryDtoSerializer
   @override
   final Iterable<Type> types = const [
     TvetPlacementLogSyncEntryDto,
-    _$TvetPlacementLogSyncEntryDto,
+    _$TvetPlacementLogSyncEntryDto
   ];
 
   @override
@@ -188,11 +186,9 @@ class _$TvetPlacementLogSyncEntryDtoSerializer
     TvetPlacementLogSyncEntryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -238,9 +234,8 @@ class _$TvetPlacementLogSyncEntryDtoSerializer
         case r'origin':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TvetPlacementLogSyncEntryDtoOriginEnum,
-            ),
+            specifiedType:
+                const FullType(TvetPlacementLogSyncEntryDtoOriginEnum),
           ) as TvetPlacementLogSyncEntryDtoOriginEnum;
           result.origin = valueDes;
           break;

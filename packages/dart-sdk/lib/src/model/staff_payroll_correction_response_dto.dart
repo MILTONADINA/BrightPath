@@ -19,10 +19,8 @@ part 'staff_payroll_correction_response_dto.g.dart';
 @BuiltValue()
 abstract class StaffPayrollCorrectionResponseDto
     implements
-        Built<
-          StaffPayrollCorrectionResponseDto,
-          StaffPayrollCorrectionResponseDtoBuilder
-        > {
+        Built<StaffPayrollCorrectionResponseDto,
+            StaffPayrollCorrectionResponseDtoBuilder> {
   @BuiltValueField(wireName: r'version')
   StaffPayrollCorrectionVersionDto get version;
 
@@ -34,9 +32,9 @@ abstract class StaffPayrollCorrectionResponseDto
 
   StaffPayrollCorrectionResponseDto._();
 
-  factory StaffPayrollCorrectionResponseDto([
-    void updates(StaffPayrollCorrectionResponseDtoBuilder b),
-  ]) = _$StaffPayrollCorrectionResponseDto;
+  factory StaffPayrollCorrectionResponseDto(
+          [void updates(StaffPayrollCorrectionResponseDtoBuilder b)]) =
+      _$StaffPayrollCorrectionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffPayrollCorrectionResponseDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$StaffPayrollCorrectionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffPayrollCorrectionResponseDto,
-    _$StaffPayrollCorrectionResponseDto,
+    _$StaffPayrollCorrectionResponseDto
   ];
 
   @override
@@ -85,11 +83,9 @@ class _$StaffPayrollCorrectionResponseDtoSerializer
     StaffPayrollCorrectionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

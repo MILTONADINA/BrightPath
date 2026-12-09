@@ -21,10 +21,8 @@ part 'surface_contracts_system_health_response_dto.g.dart';
 @BuiltValue()
 abstract class SurfaceContractsSystemHealthResponseDto
     implements
-        Built<
-          SurfaceContractsSystemHealthResponseDto,
-          SurfaceContractsSystemHealthResponseDtoBuilder
-        > {
+        Built<SurfaceContractsSystemHealthResponseDto,
+            SurfaceContractsSystemHealthResponseDtoBuilder> {
   @BuiltValueField(wireName: r'database')
   SurfaceContractsSystemHealthResponseDtoDatabaseEnum get database;
   // enum databaseEnum {  healthy,  down,  };
@@ -45,9 +43,9 @@ abstract class SurfaceContractsSystemHealthResponseDto
 
   SurfaceContractsSystemHealthResponseDto._();
 
-  factory SurfaceContractsSystemHealthResponseDto([
-    void updates(SurfaceContractsSystemHealthResponseDtoBuilder b),
-  ]) = _$SurfaceContractsSystemHealthResponseDto;
+  factory SurfaceContractsSystemHealthResponseDto(
+          [void updates(SurfaceContractsSystemHealthResponseDtoBuilder b)]) =
+      _$SurfaceContractsSystemHealthResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SurfaceContractsSystemHealthResponseDtoBuilder b) => b;
@@ -62,7 +60,7 @@ class _$SurfaceContractsSystemHealthResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     SurfaceContractsSystemHealthResponseDto,
-    _$SurfaceContractsSystemHealthResponseDto,
+    _$SurfaceContractsSystemHealthResponseDto
   ];
 
   @override
@@ -76,23 +74,20 @@ class _$SurfaceContractsSystemHealthResponseDtoSerializer
     yield r'database';
     yield serializers.serialize(
       object.database,
-      specifiedType: const FullType(
-        SurfaceContractsSystemHealthResponseDtoDatabaseEnum,
-      ),
+      specifiedType:
+          const FullType(SurfaceContractsSystemHealthResponseDtoDatabaseEnum),
     );
     yield r'storage';
     yield serializers.serialize(
       object.storage,
-      specifiedType: const FullType(
-        SurfaceContractsSystemHealthResponseDtoStorageEnum,
-      ),
+      specifiedType:
+          const FullType(SurfaceContractsSystemHealthResponseDtoStorageEnum),
     );
     yield r'functions';
     yield serializers.serialize(
       object.functions,
-      specifiedType: const FullType(
-        SurfaceContractsSystemHealthResponseDtoFunctionsEnum,
-      ),
+      specifiedType:
+          const FullType(SurfaceContractsSystemHealthResponseDtoFunctionsEnum),
     );
     yield r'release';
     yield serializers.serialize(
@@ -112,11 +107,9 @@ class _$SurfaceContractsSystemHealthResponseDtoSerializer
     SurfaceContractsSystemHealthResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -135,8 +128,7 @@ class _$SurfaceContractsSystemHealthResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              SurfaceContractsSystemHealthResponseDtoDatabaseEnum,
-            ),
+                SurfaceContractsSystemHealthResponseDtoDatabaseEnum),
           ) as SurfaceContractsSystemHealthResponseDtoDatabaseEnum;
           result.database = valueDes;
           break;
@@ -144,8 +136,7 @@ class _$SurfaceContractsSystemHealthResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              SurfaceContractsSystemHealthResponseDtoStorageEnum,
-            ),
+                SurfaceContractsSystemHealthResponseDtoStorageEnum),
           ) as SurfaceContractsSystemHealthResponseDtoStorageEnum;
           result.storage = valueDes;
           break;
@@ -153,17 +144,15 @@ class _$SurfaceContractsSystemHealthResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              SurfaceContractsSystemHealthResponseDtoFunctionsEnum,
-            ),
+                SurfaceContractsSystemHealthResponseDtoFunctionsEnum),
           ) as SurfaceContractsSystemHealthResponseDtoFunctionsEnum;
           result.functions = valueDes;
           break;
         case r'release':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SurfaceContractsReleaseHealthIdentityDto,
-            ),
+            specifiedType:
+                const FullType(SurfaceContractsReleaseHealthIdentityDto),
           ) as SurfaceContractsReleaseHealthIdentityDto;
           result.release.replace(valueDes);
           break;
@@ -212,17 +201,17 @@ class SurfaceContractsSystemHealthResponseDtoDatabaseEnum extends EnumClass {
       _$surfaceContractsSystemHealthResponseDtoDatabaseEnum_down;
 
   static Serializer<SurfaceContractsSystemHealthResponseDtoDatabaseEnum>
-  get serializer =>
-      _$surfaceContractsSystemHealthResponseDtoDatabaseEnumSerializer;
+      get serializer =>
+          _$surfaceContractsSystemHealthResponseDtoDatabaseEnumSerializer;
 
   const SurfaceContractsSystemHealthResponseDtoDatabaseEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<SurfaceContractsSystemHealthResponseDtoDatabaseEnum>
-  get values => _$surfaceContractsSystemHealthResponseDtoDatabaseEnumValues;
+      get values => _$surfaceContractsSystemHealthResponseDtoDatabaseEnumValues;
   static SurfaceContractsSystemHealthResponseDtoDatabaseEnum valueOf(
-    String name,
-  ) => _$surfaceContractsSystemHealthResponseDtoDatabaseEnumValueOf(name);
+          String name) =>
+      _$surfaceContractsSystemHealthResponseDtoDatabaseEnumValueOf(name);
 }
 
 class SurfaceContractsSystemHealthResponseDtoStorageEnum extends EnumClass {
@@ -234,17 +223,17 @@ class SurfaceContractsSystemHealthResponseDtoStorageEnum extends EnumClass {
       _$surfaceContractsSystemHealthResponseDtoStorageEnum_unconfigured;
 
   static Serializer<SurfaceContractsSystemHealthResponseDtoStorageEnum>
-  get serializer =>
-      _$surfaceContractsSystemHealthResponseDtoStorageEnumSerializer;
+      get serializer =>
+          _$surfaceContractsSystemHealthResponseDtoStorageEnumSerializer;
 
   const SurfaceContractsSystemHealthResponseDtoStorageEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<SurfaceContractsSystemHealthResponseDtoStorageEnum>
-  get values => _$surfaceContractsSystemHealthResponseDtoStorageEnumValues;
+      get values => _$surfaceContractsSystemHealthResponseDtoStorageEnumValues;
   static SurfaceContractsSystemHealthResponseDtoStorageEnum valueOf(
-    String name,
-  ) => _$surfaceContractsSystemHealthResponseDtoStorageEnumValueOf(name);
+          String name) =>
+      _$surfaceContractsSystemHealthResponseDtoStorageEnumValueOf(name);
 }
 
 class SurfaceContractsSystemHealthResponseDtoFunctionsEnum extends EnumClass {
@@ -256,15 +245,16 @@ class SurfaceContractsSystemHealthResponseDtoFunctionsEnum extends EnumClass {
       _$surfaceContractsSystemHealthResponseDtoFunctionsEnum_down;
 
   static Serializer<SurfaceContractsSystemHealthResponseDtoFunctionsEnum>
-  get serializer =>
-      _$surfaceContractsSystemHealthResponseDtoFunctionsEnumSerializer;
+      get serializer =>
+          _$surfaceContractsSystemHealthResponseDtoFunctionsEnumSerializer;
 
   const SurfaceContractsSystemHealthResponseDtoFunctionsEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<SurfaceContractsSystemHealthResponseDtoFunctionsEnum>
-  get values => _$surfaceContractsSystemHealthResponseDtoFunctionsEnumValues;
+      get values =>
+          _$surfaceContractsSystemHealthResponseDtoFunctionsEnumValues;
   static SurfaceContractsSystemHealthResponseDtoFunctionsEnum valueOf(
-    String name,
-  ) => _$surfaceContractsSystemHealthResponseDtoFunctionsEnumValueOf(name);
+          String name) =>
+      _$surfaceContractsSystemHealthResponseDtoFunctionsEnumValueOf(name);
 }

@@ -24,10 +24,8 @@ part 'tenant_isolation_report_response_dto.g.dart';
 @BuiltValue()
 abstract class TenantIsolationReportResponseDto
     implements
-        Built<
-          TenantIsolationReportResponseDto,
-          TenantIsolationReportResponseDtoBuilder
-        > {
+        Built<TenantIsolationReportResponseDto,
+            TenantIsolationReportResponseDtoBuilder> {
   @BuiltValueField(wireName: r'projection')
   String get projection;
 
@@ -53,9 +51,9 @@ abstract class TenantIsolationReportResponseDto
 
   TenantIsolationReportResponseDto._();
 
-  factory TenantIsolationReportResponseDto([
-    void updates(TenantIsolationReportResponseDtoBuilder b),
-  ]) = _$TenantIsolationReportResponseDto;
+  factory TenantIsolationReportResponseDto(
+          [void updates(TenantIsolationReportResponseDtoBuilder b)]) =
+      _$TenantIsolationReportResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenantIsolationReportResponseDtoBuilder b) => b;
@@ -70,7 +68,7 @@ class _$TenantIsolationReportResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TenantIsolationReportResponseDto,
-    _$TenantIsolationReportResponseDto,
+    _$TenantIsolationReportResponseDto
   ];
 
   @override
@@ -109,18 +107,14 @@ class _$TenantIsolationReportResponseDtoSerializer
     yield r'result';
     yield serializers.serialize(
       object.result,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
     yield r'meta';
     yield serializers.serialize(
       object.meta,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
   }
 
@@ -130,11 +124,9 @@ class _$TenantIsolationReportResponseDtoSerializer
     TenantIsolationReportResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -187,20 +179,16 @@ class _$TenantIsolationReportResponseDtoSerializer
         case r'result':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.result.replace(valueDes);
           break;
         case r'meta':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.meta.replace(valueDes);
           break;

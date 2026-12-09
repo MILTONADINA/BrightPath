@@ -20,10 +20,8 @@ part 'work_leave_terms_controller_acknowledge201_response.g.dart';
 @BuiltValue()
 abstract class WorkLeaveTermsControllerAcknowledge201Response
     implements
-        Built<
-          WorkLeaveTermsControllerAcknowledge201Response,
-          WorkLeaveTermsControllerAcknowledge201ResponseBuilder
-        > {
+        Built<WorkLeaveTermsControllerAcknowledge201Response,
+            WorkLeaveTermsControllerAcknowledge201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class WorkLeaveTermsControllerAcknowledge201Response
 
   WorkLeaveTermsControllerAcknowledge201Response._();
 
-  factory WorkLeaveTermsControllerAcknowledge201Response([
-    void updates(WorkLeaveTermsControllerAcknowledge201ResponseBuilder b),
-  ]) = _$WorkLeaveTermsControllerAcknowledge201Response;
+  factory WorkLeaveTermsControllerAcknowledge201Response(
+          [void updates(
+              WorkLeaveTermsControllerAcknowledge201ResponseBuilder b)]) =
+      _$WorkLeaveTermsControllerAcknowledge201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    WorkLeaveTermsControllerAcknowledge201ResponseBuilder b,
-  ) => b;
+          WorkLeaveTermsControllerAcknowledge201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<WorkLeaveTermsControllerAcknowledge201Response>
-  get serializer =>
-      _$WorkLeaveTermsControllerAcknowledge201ResponseSerializer();
+      get serializer =>
+          _$WorkLeaveTermsControllerAcknowledge201ResponseSerializer();
 }
 
 class _$WorkLeaveTermsControllerAcknowledge201ResponseSerializer
@@ -59,7 +58,7 @@ class _$WorkLeaveTermsControllerAcknowledge201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeaveTermsControllerAcknowledge201Response,
-    _$WorkLeaveTermsControllerAcknowledge201Response,
+    _$WorkLeaveTermsControllerAcknowledge201Response
   ];
 
   @override
@@ -78,9 +77,8 @@ class _$WorkLeaveTermsControllerAcknowledge201ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(
-        StaffWorkLeaveNoticeAcknowledgementResponseDto,
-      ),
+      specifiedType:
+          const FullType(StaffWorkLeaveNoticeAcknowledgementResponseDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -104,11 +102,9 @@ class _$WorkLeaveTermsControllerAcknowledge201ResponseSerializer
     WorkLeaveTermsControllerAcknowledge201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -133,9 +129,8 @@ class _$WorkLeaveTermsControllerAcknowledge201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              StaffWorkLeaveNoticeAcknowledgementResponseDto,
-            ),
+            specifiedType:
+                const FullType(StaffWorkLeaveNoticeAcknowledgementResponseDto),
           ) as StaffWorkLeaveNoticeAcknowledgementResponseDto;
           result.data.replace(valueDes);
           break;

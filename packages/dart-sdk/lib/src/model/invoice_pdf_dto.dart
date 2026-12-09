@@ -56,11 +56,9 @@ class _$InvoicePdfDtoSerializer implements PrimitiveSerializer<InvoicePdfDto> {
     InvoicePdfDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

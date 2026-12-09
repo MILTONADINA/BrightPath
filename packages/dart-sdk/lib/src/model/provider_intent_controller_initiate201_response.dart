@@ -20,10 +20,8 @@ part 'provider_intent_controller_initiate201_response.g.dart';
 @BuiltValue()
 abstract class ProviderIntentControllerInitiate201Response
     implements
-        Built<
-          ProviderIntentControllerInitiate201Response,
-          ProviderIntentControllerInitiate201ResponseBuilder
-        > {
+        Built<ProviderIntentControllerInitiate201Response,
+            ProviderIntentControllerInitiate201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,10 @@ abstract class ProviderIntentControllerInitiate201Response
 
   ProviderIntentControllerInitiate201Response._();
 
-  factory ProviderIntentControllerInitiate201Response([
-    void updates(ProviderIntentControllerInitiate201ResponseBuilder b),
-  ]) = _$ProviderIntentControllerInitiate201Response;
+  factory ProviderIntentControllerInitiate201Response(
+          [void updates(
+              ProviderIntentControllerInitiate201ResponseBuilder b)]) =
+      _$ProviderIntentControllerInitiate201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderIntentControllerInitiate201ResponseBuilder b) =>
@@ -48,7 +47,8 @@ abstract class ProviderIntentControllerInitiate201Response
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ProviderIntentControllerInitiate201Response>
-  get serializer => _$ProviderIntentControllerInitiate201ResponseSerializer();
+      get serializer =>
+          _$ProviderIntentControllerInitiate201ResponseSerializer();
 }
 
 class _$ProviderIntentControllerInitiate201ResponseSerializer
@@ -57,7 +57,7 @@ class _$ProviderIntentControllerInitiate201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ProviderIntentControllerInitiate201Response,
-    _$ProviderIntentControllerInitiate201Response,
+    _$ProviderIntentControllerInitiate201Response
   ];
 
   @override
@@ -100,11 +100,9 @@ class _$ProviderIntentControllerInitiate201ResponseSerializer
     ProviderIntentControllerInitiate201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -129,9 +127,8 @@ class _$ProviderIntentControllerInitiate201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinanceCollectionProviderIntentResponseDto,
-            ),
+            specifiedType:
+                const FullType(FinanceCollectionProviderIntentResponseDto),
           ) as FinanceCollectionProviderIntentResponseDto;
           result.data.replace(valueDes);
           break;

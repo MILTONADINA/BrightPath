@@ -26,10 +26,8 @@ part 'lms_quiz_question_author_view_dto.g.dart';
 @BuiltValue()
 abstract class LmsQuizQuestionAuthorViewDto
     implements
-        Built<
-          LmsQuizQuestionAuthorViewDto,
-          LmsQuizQuestionAuthorViewDtoBuilder
-        > {
+        Built<LmsQuizQuestionAuthorViewDto,
+            LmsQuizQuestionAuthorViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -65,9 +63,9 @@ abstract class LmsQuizQuestionAuthorViewDto
 
   LmsQuizQuestionAuthorViewDto._();
 
-  factory LmsQuizQuestionAuthorViewDto([
-    void updates(LmsQuizQuestionAuthorViewDtoBuilder b),
-  ]) = _$LmsQuizQuestionAuthorViewDto;
+  factory LmsQuizQuestionAuthorViewDto(
+          [void updates(LmsQuizQuestionAuthorViewDtoBuilder b)]) =
+      _$LmsQuizQuestionAuthorViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsQuizQuestionAuthorViewDtoBuilder b) => b;
@@ -82,7 +80,7 @@ class _$LmsQuizQuestionAuthorViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsQuizQuestionAuthorViewDto,
-    _$LmsQuizQuestionAuthorViewDto,
+    _$LmsQuizQuestionAuthorViewDto
   ];
 
   @override
@@ -131,18 +129,14 @@ class _$LmsQuizQuestionAuthorViewDtoSerializer
     yield r'payload';
     yield serializers.serialize(
       object.payload,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
     yield r'accessibility';
     yield serializers.serialize(
       object.accessibility,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
     yield r'created_at';
     yield serializers.serialize(
@@ -157,11 +151,9 @@ class _$LmsQuizQuestionAuthorViewDtoSerializer
     LmsQuizQuestionAuthorViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -228,20 +220,16 @@ class _$LmsQuizQuestionAuthorViewDtoSerializer
         case r'payload':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.payload.replace(valueDes);
           break;
         case r'accessibility':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.accessibility.replace(valueDes);
           break;

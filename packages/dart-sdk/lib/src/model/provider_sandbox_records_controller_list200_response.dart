@@ -20,10 +20,8 @@ part 'provider_sandbox_records_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class ProviderSandboxRecordsControllerList200Response
     implements
-        Built<
-          ProviderSandboxRecordsControllerList200Response,
-          ProviderSandboxRecordsControllerList200ResponseBuilder
-        > {
+        Built<ProviderSandboxRecordsControllerList200Response,
+            ProviderSandboxRecordsControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class ProviderSandboxRecordsControllerList200Response
 
   ProviderSandboxRecordsControllerList200Response._();
 
-  factory ProviderSandboxRecordsControllerList200Response([
-    void updates(ProviderSandboxRecordsControllerList200ResponseBuilder b),
-  ]) = _$ProviderSandboxRecordsControllerList200Response;
+  factory ProviderSandboxRecordsControllerList200Response(
+          [void updates(
+              ProviderSandboxRecordsControllerList200ResponseBuilder b)]) =
+      _$ProviderSandboxRecordsControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ProviderSandboxRecordsControllerList200ResponseBuilder b,
-  ) => b;
+          ProviderSandboxRecordsControllerList200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ProviderSandboxRecordsControllerList200Response>
-  get serializer =>
-      _$ProviderSandboxRecordsControllerList200ResponseSerializer();
+      get serializer =>
+          _$ProviderSandboxRecordsControllerList200ResponseSerializer();
 }
 
 class _$ProviderSandboxRecordsControllerList200ResponseSerializer
@@ -59,7 +58,7 @@ class _$ProviderSandboxRecordsControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ProviderSandboxRecordsControllerList200Response,
-    _$ProviderSandboxRecordsControllerList200Response,
+    _$ProviderSandboxRecordsControllerList200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$ProviderSandboxRecordsControllerList200ResponseSerializer
     ProviderSandboxRecordsControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

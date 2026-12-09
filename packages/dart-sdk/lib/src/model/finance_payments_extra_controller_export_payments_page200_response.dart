@@ -20,10 +20,8 @@ part 'finance_payments_extra_controller_export_payments_page200_response.g.dart'
 @BuiltValue()
 abstract class FinancePaymentsExtraControllerExportPaymentsPage200Response
     implements
-        Built<
-          FinancePaymentsExtraControllerExportPaymentsPage200Response,
-          FinancePaymentsExtraControllerExportPaymentsPage200ResponseBuilder
-        > {
+        Built<FinancePaymentsExtraControllerExportPaymentsPage200Response,
+            FinancePaymentsExtraControllerExportPaymentsPage200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class FinancePaymentsExtraControllerExportPaymentsPage200Response
 
   FinancePaymentsExtraControllerExportPaymentsPage200Response._();
 
-  factory FinancePaymentsExtraControllerExportPaymentsPage200Response([
-    void updates(
-      FinancePaymentsExtraControllerExportPaymentsPage200ResponseBuilder b,
-    ),
-  ]) = _$FinancePaymentsExtraControllerExportPaymentsPage200Response;
+  factory FinancePaymentsExtraControllerExportPaymentsPage200Response(
+          [void updates(
+              FinancePaymentsExtraControllerExportPaymentsPage200ResponseBuilder
+                  b)]) =
+      _$FinancePaymentsExtraControllerExportPaymentsPage200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinancePaymentsExtraControllerExportPaymentsPage200ResponseBuilder b,
-  ) => b;
+          FinancePaymentsExtraControllerExportPaymentsPage200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinancePaymentsExtraControllerExportPaymentsPage200Response>
-  get serializer =>
-      _$FinancePaymentsExtraControllerExportPaymentsPage200ResponseSerializer();
+      get serializer =>
+          _$FinancePaymentsExtraControllerExportPaymentsPage200ResponseSerializer();
 }
 
 class _$FinancePaymentsExtraControllerExportPaymentsPage200ResponseSerializer
     implements
         PrimitiveSerializer<
-          FinancePaymentsExtraControllerExportPaymentsPage200Response
-        > {
+            FinancePaymentsExtraControllerExportPaymentsPage200Response> {
   @override
   final Iterable<Type> types = const [
     FinancePaymentsExtraControllerExportPaymentsPage200Response,
-    _$FinancePaymentsExtraControllerExportPaymentsPage200Response,
+    _$FinancePaymentsExtraControllerExportPaymentsPage200Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$FinancePaymentsExtraControllerExportPaymentsPage200ResponseSerializer
     FinancePaymentsExtraControllerExportPaymentsPage200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$FinancePaymentsExtraControllerExportPaymentsPage200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required FinancePaymentsExtraControllerExportPaymentsPage200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

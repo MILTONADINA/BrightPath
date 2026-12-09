@@ -21,9 +21,9 @@ abstract class MarkPasswordChangedDto
 
   MarkPasswordChangedDto._();
 
-  factory MarkPasswordChangedDto([
-    void updates(MarkPasswordChangedDtoBuilder b),
-  ]) = _$MarkPasswordChangedDto;
+  factory MarkPasswordChangedDto(
+          [void updates(MarkPasswordChangedDtoBuilder b)]) =
+      _$MarkPasswordChangedDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(MarkPasswordChangedDtoBuilder b) => b;
@@ -38,7 +38,7 @@ class _$MarkPasswordChangedDtoSerializer
   @override
   final Iterable<Type> types = const [
     MarkPasswordChangedDto,
-    _$MarkPasswordChangedDto,
+    _$MarkPasswordChangedDto
   ];
 
   @override
@@ -62,11 +62,9 @@ class _$MarkPasswordChangedDtoSerializer
     MarkPasswordChangedDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

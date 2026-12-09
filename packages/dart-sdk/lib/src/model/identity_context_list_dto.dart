@@ -32,9 +32,9 @@ abstract class IdentityContextListDto
 
   IdentityContextListDto._();
 
-  factory IdentityContextListDto([
-    void updates(IdentityContextListDtoBuilder b),
-  ]) = _$IdentityContextListDto;
+  factory IdentityContextListDto(
+          [void updates(IdentityContextListDtoBuilder b)]) =
+      _$IdentityContextListDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IdentityContextListDtoBuilder b) => b;
@@ -49,7 +49,7 @@ class _$IdentityContextListDtoSerializer
   @override
   final Iterable<Type> types = const [
     IdentityContextListDto,
-    _$IdentityContextListDto,
+    _$IdentityContextListDto
   ];
 
   @override
@@ -85,11 +85,9 @@ class _$IdentityContextListDtoSerializer
     IdentityContextListDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -107,9 +105,8 @@ class _$IdentityContextListDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(IdentityContextDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(IdentityContextDto)]),
           ) as BuiltList<IdentityContextDto>;
           result.items.replace(valueDes);
           break;

@@ -18,10 +18,8 @@ part 'committed_mark_history_entry_dto.g.dart';
 @BuiltValue()
 abstract class CommittedMarkHistoryEntryDto
     implements
-        Built<
-          CommittedMarkHistoryEntryDto,
-          CommittedMarkHistoryEntryDtoBuilder
-        > {
+        Built<CommittedMarkHistoryEntryDto,
+            CommittedMarkHistoryEntryDtoBuilder> {
   @BuiltValueField(wireName: r'version_no')
   num get versionNo;
 
@@ -35,9 +33,9 @@ abstract class CommittedMarkHistoryEntryDto
 
   CommittedMarkHistoryEntryDto._();
 
-  factory CommittedMarkHistoryEntryDto([
-    void updates(CommittedMarkHistoryEntryDtoBuilder b),
-  ]) = _$CommittedMarkHistoryEntryDto;
+  factory CommittedMarkHistoryEntryDto(
+          [void updates(CommittedMarkHistoryEntryDtoBuilder b)]) =
+      _$CommittedMarkHistoryEntryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommittedMarkHistoryEntryDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$CommittedMarkHistoryEntryDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommittedMarkHistoryEntryDto,
-    _$CommittedMarkHistoryEntryDto,
+    _$CommittedMarkHistoryEntryDto
   ];
 
   @override
@@ -86,11 +84,9 @@ class _$CommittedMarkHistoryEntryDtoSerializer
     CommittedMarkHistoryEntryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -115,9 +111,8 @@ class _$CommittedMarkHistoryEntryDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CommittedMarkHistoryEntryDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(CommittedMarkHistoryEntryDtoStatusEnum),
           ) as CommittedMarkHistoryEntryDtoStatusEnum;
           result.status = valueDes;
           break;

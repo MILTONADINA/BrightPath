@@ -20,9 +20,9 @@ abstract class StudentCountResponseDto
 
   StudentCountResponseDto._();
 
-  factory StudentCountResponseDto([
-    void updates(StudentCountResponseDtoBuilder b),
-  ]) = _$StudentCountResponseDto;
+  factory StudentCountResponseDto(
+          [void updates(StudentCountResponseDtoBuilder b)]) =
+      _$StudentCountResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StudentCountResponseDtoBuilder b) => b;
@@ -37,7 +37,7 @@ class _$StudentCountResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     StudentCountResponseDto,
-    _$StudentCountResponseDto,
+    _$StudentCountResponseDto
   ];
 
   @override
@@ -61,11 +61,9 @@ class _$StudentCountResponseDtoSerializer
     StudentCountResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

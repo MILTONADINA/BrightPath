@@ -24,10 +24,8 @@ part 'workflow_outcome_declaration_dto.g.dart';
 @BuiltValue()
 abstract class WorkflowOutcomeDeclarationDto
     implements
-        Built<
-          WorkflowOutcomeDeclarationDto,
-          WorkflowOutcomeDeclarationDtoBuilder
-        > {
+        Built<WorkflowOutcomeDeclarationDto,
+            WorkflowOutcomeDeclarationDtoBuilder> {
   /// Client intent; a replay returns the same evaluation
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -60,9 +58,9 @@ abstract class WorkflowOutcomeDeclarationDto
 
   WorkflowOutcomeDeclarationDto._();
 
-  factory WorkflowOutcomeDeclarationDto([
-    void updates(WorkflowOutcomeDeclarationDtoBuilder b),
-  ]) = _$WorkflowOutcomeDeclarationDto;
+  factory WorkflowOutcomeDeclarationDto(
+          [void updates(WorkflowOutcomeDeclarationDtoBuilder b)]) =
+      _$WorkflowOutcomeDeclarationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WorkflowOutcomeDeclarationDtoBuilder b) => b;
@@ -77,7 +75,7 @@ class _$WorkflowOutcomeDeclarationDtoSerializer
   @override
   final Iterable<Type> types = const [
     WorkflowOutcomeDeclarationDto,
-    _$WorkflowOutcomeDeclarationDto,
+    _$WorkflowOutcomeDeclarationDto
   ];
 
   @override
@@ -145,11 +143,9 @@ class _$WorkflowOutcomeDeclarationDtoSerializer
     WorkflowOutcomeDeclarationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

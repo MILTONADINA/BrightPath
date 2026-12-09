@@ -22,10 +22,8 @@ part 'boarding_reconciliation_observation_dto.g.dart';
 @BuiltValue()
 abstract class BoardingReconciliationObservationDto
     implements
-        Built<
-          BoardingReconciliationObservationDto,
-          BoardingReconciliationObservationDtoBuilder
-        > {
+        Built<BoardingReconciliationObservationDto,
+            BoardingReconciliationObservationDtoBuilder> {
   /// OCCUPANCY_OBSERVATION, RETURN_ATTEMPT, DEPARTURE_ATTEMPT, DEPARTURE or RETURN
   @BuiltValueField(wireName: r'kind')
   String get kind;
@@ -53,9 +51,9 @@ abstract class BoardingReconciliationObservationDto
 
   BoardingReconciliationObservationDto._();
 
-  factory BoardingReconciliationObservationDto([
-    void updates(BoardingReconciliationObservationDtoBuilder b),
-  ]) = _$BoardingReconciliationObservationDto;
+  factory BoardingReconciliationObservationDto(
+          [void updates(BoardingReconciliationObservationDtoBuilder b)]) =
+      _$BoardingReconciliationObservationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BoardingReconciliationObservationDtoBuilder b) => b;
@@ -70,7 +68,7 @@ class _$BoardingReconciliationObservationDtoSerializer
   @override
   final Iterable<Type> types = const [
     BoardingReconciliationObservationDto,
-    _$BoardingReconciliationObservationDto,
+    _$BoardingReconciliationObservationDto
   ];
 
   @override
@@ -89,9 +87,8 @@ class _$BoardingReconciliationObservationDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        BoardingReconciliationObservationDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(BoardingReconciliationObservationDtoStatusEnum),
     );
     yield r'observation_id';
     yield object.observationId == null
@@ -136,11 +133,9 @@ class _$BoardingReconciliationObservationDtoSerializer
     BoardingReconciliationObservationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -165,9 +160,8 @@ class _$BoardingReconciliationObservationDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              BoardingReconciliationObservationDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(BoardingReconciliationObservationDtoStatusEnum),
           ) as BoardingReconciliationObservationDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -249,10 +243,11 @@ class BoardingReconciliationObservationDtoStatusEnum extends EnumClass {
       _$boardingReconciliationObservationDtoStatusEnum_NOT_RECORDED;
 
   static Serializer<BoardingReconciliationObservationDtoStatusEnum>
-  get serializer => _$boardingReconciliationObservationDtoStatusEnumSerializer;
+      get serializer =>
+          _$boardingReconciliationObservationDtoStatusEnumSerializer;
 
   const BoardingReconciliationObservationDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<BoardingReconciliationObservationDtoStatusEnum> get values =>
       _$boardingReconciliationObservationDtoStatusEnumValues;

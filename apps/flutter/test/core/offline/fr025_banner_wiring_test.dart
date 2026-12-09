@@ -13,7 +13,7 @@ import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/core/offline/sync_status_banner.dart';
 import 'package:brightpath/core/offline/sync_status_derivation.dart';
-import 'package:brightpath/l10n/app_localizations.dart';
+import 'package:brightpath/l10n/app_localizations_generated/l10n/app_localizations.dart';
 
 import '../../helpers/fake_auth_notifier.dart';
 

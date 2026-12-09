@@ -20,10 +20,8 @@ part 'university_exam_schedule_controller_publish_slot200_response.g.dart';
 @BuiltValue()
 abstract class UniversityExamScheduleControllerPublishSlot200Response
     implements
-        Built<
-          UniversityExamScheduleControllerPublishSlot200Response,
-          UniversityExamScheduleControllerPublishSlot200ResponseBuilder
-        > {
+        Built<UniversityExamScheduleControllerPublishSlot200Response,
+            UniversityExamScheduleControllerPublishSlot200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class UniversityExamScheduleControllerPublishSlot200Response
 
   UniversityExamScheduleControllerPublishSlot200Response._();
 
-  factory UniversityExamScheduleControllerPublishSlot200Response([
-    void updates(
-      UniversityExamScheduleControllerPublishSlot200ResponseBuilder b,
-    ),
-  ]) = _$UniversityExamScheduleControllerPublishSlot200Response;
+  factory UniversityExamScheduleControllerPublishSlot200Response(
+      [void updates(
+          UniversityExamScheduleControllerPublishSlot200ResponseBuilder
+              b)]) = _$UniversityExamScheduleControllerPublishSlot200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityExamScheduleControllerPublishSlot200ResponseBuilder b,
-  ) => b;
+          UniversityExamScheduleControllerPublishSlot200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<UniversityExamScheduleControllerPublishSlot200Response>
-  get serializer =>
-      _$UniversityExamScheduleControllerPublishSlot200ResponseSerializer();
+      get serializer =>
+          _$UniversityExamScheduleControllerPublishSlot200ResponseSerializer();
 }
 
 class _$UniversityExamScheduleControllerPublishSlot200ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityExamScheduleControllerPublishSlot200Response
-        > {
+            UniversityExamScheduleControllerPublishSlot200Response> {
   @override
   final Iterable<Type> types = const [
     UniversityExamScheduleControllerPublishSlot200Response,
-    _$UniversityExamScheduleControllerPublishSlot200Response,
+    _$UniversityExamScheduleControllerPublishSlot200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$UniversityExamScheduleControllerPublishSlot200ResponseSerializer
     UniversityExamScheduleControllerPublishSlot200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$UniversityExamScheduleControllerPublishSlot200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityExamScheduleControllerPublishSlot200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

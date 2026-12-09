@@ -44,9 +44,9 @@ abstract class CreateProtectiveMeasureDto
 
   CreateProtectiveMeasureDto._();
 
-  factory CreateProtectiveMeasureDto([
-    void updates(CreateProtectiveMeasureDtoBuilder b),
-  ]) = _$CreateProtectiveMeasureDto;
+  factory CreateProtectiveMeasureDto(
+          [void updates(CreateProtectiveMeasureDtoBuilder b)]) =
+      _$CreateProtectiveMeasureDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateProtectiveMeasureDtoBuilder b) => b;
@@ -61,7 +61,7 @@ class _$CreateProtectiveMeasureDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateProtectiveMeasureDto,
-    _$CreateProtectiveMeasureDto,
+    _$CreateProtectiveMeasureDto
   ];
 
   @override
@@ -105,11 +105,9 @@ class _$CreateProtectiveMeasureDtoSerializer
     CreateProtectiveMeasureDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -17,10 +17,8 @@ part 'auth_ceremonies_identity_result_dto.g.dart';
 @BuiltValue()
 abstract class AuthCeremoniesIdentityResultDto
     implements
-        Built<
-          AuthCeremoniesIdentityResultDto,
-          AuthCeremoniesIdentityResultDtoBuilder
-        > {
+        Built<AuthCeremoniesIdentityResultDto,
+            AuthCeremoniesIdentityResultDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -30,9 +28,9 @@ abstract class AuthCeremoniesIdentityResultDto
 
   AuthCeremoniesIdentityResultDto._();
 
-  factory AuthCeremoniesIdentityResultDto([
-    void updates(AuthCeremoniesIdentityResultDtoBuilder b),
-  ]) = _$AuthCeremoniesIdentityResultDto;
+  factory AuthCeremoniesIdentityResultDto(
+          [void updates(AuthCeremoniesIdentityResultDtoBuilder b)]) =
+      _$AuthCeremoniesIdentityResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AuthCeremoniesIdentityResultDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$AuthCeremoniesIdentityResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     AuthCeremoniesIdentityResultDto,
-    _$AuthCeremoniesIdentityResultDto,
+    _$AuthCeremoniesIdentityResultDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$AuthCeremoniesIdentityResultDtoSerializer
     AuthCeremoniesIdentityResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -105,9 +101,8 @@ class _$AuthCeremoniesIdentityResultDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AuthCeremoniesIdentityResultDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(AuthCeremoniesIdentityResultDtoStatusEnum),
           ) as AuthCeremoniesIdentityResultDtoStatusEnum;
           result.status = valueDes;
           break;

@@ -20,10 +20,8 @@ part 'bff_web_session_controller_status200_response.g.dart';
 @BuiltValue()
 abstract class BffWebSessionControllerStatus200Response
     implements
-        Built<
-          BffWebSessionControllerStatus200Response,
-          BffWebSessionControllerStatus200ResponseBuilder
-        > {
+        Built<BffWebSessionControllerStatus200Response,
+            BffWebSessionControllerStatus200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class BffWebSessionControllerStatus200Response
 
   BffWebSessionControllerStatus200Response._();
 
-  factory BffWebSessionControllerStatus200Response([
-    void updates(BffWebSessionControllerStatus200ResponseBuilder b),
-  ]) = _$BffWebSessionControllerStatus200Response;
+  factory BffWebSessionControllerStatus200Response(
+          [void updates(BffWebSessionControllerStatus200ResponseBuilder b)]) =
+      _$BffWebSessionControllerStatus200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BffWebSessionControllerStatus200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$BffWebSessionControllerStatus200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     BffWebSessionControllerStatus200Response,
-    _$BffWebSessionControllerStatus200Response,
+    _$BffWebSessionControllerStatus200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$BffWebSessionControllerStatus200ResponseSerializer
     BffWebSessionControllerStatus200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

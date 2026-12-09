@@ -17,18 +17,16 @@ part 'conduct_offline_draft_validate_dto.g.dart';
 @BuiltValue()
 abstract class ConductOfflineDraftValidateDto
     implements
-        Built<
-          ConductOfflineDraftValidateDto,
-          ConductOfflineDraftValidateDtoBuilder
-        > {
+        Built<ConductOfflineDraftValidateDto,
+            ConductOfflineDraftValidateDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<ConductOfflineDraftIntentDto> get items;
 
   ConductOfflineDraftValidateDto._();
 
-  factory ConductOfflineDraftValidateDto([
-    void updates(ConductOfflineDraftValidateDtoBuilder b),
-  ]) = _$ConductOfflineDraftValidateDto;
+  factory ConductOfflineDraftValidateDto(
+          [void updates(ConductOfflineDraftValidateDtoBuilder b)]) =
+      _$ConductOfflineDraftValidateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConductOfflineDraftValidateDtoBuilder b) => b;
@@ -43,7 +41,7 @@ class _$ConductOfflineDraftValidateDtoSerializer
   @override
   final Iterable<Type> types = const [
     ConductOfflineDraftValidateDto,
-    _$ConductOfflineDraftValidateDto,
+    _$ConductOfflineDraftValidateDto
   ];
 
   @override
@@ -57,9 +55,8 @@ class _$ConductOfflineDraftValidateDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ConductOfflineDraftIntentDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(ConductOfflineDraftIntentDto)]),
     );
   }
 
@@ -69,11 +66,9 @@ class _$ConductOfflineDraftValidateDtoSerializer
     ConductOfflineDraftValidateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -91,9 +86,8 @@ class _$ConductOfflineDraftValidateDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ConductOfflineDraftIntentDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ConductOfflineDraftIntentDto)]),
           ) as BuiltList<ConductOfflineDraftIntentDto>;
           result.items.replace(valueDes);
           break;

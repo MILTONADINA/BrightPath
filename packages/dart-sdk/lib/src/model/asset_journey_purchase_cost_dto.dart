@@ -26,9 +26,9 @@ abstract class AssetJourneyPurchaseCostDto
 
   AssetJourneyPurchaseCostDto._();
 
-  factory AssetJourneyPurchaseCostDto([
-    void updates(AssetJourneyPurchaseCostDtoBuilder b),
-  ]) = _$AssetJourneyPurchaseCostDto;
+  factory AssetJourneyPurchaseCostDto(
+          [void updates(AssetJourneyPurchaseCostDtoBuilder b)]) =
+      _$AssetJourneyPurchaseCostDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyPurchaseCostDtoBuilder b) => b;
@@ -43,7 +43,7 @@ class _$AssetJourneyPurchaseCostDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyPurchaseCostDto,
-    _$AssetJourneyPurchaseCostDto,
+    _$AssetJourneyPurchaseCostDto
   ];
 
   @override
@@ -72,11 +72,9 @@ class _$AssetJourneyPurchaseCostDtoSerializer
     AssetJourneyPurchaseCostDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

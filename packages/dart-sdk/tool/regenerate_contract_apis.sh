@@ -11,8 +11,10 @@ source_spec="backend/openapi.json"
 target_root="packages/dart-sdk"
 surface_guard="$target_root/tool/contract_surface.mjs"
 surface_tests="$target_root/tool/contract_surface.test.mjs"
+formatter_tests="$target_root/tool/regenerate_contract_apis.test.mjs"
 generator_wrapper_version="2.30.2"
 generator_version="7.20.0"
+dart_version="3.14.0" # Dart bundled with apps/flutter/.fvmrc Flutter 3.50.1.
 
 if [[ "$mode" != "--check" && "$mode" != "--write" && "$mode" != "--selftest" ]]; then
   echo "usage: bash packages/dart-sdk/tool/regenerate_contract_apis.sh [--check|--write|--selftest]" >&2
@@ -20,7 +22,7 @@ if [[ "$mode" != "--check" && "$mode" != "--write" && "$mode" != "--selftest" ]]
 fi
 
 if [[ "$mode" == "--selftest" ]]; then
-  exec node --test "$surface_tests"
+  exec node --test "$surface_tests" "$formatter_tests"
 fi
 
 for command in dart node npx; do
@@ -29,6 +31,11 @@ for command in dart node npx; do
     exit 1
   fi
 done
+actual_dart_version="$(dart --version 2>&1)"
+if [[ "$actual_dart_version" != "Dart SDK version: $dart_version (stable) "* ]]; then
+  echo "FAIL: expected Dart $dart_version (Flutter 3.50.1), got $actual_dart_version" >&2
+  exit 1
+fi
 if [[ ! -s "$source_spec" ]]; then
   echo "FAIL: canonical OpenAPI document is missing: $source_spec" >&2
   exit 1
@@ -83,9 +90,6 @@ if [[ "${#generated_sources[@]}" -eq 0 ]]; then
   echo "FAIL: OpenAPI Generator emitted no Dart runtime sources" >&2
   exit 1
 fi
-# Format the directory before build_runner emits parts: expanding the complete
-# source list into argv exceeds ARG_MAX on macOS.
-dart format "$generated_dir/lib" >"$work_dir/format.log" 2>&1
 
 # A byte-fresh but uncompilable package is not a generated contract. Generate
 # every built_value part in isolation and reject analyzer errors. Generator
@@ -93,6 +97,9 @@ dart format "$generated_dir/lib" >"$work_dir/format.log" 2>&1
 if ! (
   cd "$generated_dir"
   dart pub get >"$work_dir/pub-get.log" 2>&1
+  # Bind formatting to the resolved generated package's language version.
+  # Keep argv bounded; the complete source list exceeds ARG_MAX on macOS.
+  dart format "$generated_dir/lib" >"$work_dir/format.log" 2>&1
   dart run build_runner build >"$work_dir/build-runner.log" 2>&1
   dart analyze --no-fatal-warnings >"$work_dir/analyze.log" 2>&1
 ); then

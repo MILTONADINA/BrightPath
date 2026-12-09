@@ -64,9 +64,8 @@ abstract class BoardingDepartureView
 
   BoardingDepartureView._();
 
-  factory BoardingDepartureView([
-    void updates(BoardingDepartureViewBuilder b),
-  ]) = _$BoardingDepartureView;
+  factory BoardingDepartureView(
+      [void updates(BoardingDepartureViewBuilder b)]) = _$BoardingDepartureView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BoardingDepartureViewBuilder b) => b;
@@ -81,7 +80,7 @@ class _$BoardingDepartureViewSerializer
   @override
   final Iterable<Type> types = const [
     BoardingDepartureView,
-    _$BoardingDepartureView,
+    _$BoardingDepartureView
   ];
 
   @override
@@ -160,11 +159,9 @@ class _$BoardingDepartureViewSerializer
     BoardingDepartureView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

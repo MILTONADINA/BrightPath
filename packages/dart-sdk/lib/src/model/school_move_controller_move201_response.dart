@@ -20,10 +20,8 @@ part 'school_move_controller_move201_response.g.dart';
 @BuiltValue()
 abstract class SchoolMoveControllerMove201Response
     implements
-        Built<
-          SchoolMoveControllerMove201Response,
-          SchoolMoveControllerMove201ResponseBuilder
-        > {
+        Built<SchoolMoveControllerMove201Response,
+            SchoolMoveControllerMove201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class SchoolMoveControllerMove201Response
 
   SchoolMoveControllerMove201Response._();
 
-  factory SchoolMoveControllerMove201Response([
-    void updates(SchoolMoveControllerMove201ResponseBuilder b),
-  ]) = _$SchoolMoveControllerMove201Response;
+  factory SchoolMoveControllerMove201Response(
+          [void updates(SchoolMoveControllerMove201ResponseBuilder b)]) =
+      _$SchoolMoveControllerMove201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SchoolMoveControllerMove201ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$SchoolMoveControllerMove201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     SchoolMoveControllerMove201Response,
-    _$SchoolMoveControllerMove201Response,
+    _$SchoolMoveControllerMove201Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$SchoolMoveControllerMove201ResponseSerializer
     SchoolMoveControllerMove201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -127,9 +123,8 @@ class _$SchoolMoveControllerMove201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TenancyLifecycleSchoolMoveResponseDto,
-            ),
+            specifiedType:
+                const FullType(TenancyLifecycleSchoolMoveResponseDto),
           ) as TenancyLifecycleSchoolMoveResponseDto;
           result.data.replace(valueDes);
           break;

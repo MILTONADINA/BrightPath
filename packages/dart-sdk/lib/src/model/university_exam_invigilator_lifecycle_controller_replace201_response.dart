@@ -20,10 +20,8 @@ part 'university_exam_invigilator_lifecycle_controller_replace201_response.g.dar
 @BuiltValue()
 abstract class UniversityExamInvigilatorLifecycleControllerReplace201Response
     implements
-        Built<
-          UniversityExamInvigilatorLifecycleControllerReplace201Response,
-          UniversityExamInvigilatorLifecycleControllerReplace201ResponseBuilder
-        > {
+        Built<UniversityExamInvigilatorLifecycleControllerReplace201Response,
+            UniversityExamInvigilatorLifecycleControllerReplace201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class UniversityExamInvigilatorLifecycleControllerReplace201Response
 
   UniversityExamInvigilatorLifecycleControllerReplace201Response._();
 
-  factory UniversityExamInvigilatorLifecycleControllerReplace201Response([
-    void updates(
-      UniversityExamInvigilatorLifecycleControllerReplace201ResponseBuilder b,
-    ),
-  ]) = _$UniversityExamInvigilatorLifecycleControllerReplace201Response;
+  factory UniversityExamInvigilatorLifecycleControllerReplace201Response(
+          [void updates(
+              UniversityExamInvigilatorLifecycleControllerReplace201ResponseBuilder
+                  b)]) =
+      _$UniversityExamInvigilatorLifecycleControllerReplace201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityExamInvigilatorLifecycleControllerReplace201ResponseBuilder b,
-  ) => b;
+          UniversityExamInvigilatorLifecycleControllerReplace201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    UniversityExamInvigilatorLifecycleControllerReplace201Response
-  >
-  get serializer =>
-      _$UniversityExamInvigilatorLifecycleControllerReplace201ResponseSerializer();
+          UniversityExamInvigilatorLifecycleControllerReplace201Response>
+      get serializer =>
+          _$UniversityExamInvigilatorLifecycleControllerReplace201ResponseSerializer();
 }
 
 class _$UniversityExamInvigilatorLifecycleControllerReplace201ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityExamInvigilatorLifecycleControllerReplace201Response
-        > {
+            UniversityExamInvigilatorLifecycleControllerReplace201Response> {
   @override
   final Iterable<Type> types = const [
     UniversityExamInvigilatorLifecycleControllerReplace201Response,
-    _$UniversityExamInvigilatorLifecycleControllerReplace201Response,
+    _$UniversityExamInvigilatorLifecycleControllerReplace201Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$UniversityExamInvigilatorLifecycleControllerReplace201ResponseSerializer
     UniversityExamInvigilatorLifecycleControllerReplace201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$UniversityExamInvigilatorLifecycleControllerReplace201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityExamInvigilatorLifecycleControllerReplace201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -139,9 +134,8 @@ class _$UniversityExamInvigilatorLifecycleControllerReplace201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityExamInvigilatorReplacementView,
-            ),
+            specifiedType:
+                const FullType(UniversityExamInvigilatorReplacementView),
           ) as UniversityExamInvigilatorReplacementView;
           result.data.replace(valueDes);
           break;

@@ -22,10 +22,8 @@ part 'ux_journeys_capability_projection_dto.g.dart';
 @BuiltValue()
 abstract class UxJourneysCapabilityProjectionDto
     implements
-        Built<
-          UxJourneysCapabilityProjectionDto,
-          UxJourneysCapabilityProjectionDtoBuilder
-        > {
+        Built<UxJourneysCapabilityProjectionDto,
+            UxJourneysCapabilityProjectionDtoBuilder> {
   @BuiltValueField(wireName: r'release_state')
   UxJourneysCapabilityProjectionDtoReleaseStateEnum get releaseState;
   // enum releaseStateEnum {  ADMITTED,  AUTHORITY_UNAVAILABLE,  };
@@ -46,9 +44,9 @@ abstract class UxJourneysCapabilityProjectionDto
 
   UxJourneysCapabilityProjectionDto._();
 
-  factory UxJourneysCapabilityProjectionDto([
-    void updates(UxJourneysCapabilityProjectionDtoBuilder b),
-  ]) = _$UxJourneysCapabilityProjectionDto;
+  factory UxJourneysCapabilityProjectionDto(
+          [void updates(UxJourneysCapabilityProjectionDtoBuilder b)]) =
+      _$UxJourneysCapabilityProjectionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UxJourneysCapabilityProjectionDtoBuilder b) => b;
@@ -63,7 +61,7 @@ class _$UxJourneysCapabilityProjectionDtoSerializer
   @override
   final Iterable<Type> types = const [
     UxJourneysCapabilityProjectionDto,
-    _$UxJourneysCapabilityProjectionDto,
+    _$UxJourneysCapabilityProjectionDto
   ];
 
   @override
@@ -77,9 +75,8 @@ class _$UxJourneysCapabilityProjectionDtoSerializer
     yield r'release_state';
     yield serializers.serialize(
       object.releaseState,
-      specifiedType: const FullType(
-        UxJourneysCapabilityProjectionDtoReleaseStateEnum,
-      ),
+      specifiedType:
+          const FullType(UxJourneysCapabilityProjectionDtoReleaseStateEnum),
     );
     yield r'reason_code';
     yield serializers.serialize(
@@ -89,16 +86,14 @@ class _$UxJourneysCapabilityProjectionDtoSerializer
     yield r'surface';
     yield serializers.serialize(
       object.surface,
-      specifiedType: const FullType(
-        UxJourneysCapabilityProjectionDtoSurfaceEnum,
-      ),
+      specifiedType:
+          const FullType(UxJourneysCapabilityProjectionDtoSurfaceEnum),
     );
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(UxJourneysCapabilityItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(UxJourneysCapabilityItemDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -113,11 +108,9 @@ class _$UxJourneysCapabilityProjectionDtoSerializer
     UxJourneysCapabilityProjectionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -136,8 +129,7 @@ class _$UxJourneysCapabilityProjectionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              UxJourneysCapabilityProjectionDtoReleaseStateEnum,
-            ),
+                UxJourneysCapabilityProjectionDtoReleaseStateEnum),
           ) as UxJourneysCapabilityProjectionDtoReleaseStateEnum;
           result.releaseState = valueDes;
           break;
@@ -151,18 +143,16 @@ class _$UxJourneysCapabilityProjectionDtoSerializer
         case r'surface':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UxJourneysCapabilityProjectionDtoSurfaceEnum,
-            ),
+            specifiedType:
+                const FullType(UxJourneysCapabilityProjectionDtoSurfaceEnum),
           ) as UxJourneysCapabilityProjectionDtoSurfaceEnum;
           result.surface = valueDes;
           break;
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(UxJourneysCapabilityItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(UxJourneysCapabilityItemDto)]),
           ) as BuiltList<UxJourneysCapabilityItemDto>;
           result.items.replace(valueDes);
           break;
@@ -208,21 +198,21 @@ class UxJourneysCapabilityProjectionDtoReleaseStateEnum extends EnumClass {
       _$uxJourneysCapabilityProjectionDtoReleaseStateEnum_ADMITTED;
   @BuiltValueEnumConst(wireName: r'AUTHORITY_UNAVAILABLE')
   static const UxJourneysCapabilityProjectionDtoReleaseStateEnum
-  AUTHORITY_UNAVAILABLE =
+      AUTHORITY_UNAVAILABLE =
       _$uxJourneysCapabilityProjectionDtoReleaseStateEnum_AUTHORITY_UNAVAILABLE;
 
   static Serializer<UxJourneysCapabilityProjectionDtoReleaseStateEnum>
-  get serializer =>
-      _$uxJourneysCapabilityProjectionDtoReleaseStateEnumSerializer;
+      get serializer =>
+          _$uxJourneysCapabilityProjectionDtoReleaseStateEnumSerializer;
 
   const UxJourneysCapabilityProjectionDtoReleaseStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UxJourneysCapabilityProjectionDtoReleaseStateEnum>
-  get values => _$uxJourneysCapabilityProjectionDtoReleaseStateEnumValues;
+      get values => _$uxJourneysCapabilityProjectionDtoReleaseStateEnumValues;
   static UxJourneysCapabilityProjectionDtoReleaseStateEnum valueOf(
-    String name,
-  ) => _$uxJourneysCapabilityProjectionDtoReleaseStateEnumValueOf(name);
+          String name) =>
+      _$uxJourneysCapabilityProjectionDtoReleaseStateEnumValueOf(name);
 }
 
 class UxJourneysCapabilityProjectionDtoSurfaceEnum extends EnumClass {
@@ -237,10 +227,11 @@ class UxJourneysCapabilityProjectionDtoSurfaceEnum extends EnumClass {
       _$uxJourneysCapabilityProjectionDtoSurfaceEnum_pwa;
 
   static Serializer<UxJourneysCapabilityProjectionDtoSurfaceEnum>
-  get serializer => _$uxJourneysCapabilityProjectionDtoSurfaceEnumSerializer;
+      get serializer =>
+          _$uxJourneysCapabilityProjectionDtoSurfaceEnumSerializer;
 
   const UxJourneysCapabilityProjectionDtoSurfaceEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UxJourneysCapabilityProjectionDtoSurfaceEnum> get values =>
       _$uxJourneysCapabilityProjectionDtoSurfaceEnumValues;

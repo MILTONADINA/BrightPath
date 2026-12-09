@@ -20,10 +20,8 @@ part 'university_exam_eligibility_outcome_view.g.dart';
 @BuiltValue()
 abstract class UniversityExamEligibilityOutcomeView
     implements
-        Built<
-          UniversityExamEligibilityOutcomeView,
-          UniversityExamEligibilityOutcomeViewBuilder
-        > {
+        Built<UniversityExamEligibilityOutcomeView,
+            UniversityExamEligibilityOutcomeViewBuilder> {
   @BuiltValueField(wireName: r'eligibility')
   UniversityExamEligibilityOutcomeViewEligibilityEnum get eligibility;
   // enum eligibilityEnum {  eligible,  restricted,  };
@@ -39,9 +37,9 @@ abstract class UniversityExamEligibilityOutcomeView
 
   UniversityExamEligibilityOutcomeView._();
 
-  factory UniversityExamEligibilityOutcomeView([
-    void updates(UniversityExamEligibilityOutcomeViewBuilder b),
-  ]) = _$UniversityExamEligibilityOutcomeView;
+  factory UniversityExamEligibilityOutcomeView(
+          [void updates(UniversityExamEligibilityOutcomeViewBuilder b)]) =
+      _$UniversityExamEligibilityOutcomeView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityExamEligibilityOutcomeViewBuilder b) => b;
@@ -56,7 +54,7 @@ class _$UniversityExamEligibilityOutcomeViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamEligibilityOutcomeView,
-    _$UniversityExamEligibilityOutcomeView,
+    _$UniversityExamEligibilityOutcomeView
   ];
 
   @override
@@ -70,9 +68,8 @@ class _$UniversityExamEligibilityOutcomeViewSerializer
     yield r'eligibility';
     yield serializers.serialize(
       object.eligibility,
-      specifiedType: const FullType(
-        UniversityExamEligibilityOutcomeViewEligibilityEnum,
-      ),
+      specifiedType:
+          const FullType(UniversityExamEligibilityOutcomeViewEligibilityEnum),
     );
     yield r'policy_version';
     yield serializers.serialize(
@@ -87,9 +84,8 @@ class _$UniversityExamEligibilityOutcomeViewSerializer
     yield r'restrictions';
     yield serializers.serialize(
       object.restrictions,
-      specifiedType: const FullType(BuiltList, [
-        FullType(UniversityExamEligibilityRestrictionView),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(UniversityExamEligibilityRestrictionView)]),
     );
   }
 
@@ -99,11 +95,9 @@ class _$UniversityExamEligibilityOutcomeViewSerializer
     UniversityExamEligibilityOutcomeView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,8 +116,7 @@ class _$UniversityExamEligibilityOutcomeViewSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              UniversityExamEligibilityOutcomeViewEligibilityEnum,
-            ),
+                UniversityExamEligibilityOutcomeViewEligibilityEnum),
           ) as UniversityExamEligibilityOutcomeViewEligibilityEnum;
           result.eligibility = valueDes;
           break;
@@ -144,9 +137,8 @@ class _$UniversityExamEligibilityOutcomeViewSerializer
         case r'restrictions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(UniversityExamEligibilityRestrictionView),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(UniversityExamEligibilityRestrictionView)]),
           ) as BuiltList<UniversityExamEligibilityRestrictionView>;
           result.restrictions.replace(valueDes);
           break;
@@ -188,15 +180,15 @@ class UniversityExamEligibilityOutcomeViewEligibilityEnum extends EnumClass {
       _$universityExamEligibilityOutcomeViewEligibilityEnum_restricted;
 
   static Serializer<UniversityExamEligibilityOutcomeViewEligibilityEnum>
-  get serializer =>
-      _$universityExamEligibilityOutcomeViewEligibilityEnumSerializer;
+      get serializer =>
+          _$universityExamEligibilityOutcomeViewEligibilityEnumSerializer;
 
   const UniversityExamEligibilityOutcomeViewEligibilityEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UniversityExamEligibilityOutcomeViewEligibilityEnum>
-  get values => _$universityExamEligibilityOutcomeViewEligibilityEnumValues;
+      get values => _$universityExamEligibilityOutcomeViewEligibilityEnumValues;
   static UniversityExamEligibilityOutcomeViewEligibilityEnum valueOf(
-    String name,
-  ) => _$universityExamEligibilityOutcomeViewEligibilityEnumValueOf(name);
+          String name) =>
+      _$universityExamEligibilityOutcomeViewEligibilityEnumValueOf(name);
 }

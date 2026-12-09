@@ -20,10 +20,8 @@ part 'integrations_country_config_controller_country_config200_response.g.dart';
 @BuiltValue()
 abstract class IntegrationsCountryConfigControllerCountryConfig200Response
     implements
-        Built<
-          IntegrationsCountryConfigControllerCountryConfig200Response,
-          IntegrationsCountryConfigControllerCountryConfig200ResponseBuilder
-        > {
+        Built<IntegrationsCountryConfigControllerCountryConfig200Response,
+            IntegrationsCountryConfigControllerCountryConfig200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class IntegrationsCountryConfigControllerCountryConfig200Response
 
   IntegrationsCountryConfigControllerCountryConfig200Response._();
 
-  factory IntegrationsCountryConfigControllerCountryConfig200Response([
-    void updates(
-      IntegrationsCountryConfigControllerCountryConfig200ResponseBuilder b,
-    ),
-  ]) = _$IntegrationsCountryConfigControllerCountryConfig200Response;
+  factory IntegrationsCountryConfigControllerCountryConfig200Response(
+          [void updates(
+              IntegrationsCountryConfigControllerCountryConfig200ResponseBuilder
+                  b)]) =
+      _$IntegrationsCountryConfigControllerCountryConfig200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    IntegrationsCountryConfigControllerCountryConfig200ResponseBuilder b,
-  ) => b;
+          IntegrationsCountryConfigControllerCountryConfig200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<IntegrationsCountryConfigControllerCountryConfig200Response>
-  get serializer =>
-      _$IntegrationsCountryConfigControllerCountryConfig200ResponseSerializer();
+      get serializer =>
+          _$IntegrationsCountryConfigControllerCountryConfig200ResponseSerializer();
 }
 
 class _$IntegrationsCountryConfigControllerCountryConfig200ResponseSerializer
     implements
         PrimitiveSerializer<
-          IntegrationsCountryConfigControllerCountryConfig200Response
-        > {
+            IntegrationsCountryConfigControllerCountryConfig200Response> {
   @override
   final Iterable<Type> types = const [
     IntegrationsCountryConfigControllerCountryConfig200Response,
-    _$IntegrationsCountryConfigControllerCountryConfig200Response,
+    _$IntegrationsCountryConfigControllerCountryConfig200Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$IntegrationsCountryConfigControllerCountryConfig200ResponseSerializer
     IntegrationsCountryConfigControllerCountryConfig200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$IntegrationsCountryConfigControllerCountryConfig200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required IntegrationsCountryConfigControllerCountryConfig200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

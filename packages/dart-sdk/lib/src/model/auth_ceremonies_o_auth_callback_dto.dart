@@ -17,10 +17,8 @@ part 'auth_ceremonies_o_auth_callback_dto.g.dart';
 @BuiltValue()
 abstract class AuthCeremoniesOAuthCallbackDto
     implements
-        Built<
-          AuthCeremoniesOAuthCallbackDto,
-          AuthCeremoniesOAuthCallbackDtoBuilder
-        > {
+        Built<AuthCeremoniesOAuthCallbackDto,
+            AuthCeremoniesOAuthCallbackDtoBuilder> {
   @BuiltValueField(wireName: r'state')
   String get state;
 
@@ -32,9 +30,9 @@ abstract class AuthCeremoniesOAuthCallbackDto
 
   AuthCeremoniesOAuthCallbackDto._();
 
-  factory AuthCeremoniesOAuthCallbackDto([
-    void updates(AuthCeremoniesOAuthCallbackDtoBuilder b),
-  ]) = _$AuthCeremoniesOAuthCallbackDto;
+  factory AuthCeremoniesOAuthCallbackDto(
+          [void updates(AuthCeremoniesOAuthCallbackDtoBuilder b)]) =
+      _$AuthCeremoniesOAuthCallbackDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AuthCeremoniesOAuthCallbackDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$AuthCeremoniesOAuthCallbackDtoSerializer
   @override
   final Iterable<Type> types = const [
     AuthCeremoniesOAuthCallbackDto,
-    _$AuthCeremoniesOAuthCallbackDto,
+    _$AuthCeremoniesOAuthCallbackDto
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$AuthCeremoniesOAuthCallbackDtoSerializer
     AuthCeremoniesOAuthCallbackDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

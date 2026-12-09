@@ -31,9 +31,9 @@ abstract class CreateUpgradeRequestDto
 
   CreateUpgradeRequestDto._();
 
-  factory CreateUpgradeRequestDto([
-    void updates(CreateUpgradeRequestDtoBuilder b),
-  ]) = _$CreateUpgradeRequestDto;
+  factory CreateUpgradeRequestDto(
+          [void updates(CreateUpgradeRequestDtoBuilder b)]) =
+      _$CreateUpgradeRequestDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateUpgradeRequestDtoBuilder b) => b;
@@ -48,7 +48,7 @@ class _$CreateUpgradeRequestDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateUpgradeRequestDto,
-    _$CreateUpgradeRequestDto,
+    _$CreateUpgradeRequestDto
   ];
 
   @override
@@ -88,11 +88,9 @@ class _$CreateUpgradeRequestDtoSerializer
     CreateUpgradeRequestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

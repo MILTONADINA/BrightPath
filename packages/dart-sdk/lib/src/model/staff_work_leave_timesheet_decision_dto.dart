@@ -18,10 +18,8 @@ part 'staff_work_leave_timesheet_decision_dto.g.dart';
 @BuiltValue()
 abstract class StaffWorkLeaveTimesheetDecisionDto
     implements
-        Built<
-          StaffWorkLeaveTimesheetDecisionDto,
-          StaffWorkLeaveTimesheetDecisionDtoBuilder
-        > {
+        Built<StaffWorkLeaveTimesheetDecisionDto,
+            StaffWorkLeaveTimesheetDecisionDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -37,9 +35,9 @@ abstract class StaffWorkLeaveTimesheetDecisionDto
 
   StaffWorkLeaveTimesheetDecisionDto._();
 
-  factory StaffWorkLeaveTimesheetDecisionDto([
-    void updates(StaffWorkLeaveTimesheetDecisionDtoBuilder b),
-  ]) = _$StaffWorkLeaveTimesheetDecisionDto;
+  factory StaffWorkLeaveTimesheetDecisionDto(
+          [void updates(StaffWorkLeaveTimesheetDecisionDtoBuilder b)]) =
+      _$StaffWorkLeaveTimesheetDecisionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffWorkLeaveTimesheetDecisionDtoBuilder b) => b;
@@ -54,7 +52,7 @@ class _$StaffWorkLeaveTimesheetDecisionDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffWorkLeaveTimesheetDecisionDto,
-    _$StaffWorkLeaveTimesheetDecisionDto,
+    _$StaffWorkLeaveTimesheetDecisionDto
   ];
 
   @override
@@ -95,11 +93,9 @@ class _$StaffWorkLeaveTimesheetDecisionDtoSerializer
     StaffWorkLeaveTimesheetDecisionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

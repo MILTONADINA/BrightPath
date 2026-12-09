@@ -20,10 +20,8 @@ part 'finance_invoices_controller_get_summary_stats200_response.g.dart';
 @BuiltValue()
 abstract class FinanceInvoicesControllerGetSummaryStats200Response
     implements
-        Built<
-          FinanceInvoicesControllerGetSummaryStats200Response,
-          FinanceInvoicesControllerGetSummaryStats200ResponseBuilder
-        > {
+        Built<FinanceInvoicesControllerGetSummaryStats200Response,
+            FinanceInvoicesControllerGetSummaryStats200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class FinanceInvoicesControllerGetSummaryStats200Response
 
   FinanceInvoicesControllerGetSummaryStats200Response._();
 
-  factory FinanceInvoicesControllerGetSummaryStats200Response([
-    void updates(FinanceInvoicesControllerGetSummaryStats200ResponseBuilder b),
-  ]) = _$FinanceInvoicesControllerGetSummaryStats200Response;
+  factory FinanceInvoicesControllerGetSummaryStats200Response(
+          [void updates(
+              FinanceInvoicesControllerGetSummaryStats200ResponseBuilder b)]) =
+      _$FinanceInvoicesControllerGetSummaryStats200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinanceInvoicesControllerGetSummaryStats200ResponseBuilder b,
-  ) => b;
+          FinanceInvoicesControllerGetSummaryStats200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinanceInvoicesControllerGetSummaryStats200Response>
-  get serializer =>
-      _$FinanceInvoicesControllerGetSummaryStats200ResponseSerializer();
+      get serializer =>
+          _$FinanceInvoicesControllerGetSummaryStats200ResponseSerializer();
 }
 
 class _$FinanceInvoicesControllerGetSummaryStats200ResponseSerializer
     implements
         PrimitiveSerializer<
-          FinanceInvoicesControllerGetSummaryStats200Response
-        > {
+            FinanceInvoicesControllerGetSummaryStats200Response> {
   @override
   final Iterable<Type> types = const [
     FinanceInvoicesControllerGetSummaryStats200Response,
-    _$FinanceInvoicesControllerGetSummaryStats200Response,
+    _$FinanceInvoicesControllerGetSummaryStats200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$FinanceInvoicesControllerGetSummaryStats200ResponseSerializer
     FinanceInvoicesControllerGetSummaryStats200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

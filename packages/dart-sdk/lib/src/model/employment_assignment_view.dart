@@ -39,9 +39,9 @@ abstract class EmploymentAssignmentView
 
   EmploymentAssignmentView._();
 
-  factory EmploymentAssignmentView([
-    void updates(EmploymentAssignmentViewBuilder b),
-  ]) = _$EmploymentAssignmentView;
+  factory EmploymentAssignmentView(
+          [void updates(EmploymentAssignmentViewBuilder b)]) =
+      _$EmploymentAssignmentView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentAssignmentViewBuilder b) => b;
@@ -56,7 +56,7 @@ class _$EmploymentAssignmentViewSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentAssignmentView,
-    _$EmploymentAssignmentView,
+    _$EmploymentAssignmentView
   ];
 
   @override
@@ -104,11 +104,9 @@ class _$EmploymentAssignmentViewSerializer
     EmploymentAssignmentView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

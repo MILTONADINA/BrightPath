@@ -18,10 +18,8 @@ part 'recruitment_offer_delivery_result_dto.g.dart';
 @BuiltValue()
 abstract class RecruitmentOfferDeliveryResultDto
     implements
-        Built<
-          RecruitmentOfferDeliveryResultDto,
-          RecruitmentOfferDeliveryResultDtoBuilder
-        > {
+        Built<RecruitmentOfferDeliveryResultDto,
+            RecruitmentOfferDeliveryResultDtoBuilder> {
   @BuiltValueField(wireName: r'offer')
   RecruitmentOfferViewDto get offer;
 
@@ -30,9 +28,9 @@ abstract class RecruitmentOfferDeliveryResultDto
 
   RecruitmentOfferDeliveryResultDto._();
 
-  factory RecruitmentOfferDeliveryResultDto([
-    void updates(RecruitmentOfferDeliveryResultDtoBuilder b),
-  ]) = _$RecruitmentOfferDeliveryResultDto;
+  factory RecruitmentOfferDeliveryResultDto(
+          [void updates(RecruitmentOfferDeliveryResultDtoBuilder b)]) =
+      _$RecruitmentOfferDeliveryResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecruitmentOfferDeliveryResultDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$RecruitmentOfferDeliveryResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecruitmentOfferDeliveryResultDto,
-    _$RecruitmentOfferDeliveryResultDto,
+    _$RecruitmentOfferDeliveryResultDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$RecruitmentOfferDeliveryResultDtoSerializer
     RecruitmentOfferDeliveryResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

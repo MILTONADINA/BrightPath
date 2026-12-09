@@ -38,9 +38,9 @@ abstract class TimetableVersionWithdrawDto
 
   TimetableVersionWithdrawDto._();
 
-  factory TimetableVersionWithdrawDto([
-    void updates(TimetableVersionWithdrawDtoBuilder b),
-  ]) = _$TimetableVersionWithdrawDto;
+  factory TimetableVersionWithdrawDto(
+          [void updates(TimetableVersionWithdrawDtoBuilder b)]) =
+      _$TimetableVersionWithdrawDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableVersionWithdrawDtoBuilder b) => b;
@@ -55,7 +55,7 @@ class _$TimetableVersionWithdrawDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableVersionWithdrawDto,
-    _$TimetableVersionWithdrawDto,
+    _$TimetableVersionWithdrawDto
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$TimetableVersionWithdrawDtoSerializer
     TimetableVersionWithdrawDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

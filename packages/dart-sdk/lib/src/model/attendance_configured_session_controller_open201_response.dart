@@ -20,10 +20,8 @@ part 'attendance_configured_session_controller_open201_response.g.dart';
 @BuiltValue()
 abstract class AttendanceConfiguredSessionControllerOpen201Response
     implements
-        Built<
-          AttendanceConfiguredSessionControllerOpen201Response,
-          AttendanceConfiguredSessionControllerOpen201ResponseBuilder
-        > {
+        Built<AttendanceConfiguredSessionControllerOpen201Response,
+            AttendanceConfiguredSessionControllerOpen201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class AttendanceConfiguredSessionControllerOpen201Response
 
   AttendanceConfiguredSessionControllerOpen201Response._();
 
-  factory AttendanceConfiguredSessionControllerOpen201Response([
-    void updates(AttendanceConfiguredSessionControllerOpen201ResponseBuilder b),
-  ]) = _$AttendanceConfiguredSessionControllerOpen201Response;
+  factory AttendanceConfiguredSessionControllerOpen201Response(
+          [void updates(
+              AttendanceConfiguredSessionControllerOpen201ResponseBuilder b)]) =
+      _$AttendanceConfiguredSessionControllerOpen201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AttendanceConfiguredSessionControllerOpen201ResponseBuilder b,
-  ) => b;
+          AttendanceConfiguredSessionControllerOpen201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AttendanceConfiguredSessionControllerOpen201Response>
-  get serializer =>
-      _$AttendanceConfiguredSessionControllerOpen201ResponseSerializer();
+      get serializer =>
+          _$AttendanceConfiguredSessionControllerOpen201ResponseSerializer();
 }
 
 class _$AttendanceConfiguredSessionControllerOpen201ResponseSerializer
     implements
         PrimitiveSerializer<
-          AttendanceConfiguredSessionControllerOpen201Response
-        > {
+            AttendanceConfiguredSessionControllerOpen201Response> {
   @override
   final Iterable<Type> types = const [
     AttendanceConfiguredSessionControllerOpen201Response,
-    _$AttendanceConfiguredSessionControllerOpen201Response,
+    _$AttendanceConfiguredSessionControllerOpen201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$AttendanceConfiguredSessionControllerOpen201ResponseSerializer
     AttendanceConfiguredSessionControllerOpen201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

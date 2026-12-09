@@ -31,10 +31,8 @@ part 'academic_publication_grade_version_view_dto.g.dart';
 @BuiltValue()
 abstract class AcademicPublicationGradeVersionViewDto
     implements
-        Built<
-          AcademicPublicationGradeVersionViewDto,
-          AcademicPublicationGradeVersionViewDtoBuilder
-        > {
+        Built<AcademicPublicationGradeVersionViewDto,
+            AcademicPublicationGradeVersionViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -86,9 +84,9 @@ abstract class AcademicPublicationGradeVersionViewDto
 
   AcademicPublicationGradeVersionViewDto._();
 
-  factory AcademicPublicationGradeVersionViewDto([
-    void updates(AcademicPublicationGradeVersionViewDtoBuilder b),
-  ]) = _$AcademicPublicationGradeVersionViewDto;
+  factory AcademicPublicationGradeVersionViewDto(
+          [void updates(AcademicPublicationGradeVersionViewDtoBuilder b)]) =
+      _$AcademicPublicationGradeVersionViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AcademicPublicationGradeVersionViewDtoBuilder b) => b;
@@ -103,7 +101,7 @@ class _$AcademicPublicationGradeVersionViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     AcademicPublicationGradeVersionViewDto,
-    _$AcademicPublicationGradeVersionViewDto,
+    _$AcademicPublicationGradeVersionViewDto
   ];
 
   @override
@@ -154,9 +152,8 @@ class _$AcademicPublicationGradeVersionViewDtoSerializer
     yield r'value_status';
     yield serializers.serialize(
       object.valueStatus,
-      specifiedType: const FullType(
-        AcademicPublicationGradeVersionViewDtoValueStatusEnum,
-      ),
+      specifiedType:
+          const FullType(AcademicPublicationGradeVersionViewDtoValueStatusEnum),
     );
     yield r'max_value';
     yield serializers.serialize(
@@ -216,11 +213,9 @@ class _$AcademicPublicationGradeVersionViewDtoSerializer
     AcademicPublicationGradeVersionViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -289,8 +284,7 @@ class _$AcademicPublicationGradeVersionViewDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AcademicPublicationGradeVersionViewDtoValueStatusEnum,
-            ),
+                AcademicPublicationGradeVersionViewDtoValueStatusEnum),
           ) as AcademicPublicationGradeVersionViewDtoValueStatusEnum;
           result.valueStatus = valueDes;
           break;
@@ -387,22 +381,23 @@ class _$AcademicPublicationGradeVersionViewDtoSerializer
 class AcademicPublicationGradeVersionViewDtoValueStatusEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'NOT_ENTERED')
   static const AcademicPublicationGradeVersionViewDtoValueStatusEnum
-  NOT_ENTERED =
+      NOT_ENTERED =
       _$academicPublicationGradeVersionViewDtoValueStatusEnum_NOT_ENTERED;
   @BuiltValueEnumConst(wireName: r'ENTERED')
   static const AcademicPublicationGradeVersionViewDtoValueStatusEnum ENTERED =
       _$academicPublicationGradeVersionViewDtoValueStatusEnum_ENTERED;
 
   static Serializer<AcademicPublicationGradeVersionViewDtoValueStatusEnum>
-  get serializer =>
-      _$academicPublicationGradeVersionViewDtoValueStatusEnumSerializer;
+      get serializer =>
+          _$academicPublicationGradeVersionViewDtoValueStatusEnumSerializer;
 
   const AcademicPublicationGradeVersionViewDtoValueStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AcademicPublicationGradeVersionViewDtoValueStatusEnum>
-  get values => _$academicPublicationGradeVersionViewDtoValueStatusEnumValues;
+      get values =>
+          _$academicPublicationGradeVersionViewDtoValueStatusEnumValues;
   static AcademicPublicationGradeVersionViewDtoValueStatusEnum valueOf(
-    String name,
-  ) => _$academicPublicationGradeVersionViewDtoValueStatusEnumValueOf(name);
+          String name) =>
+      _$academicPublicationGradeVersionViewDtoValueStatusEnumValueOf(name);
 }

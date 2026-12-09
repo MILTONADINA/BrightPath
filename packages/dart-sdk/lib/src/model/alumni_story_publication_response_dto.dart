@@ -29,10 +29,8 @@ part 'alumni_story_publication_response_dto.g.dart';
 @BuiltValue()
 abstract class AlumniStoryPublicationResponseDto
     implements
-        Built<
-          AlumniStoryPublicationResponseDto,
-          AlumniStoryPublicationResponseDtoBuilder
-        > {
+        Built<AlumniStoryPublicationResponseDto,
+            AlumniStoryPublicationResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -77,9 +75,9 @@ abstract class AlumniStoryPublicationResponseDto
 
   AlumniStoryPublicationResponseDto._();
 
-  factory AlumniStoryPublicationResponseDto([
-    void updates(AlumniStoryPublicationResponseDtoBuilder b),
-  ]) = _$AlumniStoryPublicationResponseDto;
+  factory AlumniStoryPublicationResponseDto(
+          [void updates(AlumniStoryPublicationResponseDtoBuilder b)]) =
+      _$AlumniStoryPublicationResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniStoryPublicationResponseDtoBuilder b) => b;
@@ -94,7 +92,7 @@ class _$AlumniStoryPublicationResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniStoryPublicationResponseDto,
-    _$AlumniStoryPublicationResponseDto,
+    _$AlumniStoryPublicationResponseDto
   ];
 
   @override
@@ -189,11 +187,9 @@ class _$AlumniStoryPublicationResponseDtoSerializer
     AlumniStoryPublicationResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

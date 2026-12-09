@@ -18,10 +18,8 @@ part 'ict_device_custody_correction_dto.g.dart';
 @BuiltValue()
 abstract class IctDeviceCustodyCorrectionDto
     implements
-        Built<
-          IctDeviceCustodyCorrectionDto,
-          IctDeviceCustodyCorrectionDtoBuilder
-        > {
+        Built<IctDeviceCustodyCorrectionDto,
+            IctDeviceCustodyCorrectionDtoBuilder> {
   /// Client intent; a replay yields exactly one custody event
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -39,9 +37,9 @@ abstract class IctDeviceCustodyCorrectionDto
 
   IctDeviceCustodyCorrectionDto._();
 
-  factory IctDeviceCustodyCorrectionDto([
-    void updates(IctDeviceCustodyCorrectionDtoBuilder b),
-  ]) = _$IctDeviceCustodyCorrectionDto;
+  factory IctDeviceCustodyCorrectionDto(
+          [void updates(IctDeviceCustodyCorrectionDtoBuilder b)]) =
+      _$IctDeviceCustodyCorrectionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IctDeviceCustodyCorrectionDtoBuilder b) => b;
@@ -56,7 +54,7 @@ class _$IctDeviceCustodyCorrectionDtoSerializer
   @override
   final Iterable<Type> types = const [
     IctDeviceCustodyCorrectionDto,
-    _$IctDeviceCustodyCorrectionDto,
+    _$IctDeviceCustodyCorrectionDto
   ];
 
   @override
@@ -97,11 +95,9 @@ class _$IctDeviceCustodyCorrectionDtoSerializer
     IctDeviceCustodyCorrectionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

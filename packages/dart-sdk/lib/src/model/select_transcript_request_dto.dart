@@ -36,9 +36,9 @@ abstract class SelectTranscriptRequestDto
 
   SelectTranscriptRequestDto._();
 
-  factory SelectTranscriptRequestDto([
-    void updates(SelectTranscriptRequestDtoBuilder b),
-  ]) = _$SelectTranscriptRequestDto;
+  factory SelectTranscriptRequestDto(
+          [void updates(SelectTranscriptRequestDtoBuilder b)]) =
+      _$SelectTranscriptRequestDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SelectTranscriptRequestDtoBuilder b) => b;
@@ -53,7 +53,7 @@ class _$SelectTranscriptRequestDtoSerializer
   @override
   final Iterable<Type> types = const [
     SelectTranscriptRequestDto,
-    _$SelectTranscriptRequestDto,
+    _$SelectTranscriptRequestDto
   ];
 
   @override
@@ -82,9 +82,8 @@ class _$SelectTranscriptRequestDtoSerializer
     yield r'transcript_type';
     yield serializers.serialize(
       object.transcriptType,
-      specifiedType: const FullType(
-        SelectTranscriptRequestDtoTranscriptTypeEnum,
-      ),
+      specifiedType:
+          const FullType(SelectTranscriptRequestDtoTranscriptTypeEnum),
     );
   }
 
@@ -94,11 +93,9 @@ class _$SelectTranscriptRequestDtoSerializer
     SelectTranscriptRequestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -137,9 +134,8 @@ class _$SelectTranscriptRequestDtoSerializer
         case r'transcript_type':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SelectTranscriptRequestDtoTranscriptTypeEnum,
-            ),
+            specifiedType:
+                const FullType(SelectTranscriptRequestDtoTranscriptTypeEnum),
           ) as SelectTranscriptRequestDtoTranscriptTypeEnum;
           result.transcriptType = valueDes;
           break;
@@ -181,10 +177,11 @@ class SelectTranscriptRequestDtoTranscriptTypeEnum extends EnumClass {
       _$selectTranscriptRequestDtoTranscriptTypeEnum_unofficial;
 
   static Serializer<SelectTranscriptRequestDtoTranscriptTypeEnum>
-  get serializer => _$selectTranscriptRequestDtoTranscriptTypeEnumSerializer;
+      get serializer =>
+          _$selectTranscriptRequestDtoTranscriptTypeEnumSerializer;
 
   const SelectTranscriptRequestDtoTranscriptTypeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<SelectTranscriptRequestDtoTranscriptTypeEnum> get values =>
       _$selectTranscriptRequestDtoTranscriptTypeEnumValues;

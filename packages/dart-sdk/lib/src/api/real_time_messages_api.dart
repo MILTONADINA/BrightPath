@@ -39,7 +39,7 @@ class RealTimeMessagesApi {
   /// Returns a [Future] containing a [Response] with a [MessagesConversationsControllerGetConversation200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<MessagesConversationsControllerGetConversation200Response>>
-  messagesConversationsControllerGetConversation({
+      messagesConversationsControllerGetConversation({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -49,17 +49,21 @@ class RealTimeMessagesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/messages/conversations/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -83,8 +87,7 @@ class RealTimeMessagesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                MessagesConversationsControllerGetConversation200Response,
-              ),
+                  MessagesConversationsControllerGetConversation200Response),
             ) as MessagesConversationsControllerGetConversation200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -124,7 +127,7 @@ class RealTimeMessagesApi {
   /// Returns a [Future] containing a [Response] with a [MessagesConversationsControllerListConversations200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<MessagesConversationsControllerListConversations200Response>>
-  messagesConversationsControllerListConversations({
+      messagesConversationsControllerListConversations({
     num? limit = 50,
     String? after,
     CancelToken? cancelToken,
@@ -137,10 +140,16 @@ class RealTimeMessagesApi {
     final _path = r'/api/v1/messages/conversations';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -149,17 +158,11 @@ class RealTimeMessagesApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -180,8 +183,7 @@ class RealTimeMessagesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                MessagesConversationsControllerListConversations200Response,
-              ),
+                  MessagesConversationsControllerListConversations200Response),
             ) as MessagesConversationsControllerListConversations200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -194,8 +196,7 @@ class RealTimeMessagesApi {
     }
 
     return Response<
-      MessagesConversationsControllerListConversations200Response
-    >(
+        MessagesConversationsControllerListConversations200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -223,7 +224,7 @@ class RealTimeMessagesApi {
   /// Returns a [Future] containing a [Response] with a [MessagesConversationsControllerMarkAsRead200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<MessagesConversationsControllerMarkAsRead200Response>>
-  messagesConversationsControllerMarkAsRead({
+      messagesConversationsControllerMarkAsRead({
     required String id,
     required UpdateReadReceiptDto updateReadReceiptDto,
     CancelToken? cancelToken,
@@ -234,17 +235,21 @@ class RealTimeMessagesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/messages/conversations/{id}/read'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -256,13 +261,14 @@ class RealTimeMessagesApi {
 
     try {
       const _type = FullType(UpdateReadReceiptDto);
-      _bodyData = _serializers.serialize(
-        updateReadReceiptDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(updateReadReceiptDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -287,8 +293,7 @@ class RealTimeMessagesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                MessagesConversationsControllerMarkAsRead200Response,
-              ),
+                  MessagesConversationsControllerMarkAsRead200Response),
             ) as MessagesConversationsControllerMarkAsRead200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -336,10 +341,16 @@ class RealTimeMessagesApi {
     final _path = r'/api/v1/messages/conversations/unread-count';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -381,17 +392,21 @@ class RealTimeMessagesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/messages/{id}/delivery-status'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -435,10 +450,16 @@ class RealTimeMessagesApi {
     final _path = r'/api/v1/messages/search';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -447,11 +468,8 @@ class RealTimeMessagesApi {
 
     final _queryParameters = <String, dynamic>{
       if (query != null)
-        r'query': encodeQueryParameter(
-          _serializers,
-          query,
-          const FullType(String),
-        ),
+        r'query':
+            encodeQueryParameter(_serializers, query, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -490,10 +508,16 @@ class RealTimeMessagesApi {
     final _path = r'/api/v1/messages/unread-count';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -528,7 +552,7 @@ class RealTimeMessagesApi {
   /// Returns a [Future] containing a [Response] with a [RealTimeMessagesControllerListMessages200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RealTimeMessagesControllerListMessages200Response>>
-  realTimeMessagesControllerListMessages({
+      realTimeMessagesControllerListMessages({
     required String conversationId,
     String? after,
     num? limit = 50,
@@ -542,10 +566,16 @@ class RealTimeMessagesApi {
     final _path = r'/api/v1/messages';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -554,22 +584,13 @@ class RealTimeMessagesApi {
 
     final _queryParameters = <String, dynamic>{
       r'conversationId': encodeQueryParameter(
-        _serializers,
-        conversationId,
-        const FullType(String),
-      ),
+          _serializers, conversationId, const FullType(String)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -590,8 +611,7 @@ class RealTimeMessagesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                RealTimeMessagesControllerListMessages200Response,
-              ),
+                  RealTimeMessagesControllerListMessages200Response),
             ) as RealTimeMessagesControllerListMessages200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -632,7 +652,7 @@ class RealTimeMessagesApi {
   /// Returns a [Future] containing a [Response] with a [RealTimeMessagesControllerSendMessage201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<RealTimeMessagesControllerSendMessage201Response>>
-  realTimeMessagesControllerSendMessage({
+      realTimeMessagesControllerSendMessage({
     required CreateMessageDto createMessageDto,
     String? xSyncUserID,
     String? xTenantID,
@@ -653,7 +673,11 @@ class RealTimeMessagesApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -665,13 +689,14 @@ class RealTimeMessagesApi {
 
     try {
       const _type = FullType(CreateMessageDto);
-      _bodyData = _serializers.serialize(
-        createMessageDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createMessageDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -696,8 +721,7 @@ class RealTimeMessagesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                RealTimeMessagesControllerSendMessage201Response,
-              ),
+                  RealTimeMessagesControllerSendMessage201Response),
             ) as RealTimeMessagesControllerSendMessage201Response;
     } catch (error, stackTrace) {
       throw DioException(

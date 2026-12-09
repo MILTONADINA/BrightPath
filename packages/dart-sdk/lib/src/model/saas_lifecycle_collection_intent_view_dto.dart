@@ -24,10 +24,8 @@ part 'saas_lifecycle_collection_intent_view_dto.g.dart';
 @BuiltValue()
 abstract class SaasLifecycleCollectionIntentViewDto
     implements
-        Built<
-          SaasLifecycleCollectionIntentViewDto,
-          SaasLifecycleCollectionIntentViewDtoBuilder
-        > {
+        Built<SaasLifecycleCollectionIntentViewDto,
+            SaasLifecycleCollectionIntentViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -60,9 +58,9 @@ abstract class SaasLifecycleCollectionIntentViewDto
 
   SaasLifecycleCollectionIntentViewDto._();
 
-  factory SaasLifecycleCollectionIntentViewDto([
-    void updates(SaasLifecycleCollectionIntentViewDtoBuilder b),
-  ]) = _$SaasLifecycleCollectionIntentViewDto;
+  factory SaasLifecycleCollectionIntentViewDto(
+          [void updates(SaasLifecycleCollectionIntentViewDtoBuilder b)]) =
+      _$SaasLifecycleCollectionIntentViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SaasLifecycleCollectionIntentViewDtoBuilder b) => b;
@@ -77,7 +75,7 @@ class _$SaasLifecycleCollectionIntentViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     SaasLifecycleCollectionIntentViewDto,
-    _$SaasLifecycleCollectionIntentViewDto,
+    _$SaasLifecycleCollectionIntentViewDto
   ];
 
   @override
@@ -111,16 +109,14 @@ class _$SaasLifecycleCollectionIntentViewDtoSerializer
     yield r'method';
     yield serializers.serialize(
       object.method,
-      specifiedType: const FullType(
-        SaasLifecycleCollectionIntentViewDtoMethodEnum,
-      ),
+      specifiedType:
+          const FullType(SaasLifecycleCollectionIntentViewDtoMethodEnum),
     );
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        SaasLifecycleCollectionIntentViewDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(SaasLifecycleCollectionIntentViewDtoStatusEnum),
     );
     yield r'effect_id';
     yield serializers.serialize(
@@ -147,11 +143,9 @@ class _$SaasLifecycleCollectionIntentViewDtoSerializer
     SaasLifecycleCollectionIntentViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -197,18 +191,16 @@ class _$SaasLifecycleCollectionIntentViewDtoSerializer
         case r'method':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SaasLifecycleCollectionIntentViewDtoMethodEnum,
-            ),
+            specifiedType:
+                const FullType(SaasLifecycleCollectionIntentViewDtoMethodEnum),
           ) as SaasLifecycleCollectionIntentViewDtoMethodEnum;
           result.method = valueDes;
           break;
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SaasLifecycleCollectionIntentViewDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(SaasLifecycleCollectionIntentViewDtoStatusEnum),
           ) as SaasLifecycleCollectionIntentViewDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -272,10 +264,11 @@ class SaasLifecycleCollectionIntentViewDtoMethodEnum extends EnumClass {
       _$saasLifecycleCollectionIntentViewDtoMethodEnum_provider;
 
   static Serializer<SaasLifecycleCollectionIntentViewDtoMethodEnum>
-  get serializer => _$saasLifecycleCollectionIntentViewDtoMethodEnumSerializer;
+      get serializer =>
+          _$saasLifecycleCollectionIntentViewDtoMethodEnumSerializer;
 
   const SaasLifecycleCollectionIntentViewDtoMethodEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<SaasLifecycleCollectionIntentViewDtoMethodEnum> get values =>
       _$saasLifecycleCollectionIntentViewDtoMethodEnumValues;
@@ -298,10 +291,11 @@ class SaasLifecycleCollectionIntentViewDtoStatusEnum extends EnumClass {
       _$saasLifecycleCollectionIntentViewDtoStatusEnum_indeterminate;
 
   static Serializer<SaasLifecycleCollectionIntentViewDtoStatusEnum>
-  get serializer => _$saasLifecycleCollectionIntentViewDtoStatusEnumSerializer;
+      get serializer =>
+          _$saasLifecycleCollectionIntentViewDtoStatusEnumSerializer;
 
   const SaasLifecycleCollectionIntentViewDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<SaasLifecycleCollectionIntentViewDtoStatusEnum> get values =>
       _$saasLifecycleCollectionIntentViewDtoStatusEnumValues;

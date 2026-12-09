@@ -22,10 +22,8 @@ part 'locale_policy_erasure_work_item_dto.g.dart';
 @BuiltValue()
 abstract class LocalePolicyErasureWorkItemDto
     implements
-        Built<
-          LocalePolicyErasureWorkItemDto,
-          LocalePolicyErasureWorkItemDtoBuilder
-        > {
+        Built<LocalePolicyErasureWorkItemDto,
+            LocalePolicyErasureWorkItemDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -52,9 +50,9 @@ abstract class LocalePolicyErasureWorkItemDto
 
   LocalePolicyErasureWorkItemDto._();
 
-  factory LocalePolicyErasureWorkItemDto([
-    void updates(LocalePolicyErasureWorkItemDtoBuilder b),
-  ]) = _$LocalePolicyErasureWorkItemDto;
+  factory LocalePolicyErasureWorkItemDto(
+          [void updates(LocalePolicyErasureWorkItemDtoBuilder b)]) =
+      _$LocalePolicyErasureWorkItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LocalePolicyErasureWorkItemDtoBuilder b) => b;
@@ -69,7 +67,7 @@ class _$LocalePolicyErasureWorkItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     LocalePolicyErasureWorkItemDto,
-    _$LocalePolicyErasureWorkItemDto,
+    _$LocalePolicyErasureWorkItemDto
   ];
 
   @override
@@ -127,11 +125,9 @@ class _$LocalePolicyErasureWorkItemDtoSerializer
     LocalePolicyErasureWorkItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -156,9 +152,8 @@ class _$LocalePolicyErasureWorkItemDtoSerializer
         case r'copy_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LocalePolicyErasureWorkItemDtoCopyKindEnum,
-            ),
+            specifiedType:
+                const FullType(LocalePolicyErasureWorkItemDtoCopyKindEnum),
           ) as LocalePolicyErasureWorkItemDtoCopyKindEnum;
           result.copyKind = valueDes;
           break;
@@ -172,9 +167,8 @@ class _$LocalePolicyErasureWorkItemDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LocalePolicyErasureWorkItemDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(LocalePolicyErasureWorkItemDtoStateEnum),
           ) as LocalePolicyErasureWorkItemDtoStateEnum;
           result.state = valueDes;
           break;
@@ -254,7 +248,7 @@ class LocalePolicyErasureWorkItemDtoCopyKindEnum extends EnumClass {
       _$localePolicyErasureWorkItemDtoCopyKindEnum_tombstone;
 
   static Serializer<LocalePolicyErasureWorkItemDtoCopyKindEnum>
-  get serializer => _$localePolicyErasureWorkItemDtoCopyKindEnumSerializer;
+      get serializer => _$localePolicyErasureWorkItemDtoCopyKindEnumSerializer;
 
   const LocalePolicyErasureWorkItemDtoCopyKindEnum._(String name) : super(name);
 

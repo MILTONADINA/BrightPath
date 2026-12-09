@@ -59,7 +59,7 @@ class _$RequestUploadUrlDtoSerializer
   @override
   final Iterable<Type> types = const [
     RequestUploadUrlDto,
-    _$RequestUploadUrlDto,
+    _$RequestUploadUrlDto
   ];
 
   @override
@@ -105,11 +105,9 @@ class _$RequestUploadUrlDtoSerializer
     RequestUploadUrlDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -61,7 +61,7 @@ class PayrollApi {
   /// Returns a [Future] containing a [Response] with a [PayrollAggregateControllerAggregate200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PayrollAggregateControllerAggregate200Response>>
-  payrollAggregateControllerAggregate({
+      payrollAggregateControllerAggregate({
     required String runId,
     required String purpose,
     CancelToken? cancelToken,
@@ -72,21 +72,21 @@ class PayrollApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/payroll/runs/{runId}/aggregates'.replaceAll(
-      '{'
-      r'runId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        runId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'runId' '}',
+        encodeQueryParameter(_serializers, runId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -94,11 +94,8 @@ class PayrollApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'purpose': encodeQueryParameter(
-        _serializers,
-        purpose,
-        const FullType(String),
-      ),
+      r'purpose':
+          encodeQueryParameter(_serializers, purpose, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -119,8 +116,7 @@ class PayrollApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                PayrollAggregateControllerAggregate200Response,
-              ),
+                  PayrollAggregateControllerAggregate200Response),
             ) as PayrollAggregateControllerAggregate200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -160,7 +156,7 @@ class PayrollApi {
   /// Returns a [Future] containing a [Response] with a [PayrollControllerAcceptBatch201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PayrollControllerAcceptBatch201Response>>
-  payrollControllerAcceptBatch({
+      payrollControllerAcceptBatch({
     required String runId,
     required PayrollAcceptanceDto payrollAcceptanceDto,
     CancelToken? cancelToken,
@@ -172,21 +168,21 @@ class PayrollApi {
   }) async {
     final _path = r'/api/v1/payroll/runs/{runId}/payment-batches/acceptance'
         .replaceAll(
-          '{'
-          r'runId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            runId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'runId' '}',
+            encodeQueryParameter(_serializers, runId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -198,13 +194,14 @@ class PayrollApi {
 
     try {
       const _type = FullType(PayrollAcceptanceDto);
-      _bodyData = _serializers.serialize(
-        payrollAcceptanceDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(payrollAcceptanceDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -228,9 +225,8 @@ class PayrollApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                PayrollControllerAcceptBatch201Response,
-              ),
+              specifiedType:
+                  const FullType(PayrollControllerAcceptBatch201Response),
             ) as PayrollControllerAcceptBatch201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -269,7 +265,7 @@ class PayrollApi {
   /// Returns a [Future] containing a [Response] with a [PayrollControllerApprove201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PayrollControllerApprove201Response>>
-  payrollControllerApprove({
+      payrollControllerApprove({
     required String runId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -279,21 +275,21 @@ class PayrollApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/payroll/runs/{runId}/approvals'.replaceAll(
-      '{'
-      r'runId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        runId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'runId' '}',
+        encodeQueryParameter(_serializers, runId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -316,9 +312,8 @@ class PayrollApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                PayrollControllerApprove201Response,
-              ),
+              specifiedType:
+                  const FullType(PayrollControllerApprove201Response),
             ) as PayrollControllerApprove201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -357,7 +352,7 @@ class PayrollApi {
   /// Returns a [Future] containing a [Response] with a [PayrollControllerCalculate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PayrollControllerCalculate201Response>>
-  payrollControllerCalculate({
+      payrollControllerCalculate({
     required String runId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -367,21 +362,21 @@ class PayrollApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/payroll/runs/{runId}/calculations'.replaceAll(
-      '{'
-      r'runId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        runId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'runId' '}',
+        encodeQueryParameter(_serializers, runId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -404,9 +399,8 @@ class PayrollApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                PayrollControllerCalculate201Response,
-              ),
+              specifiedType:
+                  const FullType(PayrollControllerCalculate201Response),
             ) as PayrollControllerCalculate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -446,7 +440,7 @@ class PayrollApi {
   /// Returns a [Future] containing a [Response] with a [PayrollControllerCreateInstructions201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PayrollControllerCreateInstructions201Response>>
-  payrollControllerCreateInstructions({
+      payrollControllerCreateInstructions({
     required String runId,
     required PayrollInitiationDto payrollInitiationDto,
     CancelToken? cancelToken,
@@ -457,21 +451,21 @@ class PayrollApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/payroll/runs/{runId}/instructions'.replaceAll(
-      '{'
-      r'runId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        runId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'runId' '}',
+        encodeQueryParameter(_serializers, runId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -483,13 +477,14 @@ class PayrollApi {
 
     try {
       const _type = FullType(PayrollInitiationDto);
-      _bodyData = _serializers.serialize(
-        payrollInitiationDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(payrollInitiationDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -514,8 +509,7 @@ class PayrollApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                PayrollControllerCreateInstructions201Response,
-              ),
+                  PayrollControllerCreateInstructions201Response),
             ) as PayrollControllerCreateInstructions201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -554,7 +548,7 @@ class PayrollApi {
   /// Returns a [Future] containing a [Response] with a [PayrollControllerCreateRun201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PayrollControllerCreateRun201Response>>
-  payrollControllerCreateRun({
+      payrollControllerCreateRun({
     required PayrollRunCreateDto payrollRunCreateDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -566,10 +560,16 @@ class PayrollApi {
     final _path = r'/api/v1/payroll/runs';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -581,13 +581,14 @@ class PayrollApi {
 
     try {
       const _type = FullType(PayrollRunCreateDto);
-      _bodyData = _serializers.serialize(
-        payrollRunCreateDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(payrollRunCreateDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -611,9 +612,8 @@ class PayrollApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                PayrollControllerCreateRun201Response,
-              ),
+              specifiedType:
+                  const FullType(PayrollControllerCreateRun201Response),
             ) as PayrollControllerCreateRun201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -652,7 +652,7 @@ class PayrollApi {
   /// Returns a [Future] containing a [Response] with a [PayrollControllerAcceptBatch201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PayrollControllerAcceptBatch201Response>>
-  payrollControllerPaymentSummary({
+      payrollControllerPaymentSummary({
     required String runId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -662,21 +662,21 @@ class PayrollApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/payroll/runs/{runId}/payment-summary'.replaceAll(
-      '{'
-      r'runId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        runId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'runId' '}',
+        encodeQueryParameter(_serializers, runId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -699,9 +699,8 @@ class PayrollApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                PayrollControllerAcceptBatch201Response,
-              ),
+              specifiedType:
+                  const FullType(PayrollControllerAcceptBatch201Response),
             ) as PayrollControllerAcceptBatch201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -741,7 +740,7 @@ class PayrollApi {
   /// Returns a [Future] containing a [Response] with a [PayrollControllerSourceChange201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PayrollControllerSourceChange201Response>>
-  payrollControllerSourceChange({
+      payrollControllerSourceChange({
     required String runId,
     required PayrollSourceChangeDto payrollSourceChangeDto,
     CancelToken? cancelToken,
@@ -752,21 +751,21 @@ class PayrollApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/payroll/runs/{runId}/source-changes'.replaceAll(
-      '{'
-      r'runId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        runId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'runId' '}',
+        encodeQueryParameter(_serializers, runId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -778,13 +777,14 @@ class PayrollApi {
 
     try {
       const _type = FullType(PayrollSourceChangeDto);
-      _bodyData = _serializers.serialize(
-        payrollSourceChangeDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(payrollSourceChangeDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -808,9 +808,8 @@ class PayrollApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                PayrollControllerSourceChange201Response,
-              ),
+              specifiedType:
+                  const FullType(PayrollControllerSourceChange201Response),
             ) as PayrollControllerSourceChange201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -850,7 +849,7 @@ class PayrollApi {
   /// Returns a [Future] containing a [Response] with a [PayrollCorrectionControllerCorrect201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PayrollCorrectionControllerCorrect201Response>>
-  payrollCorrectionControllerApproveCorrection({
+      payrollCorrectionControllerApproveCorrection({
     required String runId,
     required String correctionId,
     CancelToken? cancelToken,
@@ -863,31 +862,27 @@ class PayrollApi {
     final _path =
         r'/api/v1/payroll/runs/{runId}/corrections/{correctionId}/approval'
             .replaceAll(
-              '{'
-              r'runId'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                runId,
-                const FullType(String),
-              ).toString(),
-            )
+                '{' r'runId' '}',
+                encodeQueryParameter(
+                        _serializers, runId, const FullType(String))
+                    .toString())
             .replaceAll(
-              '{'
-              r'correctionId'
-              '}',
-              encodeQueryParameter(
-                _serializers,
-                correctionId,
-                const FullType(String),
-              ).toString(),
-            );
+                '{' r'correctionId' '}',
+                encodeQueryParameter(
+                        _serializers, correctionId, const FullType(String))
+                    .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -910,9 +905,8 @@ class PayrollApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                PayrollCorrectionControllerCorrect201Response,
-              ),
+              specifiedType:
+                  const FullType(PayrollCorrectionControllerCorrect201Response),
             ) as PayrollCorrectionControllerCorrect201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -952,7 +946,7 @@ class PayrollApi {
   /// Returns a [Future] containing a [Response] with a [PayrollCorrectionControllerCorrect201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PayrollCorrectionControllerCorrect201Response>>
-  payrollCorrectionControllerCorrect({
+      payrollCorrectionControllerCorrect({
     required String runId,
     required PayrollCorrectionDto payrollCorrectionDto,
     CancelToken? cancelToken,
@@ -963,21 +957,21 @@ class PayrollApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/payroll/runs/{runId}/corrections'.replaceAll(
-      '{'
-      r'runId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        runId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'runId' '}',
+        encodeQueryParameter(_serializers, runId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -989,13 +983,14 @@ class PayrollApi {
 
     try {
       const _type = FullType(PayrollCorrectionDto);
-      _bodyData = _serializers.serialize(
-        payrollCorrectionDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(payrollCorrectionDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1019,9 +1014,8 @@ class PayrollApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                PayrollCorrectionControllerCorrect201Response,
-              ),
+              specifiedType:
+                  const FullType(PayrollCorrectionControllerCorrect201Response),
             ) as PayrollCorrectionControllerCorrect201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1062,7 +1056,7 @@ class PayrollApi {
   /// Returns a [Future] containing a [Response] with a [PayrollDocumentsControllerIssue201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PayrollDocumentsControllerIssue201Response>>
-  payrollDocumentsControllerIssue({
+      payrollDocumentsControllerIssue({
     required String runId,
     required String idempotencyKey,
     required PayrollPayslipIssueDto payrollPayslipIssueDto,
@@ -1074,15 +1068,9 @@ class PayrollApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/payroll/runs/{runId}/payslips'.replaceAll(
-      '{'
-      r'runId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        runId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'runId' '}',
+        encodeQueryParameter(_serializers, runId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -1091,7 +1079,11 @@ class PayrollApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1103,13 +1095,14 @@ class PayrollApi {
 
     try {
       const _type = FullType(PayrollPayslipIssueDto);
-      _bodyData = _serializers.serialize(
-        payrollPayslipIssueDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(payrollPayslipIssueDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1133,9 +1126,8 @@ class PayrollApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                PayrollDocumentsControllerIssue201Response,
-              ),
+              specifiedType:
+                  const FullType(PayrollDocumentsControllerIssue201Response),
             ) as PayrollDocumentsControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1175,7 +1167,7 @@ class PayrollApi {
   /// Returns a [Future] containing a [Response] with a [PayrollDocumentsControllerListMine200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PayrollDocumentsControllerListMine200Response>>
-  payrollDocumentsControllerListMine({
+      payrollDocumentsControllerListMine({
     String? cursor,
     num? limit = 25,
     CancelToken? cancelToken,
@@ -1188,10 +1180,16 @@ class PayrollApi {
     final _path = r'/api/v1/payroll/payslips';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1200,17 +1198,11 @@ class PayrollApi {
 
     final _queryParameters = <String, dynamic>{
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1230,9 +1222,8 @@ class PayrollApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                PayrollDocumentsControllerListMine200Response,
-              ),
+              specifiedType:
+                  const FullType(PayrollDocumentsControllerListMine200Response),
             ) as PayrollDocumentsControllerListMine200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1271,7 +1262,7 @@ class PayrollApi {
   /// Returns a [Future] containing a [Response] with a [PayrollDocumentsControllerRead200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PayrollDocumentsControllerRead200Response>>
-  payrollDocumentsControllerRead({
+      payrollDocumentsControllerRead({
     required String payslipId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1281,21 +1272,21 @@ class PayrollApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/payroll/payslips/{payslipId}'.replaceAll(
-      '{'
-      r'payslipId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        payslipId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'payslipId' '}',
+        encodeQueryParameter(_serializers, payslipId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1318,9 +1309,8 @@ class PayrollApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                PayrollDocumentsControllerRead200Response,
-              ),
+              specifiedType:
+                  const FullType(PayrollDocumentsControllerRead200Response),
             ) as PayrollDocumentsControllerRead200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1361,7 +1351,7 @@ class PayrollApi {
   /// Returns a [Future] containing a [Response] with a [PayrollExportControllerGenerate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PayrollExportControllerGenerate201Response>>
-  payrollExportControllerGenerate({
+      payrollExportControllerGenerate({
     required String runId,
     required String idempotencyKey,
     required PayrollBankExportCreateDto payrollBankExportCreateDto,
@@ -1373,15 +1363,9 @@ class PayrollApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/payroll/runs/{runId}/bank-exports'.replaceAll(
-      '{'
-      r'runId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        runId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'runId' '}',
+        encodeQueryParameter(_serializers, runId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -1390,7 +1374,11 @@ class PayrollApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1402,13 +1390,14 @@ class PayrollApi {
 
     try {
       const _type = FullType(PayrollBankExportCreateDto);
-      _bodyData = _serializers.serialize(
-        payrollBankExportCreateDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(payrollBankExportCreateDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1432,9 +1421,8 @@ class PayrollApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                PayrollExportControllerGenerate201Response,
-              ),
+              specifiedType:
+                  const FullType(PayrollExportControllerGenerate201Response),
             ) as PayrollExportControllerGenerate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1475,7 +1463,7 @@ class PayrollApi {
   /// Returns a [Future] containing a [Response] with a [PayrollExportControllerRetrieve200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PayrollExportControllerRetrieve200Response>>
-  payrollExportControllerRetrieve({
+      payrollExportControllerRetrieve({
     required String runId,
     required String exportId,
     required String purpose,
@@ -1488,31 +1476,25 @@ class PayrollApi {
   }) async {
     final _path = r'/api/v1/payroll/runs/{runId}/bank-exports/{exportId}'
         .replaceAll(
-          '{'
-          r'runId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            runId,
-            const FullType(String),
-          ).toString(),
-        )
+            '{' r'runId' '}',
+            encodeQueryParameter(_serializers, runId, const FullType(String))
+                .toString())
         .replaceAll(
-          '{'
-          r'exportId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            exportId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'exportId' '}',
+            encodeQueryParameter(_serializers, exportId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1520,11 +1502,8 @@ class PayrollApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'purpose': encodeQueryParameter(
-        _serializers,
-        purpose,
-        const FullType(String),
-      ),
+      r'purpose':
+          encodeQueryParameter(_serializers, purpose, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1544,9 +1523,8 @@ class PayrollApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                PayrollExportControllerRetrieve200Response,
-              ),
+              specifiedType:
+                  const FullType(PayrollExportControllerRetrieve200Response),
             ) as PayrollExportControllerRetrieve200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1586,7 +1564,7 @@ class PayrollApi {
   /// Returns a [Future] containing a [Response] with a [PayrollPayslipControllerPayslip200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PayrollPayslipControllerPayslip200Response>>
-  payrollPayslipControllerPayslip({
+      payrollPayslipControllerPayslip({
     required String runId,
     required String employeeId,
     CancelToken? cancelToken,
@@ -1598,31 +1576,26 @@ class PayrollApi {
   }) async {
     final _path = r'/api/v1/payroll/runs/{runId}/employees/{employeeId}/payslip'
         .replaceAll(
-          '{'
-          r'runId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            runId,
-            const FullType(String),
-          ).toString(),
-        )
+            '{' r'runId' '}',
+            encodeQueryParameter(_serializers, runId, const FullType(String))
+                .toString())
         .replaceAll(
-          '{'
-          r'employeeId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            employeeId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'employeeId' '}',
+            encodeQueryParameter(
+                    _serializers, employeeId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1645,9 +1618,8 @@ class PayrollApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                PayrollPayslipControllerPayslip200Response,
-              ),
+              specifiedType:
+                  const FullType(PayrollPayslipControllerPayslip200Response),
             ) as PayrollPayslipControllerPayslip200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1686,7 +1658,7 @@ class PayrollApi {
   /// Returns a [Future] containing a [Response] with a [PayrollReconciliationControllerRecord201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PayrollReconciliationControllerRecord201Response>>
-  payrollReconciliationControllerRecord({
+      payrollReconciliationControllerRecord({
     required PayrollReconciliationDto payrollReconciliationDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1698,10 +1670,16 @@ class PayrollApi {
     final _path = r'/api/v1/payroll/payment-reconciliations';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1713,13 +1691,14 @@ class PayrollApi {
 
     try {
       const _type = FullType(PayrollReconciliationDto);
-      _bodyData = _serializers.serialize(
-        payrollReconciliationDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(payrollReconciliationDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1744,8 +1723,7 @@ class PayrollApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                PayrollReconciliationControllerRecord201Response,
-              ),
+                  PayrollReconciliationControllerRecord201Response),
             ) as PayrollReconciliationControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1784,7 +1762,7 @@ class PayrollApi {
   /// Returns a [Future] containing a [Response] with a [PayrollRecoveryControllerInstructionStates200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PayrollRecoveryControllerInstructionStates200Response>>
-  payrollRecoveryControllerInstructionStates({
+      payrollRecoveryControllerInstructionStates({
     required String runId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1795,21 +1773,21 @@ class PayrollApi {
   }) async {
     final _path = r'/api/v1/payroll/runs/{runId}/recovery/instructions'
         .replaceAll(
-          '{'
-          r'runId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            runId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'runId' '}',
+            encodeQueryParameter(_serializers, runId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1833,8 +1811,7 @@ class PayrollApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                PayrollRecoveryControllerInstructionStates200Response,
-              ),
+                  PayrollRecoveryControllerInstructionStates200Response),
             ) as PayrollRecoveryControllerInstructionStates200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1874,7 +1851,7 @@ class PayrollApi {
   /// Returns a [Future] containing a [Response] with a [PayrollReturnControllerRecordReturn201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PayrollReturnControllerRecordReturn201Response>>
-  payrollReturnControllerRecordReturn({
+      payrollReturnControllerRecordReturn({
     required String runId,
     required PayrollReturnDto payrollReturnDto,
     CancelToken? cancelToken,
@@ -1885,21 +1862,21 @@ class PayrollApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/payroll/runs/{runId}/payment-returns'.replaceAll(
-      '{'
-      r'runId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        runId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'runId' '}',
+        encodeQueryParameter(_serializers, runId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1911,13 +1888,14 @@ class PayrollApi {
 
     try {
       const _type = FullType(PayrollReturnDto);
-      _bodyData = _serializers.serialize(
-        payrollReturnDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(payrollReturnDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1942,8 +1920,7 @@ class PayrollApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                PayrollReturnControllerRecordReturn201Response,
-              ),
+                  PayrollReturnControllerRecordReturn201Response),
             ) as PayrollReturnControllerRecordReturn201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1982,7 +1959,7 @@ class PayrollApi {
   /// Returns a [Future] containing a [Response] with a [PayrollRunsReadControllerGet200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PayrollRunsReadControllerGet200Response>>
-  payrollRunsReadControllerGet({
+      payrollRunsReadControllerGet({
     required String runId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1992,21 +1969,21 @@ class PayrollApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/payroll/runs/{runId}'.replaceAll(
-      '{'
-      r'runId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        runId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'runId' '}',
+        encodeQueryParameter(_serializers, runId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2029,9 +2006,8 @@ class PayrollApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                PayrollRunsReadControllerGet200Response,
-              ),
+              specifiedType:
+                  const FullType(PayrollRunsReadControllerGet200Response),
             ) as PayrollRunsReadControllerGet200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -2072,7 +2048,7 @@ class PayrollApi {
   /// Returns a [Future] containing a [Response] with a [PayrollRunsReadControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PayrollRunsReadControllerList200Response>>
-  payrollRunsReadControllerList({
+      payrollRunsReadControllerList({
     String? cursor,
     num? limit = 25,
     String? organizationId,
@@ -2086,10 +2062,16 @@ class PayrollApi {
     final _path = r'/api/v1/payroll/runs';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -2098,23 +2080,14 @@ class PayrollApi {
 
     final _queryParameters = <String, dynamic>{
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (organizationId != null)
         r'organizationId': encodeQueryParameter(
-          _serializers,
-          organizationId,
-          const FullType(String),
-        ),
+            _serializers, organizationId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2134,9 +2107,8 @@ class PayrollApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                PayrollRunsReadControllerList200Response,
-              ),
+              specifiedType:
+                  const FullType(PayrollRunsReadControllerList200Response),
             ) as PayrollRunsReadControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(

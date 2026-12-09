@@ -1,5 +1,5 @@
 import '../../../core/offline/sync_next_action.dart';
-import '../../../l10n/app_localizations.dart';
+import '../../../l10n/app_localizations_generated/l10n/app_localizations.dart';
 
 /// Localized copy for a typed next action (FR-024). It names a safe action;
 /// none of them deletes the intent.

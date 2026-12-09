@@ -25,9 +25,9 @@ abstract class ConductCommandReceiptView
 
   ConductCommandReceiptView._();
 
-  factory ConductCommandReceiptView([
-    void updates(ConductCommandReceiptViewBuilder b),
-  ]) = _$ConductCommandReceiptView;
+  factory ConductCommandReceiptView(
+          [void updates(ConductCommandReceiptViewBuilder b)]) =
+      _$ConductCommandReceiptView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConductCommandReceiptViewBuilder b) => b;
@@ -42,7 +42,7 @@ class _$ConductCommandReceiptViewSerializer
   @override
   final Iterable<Type> types = const [
     ConductCommandReceiptView,
-    _$ConductCommandReceiptView,
+    _$ConductCommandReceiptView
   ];
 
   @override
@@ -71,11 +71,9 @@ class _$ConductCommandReceiptViewSerializer
     ConductCommandReceiptView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

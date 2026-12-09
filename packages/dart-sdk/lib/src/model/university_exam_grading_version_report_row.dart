@@ -19,10 +19,8 @@ part 'university_exam_grading_version_report_row.g.dart';
 @BuiltValue()
 abstract class UniversityExamGradingVersionReportRow
     implements
-        Built<
-          UniversityExamGradingVersionReportRow,
-          UniversityExamGradingVersionReportRowBuilder
-        > {
+        Built<UniversityExamGradingVersionReportRow,
+            UniversityExamGradingVersionReportRowBuilder> {
   @BuiltValueField(wireName: r'source')
   UniversityExamGradingVersionReportRowSource_Enum get source_;
   // enum source_Enum {  mark_entry,  result_version,  };
@@ -35,9 +33,9 @@ abstract class UniversityExamGradingVersionReportRow
 
   UniversityExamGradingVersionReportRow._();
 
-  factory UniversityExamGradingVersionReportRow([
-    void updates(UniversityExamGradingVersionReportRowBuilder b),
-  ]) = _$UniversityExamGradingVersionReportRow;
+  factory UniversityExamGradingVersionReportRow(
+          [void updates(UniversityExamGradingVersionReportRowBuilder b)]) =
+      _$UniversityExamGradingVersionReportRow;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityExamGradingVersionReportRowBuilder b) => b;
@@ -52,7 +50,7 @@ class _$UniversityExamGradingVersionReportRowSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamGradingVersionReportRow,
-    _$UniversityExamGradingVersionReportRow,
+    _$UniversityExamGradingVersionReportRow
   ];
 
   @override
@@ -66,9 +64,8 @@ class _$UniversityExamGradingVersionReportRowSerializer
     yield r'source';
     yield serializers.serialize(
       object.source_,
-      specifiedType: const FullType(
-        UniversityExamGradingVersionReportRowSource_Enum,
-      ),
+      specifiedType:
+          const FullType(UniversityExamGradingVersionReportRowSource_Enum),
     );
     yield r'version';
     yield serializers.serialize(
@@ -88,11 +85,9 @@ class _$UniversityExamGradingVersionReportRowSerializer
     UniversityExamGradingVersionReportRow object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -111,8 +106,7 @@ class _$UniversityExamGradingVersionReportRowSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              UniversityExamGradingVersionReportRowSource_Enum,
-            ),
+                UniversityExamGradingVersionReportRowSource_Enum),
           ) as UniversityExamGradingVersionReportRowSource_Enum;
           result.source_ = valueDes;
           break;
@@ -168,14 +162,15 @@ class UniversityExamGradingVersionReportRowSource_Enum extends EnumClass {
       _$universityExamGradingVersionReportRowSourceEnum_resultVersion;
 
   static Serializer<UniversityExamGradingVersionReportRowSource_Enum>
-  get serializer => _$universityExamGradingVersionReportRowSourceEnumSerializer;
+      get serializer =>
+          _$universityExamGradingVersionReportRowSourceEnumSerializer;
 
   const UniversityExamGradingVersionReportRowSource_Enum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UniversityExamGradingVersionReportRowSource_Enum>
-  get values => _$universityExamGradingVersionReportRowSourceEnumValues;
+      get values => _$universityExamGradingVersionReportRowSourceEnumValues;
   static UniversityExamGradingVersionReportRowSource_Enum valueOf(
-    String name,
-  ) => _$universityExamGradingVersionReportRowSourceEnumValueOf(name);
+          String name) =>
+      _$universityExamGradingVersionReportRowSourceEnumValueOf(name);
 }

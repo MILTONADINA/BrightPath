@@ -17,10 +17,8 @@ part 'replace_timetable_entries_response_dto.g.dart';
 @BuiltValue()
 abstract class ReplaceTimetableEntriesResponseDto
     implements
-        Built<
-          ReplaceTimetableEntriesResponseDto,
-          ReplaceTimetableEntriesResponseDtoBuilder
-        > {
+        Built<ReplaceTimetableEntriesResponseDto,
+            ReplaceTimetableEntriesResponseDtoBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -32,9 +30,9 @@ abstract class ReplaceTimetableEntriesResponseDto
 
   ReplaceTimetableEntriesResponseDto._();
 
-  factory ReplaceTimetableEntriesResponseDto([
-    void updates(ReplaceTimetableEntriesResponseDtoBuilder b),
-  ]) = _$ReplaceTimetableEntriesResponseDto;
+  factory ReplaceTimetableEntriesResponseDto(
+          [void updates(ReplaceTimetableEntriesResponseDtoBuilder b)]) =
+      _$ReplaceTimetableEntriesResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ReplaceTimetableEntriesResponseDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$ReplaceTimetableEntriesResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     ReplaceTimetableEntriesResponseDto,
-    _$ReplaceTimetableEntriesResponseDto,
+    _$ReplaceTimetableEntriesResponseDto
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$ReplaceTimetableEntriesResponseDtoSerializer
     ReplaceTimetableEntriesResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

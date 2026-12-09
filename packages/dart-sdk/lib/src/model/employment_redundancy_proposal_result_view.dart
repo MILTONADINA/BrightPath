@@ -18,10 +18,8 @@ part 'employment_redundancy_proposal_result_view.g.dart';
 @BuiltValue()
 abstract class EmploymentRedundancyProposalResultView
     implements
-        Built<
-          EmploymentRedundancyProposalResultView,
-          EmploymentRedundancyProposalResultViewBuilder
-        > {
+        Built<EmploymentRedundancyProposalResultView,
+            EmploymentRedundancyProposalResultViewBuilder> {
   @BuiltValueField(wireName: r'proposal')
   EmploymentRedundancyProposalView get proposal;
 
@@ -30,9 +28,9 @@ abstract class EmploymentRedundancyProposalResultView
 
   EmploymentRedundancyProposalResultView._();
 
-  factory EmploymentRedundancyProposalResultView([
-    void updates(EmploymentRedundancyProposalResultViewBuilder b),
-  ]) = _$EmploymentRedundancyProposalResultView;
+  factory EmploymentRedundancyProposalResultView(
+          [void updates(EmploymentRedundancyProposalResultViewBuilder b)]) =
+      _$EmploymentRedundancyProposalResultView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentRedundancyProposalResultViewBuilder b) => b;
@@ -47,7 +45,7 @@ class _$EmploymentRedundancyProposalResultViewSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentRedundancyProposalResultView,
-    _$EmploymentRedundancyProposalResultView,
+    _$EmploymentRedundancyProposalResultView
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$EmploymentRedundancyProposalResultViewSerializer
     EmploymentRedundancyProposalResultView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

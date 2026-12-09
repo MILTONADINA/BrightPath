@@ -20,10 +20,8 @@ part 'tertiary_offering_browse_controller_browse200_response.g.dart';
 @BuiltValue()
 abstract class TertiaryOfferingBrowseControllerBrowse200Response
     implements
-        Built<
-          TertiaryOfferingBrowseControllerBrowse200Response,
-          TertiaryOfferingBrowseControllerBrowse200ResponseBuilder
-        > {
+        Built<TertiaryOfferingBrowseControllerBrowse200Response,
+            TertiaryOfferingBrowseControllerBrowse200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class TertiaryOfferingBrowseControllerBrowse200Response
 
   TertiaryOfferingBrowseControllerBrowse200Response._();
 
-  factory TertiaryOfferingBrowseControllerBrowse200Response([
-    void updates(TertiaryOfferingBrowseControllerBrowse200ResponseBuilder b),
-  ]) = _$TertiaryOfferingBrowseControllerBrowse200Response;
+  factory TertiaryOfferingBrowseControllerBrowse200Response(
+          [void updates(
+              TertiaryOfferingBrowseControllerBrowse200ResponseBuilder b)]) =
+      _$TertiaryOfferingBrowseControllerBrowse200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryOfferingBrowseControllerBrowse200ResponseBuilder b,
-  ) => b;
+          TertiaryOfferingBrowseControllerBrowse200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryOfferingBrowseControllerBrowse200Response>
-  get serializer =>
-      _$TertiaryOfferingBrowseControllerBrowse200ResponseSerializer();
+      get serializer =>
+          _$TertiaryOfferingBrowseControllerBrowse200ResponseSerializer();
 }
 
 class _$TertiaryOfferingBrowseControllerBrowse200ResponseSerializer
@@ -59,7 +58,7 @@ class _$TertiaryOfferingBrowseControllerBrowse200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryOfferingBrowseControllerBrowse200Response,
-    _$TertiaryOfferingBrowseControllerBrowse200Response,
+    _$TertiaryOfferingBrowseControllerBrowse200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$TertiaryOfferingBrowseControllerBrowse200ResponseSerializer
     TertiaryOfferingBrowseControllerBrowse200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

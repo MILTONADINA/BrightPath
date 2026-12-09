@@ -20,10 +20,8 @@ part 'alumni_profile_consent_grant_dto.g.dart';
 @BuiltValue()
 abstract class AlumniProfileConsentGrantDto
     implements
-        Built<
-          AlumniProfileConsentGrantDto,
-          AlumniProfileConsentGrantDtoBuilder
-        > {
+        Built<AlumniProfileConsentGrantDto,
+            AlumniProfileConsentGrantDtoBuilder> {
   /// Client intent identifier for replay
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -44,9 +42,9 @@ abstract class AlumniProfileConsentGrantDto
 
   AlumniProfileConsentGrantDto._();
 
-  factory AlumniProfileConsentGrantDto([
-    void updates(AlumniProfileConsentGrantDtoBuilder b),
-  ]) = _$AlumniProfileConsentGrantDto;
+  factory AlumniProfileConsentGrantDto(
+          [void updates(AlumniProfileConsentGrantDtoBuilder b)]) =
+      _$AlumniProfileConsentGrantDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniProfileConsentGrantDtoBuilder b) => b;
@@ -61,7 +59,7 @@ class _$AlumniProfileConsentGrantDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniProfileConsentGrantDto,
-    _$AlumniProfileConsentGrantDto,
+    _$AlumniProfileConsentGrantDto
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$AlumniProfileConsentGrantDtoSerializer
     AlumniProfileConsentGrantDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -141,9 +137,8 @@ class _$AlumniProfileConsentGrantDtoSerializer
         case r'audience':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniProfileConsentGrantDtoAudienceEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniProfileConsentGrantDtoAudienceEnum),
           ) as AlumniProfileConsentGrantDtoAudienceEnum;
           result.audience = valueDes;
           break;

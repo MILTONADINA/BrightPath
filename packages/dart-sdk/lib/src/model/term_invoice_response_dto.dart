@@ -53,9 +53,9 @@ abstract class TermInvoiceResponseDto
 
   TermInvoiceResponseDto._();
 
-  factory TermInvoiceResponseDto([
-    void updates(TermInvoiceResponseDtoBuilder b),
-  ]) = _$TermInvoiceResponseDto;
+  factory TermInvoiceResponseDto(
+          [void updates(TermInvoiceResponseDtoBuilder b)]) =
+      _$TermInvoiceResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TermInvoiceResponseDtoBuilder b) => b;
@@ -70,7 +70,7 @@ class _$TermInvoiceResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TermInvoiceResponseDto,
-    _$TermInvoiceResponseDto,
+    _$TermInvoiceResponseDto
   ];
 
   @override
@@ -140,11 +140,9 @@ class _$TermInvoiceResponseDtoSerializer
     TermInvoiceResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -27,9 +27,9 @@ abstract class IdentityPayerItemRefusalDto
 
   IdentityPayerItemRefusalDto._();
 
-  factory IdentityPayerItemRefusalDto([
-    void updates(IdentityPayerItemRefusalDtoBuilder b),
-  ]) = _$IdentityPayerItemRefusalDto;
+  factory IdentityPayerItemRefusalDto(
+          [void updates(IdentityPayerItemRefusalDtoBuilder b)]) =
+      _$IdentityPayerItemRefusalDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IdentityPayerItemRefusalDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$IdentityPayerItemRefusalDtoSerializer
   @override
   final Iterable<Type> types = const [
     IdentityPayerItemRefusalDto,
-    _$IdentityPayerItemRefusalDto,
+    _$IdentityPayerItemRefusalDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$IdentityPayerItemRefusalDtoSerializer
     IdentityPayerItemRefusalDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -102,9 +100,8 @@ class _$IdentityPayerItemRefusalDtoSerializer
         case r'reason':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              IdentityPayerItemRefusalDtoReasonEnum,
-            ),
+            specifiedType:
+                const FullType(IdentityPayerItemRefusalDtoReasonEnum),
           ) as IdentityPayerItemRefusalDtoReasonEnum;
           result.reason = valueDes;
           break;

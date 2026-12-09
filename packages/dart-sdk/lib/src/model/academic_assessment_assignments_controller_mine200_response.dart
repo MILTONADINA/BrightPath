@@ -20,10 +20,8 @@ part 'academic_assessment_assignments_controller_mine200_response.g.dart';
 @BuiltValue()
 abstract class AcademicAssessmentAssignmentsControllerMine200Response
     implements
-        Built<
-          AcademicAssessmentAssignmentsControllerMine200Response,
-          AcademicAssessmentAssignmentsControllerMine200ResponseBuilder
-        > {
+        Built<AcademicAssessmentAssignmentsControllerMine200Response,
+            AcademicAssessmentAssignmentsControllerMine200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class AcademicAssessmentAssignmentsControllerMine200Response
 
   AcademicAssessmentAssignmentsControllerMine200Response._();
 
-  factory AcademicAssessmentAssignmentsControllerMine200Response([
-    void updates(
-      AcademicAssessmentAssignmentsControllerMine200ResponseBuilder b,
-    ),
-  ]) = _$AcademicAssessmentAssignmentsControllerMine200Response;
+  factory AcademicAssessmentAssignmentsControllerMine200Response(
+      [void updates(
+          AcademicAssessmentAssignmentsControllerMine200ResponseBuilder
+              b)]) = _$AcademicAssessmentAssignmentsControllerMine200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AcademicAssessmentAssignmentsControllerMine200ResponseBuilder b,
-  ) => b;
+          AcademicAssessmentAssignmentsControllerMine200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AcademicAssessmentAssignmentsControllerMine200Response>
-  get serializer =>
-      _$AcademicAssessmentAssignmentsControllerMine200ResponseSerializer();
+      get serializer =>
+          _$AcademicAssessmentAssignmentsControllerMine200ResponseSerializer();
 }
 
 class _$AcademicAssessmentAssignmentsControllerMine200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AcademicAssessmentAssignmentsControllerMine200Response
-        > {
+            AcademicAssessmentAssignmentsControllerMine200Response> {
   @override
   final Iterable<Type> types = const [
     AcademicAssessmentAssignmentsControllerMine200Response,
-    _$AcademicAssessmentAssignmentsControllerMine200Response,
+    _$AcademicAssessmentAssignmentsControllerMine200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$AcademicAssessmentAssignmentsControllerMine200ResponseSerializer
     AcademicAssessmentAssignmentsControllerMine200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$AcademicAssessmentAssignmentsControllerMine200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AcademicAssessmentAssignmentsControllerMine200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

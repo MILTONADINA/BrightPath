@@ -17,10 +17,8 @@ part 'release_verification_failure_view.g.dart';
 @BuiltValue()
 abstract class ReleaseVerificationFailureView
     implements
-        Built<
-          ReleaseVerificationFailureView,
-          ReleaseVerificationFailureViewBuilder
-        > {
+        Built<ReleaseVerificationFailureView,
+            ReleaseVerificationFailureViewBuilder> {
   @BuiltValueField(wireName: r'action')
   String get action;
 
@@ -32,9 +30,9 @@ abstract class ReleaseVerificationFailureView
 
   ReleaseVerificationFailureView._();
 
-  factory ReleaseVerificationFailureView([
-    void updates(ReleaseVerificationFailureViewBuilder b),
-  ]) = _$ReleaseVerificationFailureView;
+  factory ReleaseVerificationFailureView(
+          [void updates(ReleaseVerificationFailureViewBuilder b)]) =
+      _$ReleaseVerificationFailureView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ReleaseVerificationFailureViewBuilder b) => b;
@@ -49,7 +47,7 @@ class _$ReleaseVerificationFailureViewSerializer
   @override
   final Iterable<Type> types = const [
     ReleaseVerificationFailureView,
-    _$ReleaseVerificationFailureView,
+    _$ReleaseVerificationFailureView
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$ReleaseVerificationFailureViewSerializer
     ReleaseVerificationFailureView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

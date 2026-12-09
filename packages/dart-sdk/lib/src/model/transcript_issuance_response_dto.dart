@@ -31,10 +31,8 @@ part 'transcript_issuance_response_dto.g.dart';
 @BuiltValue()
 abstract class TranscriptIssuanceResponseDto
     implements
-        Built<
-          TranscriptIssuanceResponseDto,
-          TranscriptIssuanceResponseDtoBuilder
-        > {
+        Built<TranscriptIssuanceResponseDto,
+            TranscriptIssuanceResponseDtoBuilder> {
   /// Issuance id: the record, capability and download routes take it
   @BuiltValueField(wireName: r'id')
   String get id;
@@ -84,9 +82,9 @@ abstract class TranscriptIssuanceResponseDto
 
   TranscriptIssuanceResponseDto._();
 
-  factory TranscriptIssuanceResponseDto([
-    void updates(TranscriptIssuanceResponseDtoBuilder b),
-  ]) = _$TranscriptIssuanceResponseDto;
+  factory TranscriptIssuanceResponseDto(
+          [void updates(TranscriptIssuanceResponseDtoBuilder b)]) =
+      _$TranscriptIssuanceResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TranscriptIssuanceResponseDtoBuilder b) => b;
@@ -101,7 +99,7 @@ class _$TranscriptIssuanceResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptIssuanceResponseDto,
-    _$TranscriptIssuanceResponseDto,
+    _$TranscriptIssuanceResponseDto
   ];
 
   @override
@@ -170,9 +168,8 @@ class _$TranscriptIssuanceResponseDtoSerializer
     yield r'transitions';
     yield serializers.serialize(
       object.transitions,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TranscriptIssuanceTransitionDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(TranscriptIssuanceTransitionDto)]),
     );
     yield r'supersedes';
     yield object.supersedes == null
@@ -199,11 +196,9 @@ class _$TranscriptIssuanceResponseDtoSerializer
     TranscriptIssuanceResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -298,9 +293,8 @@ class _$TranscriptIssuanceResponseDtoSerializer
         case r'transitions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TranscriptIssuanceTransitionDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TranscriptIssuanceTransitionDto)]),
           ) as BuiltList<TranscriptIssuanceTransitionDto>;
           result.transitions.replace(valueDes);
           break;

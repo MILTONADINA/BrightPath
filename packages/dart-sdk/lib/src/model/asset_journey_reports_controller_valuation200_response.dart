@@ -20,10 +20,8 @@ part 'asset_journey_reports_controller_valuation200_response.g.dart';
 @BuiltValue()
 abstract class AssetJourneyReportsControllerValuation200Response
     implements
-        Built<
-          AssetJourneyReportsControllerValuation200Response,
-          AssetJourneyReportsControllerValuation200ResponseBuilder
-        > {
+        Built<AssetJourneyReportsControllerValuation200Response,
+            AssetJourneyReportsControllerValuation200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AssetJourneyReportsControllerValuation200Response
 
   AssetJourneyReportsControllerValuation200Response._();
 
-  factory AssetJourneyReportsControllerValuation200Response([
-    void updates(AssetJourneyReportsControllerValuation200ResponseBuilder b),
-  ]) = _$AssetJourneyReportsControllerValuation200Response;
+  factory AssetJourneyReportsControllerValuation200Response(
+          [void updates(
+              AssetJourneyReportsControllerValuation200ResponseBuilder b)]) =
+      _$AssetJourneyReportsControllerValuation200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AssetJourneyReportsControllerValuation200ResponseBuilder b,
-  ) => b;
+          AssetJourneyReportsControllerValuation200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AssetJourneyReportsControllerValuation200Response>
-  get serializer =>
-      _$AssetJourneyReportsControllerValuation200ResponseSerializer();
+      get serializer =>
+          _$AssetJourneyReportsControllerValuation200ResponseSerializer();
 }
 
 class _$AssetJourneyReportsControllerValuation200ResponseSerializer
@@ -59,7 +58,7 @@ class _$AssetJourneyReportsControllerValuation200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyReportsControllerValuation200Response,
-    _$AssetJourneyReportsControllerValuation200Response,
+    _$AssetJourneyReportsControllerValuation200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AssetJourneyReportsControllerValuation200ResponseSerializer
     AssetJourneyReportsControllerValuation200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

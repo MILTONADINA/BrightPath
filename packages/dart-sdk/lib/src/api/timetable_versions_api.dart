@@ -50,7 +50,7 @@ class TimetableVersionsApi {
   /// Returns a [Future] containing a [Response] with a [TimetableVersionDraftControllerCreate200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TimetableVersionDraftControllerCreate200Response>>
-  timetableVersionDraftControllerCreate({
+      timetableVersionDraftControllerCreate({
     required TimetableVersionCreateDraftDto timetableVersionCreateDraftDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -62,10 +62,16 @@ class TimetableVersionsApi {
     final _path = r'/api/v1/timetables/drafts';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -77,13 +83,14 @@ class TimetableVersionsApi {
 
     try {
       const _type = FullType(TimetableVersionCreateDraftDto);
-      _bodyData = _serializers.serialize(
-        timetableVersionCreateDraftDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(timetableVersionCreateDraftDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -108,8 +115,7 @@ class TimetableVersionsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TimetableVersionDraftControllerCreate200Response,
-              ),
+                  TimetableVersionDraftControllerCreate200Response),
             ) as TimetableVersionDraftControllerCreate200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -148,7 +154,7 @@ class TimetableVersionsApi {
   /// Returns a [Future] containing a [Response] with a [TimetableVersionDraftControllerCreate200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TimetableVersionDraftControllerCreate200Response>>
-  timetableVersionDraftControllerGet({
+      timetableVersionDraftControllerGet({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -158,17 +164,21 @@ class TimetableVersionsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/timetables/drafts/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -192,8 +202,7 @@ class TimetableVersionsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TimetableVersionDraftControllerCreate200Response,
-              ),
+                  TimetableVersionDraftControllerCreate200Response),
             ) as TimetableVersionDraftControllerCreate200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -233,7 +242,7 @@ class TimetableVersionsApi {
   /// Returns a [Future] containing a [Response] with a [TimetableVersionDraftControllerCreate200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TimetableVersionDraftControllerCreate200Response>>
-  timetableVersionDraftControllerSave({
+      timetableVersionDraftControllerSave({
     required String id,
     required TimetableVersionSaveEntriesDto timetableVersionSaveEntriesDto,
     CancelToken? cancelToken,
@@ -244,17 +253,21 @@ class TimetableVersionsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/timetables/drafts/{id}/entries'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PUT',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -266,13 +279,14 @@ class TimetableVersionsApi {
 
     try {
       const _type = FullType(TimetableVersionSaveEntriesDto);
-      _bodyData = _serializers.serialize(
-        timetableVersionSaveEntriesDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(timetableVersionSaveEntriesDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -297,8 +311,7 @@ class TimetableVersionsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TimetableVersionDraftControllerCreate200Response,
-              ),
+                  TimetableVersionDraftControllerCreate200Response),
             ) as TimetableVersionDraftControllerCreate200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -337,7 +350,7 @@ class TimetableVersionsApi {
   /// Returns a [Future] containing a [Response] with a [TimetableVersionDraftControllerCreate200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TimetableVersionDraftControllerCreate200Response>>
-  timetableVersionDraftControllerValidate({
+      timetableVersionDraftControllerValidate({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -347,17 +360,21 @@ class TimetableVersionsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/timetables/drafts/{id}/validate'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -381,8 +398,7 @@ class TimetableVersionsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TimetableVersionDraftControllerCreate200Response,
-              ),
+                  TimetableVersionDraftControllerCreate200Response),
             ) as TimetableVersionDraftControllerCreate200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -422,7 +438,7 @@ class TimetableVersionsApi {
   /// Returns a [Future] containing a [Response] with a [TimetableVersionExceptionControllerRecord201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TimetableVersionExceptionControllerRecord201Response>>
-  timetableVersionExceptionControllerRecord({
+      timetableVersionExceptionControllerRecord({
     required String id,
     required TimetableVersionExceptionDto timetableVersionExceptionDto,
     CancelToken? cancelToken,
@@ -433,17 +449,21 @@ class TimetableVersionsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/timetables/versions/{id}/exceptions'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -455,13 +475,14 @@ class TimetableVersionsApi {
 
     try {
       const _type = FullType(TimetableVersionExceptionDto);
-      _bodyData = _serializers.serialize(
-        timetableVersionExceptionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(timetableVersionExceptionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -486,8 +507,7 @@ class TimetableVersionsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TimetableVersionExceptionControllerRecord201Response,
-              ),
+                  TimetableVersionExceptionControllerRecord201Response),
             ) as TimetableVersionExceptionControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -528,7 +548,7 @@ class TimetableVersionsApi {
   /// Returns a [Future] containing a [Response] with a [TimetableVersionListControllerExceptions200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TimetableVersionListControllerExceptions200Response>>
-  timetableVersionListControllerExceptions({
+      timetableVersionListControllerExceptions({
     required String id,
     num? limit = 25,
     String? cursor,
@@ -540,17 +560,21 @@ class TimetableVersionsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/timetables/versions/{id}/exceptions'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -559,17 +583,11 @@ class TimetableVersionsApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -590,8 +608,7 @@ class TimetableVersionsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TimetableVersionListControllerExceptions200Response,
-              ),
+                  TimetableVersionListControllerExceptions200Response),
             ) as TimetableVersionListControllerExceptions200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -633,7 +650,7 @@ class TimetableVersionsApi {
   /// Returns a [Future] containing a [Response] with a [TimetableVersionListControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TimetableVersionListControllerList200Response>>
-  timetableVersionListControllerList({
+      timetableVersionListControllerList({
     num? limit = 25,
     String? cursor,
     String? periodId,
@@ -648,10 +665,16 @@ class TimetableVersionsApi {
     final _path = r'/api/v1/timetables/versions';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -660,29 +683,17 @@ class TimetableVersionsApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (periodId != null)
         r'period_id': encodeQueryParameter(
-          _serializers,
-          periodId,
-          const FullType(String),
-        ),
+            _serializers, periodId, const FullType(String)),
       if (state != null)
-        r'state': encodeQueryParameter(
-          _serializers,
-          state,
-          const FullType(String),
-        ),
+        r'state':
+            encodeQueryParameter(_serializers, state, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -702,9 +713,8 @@ class TimetableVersionsApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                TimetableVersionListControllerList200Response,
-              ),
+              specifiedType:
+                  const FullType(TimetableVersionListControllerList200Response),
             ) as TimetableVersionListControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -743,7 +753,7 @@ class TimetableVersionsApi {
   /// Returns a [Future] containing a [Response] with a [TimetableVersionPolicyControllerCreate200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TimetableVersionPolicyControllerCreate200Response>>
-  timetableVersionPolicyControllerCreate({
+      timetableVersionPolicyControllerCreate({
     required TimetableVersionPolicyDto timetableVersionPolicyDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -755,10 +765,16 @@ class TimetableVersionsApi {
     final _path = r'/api/v1/timetables/policies';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -770,13 +786,14 @@ class TimetableVersionsApi {
 
     try {
       const _type = FullType(TimetableVersionPolicyDto);
-      _bodyData = _serializers.serialize(
-        timetableVersionPolicyDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(timetableVersionPolicyDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -801,8 +818,7 @@ class TimetableVersionsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TimetableVersionPolicyControllerCreate200Response,
-              ),
+                  TimetableVersionPolicyControllerCreate200Response),
             ) as TimetableVersionPolicyControllerCreate200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -840,7 +856,7 @@ class TimetableVersionsApi {
   /// Returns a [Future] containing a [Response] with a [TimetableVersionPolicyControllerCurrent200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TimetableVersionPolicyControllerCurrent200Response>>
-  timetableVersionPolicyControllerCurrent({
+      timetableVersionPolicyControllerCurrent({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -851,10 +867,16 @@ class TimetableVersionsApi {
     final _path = r'/api/v1/timetables/policies/current';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -878,8 +900,7 @@ class TimetableVersionsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TimetableVersionPolicyControllerCurrent200Response,
-              ),
+                  TimetableVersionPolicyControllerCurrent200Response),
             ) as TimetableVersionPolicyControllerCurrent200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -920,7 +941,7 @@ class TimetableVersionsApi {
   /// Returns a [Future] containing a [Response] with a [TimetableVersionPublishControllerDeliveries200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TimetableVersionPublishControllerDeliveries200Response>>
-  timetableVersionPublishControllerDeliveries({
+      timetableVersionPublishControllerDeliveries({
     required String id,
     num? limit = 25,
     String? cursor,
@@ -932,17 +953,21 @@ class TimetableVersionsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/timetables/versions/{id}/deliveries'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -951,17 +976,11 @@ class TimetableVersionsApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -982,8 +1001,7 @@ class TimetableVersionsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TimetableVersionPublishControllerDeliveries200Response,
-              ),
+                  TimetableVersionPublishControllerDeliveries200Response),
             ) as TimetableVersionPublishControllerDeliveries200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1023,7 +1041,7 @@ class TimetableVersionsApi {
   /// Returns a [Future] containing a [Response] with a [TimetableVersionPublishControllerPublish200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TimetableVersionPublishControllerPublish200Response>>
-  timetableVersionPublishControllerPublish({
+      timetableVersionPublishControllerPublish({
     required String id,
     required TimetableVersionPublishDto timetableVersionPublishDto,
     CancelToken? cancelToken,
@@ -1034,17 +1052,21 @@ class TimetableVersionsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/timetables/drafts/{id}/publish'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1056,13 +1078,14 @@ class TimetableVersionsApi {
 
     try {
       const _type = FullType(TimetableVersionPublishDto);
-      _bodyData = _serializers.serialize(
-        timetableVersionPublishDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(timetableVersionPublishDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1087,8 +1110,7 @@ class TimetableVersionsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TimetableVersionPublishControllerPublish200Response,
-              ),
+                  TimetableVersionPublishControllerPublish200Response),
             ) as TimetableVersionPublishControllerPublish200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1132,7 +1154,7 @@ class TimetableVersionsApi {
   /// Returns a [Future] containing a [Response] with a [TimetableVersionViewControllerCurrent200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TimetableVersionViewControllerCurrent200Response>>
-  timetableVersionViewControllerCurrent({
+      timetableVersionViewControllerCurrent({
     String? periodId,
     String? scope,
     num? limit = 25,
@@ -1149,10 +1171,16 @@ class TimetableVersionsApi {
     final _path = r'/api/v1/timetables/current';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1162,40 +1190,22 @@ class TimetableVersionsApi {
     final _queryParameters = <String, dynamic>{
       if (periodId != null)
         r'period_id': encodeQueryParameter(
-          _serializers,
-          periodId,
-          const FullType(String),
-        ),
+            _serializers, periodId, const FullType(String)),
       if (scope != null)
-        r'scope': encodeQueryParameter(
-          _serializers,
-          scope,
-          const FullType(String),
-        ),
+        r'scope':
+            encodeQueryParameter(_serializers, scope, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(num),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(num)),
       if (sincePointerVersion != null)
         r'since_pointer_version': encodeQueryParameter(
-          _serializers,
-          sincePointerVersion,
-          const FullType(num),
-        ),
+            _serializers, sincePointerVersion, const FullType(num)),
       if (cacheObservedAt != null)
         r'cache_observed_at': encodeQueryParameter(
-          _serializers,
-          cacheObservedAt,
-          const FullType(String),
-        ),
+            _serializers, cacheObservedAt, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1216,8 +1226,7 @@ class TimetableVersionsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TimetableVersionViewControllerCurrent200Response,
-              ),
+                  TimetableVersionViewControllerCurrent200Response),
             ) as TimetableVersionViewControllerCurrent200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1257,7 +1266,7 @@ class TimetableVersionsApi {
   /// Returns a [Future] containing a [Response] with a [TimetableVersionViewControllerProjectStudent200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TimetableVersionViewControllerProjectStudent200Response>>
-  timetableVersionViewControllerProjectStudent({
+      timetableVersionViewControllerProjectStudent({
     required String studentId,
     required String periodId,
     CancelToken? cancelToken,
@@ -1269,21 +1278,22 @@ class TimetableVersionsApi {
   }) async {
     final _path = r'/api/v1/timetables/student/{studentId}/projection'
         .replaceAll(
-          '{'
-          r'studentId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            studentId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'studentId' '}',
+            encodeQueryParameter(
+                    _serializers, studentId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1291,11 +1301,8 @@ class TimetableVersionsApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'period_id': encodeQueryParameter(
-        _serializers,
-        periodId,
-        const FullType(String),
-      ),
+      r'period_id':
+          encodeQueryParameter(_serializers, periodId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1316,8 +1323,7 @@ class TimetableVersionsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TimetableVersionViewControllerProjectStudent200Response,
-              ),
+                  TimetableVersionViewControllerProjectStudent200Response),
             ) as TimetableVersionViewControllerProjectStudent200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1358,7 +1364,7 @@ class TimetableVersionsApi {
   /// Returns a [Future] containing a [Response] with a [TimetableVersionViewControllerUtilizationReport200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TimetableVersionViewControllerUtilizationReport200Response>>
-  timetableVersionViewControllerUtilizationReport({
+      timetableVersionViewControllerUtilizationReport({
     required String periodId,
     required String from,
     required String to,
@@ -1372,10 +1378,16 @@ class TimetableVersionsApi {
     final _path = r'/api/v1/timetables/utilization';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1383,11 +1395,8 @@ class TimetableVersionsApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'period_id': encodeQueryParameter(
-        _serializers,
-        periodId,
-        const FullType(String),
-      ),
+      r'period_id':
+          encodeQueryParameter(_serializers, periodId, const FullType(String)),
       r'from': encodeQueryParameter(_serializers, from, const FullType(String)),
       r'to': encodeQueryParameter(_serializers, to, const FullType(String)),
     };
@@ -1410,8 +1419,7 @@ class TimetableVersionsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TimetableVersionViewControllerUtilizationReport200Response,
-              ),
+                  TimetableVersionViewControllerUtilizationReport200Response),
             ) as TimetableVersionViewControllerUtilizationReport200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1451,7 +1459,7 @@ class TimetableVersionsApi {
   /// Returns a [Future] containing a [Response] with a [TimetableVersionWithdrawControllerWithdraw201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TimetableVersionWithdrawControllerWithdraw201Response>>
-  timetableVersionWithdrawControllerWithdraw({
+      timetableVersionWithdrawControllerWithdraw({
     required String id,
     required TimetableVersionWithdrawDto timetableVersionWithdrawDto,
     CancelToken? cancelToken,
@@ -1462,17 +1470,21 @@ class TimetableVersionsApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/timetables/versions/{id}/withdraw'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1484,13 +1496,14 @@ class TimetableVersionsApi {
 
     try {
       const _type = FullType(TimetableVersionWithdrawDto);
-      _bodyData = _serializers.serialize(
-        timetableVersionWithdrawDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(timetableVersionWithdrawDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1515,8 +1528,7 @@ class TimetableVersionsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TimetableVersionWithdrawControllerWithdraw201Response,
-              ),
+                  TimetableVersionWithdrawControllerWithdraw201Response),
             ) as TimetableVersionWithdrawControllerWithdraw201Response;
     } catch (error, stackTrace) {
       throw DioException(

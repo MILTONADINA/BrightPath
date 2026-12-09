@@ -11,7 +11,7 @@ import 'package:brightpath/features/payments/domain/payment_model.dart';
 import 'package:brightpath/features/payments/presentation/screens/payment_initiate_screen.dart';
 import 'package:brightpath/features/timetable/data/timetable_cache.dart';
 import 'package:brightpath/features/timetable/screens/timetable_screen.dart';
-import 'package:brightpath/l10n/app_localizations.dart';
+import 'package:brightpath/l10n/app_localizations_generated/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;

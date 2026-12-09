@@ -28,9 +28,9 @@ abstract class CohortProfilesClaimsViewDto
 
   CohortProfilesClaimsViewDto._();
 
-  factory CohortProfilesClaimsViewDto([
-    void updates(CohortProfilesClaimsViewDtoBuilder b),
-  ]) = _$CohortProfilesClaimsViewDto;
+  factory CohortProfilesClaimsViewDto(
+          [void updates(CohortProfilesClaimsViewDtoBuilder b)]) =
+      _$CohortProfilesClaimsViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CohortProfilesClaimsViewDtoBuilder b) => b;
@@ -45,7 +45,7 @@ class _$CohortProfilesClaimsViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     CohortProfilesClaimsViewDto,
-    _$CohortProfilesClaimsViewDto,
+    _$CohortProfilesClaimsViewDto
   ];
 
   @override
@@ -61,16 +61,14 @@ class _$CohortProfilesClaimsViewDtoSerializer
         ? null
         : serializers.serialize(
             object.profile,
-            specifiedType: const FullType.nullable(
-              CohortProfilesClaimsProfileRefDto,
-            ),
+            specifiedType:
+                const FullType.nullable(CohortProfilesClaimsProfileRefDto),
           );
     yield r'cells';
     yield serializers.serialize(
       object.cells,
-      specifiedType: const FullType(BuiltList, [
-        FullType(CohortProfilesClaimCellDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(CohortProfilesClaimCellDto)]),
     );
   }
 
@@ -80,11 +78,9 @@ class _$CohortProfilesClaimsViewDtoSerializer
     CohortProfilesClaimsViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -102,9 +98,8 @@ class _$CohortProfilesClaimsViewDtoSerializer
         case r'profile':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              CohortProfilesClaimsProfileRefDto,
-            ),
+            specifiedType:
+                const FullType.nullable(CohortProfilesClaimsProfileRefDto),
           ) as CohortProfilesClaimsProfileRefDto?;
           if (valueDes == null) continue;
           result.profile.replace(valueDes);
@@ -112,9 +107,8 @@ class _$CohortProfilesClaimsViewDtoSerializer
         case r'cells':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CohortProfilesClaimCellDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(CohortProfilesClaimCellDto)]),
           ) as BuiltList<CohortProfilesClaimCellDto>;
           result.cells.replace(valueDes);
           break;

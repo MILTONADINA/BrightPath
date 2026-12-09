@@ -20,10 +20,8 @@ part 'conduct_appeal_controller_create_policy201_response.g.dart';
 @BuiltValue()
 abstract class ConductAppealControllerCreatePolicy201Response
     implements
-        Built<
-          ConductAppealControllerCreatePolicy201Response,
-          ConductAppealControllerCreatePolicy201ResponseBuilder
-        > {
+        Built<ConductAppealControllerCreatePolicy201Response,
+            ConductAppealControllerCreatePolicy201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class ConductAppealControllerCreatePolicy201Response
 
   ConductAppealControllerCreatePolicy201Response._();
 
-  factory ConductAppealControllerCreatePolicy201Response([
-    void updates(ConductAppealControllerCreatePolicy201ResponseBuilder b),
-  ]) = _$ConductAppealControllerCreatePolicy201Response;
+  factory ConductAppealControllerCreatePolicy201Response(
+          [void updates(
+              ConductAppealControllerCreatePolicy201ResponseBuilder b)]) =
+      _$ConductAppealControllerCreatePolicy201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ConductAppealControllerCreatePolicy201ResponseBuilder b,
-  ) => b;
+          ConductAppealControllerCreatePolicy201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ConductAppealControllerCreatePolicy201Response>
-  get serializer =>
-      _$ConductAppealControllerCreatePolicy201ResponseSerializer();
+      get serializer =>
+          _$ConductAppealControllerCreatePolicy201ResponseSerializer();
 }
 
 class _$ConductAppealControllerCreatePolicy201ResponseSerializer
@@ -59,7 +58,7 @@ class _$ConductAppealControllerCreatePolicy201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ConductAppealControllerCreatePolicy201Response,
-    _$ConductAppealControllerCreatePolicy201Response,
+    _$ConductAppealControllerCreatePolicy201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$ConductAppealControllerCreatePolicy201ResponseSerializer
     ConductAppealControllerCreatePolicy201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

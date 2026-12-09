@@ -71,9 +71,8 @@ abstract class CreateLibraryTitleDto
 
   CreateLibraryTitleDto._();
 
-  factory CreateLibraryTitleDto([
-    void updates(CreateLibraryTitleDtoBuilder b),
-  ]) = _$CreateLibraryTitleDto;
+  factory CreateLibraryTitleDto(
+      [void updates(CreateLibraryTitleDtoBuilder b)]) = _$CreateLibraryTitleDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateLibraryTitleDtoBuilder b) => b;
@@ -88,7 +87,7 @@ class _$CreateLibraryTitleDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateLibraryTitleDto,
-    _$CreateLibraryTitleDto,
+    _$CreateLibraryTitleDto
   ];
 
   @override
@@ -178,11 +177,9 @@ class _$CreateLibraryTitleDtoSerializer
     CreateLibraryTitleDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

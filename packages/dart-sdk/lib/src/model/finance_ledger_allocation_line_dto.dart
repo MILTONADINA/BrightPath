@@ -16,10 +16,8 @@ part 'finance_ledger_allocation_line_dto.g.dart';
 @BuiltValue()
 abstract class FinanceLedgerAllocationLineDto
     implements
-        Built<
-          FinanceLedgerAllocationLineDto,
-          FinanceLedgerAllocationLineDtoBuilder
-        > {
+        Built<FinanceLedgerAllocationLineDto,
+            FinanceLedgerAllocationLineDtoBuilder> {
   /// Obligation (invoice) id
   @BuiltValueField(wireName: r'obligation_id')
   String get obligationId;
@@ -29,9 +27,9 @@ abstract class FinanceLedgerAllocationLineDto
 
   FinanceLedgerAllocationLineDto._();
 
-  factory FinanceLedgerAllocationLineDto([
-    void updates(FinanceLedgerAllocationLineDtoBuilder b),
-  ]) = _$FinanceLedgerAllocationLineDto;
+  factory FinanceLedgerAllocationLineDto(
+          [void updates(FinanceLedgerAllocationLineDtoBuilder b)]) =
+      _$FinanceLedgerAllocationLineDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceLedgerAllocationLineDtoBuilder b) => b;
@@ -46,7 +44,7 @@ class _$FinanceLedgerAllocationLineDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceLedgerAllocationLineDto,
-    _$FinanceLedgerAllocationLineDto,
+    _$FinanceLedgerAllocationLineDto
   ];
 
   @override
@@ -75,11 +73,9 @@ class _$FinanceLedgerAllocationLineDtoSerializer
     FinanceLedgerAllocationLineDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

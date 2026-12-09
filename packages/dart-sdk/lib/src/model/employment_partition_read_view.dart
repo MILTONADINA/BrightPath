@@ -28,9 +28,9 @@ abstract class EmploymentPartitionReadView
 
   EmploymentPartitionReadView._();
 
-  factory EmploymentPartitionReadView([
-    void updates(EmploymentPartitionReadViewBuilder b),
-  ]) = _$EmploymentPartitionReadView;
+  factory EmploymentPartitionReadView(
+          [void updates(EmploymentPartitionReadViewBuilder b)]) =
+      _$EmploymentPartitionReadView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentPartitionReadViewBuilder b) => b;
@@ -45,7 +45,7 @@ class _$EmploymentPartitionReadViewSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentPartitionReadView,
-    _$EmploymentPartitionReadView,
+    _$EmploymentPartitionReadView
   ];
 
   @override
@@ -64,9 +64,8 @@ class _$EmploymentPartitionReadViewSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(EmploymentPartitionRowView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(EmploymentPartitionRowView)]),
     );
   }
 
@@ -76,11 +75,9 @@ class _$EmploymentPartitionReadViewSerializer
     EmploymentPartitionReadView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -98,18 +95,16 @@ class _$EmploymentPartitionReadViewSerializer
         case r'partition':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              EmploymentPartitionReadViewPartitionEnum,
-            ),
+            specifiedType:
+                const FullType(EmploymentPartitionReadViewPartitionEnum),
           ) as EmploymentPartitionReadViewPartitionEnum;
           result.partition = valueDes;
           break;
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(EmploymentPartitionRowView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(EmploymentPartitionRowView)]),
           ) as BuiltList<EmploymentPartitionRowView>;
           result.data.replace(valueDes);
           break;

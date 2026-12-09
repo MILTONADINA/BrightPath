@@ -20,10 +20,8 @@ part 'university_research_result_controller_issue201_response.g.dart';
 @BuiltValue()
 abstract class UniversityResearchResultControllerIssue201Response
     implements
-        Built<
-          UniversityResearchResultControllerIssue201Response,
-          UniversityResearchResultControllerIssue201ResponseBuilder
-        > {
+        Built<UniversityResearchResultControllerIssue201Response,
+            UniversityResearchResultControllerIssue201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class UniversityResearchResultControllerIssue201Response
 
   UniversityResearchResultControllerIssue201Response._();
 
-  factory UniversityResearchResultControllerIssue201Response([
-    void updates(UniversityResearchResultControllerIssue201ResponseBuilder b),
-  ]) = _$UniversityResearchResultControllerIssue201Response;
+  factory UniversityResearchResultControllerIssue201Response(
+          [void updates(
+              UniversityResearchResultControllerIssue201ResponseBuilder b)]) =
+      _$UniversityResearchResultControllerIssue201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityResearchResultControllerIssue201ResponseBuilder b,
-  ) => b;
+          UniversityResearchResultControllerIssue201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<UniversityResearchResultControllerIssue201Response>
-  get serializer =>
-      _$UniversityResearchResultControllerIssue201ResponseSerializer();
+      get serializer =>
+          _$UniversityResearchResultControllerIssue201ResponseSerializer();
 }
 
 class _$UniversityResearchResultControllerIssue201ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityResearchResultControllerIssue201Response
-        > {
+            UniversityResearchResultControllerIssue201Response> {
   @override
   final Iterable<Type> types = const [
     UniversityResearchResultControllerIssue201Response,
-    _$UniversityResearchResultControllerIssue201Response,
+    _$UniversityResearchResultControllerIssue201Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$UniversityResearchResultControllerIssue201ResponseSerializer
     UniversityResearchResultControllerIssue201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

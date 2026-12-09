@@ -20,10 +20,8 @@ part 'academic_resource_version_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class AcademicResourceVersionControllerList200Response
     implements
-        Built<
-          AcademicResourceVersionControllerList200Response,
-          AcademicResourceVersionControllerList200ResponseBuilder
-        > {
+        Built<AcademicResourceVersionControllerList200Response,
+            AcademicResourceVersionControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AcademicResourceVersionControllerList200Response
 
   AcademicResourceVersionControllerList200Response._();
 
-  factory AcademicResourceVersionControllerList200Response([
-    void updates(AcademicResourceVersionControllerList200ResponseBuilder b),
-  ]) = _$AcademicResourceVersionControllerList200Response;
+  factory AcademicResourceVersionControllerList200Response(
+          [void updates(
+              AcademicResourceVersionControllerList200ResponseBuilder b)]) =
+      _$AcademicResourceVersionControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AcademicResourceVersionControllerList200ResponseBuilder b,
-  ) => b;
+          AcademicResourceVersionControllerList200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AcademicResourceVersionControllerList200Response>
-  get serializer =>
-      _$AcademicResourceVersionControllerList200ResponseSerializer();
+      get serializer =>
+          _$AcademicResourceVersionControllerList200ResponseSerializer();
 }
 
 class _$AcademicResourceVersionControllerList200ResponseSerializer
@@ -59,7 +58,7 @@ class _$AcademicResourceVersionControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AcademicResourceVersionControllerList200Response,
-    _$AcademicResourceVersionControllerList200Response,
+    _$AcademicResourceVersionControllerList200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AcademicResourceVersionControllerList200ResponseSerializer
     AcademicResourceVersionControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

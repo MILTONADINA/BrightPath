@@ -45,7 +45,7 @@ class ReleaseControlApi {
   /// Returns a [Future] containing a [Response] with a [CohortProfileReleaseControlControllerAdmit201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<CohortProfileReleaseControlControllerAdmit201Response>>
-  cohortProfileReleaseControlControllerAdmit({
+      cohortProfileReleaseControlControllerAdmit({
     required CohortProfilesAdmitManifestDto cohortProfilesAdmitManifestDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -57,10 +57,16 @@ class ReleaseControlApi {
     final _path = r'/api/v1/control/manifests';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -72,13 +78,14 @@ class ReleaseControlApi {
 
     try {
       const _type = FullType(CohortProfilesAdmitManifestDto);
-      _bodyData = _serializers.serialize(
-        cohortProfilesAdmitManifestDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(cohortProfilesAdmitManifestDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -103,8 +110,7 @@ class ReleaseControlApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                CohortProfileReleaseControlControllerAdmit201Response,
-              ),
+                  CohortProfileReleaseControlControllerAdmit201Response),
             ) as CohortProfileReleaseControlControllerAdmit201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -144,7 +150,7 @@ class ReleaseControlApi {
   /// Returns a [Future] containing a [Response] with a [CohortProfileReleaseControlControllerCohorts200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<CohortProfileReleaseControlControllerCohorts200Response>>
-  cohortProfileReleaseControlControllerCohorts({
+      cohortProfileReleaseControlControllerCohorts({
     String? cursor,
     num? limit = 25,
     CancelToken? cancelToken,
@@ -157,10 +163,16 @@ class ReleaseControlApi {
     final _path = r'/api/v1/control/cohorts';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -169,17 +181,11 @@ class ReleaseControlApi {
 
     final _queryParameters = <String, dynamic>{
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -200,8 +206,7 @@ class ReleaseControlApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                CohortProfileReleaseControlControllerCohorts200Response,
-              ),
+                  CohortProfileReleaseControlControllerCohorts200Response),
             ) as CohortProfileReleaseControlControllerCohorts200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -241,7 +246,7 @@ class ReleaseControlApi {
   /// Returns a [Future] containing a [Response] with a [CohortProfileReleaseControlControllerManifests200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<CohortProfileReleaseControlControllerManifests200Response>>
-  cohortProfileReleaseControlControllerManifests({
+      cohortProfileReleaseControlControllerManifests({
     String? cursor,
     num? limit = 25,
     CancelToken? cancelToken,
@@ -254,10 +259,16 @@ class ReleaseControlApi {
     final _path = r'/api/v1/control/manifests';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -266,17 +277,11 @@ class ReleaseControlApi {
 
     final _queryParameters = <String, dynamic>{
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -297,8 +302,7 @@ class ReleaseControlApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                CohortProfileReleaseControlControllerManifests200Response,
-              ),
+                  CohortProfileReleaseControlControllerManifests200Response),
             ) as CohortProfileReleaseControlControllerManifests200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -338,7 +342,7 @@ class ReleaseControlApi {
   /// Returns a [Future] containing a [Response] with a [CohortProfileReleaseControlControllerTransition201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<CohortProfileReleaseControlControllerTransition201Response>>
-  cohortProfileReleaseControlControllerTransition({
+      cohortProfileReleaseControlControllerTransition({
     required String id,
     required CohortProfilesTransitionDto cohortProfilesTransitionDto,
     CancelToken? cancelToken,
@@ -349,17 +353,21 @@ class ReleaseControlApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/control/manifests/{id}/transitions'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -371,13 +379,14 @@ class ReleaseControlApi {
 
     try {
       const _type = FullType(CohortProfilesTransitionDto);
-      _bodyData = _serializers.serialize(
-        cohortProfilesTransitionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(cohortProfilesTransitionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -402,8 +411,7 @@ class ReleaseControlApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                CohortProfileReleaseControlControllerTransition201Response,
-              ),
+                  CohortProfileReleaseControlControllerTransition201Response),
             ) as CohortProfileReleaseControlControllerTransition201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -443,7 +451,7 @@ class ReleaseControlApi {
   /// Returns a [Future] containing a [Response] with a [ReleaseControlControllerAdmit200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ReleaseControlControllerAdmit200Response>>
-  releaseControlControllerActivate({
+      releaseControlControllerActivate({
     required String idempotencyKey,
     required ReleaseControlActivateDto releaseControlActivateDto,
     CancelToken? cancelToken,
@@ -462,7 +470,11 @@ class ReleaseControlApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -474,13 +486,14 @@ class ReleaseControlApi {
 
     try {
       const _type = FullType(ReleaseControlActivateDto);
-      _bodyData = _serializers.serialize(
-        releaseControlActivateDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(releaseControlActivateDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -504,9 +517,8 @@ class ReleaseControlApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ReleaseControlControllerAdmit200Response,
-              ),
+              specifiedType:
+                  const FullType(ReleaseControlControllerAdmit200Response),
             ) as ReleaseControlControllerAdmit200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -546,7 +558,7 @@ class ReleaseControlApi {
   /// Returns a [Future] containing a [Response] with a [ReleaseControlControllerAdmit200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ReleaseControlControllerAdmit200Response>>
-  releaseControlControllerAdmit({
+      releaseControlControllerAdmit({
     required String idempotencyKey,
     required ReleaseControlAdmitManifestDto releaseControlAdmitManifestDto,
     CancelToken? cancelToken,
@@ -565,7 +577,11 @@ class ReleaseControlApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -577,13 +593,14 @@ class ReleaseControlApi {
 
     try {
       const _type = FullType(ReleaseControlAdmitManifestDto);
-      _bodyData = _serializers.serialize(
-        releaseControlAdmitManifestDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(releaseControlAdmitManifestDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -607,9 +624,8 @@ class ReleaseControlApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ReleaseControlControllerAdmit200Response,
-              ),
+              specifiedType:
+                  const FullType(ReleaseControlControllerAdmit200Response),
             ) as ReleaseControlControllerAdmit200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -649,10 +665,10 @@ class ReleaseControlApi {
   /// Returns a [Future] containing a [Response] with a [ReleaseControlControllerEmergencyDisable200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ReleaseControlControllerEmergencyDisable200Response>>
-  releaseControlControllerEmergencyDisable({
+      releaseControlControllerEmergencyDisable({
     required String idempotencyKey,
     required ReleaseControlEmergencyDisableDto
-    releaseControlEmergencyDisableDto,
+        releaseControlEmergencyDisableDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -669,7 +685,11 @@ class ReleaseControlApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -681,13 +701,14 @@ class ReleaseControlApi {
 
     try {
       const _type = FullType(ReleaseControlEmergencyDisableDto);
-      _bodyData = _serializers.serialize(
-        releaseControlEmergencyDisableDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(releaseControlEmergencyDisableDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -712,8 +733,7 @@ class ReleaseControlApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ReleaseControlControllerEmergencyDisable200Response,
-              ),
+                  ReleaseControlControllerEmergencyDisable200Response),
             ) as ReleaseControlControllerEmergencyDisable200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -754,7 +774,7 @@ class ReleaseControlApi {
   /// Returns a [Future] containing a [Response] with a [ReleaseControlControllerListReceipts200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ReleaseControlControllerListReceipts200Response>>
-  releaseControlControllerListReceipts({
+      releaseControlControllerListReceipts({
     required String idempotencyKey,
     num? limit = 25,
     String? cursor,
@@ -774,7 +794,11 @@ class ReleaseControlApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -783,17 +807,11 @@ class ReleaseControlApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -814,8 +832,7 @@ class ReleaseControlApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ReleaseControlControllerListReceipts200Response,
-              ),
+                  ReleaseControlControllerListReceipts200Response),
             ) as ReleaseControlControllerListReceipts200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -855,7 +872,7 @@ class ReleaseControlApi {
   /// Returns a [Future] containing a [Response] with a [ReleaseControlControllerAdmit200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ReleaseControlControllerAdmit200Response>>
-  releaseControlControllerRollback({
+      releaseControlControllerRollback({
     required String idempotencyKey,
     required ReleaseControlRollbackDto releaseControlRollbackDto,
     CancelToken? cancelToken,
@@ -874,7 +891,11 @@ class ReleaseControlApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -886,13 +907,14 @@ class ReleaseControlApi {
 
     try {
       const _type = FullType(ReleaseControlRollbackDto);
-      _bodyData = _serializers.serialize(
-        releaseControlRollbackDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(releaseControlRollbackDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -916,9 +938,8 @@ class ReleaseControlApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ReleaseControlControllerAdmit200Response,
-              ),
+              specifiedType:
+                  const FullType(ReleaseControlControllerAdmit200Response),
             ) as ReleaseControlControllerAdmit200Response;
     } catch (error, stackTrace) {
       throw DioException(

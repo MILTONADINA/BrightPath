@@ -16,10 +16,8 @@ part 'learner_membership_batch_item_dto.g.dart';
 @BuiltValue()
 abstract class LearnerMembershipBatchItemDto
     implements
-        Built<
-          LearnerMembershipBatchItemDto,
-          LearnerMembershipBatchItemDtoBuilder
-        > {
+        Built<LearnerMembershipBatchItemDto,
+            LearnerMembershipBatchItemDtoBuilder> {
   /// Approved decision (apply_mode=batch) of this school
   @BuiltValueField(wireName: r'decision_id')
   String get decisionId;
@@ -30,9 +28,9 @@ abstract class LearnerMembershipBatchItemDto
 
   LearnerMembershipBatchItemDto._();
 
-  factory LearnerMembershipBatchItemDto([
-    void updates(LearnerMembershipBatchItemDtoBuilder b),
-  ]) = _$LearnerMembershipBatchItemDto;
+  factory LearnerMembershipBatchItemDto(
+          [void updates(LearnerMembershipBatchItemDtoBuilder b)]) =
+      _$LearnerMembershipBatchItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LearnerMembershipBatchItemDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$LearnerMembershipBatchItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     LearnerMembershipBatchItemDto,
-    _$LearnerMembershipBatchItemDto,
+    _$LearnerMembershipBatchItemDto
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$LearnerMembershipBatchItemDtoSerializer
     LearnerMembershipBatchItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

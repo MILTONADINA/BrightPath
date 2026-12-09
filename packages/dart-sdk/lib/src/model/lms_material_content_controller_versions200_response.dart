@@ -20,10 +20,8 @@ part 'lms_material_content_controller_versions200_response.g.dart';
 @BuiltValue()
 abstract class LmsMaterialContentControllerVersions200Response
     implements
-        Built<
-          LmsMaterialContentControllerVersions200Response,
-          LmsMaterialContentControllerVersions200ResponseBuilder
-        > {
+        Built<LmsMaterialContentControllerVersions200Response,
+            LmsMaterialContentControllerVersions200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class LmsMaterialContentControllerVersions200Response
 
   LmsMaterialContentControllerVersions200Response._();
 
-  factory LmsMaterialContentControllerVersions200Response([
-    void updates(LmsMaterialContentControllerVersions200ResponseBuilder b),
-  ]) = _$LmsMaterialContentControllerVersions200Response;
+  factory LmsMaterialContentControllerVersions200Response(
+          [void updates(
+              LmsMaterialContentControllerVersions200ResponseBuilder b)]) =
+      _$LmsMaterialContentControllerVersions200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LmsMaterialContentControllerVersions200ResponseBuilder b,
-  ) => b;
+          LmsMaterialContentControllerVersions200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LmsMaterialContentControllerVersions200Response>
-  get serializer =>
-      _$LmsMaterialContentControllerVersions200ResponseSerializer();
+      get serializer =>
+          _$LmsMaterialContentControllerVersions200ResponseSerializer();
 }
 
 class _$LmsMaterialContentControllerVersions200ResponseSerializer
@@ -59,7 +58,7 @@ class _$LmsMaterialContentControllerVersions200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LmsMaterialContentControllerVersions200Response,
-    _$LmsMaterialContentControllerVersions200Response,
+    _$LmsMaterialContentControllerVersions200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$LmsMaterialContentControllerVersions200ResponseSerializer
     LmsMaterialContentControllerVersions200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

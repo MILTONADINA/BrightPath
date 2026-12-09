@@ -42,7 +42,7 @@ abstract class CreateResearchReviewDto
   /// Audiences that may receive the reasons (none by default)
   @BuiltValueField(wireName: r'feedback_audiences')
   BuiltList<CreateResearchReviewDtoFeedbackAudiencesEnum>?
-  get feedbackAudiences;
+      get feedbackAudiences;
   // enum feedbackAudiencesEnum {  supervisor_assigned,  registrar_scope,  };
 
   /// Internal notes. Never released by any read path; stored for the panel only.
@@ -55,9 +55,9 @@ abstract class CreateResearchReviewDto
 
   CreateResearchReviewDto._();
 
-  factory CreateResearchReviewDto([
-    void updates(CreateResearchReviewDtoBuilder b),
-  ]) = _$CreateResearchReviewDto;
+  factory CreateResearchReviewDto(
+          [void updates(CreateResearchReviewDtoBuilder b)]) =
+      _$CreateResearchReviewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateResearchReviewDtoBuilder b) => b;
@@ -72,7 +72,7 @@ class _$CreateResearchReviewDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateResearchReviewDto,
-    _$CreateResearchReviewDto,
+    _$CreateResearchReviewDto
   ];
 
   @override
@@ -109,9 +109,8 @@ class _$CreateResearchReviewDtoSerializer
       yield r'feedback_audiences';
       yield serializers.serialize(
         object.feedbackAudiences,
-        specifiedType: const FullType(BuiltList, [
-          FullType(CreateResearchReviewDtoFeedbackAudiencesEnum),
-        ]),
+        specifiedType: const FullType(BuiltList,
+            [FullType(CreateResearchReviewDtoFeedbackAudiencesEnum)]),
       );
     }
     if (object.internalNotes != null) {
@@ -136,11 +135,9 @@ class _$CreateResearchReviewDtoSerializer
     CreateResearchReviewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -186,9 +183,8 @@ class _$CreateResearchReviewDtoSerializer
         case r'feedback_audiences':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CreateResearchReviewDtoFeedbackAudiencesEnum),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(CreateResearchReviewDtoFeedbackAudiencesEnum)]),
           ) as BuiltList<CreateResearchReviewDtoFeedbackAudiencesEnum>;
           result.feedbackAudiences.replace(valueDes);
           break;
@@ -276,10 +272,11 @@ class CreateResearchReviewDtoFeedbackAudiencesEnum extends EnumClass {
       _$createResearchReviewDtoFeedbackAudiencesEnum_registrarScope;
 
   static Serializer<CreateResearchReviewDtoFeedbackAudiencesEnum>
-  get serializer => _$createResearchReviewDtoFeedbackAudiencesEnumSerializer;
+      get serializer =>
+          _$createResearchReviewDtoFeedbackAudiencesEnumSerializer;
 
   const CreateResearchReviewDtoFeedbackAudiencesEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<CreateResearchReviewDtoFeedbackAudiencesEnum> get values =>
       _$createResearchReviewDtoFeedbackAudiencesEnumValues;

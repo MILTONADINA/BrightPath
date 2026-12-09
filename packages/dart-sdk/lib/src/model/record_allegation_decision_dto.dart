@@ -48,9 +48,9 @@ abstract class RecordAllegationDecisionDto
 
   RecordAllegationDecisionDto._();
 
-  factory RecordAllegationDecisionDto([
-    void updates(RecordAllegationDecisionDtoBuilder b),
-  ]) = _$RecordAllegationDecisionDto;
+  factory RecordAllegationDecisionDto(
+          [void updates(RecordAllegationDecisionDtoBuilder b)]) =
+      _$RecordAllegationDecisionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordAllegationDecisionDtoBuilder b) => b;
@@ -65,7 +65,7 @@ class _$RecordAllegationDecisionDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordAllegationDecisionDto,
-    _$RecordAllegationDecisionDto,
+    _$RecordAllegationDecisionDto
   ];
 
   @override
@@ -116,11 +116,9 @@ class _$RecordAllegationDecisionDtoSerializer
     RecordAllegationDecisionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -152,9 +150,8 @@ class _$RecordAllegationDecisionDtoSerializer
         case r'decision':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecordAllegationDecisionDtoDecisionEnum,
-            ),
+            specifiedType:
+                const FullType(RecordAllegationDecisionDtoDecisionEnum),
           ) as RecordAllegationDecisionDtoDecisionEnum;
           result.decision = valueDes;
           break;

@@ -20,10 +20,8 @@ part 'alumni_self_consent_controller_put_grant200_response.g.dart';
 @BuiltValue()
 abstract class AlumniSelfConsentControllerPutGrant200Response
     implements
-        Built<
-          AlumniSelfConsentControllerPutGrant200Response,
-          AlumniSelfConsentControllerPutGrant200ResponseBuilder
-        > {
+        Built<AlumniSelfConsentControllerPutGrant200Response,
+            AlumniSelfConsentControllerPutGrant200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AlumniSelfConsentControllerPutGrant200Response
 
   AlumniSelfConsentControllerPutGrant200Response._();
 
-  factory AlumniSelfConsentControllerPutGrant200Response([
-    void updates(AlumniSelfConsentControllerPutGrant200ResponseBuilder b),
-  ]) = _$AlumniSelfConsentControllerPutGrant200Response;
+  factory AlumniSelfConsentControllerPutGrant200Response(
+          [void updates(
+              AlumniSelfConsentControllerPutGrant200ResponseBuilder b)]) =
+      _$AlumniSelfConsentControllerPutGrant200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniSelfConsentControllerPutGrant200ResponseBuilder b,
-  ) => b;
+          AlumniSelfConsentControllerPutGrant200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniSelfConsentControllerPutGrant200Response>
-  get serializer =>
-      _$AlumniSelfConsentControllerPutGrant200ResponseSerializer();
+      get serializer =>
+          _$AlumniSelfConsentControllerPutGrant200ResponseSerializer();
 }
 
 class _$AlumniSelfConsentControllerPutGrant200ResponseSerializer
@@ -59,7 +58,7 @@ class _$AlumniSelfConsentControllerPutGrant200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AlumniSelfConsentControllerPutGrant200Response,
-    _$AlumniSelfConsentControllerPutGrant200Response,
+    _$AlumniSelfConsentControllerPutGrant200Response
   ];
 
   @override
@@ -78,9 +77,8 @@ class _$AlumniSelfConsentControllerPutGrant200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(
-        AlumniProfileConsentPurposeGrantResponseDto,
-      ),
+      specifiedType:
+          const FullType(AlumniProfileConsentPurposeGrantResponseDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -104,11 +102,9 @@ class _$AlumniSelfConsentControllerPutGrant200ResponseSerializer
     AlumniSelfConsentControllerPutGrant200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -133,9 +129,8 @@ class _$AlumniSelfConsentControllerPutGrant200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniProfileConsentPurposeGrantResponseDto,
-            ),
+            specifiedType:
+                const FullType(AlumniProfileConsentPurposeGrantResponseDto),
           ) as AlumniProfileConsentPurposeGrantResponseDto;
           result.data.replace(valueDes);
           break;

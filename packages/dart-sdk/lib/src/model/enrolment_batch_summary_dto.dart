@@ -67,9 +67,9 @@ abstract class EnrolmentBatchSummaryDto
 
   EnrolmentBatchSummaryDto._();
 
-  factory EnrolmentBatchSummaryDto([
-    void updates(EnrolmentBatchSummaryDtoBuilder b),
-  ]) = _$EnrolmentBatchSummaryDto;
+  factory EnrolmentBatchSummaryDto(
+          [void updates(EnrolmentBatchSummaryDtoBuilder b)]) =
+      _$EnrolmentBatchSummaryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EnrolmentBatchSummaryDtoBuilder b) => b;
@@ -84,7 +84,7 @@ class _$EnrolmentBatchSummaryDtoSerializer
   @override
   final Iterable<Type> types = const [
     EnrolmentBatchSummaryDto,
-    _$EnrolmentBatchSummaryDto,
+    _$EnrolmentBatchSummaryDto
   ];
 
   @override
@@ -158,11 +158,9 @@ class _$EnrolmentBatchSummaryDtoSerializer
     EnrolmentBatchSummaryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -236,9 +234,8 @@ class _$EnrolmentBatchSummaryDtoSerializer
         case r'operation':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              EnrolmentBatchSummaryDtoOperationEnum,
-            ),
+            specifiedType:
+                const FullType(EnrolmentBatchSummaryDtoOperationEnum),
           ) as EnrolmentBatchSummaryDtoOperationEnum;
           result.operation = valueDes;
           break;

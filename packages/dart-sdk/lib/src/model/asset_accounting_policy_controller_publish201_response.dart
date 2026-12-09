@@ -20,10 +20,8 @@ part 'asset_accounting_policy_controller_publish201_response.g.dart';
 @BuiltValue()
 abstract class AssetAccountingPolicyControllerPublish201Response
     implements
-        Built<
-          AssetAccountingPolicyControllerPublish201Response,
-          AssetAccountingPolicyControllerPublish201ResponseBuilder
-        > {
+        Built<AssetAccountingPolicyControllerPublish201Response,
+            AssetAccountingPolicyControllerPublish201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AssetAccountingPolicyControllerPublish201Response
 
   AssetAccountingPolicyControllerPublish201Response._();
 
-  factory AssetAccountingPolicyControllerPublish201Response([
-    void updates(AssetAccountingPolicyControllerPublish201ResponseBuilder b),
-  ]) = _$AssetAccountingPolicyControllerPublish201Response;
+  factory AssetAccountingPolicyControllerPublish201Response(
+          [void updates(
+              AssetAccountingPolicyControllerPublish201ResponseBuilder b)]) =
+      _$AssetAccountingPolicyControllerPublish201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AssetAccountingPolicyControllerPublish201ResponseBuilder b,
-  ) => b;
+          AssetAccountingPolicyControllerPublish201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AssetAccountingPolicyControllerPublish201Response>
-  get serializer =>
-      _$AssetAccountingPolicyControllerPublish201ResponseSerializer();
+      get serializer =>
+          _$AssetAccountingPolicyControllerPublish201ResponseSerializer();
 }
 
 class _$AssetAccountingPolicyControllerPublish201ResponseSerializer
@@ -59,7 +58,7 @@ class _$AssetAccountingPolicyControllerPublish201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AssetAccountingPolicyControllerPublish201Response,
-    _$AssetAccountingPolicyControllerPublish201Response,
+    _$AssetAccountingPolicyControllerPublish201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AssetAccountingPolicyControllerPublish201ResponseSerializer
     AssetAccountingPolicyControllerPublish201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -131,9 +128,8 @@ class _$AssetAccountingPolicyControllerPublish201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AssetAccountingPolicyPublishResultDto,
-            ),
+            specifiedType:
+                const FullType(AssetAccountingPolicyPublishResultDto),
           ) as AssetAccountingPolicyPublishResultDto;
           result.data.replace(valueDes);
           break;

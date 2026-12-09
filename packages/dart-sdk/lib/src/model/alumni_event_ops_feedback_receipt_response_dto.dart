@@ -20,10 +20,8 @@ part 'alumni_event_ops_feedback_receipt_response_dto.g.dart';
 @BuiltValue()
 abstract class AlumniEventOpsFeedbackReceiptResponseDto
     implements
-        Built<
-          AlumniEventOpsFeedbackReceiptResponseDto,
-          AlumniEventOpsFeedbackReceiptResponseDtoBuilder
-        > {
+        Built<AlumniEventOpsFeedbackReceiptResponseDto,
+            AlumniEventOpsFeedbackReceiptResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -47,9 +45,9 @@ abstract class AlumniEventOpsFeedbackReceiptResponseDto
 
   AlumniEventOpsFeedbackReceiptResponseDto._();
 
-  factory AlumniEventOpsFeedbackReceiptResponseDto([
-    void updates(AlumniEventOpsFeedbackReceiptResponseDtoBuilder b),
-  ]) = _$AlumniEventOpsFeedbackReceiptResponseDto;
+  factory AlumniEventOpsFeedbackReceiptResponseDto(
+          [void updates(AlumniEventOpsFeedbackReceiptResponseDtoBuilder b)]) =
+      _$AlumniEventOpsFeedbackReceiptResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniEventOpsFeedbackReceiptResponseDtoBuilder b) => b;
@@ -64,7 +62,7 @@ class _$AlumniEventOpsFeedbackReceiptResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniEventOpsFeedbackReceiptResponseDto,
-    _$AlumniEventOpsFeedbackReceiptResponseDto,
+    _$AlumniEventOpsFeedbackReceiptResponseDto
   ];
 
   @override
@@ -113,11 +111,9 @@ class _$AlumniEventOpsFeedbackReceiptResponseDtoSerializer
     AlumniEventOpsFeedbackReceiptResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

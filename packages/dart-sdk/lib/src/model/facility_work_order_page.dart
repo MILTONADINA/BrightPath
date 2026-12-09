@@ -30,9 +30,8 @@ abstract class FacilityWorkOrderPage
 
   FacilityWorkOrderPage._();
 
-  factory FacilityWorkOrderPage([
-    void updates(FacilityWorkOrderPageBuilder b),
-  ]) = _$FacilityWorkOrderPage;
+  factory FacilityWorkOrderPage(
+      [void updates(FacilityWorkOrderPageBuilder b)]) = _$FacilityWorkOrderPage;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FacilityWorkOrderPageBuilder b) => b;
@@ -47,7 +46,7 @@ class _$FacilityWorkOrderPageSerializer
   @override
   final Iterable<Type> types = const [
     FacilityWorkOrderPage,
-    _$FacilityWorkOrderPage,
+    _$FacilityWorkOrderPage
   ];
 
   @override
@@ -61,9 +60,8 @@ class _$FacilityWorkOrderPageSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(FacilityWorkOrderView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(FacilityWorkOrderView)]),
     );
     yield r'has_more';
     yield serializers.serialize(
@@ -85,11 +83,9 @@ class _$FacilityWorkOrderPageSerializer
     FacilityWorkOrderPage object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -107,9 +103,8 @@ class _$FacilityWorkOrderPageSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(FacilityWorkOrderView),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(FacilityWorkOrderView)]),
           ) as BuiltList<FacilityWorkOrderView>;
           result.data.replace(valueDes);
           break;

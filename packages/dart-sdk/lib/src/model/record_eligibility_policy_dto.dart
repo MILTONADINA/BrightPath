@@ -39,9 +39,9 @@ abstract class RecordEligibilityPolicyDto
 
   RecordEligibilityPolicyDto._();
 
-  factory RecordEligibilityPolicyDto([
-    void updates(RecordEligibilityPolicyDtoBuilder b),
-  ]) = _$RecordEligibilityPolicyDto;
+  factory RecordEligibilityPolicyDto(
+          [void updates(RecordEligibilityPolicyDtoBuilder b)]) =
+      _$RecordEligibilityPolicyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordEligibilityPolicyDtoBuilder b) => b;
@@ -56,7 +56,7 @@ class _$RecordEligibilityPolicyDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordEligibilityPolicyDto,
-    _$RecordEligibilityPolicyDto,
+    _$RecordEligibilityPolicyDto
   ];
 
   @override
@@ -75,9 +75,8 @@ class _$RecordEligibilityPolicyDtoSerializer
     yield r'rule_refs';
     yield serializers.serialize(
       object.ruleRefs,
-      specifiedType: const FullType(BuiltList, [
-        FullType(RecordEligibilityPolicyDtoRuleRefsEnum),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(RecordEligibilityPolicyDtoRuleRefsEnum)]),
     );
     yield r'notice_text';
     yield serializers.serialize(
@@ -97,11 +96,9 @@ class _$RecordEligibilityPolicyDtoSerializer
     RecordEligibilityPolicyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -126,9 +123,8 @@ class _$RecordEligibilityPolicyDtoSerializer
         case r'rule_refs':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RecordEligibilityPolicyDtoRuleRefsEnum),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(RecordEligibilityPolicyDtoRuleRefsEnum)]),
           ) as BuiltList<RecordEligibilityPolicyDtoRuleRefsEnum>;
           result.ruleRefs.replace(valueDes);
           break;

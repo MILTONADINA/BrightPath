@@ -19,10 +19,8 @@ part 'university_tertiary_waitlist_join_view.g.dart';
 @BuiltValue()
 abstract class UniversityTertiaryWaitlistJoinView
     implements
-        Built<
-          UniversityTertiaryWaitlistJoinView,
-          UniversityTertiaryWaitlistJoinViewBuilder
-        > {
+        Built<UniversityTertiaryWaitlistJoinView,
+            UniversityTertiaryWaitlistJoinViewBuilder> {
   @BuiltValueField(wireName: r'status')
   UniversityTertiaryWaitlistJoinViewStatusEnum get status;
   // enum statusEnum {  joined,  replayed,  };
@@ -38,9 +36,9 @@ abstract class UniversityTertiaryWaitlistJoinView
 
   UniversityTertiaryWaitlistJoinView._();
 
-  factory UniversityTertiaryWaitlistJoinView([
-    void updates(UniversityTertiaryWaitlistJoinViewBuilder b),
-  ]) = _$UniversityTertiaryWaitlistJoinView;
+  factory UniversityTertiaryWaitlistJoinView(
+          [void updates(UniversityTertiaryWaitlistJoinViewBuilder b)]) =
+      _$UniversityTertiaryWaitlistJoinView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityTertiaryWaitlistJoinViewBuilder b) => b;
@@ -55,7 +53,7 @@ class _$UniversityTertiaryWaitlistJoinViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityTertiaryWaitlistJoinView,
-    _$UniversityTertiaryWaitlistJoinView,
+    _$UniversityTertiaryWaitlistJoinView
   ];
 
   @override
@@ -69,9 +67,8 @@ class _$UniversityTertiaryWaitlistJoinViewSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        UniversityTertiaryWaitlistJoinViewStatusEnum,
-      ),
+      specifiedType:
+          const FullType(UniversityTertiaryWaitlistJoinViewStatusEnum),
     );
     yield r'offering_id';
     yield serializers.serialize(
@@ -96,11 +93,9 @@ class _$UniversityTertiaryWaitlistJoinViewSerializer
     UniversityTertiaryWaitlistJoinView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -118,9 +113,8 @@ class _$UniversityTertiaryWaitlistJoinViewSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityTertiaryWaitlistJoinViewStatusEnum,
-            ),
+            specifiedType:
+                const FullType(UniversityTertiaryWaitlistJoinViewStatusEnum),
           ) as UniversityTertiaryWaitlistJoinViewStatusEnum;
           result.status = valueDes;
           break;
@@ -183,10 +177,11 @@ class UniversityTertiaryWaitlistJoinViewStatusEnum extends EnumClass {
       _$universityTertiaryWaitlistJoinViewStatusEnum_replayed;
 
   static Serializer<UniversityTertiaryWaitlistJoinViewStatusEnum>
-  get serializer => _$universityTertiaryWaitlistJoinViewStatusEnumSerializer;
+      get serializer =>
+          _$universityTertiaryWaitlistJoinViewStatusEnumSerializer;
 
   const UniversityTertiaryWaitlistJoinViewStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UniversityTertiaryWaitlistJoinViewStatusEnum> get values =>
       _$universityTertiaryWaitlistJoinViewStatusEnumValues;

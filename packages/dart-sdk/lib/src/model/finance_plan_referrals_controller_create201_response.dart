@@ -20,10 +20,8 @@ part 'finance_plan_referrals_controller_create201_response.g.dart';
 @BuiltValue()
 abstract class FinancePlanReferralsControllerCreate201Response
     implements
-        Built<
-          FinancePlanReferralsControllerCreate201Response,
-          FinancePlanReferralsControllerCreate201ResponseBuilder
-        > {
+        Built<FinancePlanReferralsControllerCreate201Response,
+            FinancePlanReferralsControllerCreate201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class FinancePlanReferralsControllerCreate201Response
 
   FinancePlanReferralsControllerCreate201Response._();
 
-  factory FinancePlanReferralsControllerCreate201Response([
-    void updates(FinancePlanReferralsControllerCreate201ResponseBuilder b),
-  ]) = _$FinancePlanReferralsControllerCreate201Response;
+  factory FinancePlanReferralsControllerCreate201Response(
+          [void updates(
+              FinancePlanReferralsControllerCreate201ResponseBuilder b)]) =
+      _$FinancePlanReferralsControllerCreate201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinancePlanReferralsControllerCreate201ResponseBuilder b,
-  ) => b;
+          FinancePlanReferralsControllerCreate201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinancePlanReferralsControllerCreate201Response>
-  get serializer =>
-      _$FinancePlanReferralsControllerCreate201ResponseSerializer();
+      get serializer =>
+          _$FinancePlanReferralsControllerCreate201ResponseSerializer();
 }
 
 class _$FinancePlanReferralsControllerCreate201ResponseSerializer
@@ -59,7 +58,7 @@ class _$FinancePlanReferralsControllerCreate201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     FinancePlanReferralsControllerCreate201Response,
-    _$FinancePlanReferralsControllerCreate201Response,
+    _$FinancePlanReferralsControllerCreate201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$FinancePlanReferralsControllerCreate201ResponseSerializer
     FinancePlanReferralsControllerCreate201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -131,9 +128,8 @@ class _$FinancePlanReferralsControllerCreate201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinanceAdjustmentsReferralResponseDto,
-            ),
+            specifiedType:
+                const FullType(FinanceAdjustmentsReferralResponseDto),
           ) as FinanceAdjustmentsReferralResponseDto;
           result.data.replace(valueDes);
           break;

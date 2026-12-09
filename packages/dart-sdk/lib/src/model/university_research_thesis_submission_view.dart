@@ -19,10 +19,8 @@ part 'university_research_thesis_submission_view.g.dart';
 @BuiltValue()
 abstract class UniversityResearchThesisSubmissionView
     implements
-        Built<
-          UniversityResearchThesisSubmissionView,
-          UniversityResearchThesisSubmissionViewBuilder
-        > {
+        Built<UniversityResearchThesisSubmissionView,
+            UniversityResearchThesisSubmissionViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -40,9 +38,9 @@ abstract class UniversityResearchThesisSubmissionView
 
   UniversityResearchThesisSubmissionView._();
 
-  factory UniversityResearchThesisSubmissionView([
-    void updates(UniversityResearchThesisSubmissionViewBuilder b),
-  ]) = _$UniversityResearchThesisSubmissionView;
+  factory UniversityResearchThesisSubmissionView(
+          [void updates(UniversityResearchThesisSubmissionViewBuilder b)]) =
+      _$UniversityResearchThesisSubmissionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityResearchThesisSubmissionViewBuilder b) => b;
@@ -57,7 +55,7 @@ class _$UniversityResearchThesisSubmissionViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityResearchThesisSubmissionView,
-    _$UniversityResearchThesisSubmissionView,
+    _$UniversityResearchThesisSubmissionView
   ];
 
   @override
@@ -101,11 +99,9 @@ class _$UniversityResearchThesisSubmissionViewSerializer
     UniversityResearchThesisSubmissionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

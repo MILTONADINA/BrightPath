@@ -70,9 +70,9 @@ abstract class LabMaintenanceResponseDto
 
   LabMaintenanceResponseDto._();
 
-  factory LabMaintenanceResponseDto([
-    void updates(LabMaintenanceResponseDtoBuilder b),
-  ]) = _$LabMaintenanceResponseDto;
+  factory LabMaintenanceResponseDto(
+          [void updates(LabMaintenanceResponseDtoBuilder b)]) =
+      _$LabMaintenanceResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LabMaintenanceResponseDtoBuilder b) => b;
@@ -87,7 +87,7 @@ class _$LabMaintenanceResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     LabMaintenanceResponseDto,
-    _$LabMaintenanceResponseDto,
+    _$LabMaintenanceResponseDto
   ];
 
   @override
@@ -183,11 +183,9 @@ class _$LabMaintenanceResponseDtoSerializer
     LabMaintenanceResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

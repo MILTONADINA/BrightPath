@@ -20,10 +20,8 @@ part 'tertiary_equivalency_controller_evaluate201_response.g.dart';
 @BuiltValue()
 abstract class TertiaryEquivalencyControllerEvaluate201Response
     implements
-        Built<
-          TertiaryEquivalencyControllerEvaluate201Response,
-          TertiaryEquivalencyControllerEvaluate201ResponseBuilder
-        > {
+        Built<TertiaryEquivalencyControllerEvaluate201Response,
+            TertiaryEquivalencyControllerEvaluate201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class TertiaryEquivalencyControllerEvaluate201Response
 
   TertiaryEquivalencyControllerEvaluate201Response._();
 
-  factory TertiaryEquivalencyControllerEvaluate201Response([
-    void updates(TertiaryEquivalencyControllerEvaluate201ResponseBuilder b),
-  ]) = _$TertiaryEquivalencyControllerEvaluate201Response;
+  factory TertiaryEquivalencyControllerEvaluate201Response(
+          [void updates(
+              TertiaryEquivalencyControllerEvaluate201ResponseBuilder b)]) =
+      _$TertiaryEquivalencyControllerEvaluate201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryEquivalencyControllerEvaluate201ResponseBuilder b,
-  ) => b;
+          TertiaryEquivalencyControllerEvaluate201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryEquivalencyControllerEvaluate201Response>
-  get serializer =>
-      _$TertiaryEquivalencyControllerEvaluate201ResponseSerializer();
+      get serializer =>
+          _$TertiaryEquivalencyControllerEvaluate201ResponseSerializer();
 }
 
 class _$TertiaryEquivalencyControllerEvaluate201ResponseSerializer
@@ -59,7 +58,7 @@ class _$TertiaryEquivalencyControllerEvaluate201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryEquivalencyControllerEvaluate201Response,
-    _$TertiaryEquivalencyControllerEvaluate201Response,
+    _$TertiaryEquivalencyControllerEvaluate201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$TertiaryEquivalencyControllerEvaluate201ResponseSerializer
     TertiaryEquivalencyControllerEvaluate201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

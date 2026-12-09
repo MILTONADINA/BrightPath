@@ -23,10 +23,8 @@ part 'record_boundary_statement_page_response_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundaryStatementPageResponseDto
     implements
-        Built<
-          RecordBoundaryStatementPageResponseDto,
-          RecordBoundaryStatementPageResponseDtoBuilder
-        > {
+        Built<RecordBoundaryStatementPageResponseDto,
+            RecordBoundaryStatementPageResponseDtoBuilder> {
   /// Rows of the requested kind, exact money strings with row currency
   @BuiltValueField(wireName: r'data')
   BuiltList<JsonObject> get data;
@@ -43,9 +41,9 @@ abstract class RecordBoundaryStatementPageResponseDto
 
   RecordBoundaryStatementPageResponseDto._();
 
-  factory RecordBoundaryStatementPageResponseDto([
-    void updates(RecordBoundaryStatementPageResponseDtoBuilder b),
-  ]) = _$RecordBoundaryStatementPageResponseDto;
+  factory RecordBoundaryStatementPageResponseDto(
+          [void updates(RecordBoundaryStatementPageResponseDtoBuilder b)]) =
+      _$RecordBoundaryStatementPageResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundaryStatementPageResponseDtoBuilder b) => b;
@@ -60,7 +58,7 @@ class _$RecordBoundaryStatementPageResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundaryStatementPageResponseDto,
-    _$RecordBoundaryStatementPageResponseDto,
+    _$RecordBoundaryStatementPageResponseDto
   ];
 
   @override
@@ -79,9 +77,8 @@ class _$RecordBoundaryStatementPageResponseDtoSerializer
     yield r'totals';
     yield serializers.serialize(
       object.totals,
-      specifiedType: const FullType(BuiltList, [
-        FullType(RecordBoundaryStatementCurrencyTotalDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(RecordBoundaryStatementCurrencyTotalDto)]),
     );
     yield r'page';
     yield serializers.serialize(
@@ -101,11 +98,9 @@ class _$RecordBoundaryStatementPageResponseDtoSerializer
     RecordBoundaryStatementPageResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -130,9 +125,8 @@ class _$RecordBoundaryStatementPageResponseDtoSerializer
         case r'totals':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RecordBoundaryStatementCurrencyTotalDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(RecordBoundaryStatementCurrencyTotalDto)]),
           ) as BuiltList<RecordBoundaryStatementCurrencyTotalDto>;
           result.totals.replace(valueDes);
           break;

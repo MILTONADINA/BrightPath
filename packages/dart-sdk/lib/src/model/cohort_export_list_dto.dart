@@ -59,7 +59,7 @@ class _$CohortExportListDtoSerializer
   @override
   final Iterable<Type> types = const [
     CohortExportListDto,
-    _$CohortExportListDto,
+    _$CohortExportListDto
   ];
 
   @override
@@ -112,11 +112,9 @@ class _$CohortExportListDtoSerializer
     CohortExportListDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,9 +132,8 @@ class _$CohortExportListDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CohortExportJobDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(CohortExportJobDto)]),
           ) as BuiltList<CohortExportJobDto>;
           result.items.replace(valueDes);
           break;

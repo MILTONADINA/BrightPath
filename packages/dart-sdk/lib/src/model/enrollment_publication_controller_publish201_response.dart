@@ -20,10 +20,8 @@ part 'enrollment_publication_controller_publish201_response.g.dart';
 @BuiltValue()
 abstract class EnrollmentPublicationControllerPublish201Response
     implements
-        Built<
-          EnrollmentPublicationControllerPublish201Response,
-          EnrollmentPublicationControllerPublish201ResponseBuilder
-        > {
+        Built<EnrollmentPublicationControllerPublish201Response,
+            EnrollmentPublicationControllerPublish201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class EnrollmentPublicationControllerPublish201Response
 
   EnrollmentPublicationControllerPublish201Response._();
 
-  factory EnrollmentPublicationControllerPublish201Response([
-    void updates(EnrollmentPublicationControllerPublish201ResponseBuilder b),
-  ]) = _$EnrollmentPublicationControllerPublish201Response;
+  factory EnrollmentPublicationControllerPublish201Response(
+          [void updates(
+              EnrollmentPublicationControllerPublish201ResponseBuilder b)]) =
+      _$EnrollmentPublicationControllerPublish201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    EnrollmentPublicationControllerPublish201ResponseBuilder b,
-  ) => b;
+          EnrollmentPublicationControllerPublish201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<EnrollmentPublicationControllerPublish201Response>
-  get serializer =>
-      _$EnrollmentPublicationControllerPublish201ResponseSerializer();
+      get serializer =>
+          _$EnrollmentPublicationControllerPublish201ResponseSerializer();
 }
 
 class _$EnrollmentPublicationControllerPublish201ResponseSerializer
@@ -59,7 +58,7 @@ class _$EnrollmentPublicationControllerPublish201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     EnrollmentPublicationControllerPublish201Response,
-    _$EnrollmentPublicationControllerPublish201Response,
+    _$EnrollmentPublicationControllerPublish201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$EnrollmentPublicationControllerPublish201ResponseSerializer
     EnrollmentPublicationControllerPublish201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

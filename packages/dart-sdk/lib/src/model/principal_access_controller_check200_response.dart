@@ -20,10 +20,8 @@ part 'principal_access_controller_check200_response.g.dart';
 @BuiltValue()
 abstract class PrincipalAccessControllerCheck200Response
     implements
-        Built<
-          PrincipalAccessControllerCheck200Response,
-          PrincipalAccessControllerCheck200ResponseBuilder
-        > {
+        Built<PrincipalAccessControllerCheck200Response,
+            PrincipalAccessControllerCheck200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class PrincipalAccessControllerCheck200Response
 
   PrincipalAccessControllerCheck200Response._();
 
-  factory PrincipalAccessControllerCheck200Response([
-    void updates(PrincipalAccessControllerCheck200ResponseBuilder b),
-  ]) = _$PrincipalAccessControllerCheck200Response;
+  factory PrincipalAccessControllerCheck200Response(
+          [void updates(PrincipalAccessControllerCheck200ResponseBuilder b)]) =
+      _$PrincipalAccessControllerCheck200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrincipalAccessControllerCheck200ResponseBuilder b) =>
@@ -56,7 +54,7 @@ class _$PrincipalAccessControllerCheck200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     PrincipalAccessControllerCheck200Response,
-    _$PrincipalAccessControllerCheck200Response,
+    _$PrincipalAccessControllerCheck200Response
   ];
 
   @override
@@ -99,11 +97,9 @@ class _$PrincipalAccessControllerCheck200ResponseSerializer
     PrincipalAccessControllerCheck200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

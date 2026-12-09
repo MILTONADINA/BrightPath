@@ -42,7 +42,7 @@ class _$LmsForumListPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsForumListPageDto,
-    _$LmsForumListPageDto,
+    _$LmsForumListPageDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$LmsForumListPageDtoSerializer
     LmsForumListPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -95,9 +93,8 @@ class _$LmsForumListPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsForumListItemDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(LmsForumListItemDto)]),
           ) as BuiltList<LmsForumListItemDto>;
           result.items.replace(valueDes);
           break;

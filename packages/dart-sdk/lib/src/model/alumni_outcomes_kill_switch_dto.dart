@@ -25,9 +25,9 @@ abstract class AlumniOutcomesKillSwitchDto
 
   AlumniOutcomesKillSwitchDto._();
 
-  factory AlumniOutcomesKillSwitchDto([
-    void updates(AlumniOutcomesKillSwitchDtoBuilder b),
-  ]) = _$AlumniOutcomesKillSwitchDto;
+  factory AlumniOutcomesKillSwitchDto(
+          [void updates(AlumniOutcomesKillSwitchDtoBuilder b)]) =
+      _$AlumniOutcomesKillSwitchDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniOutcomesKillSwitchDtoBuilder b) => b;
@@ -42,7 +42,7 @@ class _$AlumniOutcomesKillSwitchDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniOutcomesKillSwitchDto,
-    _$AlumniOutcomesKillSwitchDto,
+    _$AlumniOutcomesKillSwitchDto
   ];
 
   @override
@@ -71,11 +71,9 @@ class _$AlumniOutcomesKillSwitchDtoSerializer
     AlumniOutcomesKillSwitchDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

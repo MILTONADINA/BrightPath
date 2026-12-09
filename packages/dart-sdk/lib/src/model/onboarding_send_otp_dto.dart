@@ -37,7 +37,7 @@ class _$OnboardingSendOtpDtoSerializer
   @override
   final Iterable<Type> types = const [
     OnboardingSendOtpDto,
-    _$OnboardingSendOtpDto,
+    _$OnboardingSendOtpDto
   ];
 
   @override
@@ -61,11 +61,9 @@ class _$OnboardingSendOtpDtoSerializer
     OnboardingSendOtpDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

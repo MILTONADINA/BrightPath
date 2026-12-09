@@ -19,10 +19,8 @@ part 'conduct_custody_event_response_view.g.dart';
 @BuiltValue()
 abstract class ConductCustodyEventResponseView
     implements
-        Built<
-          ConductCustodyEventResponseView,
-          ConductCustodyEventResponseViewBuilder
-        > {
+        Built<ConductCustodyEventResponseView,
+            ConductCustodyEventResponseViewBuilder> {
   @BuiltValueField(wireName: r'seq')
   int get seq;
 
@@ -40,9 +38,9 @@ abstract class ConductCustodyEventResponseView
 
   ConductCustodyEventResponseView._();
 
-  factory ConductCustodyEventResponseView([
-    void updates(ConductCustodyEventResponseViewBuilder b),
-  ]) = _$ConductCustodyEventResponseView;
+  factory ConductCustodyEventResponseView(
+          [void updates(ConductCustodyEventResponseViewBuilder b)]) =
+      _$ConductCustodyEventResponseView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConductCustodyEventResponseViewBuilder b) => b;
@@ -57,7 +55,7 @@ class _$ConductCustodyEventResponseViewSerializer
   @override
   final Iterable<Type> types = const [
     ConductCustodyEventResponseView,
-    _$ConductCustodyEventResponseView,
+    _$ConductCustodyEventResponseView
   ];
 
   @override
@@ -69,7 +67,10 @@ class _$ConductCustodyEventResponseViewSerializer
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'seq';
-    yield serializers.serialize(object.seq, specifiedType: const FullType(int));
+    yield serializers.serialize(
+      object.seq,
+      specifiedType: const FullType(int),
+    );
     yield r'kind';
     yield serializers.serialize(
       object.kind,
@@ -98,11 +99,9 @@ class _$ConductCustodyEventResponseViewSerializer
     ConductCustodyEventResponseView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -27,9 +27,9 @@ abstract class LmsUnlockingEdgeResponseDto
 
   LmsUnlockingEdgeResponseDto._();
 
-  factory LmsUnlockingEdgeResponseDto([
-    void updates(LmsUnlockingEdgeResponseDtoBuilder b),
-  ]) = _$LmsUnlockingEdgeResponseDto;
+  factory LmsUnlockingEdgeResponseDto(
+          [void updates(LmsUnlockingEdgeResponseDtoBuilder b)]) =
+      _$LmsUnlockingEdgeResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsUnlockingEdgeResponseDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$LmsUnlockingEdgeResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsUnlockingEdgeResponseDto,
-    _$LmsUnlockingEdgeResponseDto,
+    _$LmsUnlockingEdgeResponseDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$LmsUnlockingEdgeResponseDtoSerializer
     LmsUnlockingEdgeResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

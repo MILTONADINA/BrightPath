@@ -26,10 +26,8 @@ part 'comm_dispatch_recipient_state_dto.g.dart';
 @BuiltValue()
 abstract class CommDispatchRecipientStateDto
     implements
-        Built<
-          CommDispatchRecipientStateDto,
-          CommDispatchRecipientStateDtoBuilder
-        > {
+        Built<CommDispatchRecipientStateDto,
+            CommDispatchRecipientStateDtoBuilder> {
   /// The one provider operation for this recipient and channel
   @BuiltValueField(wireName: r'operation_ref')
   String get operationRef;
@@ -72,9 +70,9 @@ abstract class CommDispatchRecipientStateDto
 
   CommDispatchRecipientStateDto._();
 
-  factory CommDispatchRecipientStateDto([
-    void updates(CommDispatchRecipientStateDtoBuilder b),
-  ]) = _$CommDispatchRecipientStateDto;
+  factory CommDispatchRecipientStateDto(
+          [void updates(CommDispatchRecipientStateDtoBuilder b)]) =
+      _$CommDispatchRecipientStateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommDispatchRecipientStateDtoBuilder b) => b;
@@ -89,7 +87,7 @@ class _$CommDispatchRecipientStateDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommDispatchRecipientStateDto,
-    _$CommDispatchRecipientStateDto,
+    _$CommDispatchRecipientStateDto
   ];
 
   @override
@@ -173,11 +171,9 @@ class _$CommDispatchRecipientStateDtoSerializer
     CommDispatchRecipientStateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -216,9 +212,8 @@ class _$CommDispatchRecipientStateDtoSerializer
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CommDispatchRecipientStateDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(CommDispatchRecipientStateDtoOutcomeEnum),
           ) as CommDispatchRecipientStateDtoOutcomeEnum;
           result.outcome = valueDes;
           break;

@@ -18,10 +18,8 @@ part 'principal_capabilities_exit_fence_dto.g.dart';
 @BuiltValue()
 abstract class PrincipalCapabilitiesExitFenceDto
     implements
-        Built<
-          PrincipalCapabilitiesExitFenceDto,
-          PrincipalCapabilitiesExitFenceDtoBuilder
-        > {
+        Built<PrincipalCapabilitiesExitFenceDto,
+            PrincipalCapabilitiesExitFenceDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -37,9 +35,9 @@ abstract class PrincipalCapabilitiesExitFenceDto
 
   PrincipalCapabilitiesExitFenceDto._();
 
-  factory PrincipalCapabilitiesExitFenceDto([
-    void updates(PrincipalCapabilitiesExitFenceDtoBuilder b),
-  ]) = _$PrincipalCapabilitiesExitFenceDto;
+  factory PrincipalCapabilitiesExitFenceDto(
+          [void updates(PrincipalCapabilitiesExitFenceDtoBuilder b)]) =
+      _$PrincipalCapabilitiesExitFenceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrincipalCapabilitiesExitFenceDtoBuilder b) => b;
@@ -54,7 +52,7 @@ class _$PrincipalCapabilitiesExitFenceDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrincipalCapabilitiesExitFenceDto,
-    _$PrincipalCapabilitiesExitFenceDto,
+    _$PrincipalCapabilitiesExitFenceDto
   ];
 
   @override
@@ -93,11 +91,9 @@ class _$PrincipalCapabilitiesExitFenceDtoSerializer
     PrincipalCapabilitiesExitFenceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

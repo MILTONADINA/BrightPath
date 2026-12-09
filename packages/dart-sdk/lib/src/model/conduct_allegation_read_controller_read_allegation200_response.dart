@@ -20,10 +20,8 @@ part 'conduct_allegation_read_controller_read_allegation200_response.g.dart';
 @BuiltValue()
 abstract class ConductAllegationReadControllerReadAllegation200Response
     implements
-        Built<
-          ConductAllegationReadControllerReadAllegation200Response,
-          ConductAllegationReadControllerReadAllegation200ResponseBuilder
-        > {
+        Built<ConductAllegationReadControllerReadAllegation200Response,
+            ConductAllegationReadControllerReadAllegation200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class ConductAllegationReadControllerReadAllegation200Response
 
   ConductAllegationReadControllerReadAllegation200Response._();
 
-  factory ConductAllegationReadControllerReadAllegation200Response([
-    void updates(
-      ConductAllegationReadControllerReadAllegation200ResponseBuilder b,
-    ),
-  ]) = _$ConductAllegationReadControllerReadAllegation200Response;
+  factory ConductAllegationReadControllerReadAllegation200Response(
+      [void updates(
+          ConductAllegationReadControllerReadAllegation200ResponseBuilder
+              b)]) = _$ConductAllegationReadControllerReadAllegation200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ConductAllegationReadControllerReadAllegation200ResponseBuilder b,
-  ) => b;
+          ConductAllegationReadControllerReadAllegation200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ConductAllegationReadControllerReadAllegation200Response>
-  get serializer =>
-      _$ConductAllegationReadControllerReadAllegation200ResponseSerializer();
+      get serializer =>
+          _$ConductAllegationReadControllerReadAllegation200ResponseSerializer();
 }
 
 class _$ConductAllegationReadControllerReadAllegation200ResponseSerializer
     implements
         PrimitiveSerializer<
-          ConductAllegationReadControllerReadAllegation200Response
-        > {
+            ConductAllegationReadControllerReadAllegation200Response> {
   @override
   final Iterable<Type> types = const [
     ConductAllegationReadControllerReadAllegation200Response,
-    _$ConductAllegationReadControllerReadAllegation200Response,
+    _$ConductAllegationReadControllerReadAllegation200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$ConductAllegationReadControllerReadAllegation200ResponseSerializer
     ConductAllegationReadControllerReadAllegation200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$ConductAllegationReadControllerReadAllegation200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required ConductAllegationReadControllerReadAllegation200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

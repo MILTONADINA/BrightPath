@@ -19,10 +19,8 @@ part 'university_research_correction_cycle_view.g.dart';
 @BuiltValue()
 abstract class UniversityResearchCorrectionCycleView
     implements
-        Built<
-          UniversityResearchCorrectionCycleView,
-          UniversityResearchCorrectionCycleViewBuilder
-        > {
+        Built<UniversityResearchCorrectionCycleView,
+            UniversityResearchCorrectionCycleViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -40,9 +38,9 @@ abstract class UniversityResearchCorrectionCycleView
 
   UniversityResearchCorrectionCycleView._();
 
-  factory UniversityResearchCorrectionCycleView([
-    void updates(UniversityResearchCorrectionCycleViewBuilder b),
-  ]) = _$UniversityResearchCorrectionCycleView;
+  factory UniversityResearchCorrectionCycleView(
+          [void updates(UniversityResearchCorrectionCycleViewBuilder b)]) =
+      _$UniversityResearchCorrectionCycleView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityResearchCorrectionCycleViewBuilder b) => b;
@@ -57,7 +55,7 @@ class _$UniversityResearchCorrectionCycleViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityResearchCorrectionCycleView,
-    _$UniversityResearchCorrectionCycleView,
+    _$UniversityResearchCorrectionCycleView
   ];
 
   @override
@@ -101,11 +99,9 @@ class _$UniversityResearchCorrectionCycleViewSerializer
     UniversityResearchCorrectionCycleView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

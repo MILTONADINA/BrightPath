@@ -20,10 +20,8 @@ part 'health_controller_get_database_health200_response.g.dart';
 @BuiltValue()
 abstract class HealthControllerGetDatabaseHealth200Response
     implements
-        Built<
-          HealthControllerGetDatabaseHealth200Response,
-          HealthControllerGetDatabaseHealth200ResponseBuilder
-        > {
+        Built<HealthControllerGetDatabaseHealth200Response,
+            HealthControllerGetDatabaseHealth200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class HealthControllerGetDatabaseHealth200Response
 
   HealthControllerGetDatabaseHealth200Response._();
 
-  factory HealthControllerGetDatabaseHealth200Response([
-    void updates(HealthControllerGetDatabaseHealth200ResponseBuilder b),
-  ]) = _$HealthControllerGetDatabaseHealth200Response;
+  factory HealthControllerGetDatabaseHealth200Response(
+          [void updates(
+              HealthControllerGetDatabaseHealth200ResponseBuilder b)]) =
+      _$HealthControllerGetDatabaseHealth200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    HealthControllerGetDatabaseHealth200ResponseBuilder b,
-  ) => b;
+          HealthControllerGetDatabaseHealth200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<HealthControllerGetDatabaseHealth200Response>
-  get serializer => _$HealthControllerGetDatabaseHealth200ResponseSerializer();
+      get serializer =>
+          _$HealthControllerGetDatabaseHealth200ResponseSerializer();
 }
 
 class _$HealthControllerGetDatabaseHealth200ResponseSerializer
@@ -58,7 +58,7 @@ class _$HealthControllerGetDatabaseHealth200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     HealthControllerGetDatabaseHealth200Response,
-    _$HealthControllerGetDatabaseHealth200Response,
+    _$HealthControllerGetDatabaseHealth200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$HealthControllerGetDatabaseHealth200ResponseSerializer
     HealthControllerGetDatabaseHealth200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -130,9 +128,8 @@ class _$HealthControllerGetDatabaseHealth200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ApiDtoErrorsDatabaseHealthResponseDto,
-            ),
+            specifiedType:
+                const FullType(ApiDtoErrorsDatabaseHealthResponseDto),
           ) as ApiDtoErrorsDatabaseHealthResponseDto;
           result.data.replace(valueDes);
           break;

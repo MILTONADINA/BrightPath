@@ -28,10 +28,8 @@ part 'institution_rules_curriculum_version_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionRulesCurriculumVersionDto
     implements
-        Built<
-          InstitutionRulesCurriculumVersionDto,
-          InstitutionRulesCurriculumVersionDtoBuilder
-        > {
+        Built<InstitutionRulesCurriculumVersionDto,
+            InstitutionRulesCurriculumVersionDtoBuilder> {
   /// Leaf school (ADR-006).
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
@@ -65,9 +63,9 @@ abstract class InstitutionRulesCurriculumVersionDto
 
   InstitutionRulesCurriculumVersionDto._();
 
-  factory InstitutionRulesCurriculumVersionDto([
-    void updates(InstitutionRulesCurriculumVersionDtoBuilder b),
-  ]) = _$InstitutionRulesCurriculumVersionDto;
+  factory InstitutionRulesCurriculumVersionDto(
+          [void updates(InstitutionRulesCurriculumVersionDtoBuilder b)]) =
+      _$InstitutionRulesCurriculumVersionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionRulesCurriculumVersionDtoBuilder b) => b;
@@ -82,7 +80,7 @@ class _$InstitutionRulesCurriculumVersionDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionRulesCurriculumVersionDto,
-    _$InstitutionRulesCurriculumVersionDto,
+    _$InstitutionRulesCurriculumVersionDto
   ];
 
   @override
@@ -156,11 +154,9 @@ class _$InstitutionRulesCurriculumVersionDtoSerializer
     InstitutionRulesCurriculumVersionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -230,9 +226,8 @@ class _$InstitutionRulesCurriculumVersionDtoSerializer
         case r'practical':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              InstitutionRulesPracticalDto,
-            ),
+            specifiedType:
+                const FullType.nullable(InstitutionRulesPracticalDto),
           ) as InstitutionRulesPracticalDto?;
           if (valueDes == null) continue;
           result.practical.replace(valueDes);
@@ -240,9 +235,8 @@ class _$InstitutionRulesCurriculumVersionDtoSerializer
         case r'attachment':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              InstitutionRulesAttachmentDto,
-            ),
+            specifiedType:
+                const FullType.nullable(InstitutionRulesAttachmentDto),
           ) as InstitutionRulesAttachmentDto?;
           if (valueDes == null) continue;
           result.attachment.replace(valueDes);

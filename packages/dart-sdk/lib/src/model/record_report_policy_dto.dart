@@ -31,9 +31,8 @@ abstract class RecordReportPolicyDto
 
   RecordReportPolicyDto._();
 
-  factory RecordReportPolicyDto([
-    void updates(RecordReportPolicyDtoBuilder b),
-  ]) = _$RecordReportPolicyDto;
+  factory RecordReportPolicyDto(
+      [void updates(RecordReportPolicyDtoBuilder b)]) = _$RecordReportPolicyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordReportPolicyDtoBuilder b) => b;
@@ -48,7 +47,7 @@ class _$RecordReportPolicyDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordReportPolicyDto,
-    _$RecordReportPolicyDto,
+    _$RecordReportPolicyDto
   ];
 
   @override
@@ -82,11 +81,9 @@ class _$RecordReportPolicyDtoSerializer
     RecordReportPolicyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

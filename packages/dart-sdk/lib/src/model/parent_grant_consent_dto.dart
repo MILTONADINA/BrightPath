@@ -31,9 +31,8 @@ abstract class ParentGrantConsentDto
 
   ParentGrantConsentDto._();
 
-  factory ParentGrantConsentDto([
-    void updates(ParentGrantConsentDtoBuilder b),
-  ]) = _$ParentGrantConsentDto;
+  factory ParentGrantConsentDto(
+      [void updates(ParentGrantConsentDtoBuilder b)]) = _$ParentGrantConsentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ParentGrantConsentDtoBuilder b) => b;
@@ -48,7 +47,7 @@ class _$ParentGrantConsentDtoSerializer
   @override
   final Iterable<Type> types = const [
     ParentGrantConsentDto,
-    _$ParentGrantConsentDto,
+    _$ParentGrantConsentDto
   ];
 
   @override
@@ -82,11 +81,9 @@ class _$ParentGrantConsentDtoSerializer
     ParentGrantConsentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

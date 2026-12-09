@@ -18,10 +18,8 @@ part 'transcript_minimized_subject_response_dto.g.dart';
 @BuiltValue()
 abstract class TranscriptMinimizedSubjectResponseDto
     implements
-        Built<
-          TranscriptMinimizedSubjectResponseDto,
-          TranscriptMinimizedSubjectResponseDtoBuilder
-        > {
+        Built<TranscriptMinimizedSubjectResponseDto,
+            TranscriptMinimizedSubjectResponseDtoBuilder> {
   @BuiltValueField(wireName: r'subject')
   String? get subject;
 
@@ -37,9 +35,9 @@ abstract class TranscriptMinimizedSubjectResponseDto
 
   TranscriptMinimizedSubjectResponseDto._();
 
-  factory TranscriptMinimizedSubjectResponseDto([
-    void updates(TranscriptMinimizedSubjectResponseDtoBuilder b),
-  ]) = _$TranscriptMinimizedSubjectResponseDto;
+  factory TranscriptMinimizedSubjectResponseDto(
+          [void updates(TranscriptMinimizedSubjectResponseDtoBuilder b)]) =
+      _$TranscriptMinimizedSubjectResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TranscriptMinimizedSubjectResponseDtoBuilder b) => b;
@@ -54,7 +52,7 @@ class _$TranscriptMinimizedSubjectResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptMinimizedSubjectResponseDto,
-    _$TranscriptMinimizedSubjectResponseDto,
+    _$TranscriptMinimizedSubjectResponseDto
   ];
 
   @override
@@ -97,11 +95,9 @@ class _$TranscriptMinimizedSubjectResponseDtoSerializer
     TranscriptMinimizedSubjectResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

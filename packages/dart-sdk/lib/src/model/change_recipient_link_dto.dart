@@ -37,9 +37,9 @@ abstract class ChangeRecipientLinkDto
 
   ChangeRecipientLinkDto._();
 
-  factory ChangeRecipientLinkDto([
-    void updates(ChangeRecipientLinkDtoBuilder b),
-  ]) = _$ChangeRecipientLinkDto;
+  factory ChangeRecipientLinkDto(
+          [void updates(ChangeRecipientLinkDtoBuilder b)]) =
+      _$ChangeRecipientLinkDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ChangeRecipientLinkDtoBuilder b) => b;
@@ -54,7 +54,7 @@ class _$ChangeRecipientLinkDtoSerializer
   @override
   final Iterable<Type> types = const [
     ChangeRecipientLinkDto,
-    _$ChangeRecipientLinkDto,
+    _$ChangeRecipientLinkDto
   ];
 
   @override
@@ -95,11 +95,9 @@ class _$ChangeRecipientLinkDtoSerializer
     ChangeRecipientLinkDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

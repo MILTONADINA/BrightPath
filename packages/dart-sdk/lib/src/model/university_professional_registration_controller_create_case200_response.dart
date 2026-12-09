@@ -20,10 +20,8 @@ part 'university_professional_registration_controller_create_case200_response.g.
 @BuiltValue()
 abstract class UniversityProfessionalRegistrationControllerCreateCase200Response
     implements
-        Built<
-          UniversityProfessionalRegistrationControllerCreateCase200Response,
-          UniversityProfessionalRegistrationControllerCreateCase200ResponseBuilder
-        > {
+        Built<UniversityProfessionalRegistrationControllerCreateCase200Response,
+            UniversityProfessionalRegistrationControllerCreateCase200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,35 +36,33 @@ abstract class UniversityProfessionalRegistrationControllerCreateCase200Response
 
   UniversityProfessionalRegistrationControllerCreateCase200Response._();
 
-  factory UniversityProfessionalRegistrationControllerCreateCase200Response([
-    void updates(
-      UniversityProfessionalRegistrationControllerCreateCase200ResponseBuilder
-      b,
-    ),
-  ]) = _$UniversityProfessionalRegistrationControllerCreateCase200Response;
+  factory UniversityProfessionalRegistrationControllerCreateCase200Response(
+          [void updates(
+              UniversityProfessionalRegistrationControllerCreateCase200ResponseBuilder
+                  b)]) =
+      _$UniversityProfessionalRegistrationControllerCreateCase200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityProfessionalRegistrationControllerCreateCase200ResponseBuilder b,
-  ) => b;
+          UniversityProfessionalRegistrationControllerCreateCase200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    UniversityProfessionalRegistrationControllerCreateCase200Response
-  >
-  get serializer =>
-      _$UniversityProfessionalRegistrationControllerCreateCase200ResponseSerializer();
+          UniversityProfessionalRegistrationControllerCreateCase200Response>
+      get serializer =>
+          _$UniversityProfessionalRegistrationControllerCreateCase200ResponseSerializer();
 }
 
 class _$UniversityProfessionalRegistrationControllerCreateCase200ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityProfessionalRegistrationControllerCreateCase200Response
-        > {
+            UniversityProfessionalRegistrationControllerCreateCase200Response> {
   @override
   final Iterable<Type> types = const [
     UniversityProfessionalRegistrationControllerCreateCase200Response,
-    _$UniversityProfessionalRegistrationControllerCreateCase200Response,
+    _$UniversityProfessionalRegistrationControllerCreateCase200Response
   ];
 
   @override
@@ -110,11 +106,9 @@ class _$UniversityProfessionalRegistrationControllerCreateCase200ResponseSeriali
     UniversityProfessionalRegistrationControllerCreateCase200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,7 +117,7 @@ class _$UniversityProfessionalRegistrationControllerCreateCase200ResponseSeriali
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityProfessionalRegistrationControllerCreateCase200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

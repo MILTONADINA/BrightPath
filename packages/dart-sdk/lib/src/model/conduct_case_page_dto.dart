@@ -53,9 +53,8 @@ class _$ConductCasePageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ConductCaseSummaryDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(ConductCaseSummaryDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -72,11 +71,9 @@ class _$ConductCasePageDtoSerializer
     ConductCasePageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -94,9 +91,8 @@ class _$ConductCasePageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ConductCaseSummaryDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(ConductCaseSummaryDto)]),
           ) as BuiltList<ConductCaseSummaryDto>;
           result.items.replace(valueDes);
           break;

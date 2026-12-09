@@ -20,10 +20,8 @@ part 'conduct_custody_read_response_view.g.dart';
 @BuiltValue()
 abstract class ConductCustodyReadResponseView
     implements
-        Built<
-          ConductCustodyReadResponseView,
-          ConductCustodyReadResponseViewBuilder
-        > {
+        Built<ConductCustodyReadResponseView,
+            ConductCustodyReadResponseViewBuilder> {
   @BuiltValueField(wireName: r'evidence_id')
   String get evidenceId;
 
@@ -38,9 +36,9 @@ abstract class ConductCustodyReadResponseView
 
   ConductCustodyReadResponseView._();
 
-  factory ConductCustodyReadResponseView([
-    void updates(ConductCustodyReadResponseViewBuilder b),
-  ]) = _$ConductCustodyReadResponseView;
+  factory ConductCustodyReadResponseView(
+          [void updates(ConductCustodyReadResponseViewBuilder b)]) =
+      _$ConductCustodyReadResponseView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConductCustodyReadResponseViewBuilder b) => b;
@@ -55,7 +53,7 @@ class _$ConductCustodyReadResponseViewSerializer
   @override
   final Iterable<Type> types = const [
     ConductCustodyReadResponseView,
-    _$ConductCustodyReadResponseView,
+    _$ConductCustodyReadResponseView
   ];
 
   @override
@@ -86,9 +84,8 @@ class _$ConductCustodyReadResponseViewSerializer
     yield r'events';
     yield serializers.serialize(
       object.events,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ConductCustodyEventResponseView),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(ConductCustodyEventResponseView)]),
     );
   }
 
@@ -98,11 +95,9 @@ class _$ConductCustodyReadResponseViewSerializer
     ConductCustodyReadResponseView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -142,9 +137,8 @@ class _$ConductCustodyReadResponseViewSerializer
         case r'events':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ConductCustodyEventResponseView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ConductCustodyEventResponseView)]),
           ) as BuiltList<ConductCustodyEventResponseView>;
           result.events.replace(valueDes);
           break;

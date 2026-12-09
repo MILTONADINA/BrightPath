@@ -20,10 +20,8 @@ part 'admissions_lead_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class AdmissionsLeadControllerList200Response
     implements
-        Built<
-          AdmissionsLeadControllerList200Response,
-          AdmissionsLeadControllerList200ResponseBuilder
-        > {
+        Built<AdmissionsLeadControllerList200Response,
+            AdmissionsLeadControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class AdmissionsLeadControllerList200Response
 
   AdmissionsLeadControllerList200Response._();
 
-  factory AdmissionsLeadControllerList200Response([
-    void updates(AdmissionsLeadControllerList200ResponseBuilder b),
-  ]) = _$AdmissionsLeadControllerList200Response;
+  factory AdmissionsLeadControllerList200Response(
+          [void updates(AdmissionsLeadControllerList200ResponseBuilder b)]) =
+      _$AdmissionsLeadControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsLeadControllerList200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$AdmissionsLeadControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsLeadControllerList200Response,
-    _$AdmissionsLeadControllerList200Response,
+    _$AdmissionsLeadControllerList200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$AdmissionsLeadControllerList200ResponseSerializer
     AdmissionsLeadControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

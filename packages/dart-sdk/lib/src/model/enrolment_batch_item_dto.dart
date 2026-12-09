@@ -32,9 +32,8 @@ abstract class EnrolmentBatchItemDto
 
   EnrolmentBatchItemDto._();
 
-  factory EnrolmentBatchItemDto([
-    void updates(EnrolmentBatchItemDtoBuilder b),
-  ]) = _$EnrolmentBatchItemDto;
+  factory EnrolmentBatchItemDto(
+      [void updates(EnrolmentBatchItemDtoBuilder b)]) = _$EnrolmentBatchItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EnrolmentBatchItemDtoBuilder b) => b;
@@ -49,7 +48,7 @@ class _$EnrolmentBatchItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     EnrolmentBatchItemDto,
-    _$EnrolmentBatchItemDto,
+    _$EnrolmentBatchItemDto
   ];
 
   @override
@@ -88,11 +87,9 @@ class _$EnrolmentBatchItemDtoSerializer
     EnrolmentBatchItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

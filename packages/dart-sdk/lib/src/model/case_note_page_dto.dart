@@ -70,11 +70,9 @@ class _$CaseNotePageDtoSerializer
     CaseNotePageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -92,9 +90,8 @@ class _$CaseNotePageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CaseNoteVersionDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(CaseNoteVersionDto)]),
           ) as BuiltList<CaseNoteVersionDto>;
           result.items.replace(valueDes);
           break;

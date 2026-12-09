@@ -20,10 +20,8 @@ part 'learner_relationships_controller_establish200_response.g.dart';
 @BuiltValue()
 abstract class LearnerRelationshipsControllerEstablish200Response
     implements
-        Built<
-          LearnerRelationshipsControllerEstablish200Response,
-          LearnerRelationshipsControllerEstablish200ResponseBuilder
-        > {
+        Built<LearnerRelationshipsControllerEstablish200Response,
+            LearnerRelationshipsControllerEstablish200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class LearnerRelationshipsControllerEstablish200Response
 
   LearnerRelationshipsControllerEstablish200Response._();
 
-  factory LearnerRelationshipsControllerEstablish200Response([
-    void updates(LearnerRelationshipsControllerEstablish200ResponseBuilder b),
-  ]) = _$LearnerRelationshipsControllerEstablish200Response;
+  factory LearnerRelationshipsControllerEstablish200Response(
+          [void updates(
+              LearnerRelationshipsControllerEstablish200ResponseBuilder b)]) =
+      _$LearnerRelationshipsControllerEstablish200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LearnerRelationshipsControllerEstablish200ResponseBuilder b,
-  ) => b;
+          LearnerRelationshipsControllerEstablish200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LearnerRelationshipsControllerEstablish200Response>
-  get serializer =>
-      _$LearnerRelationshipsControllerEstablish200ResponseSerializer();
+      get serializer =>
+          _$LearnerRelationshipsControllerEstablish200ResponseSerializer();
 }
 
 class _$LearnerRelationshipsControllerEstablish200ResponseSerializer
     implements
         PrimitiveSerializer<
-          LearnerRelationshipsControllerEstablish200Response
-        > {
+            LearnerRelationshipsControllerEstablish200Response> {
   @override
   final Iterable<Type> types = const [
     LearnerRelationshipsControllerEstablish200Response,
-    _$LearnerRelationshipsControllerEstablish200Response,
+    _$LearnerRelationshipsControllerEstablish200Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$LearnerRelationshipsControllerEstablish200ResponseSerializer
     LearnerRelationshipsControllerEstablish200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

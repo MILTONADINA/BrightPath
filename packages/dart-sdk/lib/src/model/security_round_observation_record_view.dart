@@ -18,10 +18,8 @@ part 'security_round_observation_record_view.g.dart';
 @BuiltValue()
 abstract class SecurityRoundObservationRecordView
     implements
-        Built<
-          SecurityRoundObservationRecordView,
-          SecurityRoundObservationRecordViewBuilder
-        > {
+        Built<SecurityRoundObservationRecordView,
+            SecurityRoundObservationRecordViewBuilder> {
   @BuiltValueField(wireName: r'outcome')
   SecurityRoundObservationRecordViewOutcomeEnum get outcome;
   // enum outcomeEnum {  recorded,  duplicate_reconciled,  };
@@ -31,9 +29,9 @@ abstract class SecurityRoundObservationRecordView
 
   SecurityRoundObservationRecordView._();
 
-  factory SecurityRoundObservationRecordView([
-    void updates(SecurityRoundObservationRecordViewBuilder b),
-  ]) = _$SecurityRoundObservationRecordView;
+  factory SecurityRoundObservationRecordView(
+          [void updates(SecurityRoundObservationRecordViewBuilder b)]) =
+      _$SecurityRoundObservationRecordView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityRoundObservationRecordViewBuilder b) => b;
@@ -48,7 +46,7 @@ class _$SecurityRoundObservationRecordViewSerializer
   @override
   final Iterable<Type> types = const [
     SecurityRoundObservationRecordView,
-    _$SecurityRoundObservationRecordView,
+    _$SecurityRoundObservationRecordView
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$SecurityRoundObservationRecordViewSerializer
     yield r'outcome';
     yield serializers.serialize(
       object.outcome,
-      specifiedType: const FullType(
-        SecurityRoundObservationRecordViewOutcomeEnum,
-      ),
+      specifiedType:
+          const FullType(SecurityRoundObservationRecordViewOutcomeEnum),
     );
     yield r'observation';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$SecurityRoundObservationRecordViewSerializer
     SecurityRoundObservationRecordView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$SecurityRoundObservationRecordViewSerializer
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SecurityRoundObservationRecordViewOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(SecurityRoundObservationRecordViewOutcomeEnum),
           ) as SecurityRoundObservationRecordViewOutcomeEnum;
           result.outcome = valueDes;
           break;
@@ -149,14 +143,15 @@ class SecurityRoundObservationRecordViewOutcomeEnum extends EnumClass {
       _$securityRoundObservationRecordViewOutcomeEnum_recorded;
   @BuiltValueEnumConst(wireName: r'duplicate_reconciled')
   static const SecurityRoundObservationRecordViewOutcomeEnum
-  duplicateReconciled =
+      duplicateReconciled =
       _$securityRoundObservationRecordViewOutcomeEnum_duplicateReconciled;
 
   static Serializer<SecurityRoundObservationRecordViewOutcomeEnum>
-  get serializer => _$securityRoundObservationRecordViewOutcomeEnumSerializer;
+      get serializer =>
+          _$securityRoundObservationRecordViewOutcomeEnumSerializer;
 
   const SecurityRoundObservationRecordViewOutcomeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<SecurityRoundObservationRecordViewOutcomeEnum> get values =>
       _$securityRoundObservationRecordViewOutcomeEnumValues;

@@ -84,9 +84,9 @@ abstract class EnrollmentByClassItemDto
 
   EnrollmentByClassItemDto._();
 
-  factory EnrollmentByClassItemDto([
-    void updates(EnrollmentByClassItemDtoBuilder b),
-  ]) = _$EnrollmentByClassItemDto;
+  factory EnrollmentByClassItemDto(
+          [void updates(EnrollmentByClassItemDtoBuilder b)]) =
+      _$EnrollmentByClassItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EnrollmentByClassItemDtoBuilder b) => b;
@@ -101,7 +101,7 @@ class _$EnrollmentByClassItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     EnrollmentByClassItemDto,
-    _$EnrollmentByClassItemDto,
+    _$EnrollmentByClassItemDto
   ];
 
   @override
@@ -178,10 +178,8 @@ class _$EnrollmentByClassItemDtoSerializer
         ? null
         : serializers.serialize(
             object.transferDetails,
-            specifiedType: const FullType.nullable(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           );
     yield r'created_at';
     yield serializers.serialize(
@@ -213,11 +211,9 @@ class _$EnrollmentByClassItemDtoSerializer
     EnrollmentByClassItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -315,10 +311,8 @@ class _$EnrollmentByClassItemDtoSerializer
         case r'transfer_details':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>?;
           if (valueDes == null) continue;
           result.transferDetails.replace(valueDes);

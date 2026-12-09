@@ -20,10 +20,8 @@ part 'provider_webhook_delivery_controller_replay201_response.g.dart';
 @BuiltValue()
 abstract class ProviderWebhookDeliveryControllerReplay201Response
     implements
-        Built<
-          ProviderWebhookDeliveryControllerReplay201Response,
-          ProviderWebhookDeliveryControllerReplay201ResponseBuilder
-        > {
+        Built<ProviderWebhookDeliveryControllerReplay201Response,
+            ProviderWebhookDeliveryControllerReplay201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class ProviderWebhookDeliveryControllerReplay201Response
 
   ProviderWebhookDeliveryControllerReplay201Response._();
 
-  factory ProviderWebhookDeliveryControllerReplay201Response([
-    void updates(ProviderWebhookDeliveryControllerReplay201ResponseBuilder b),
-  ]) = _$ProviderWebhookDeliveryControllerReplay201Response;
+  factory ProviderWebhookDeliveryControllerReplay201Response(
+          [void updates(
+              ProviderWebhookDeliveryControllerReplay201ResponseBuilder b)]) =
+      _$ProviderWebhookDeliveryControllerReplay201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ProviderWebhookDeliveryControllerReplay201ResponseBuilder b,
-  ) => b;
+          ProviderWebhookDeliveryControllerReplay201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ProviderWebhookDeliveryControllerReplay201Response>
-  get serializer =>
-      _$ProviderWebhookDeliveryControllerReplay201ResponseSerializer();
+      get serializer =>
+          _$ProviderWebhookDeliveryControllerReplay201ResponseSerializer();
 }
 
 class _$ProviderWebhookDeliveryControllerReplay201ResponseSerializer
     implements
         PrimitiveSerializer<
-          ProviderWebhookDeliveryControllerReplay201Response
-        > {
+            ProviderWebhookDeliveryControllerReplay201Response> {
   @override
   final Iterable<Type> types = const [
     ProviderWebhookDeliveryControllerReplay201Response,
-    _$ProviderWebhookDeliveryControllerReplay201Response,
+    _$ProviderWebhookDeliveryControllerReplay201Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$ProviderWebhookDeliveryControllerReplay201ResponseSerializer
     ProviderWebhookDeliveryControllerReplay201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

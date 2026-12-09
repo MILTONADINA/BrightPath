@@ -46,9 +46,9 @@ abstract class LibraryCustodyTransitionDto
 
   LibraryCustodyTransitionDto._();
 
-  factory LibraryCustodyTransitionDto([
-    void updates(LibraryCustodyTransitionDtoBuilder b),
-  ]) = _$LibraryCustodyTransitionDto;
+  factory LibraryCustodyTransitionDto(
+          [void updates(LibraryCustodyTransitionDtoBuilder b)]) =
+      _$LibraryCustodyTransitionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LibraryCustodyTransitionDtoBuilder b) => b;
@@ -63,7 +63,7 @@ class _$LibraryCustodyTransitionDtoSerializer
   @override
   final Iterable<Type> types = const [
     LibraryCustodyTransitionDto,
-    _$LibraryCustodyTransitionDto,
+    _$LibraryCustodyTransitionDto
   ];
 
   @override
@@ -117,11 +117,9 @@ class _$LibraryCustodyTransitionDtoSerializer
     LibraryCustodyTransitionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

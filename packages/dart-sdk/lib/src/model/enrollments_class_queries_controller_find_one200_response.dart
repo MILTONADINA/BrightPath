@@ -20,10 +20,8 @@ part 'enrollments_class_queries_controller_find_one200_response.g.dart';
 @BuiltValue()
 abstract class EnrollmentsClassQueriesControllerFindOne200Response
     implements
-        Built<
-          EnrollmentsClassQueriesControllerFindOne200Response,
-          EnrollmentsClassQueriesControllerFindOne200ResponseBuilder
-        > {
+        Built<EnrollmentsClassQueriesControllerFindOne200Response,
+            EnrollmentsClassQueriesControllerFindOne200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class EnrollmentsClassQueriesControllerFindOne200Response
 
   EnrollmentsClassQueriesControllerFindOne200Response._();
 
-  factory EnrollmentsClassQueriesControllerFindOne200Response([
-    void updates(EnrollmentsClassQueriesControllerFindOne200ResponseBuilder b),
-  ]) = _$EnrollmentsClassQueriesControllerFindOne200Response;
+  factory EnrollmentsClassQueriesControllerFindOne200Response(
+          [void updates(
+              EnrollmentsClassQueriesControllerFindOne200ResponseBuilder b)]) =
+      _$EnrollmentsClassQueriesControllerFindOne200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    EnrollmentsClassQueriesControllerFindOne200ResponseBuilder b,
-  ) => b;
+          EnrollmentsClassQueriesControllerFindOne200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<EnrollmentsClassQueriesControllerFindOne200Response>
-  get serializer =>
-      _$EnrollmentsClassQueriesControllerFindOne200ResponseSerializer();
+      get serializer =>
+          _$EnrollmentsClassQueriesControllerFindOne200ResponseSerializer();
 }
 
 class _$EnrollmentsClassQueriesControllerFindOne200ResponseSerializer
     implements
         PrimitiveSerializer<
-          EnrollmentsClassQueriesControllerFindOne200Response
-        > {
+            EnrollmentsClassQueriesControllerFindOne200Response> {
   @override
   final Iterable<Type> types = const [
     EnrollmentsClassQueriesControllerFindOne200Response,
-    _$EnrollmentsClassQueriesControllerFindOne200Response,
+    _$EnrollmentsClassQueriesControllerFindOne200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$EnrollmentsClassQueriesControllerFindOne200ResponseSerializer
     EnrollmentsClassQueriesControllerFindOne200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

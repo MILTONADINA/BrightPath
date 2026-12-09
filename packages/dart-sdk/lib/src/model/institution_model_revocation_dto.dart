@@ -17,10 +17,8 @@ part 'institution_model_revocation_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelRevocationDto
     implements
-        Built<
-          InstitutionModelRevocationDto,
-          InstitutionModelRevocationDtoBuilder
-        > {
+        Built<InstitutionModelRevocationDto,
+            InstitutionModelRevocationDtoBuilder> {
   /// Leaf school organization (ADR-006); never the group root.
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
@@ -34,9 +32,9 @@ abstract class InstitutionModelRevocationDto
 
   InstitutionModelRevocationDto._();
 
-  factory InstitutionModelRevocationDto([
-    void updates(InstitutionModelRevocationDtoBuilder b),
-  ]) = _$InstitutionModelRevocationDto;
+  factory InstitutionModelRevocationDto(
+          [void updates(InstitutionModelRevocationDtoBuilder b)]) =
+      _$InstitutionModelRevocationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelRevocationDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$InstitutionModelRevocationDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelRevocationDto,
-    _$InstitutionModelRevocationDto,
+    _$InstitutionModelRevocationDto
   ];
 
   @override
@@ -85,11 +83,9 @@ class _$InstitutionModelRevocationDtoSerializer
     InstitutionModelRevocationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -41,9 +41,9 @@ abstract class TimetableDeliveryStateDto
 
   TimetableDeliveryStateDto._();
 
-  factory TimetableDeliveryStateDto([
-    void updates(TimetableDeliveryStateDtoBuilder b),
-  ]) = _$TimetableDeliveryStateDto;
+  factory TimetableDeliveryStateDto(
+          [void updates(TimetableDeliveryStateDtoBuilder b)]) =
+      _$TimetableDeliveryStateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableDeliveryStateDtoBuilder b) => b;
@@ -58,7 +58,7 @@ class _$TimetableDeliveryStateDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableDeliveryStateDto,
-    _$TimetableDeliveryStateDto,
+    _$TimetableDeliveryStateDto
   ];
 
   @override
@@ -109,11 +109,9 @@ class _$TimetableDeliveryStateDtoSerializer
     TimetableDeliveryStateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

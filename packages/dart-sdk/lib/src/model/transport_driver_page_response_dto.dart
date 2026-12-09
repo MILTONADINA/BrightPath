@@ -19,10 +19,8 @@ part 'transport_driver_page_response_dto.g.dart';
 @BuiltValue()
 abstract class TransportDriverPageResponseDto
     implements
-        Built<
-          TransportDriverPageResponseDto,
-          TransportDriverPageResponseDtoBuilder
-        > {
+        Built<TransportDriverPageResponseDto,
+            TransportDriverPageResponseDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<TransportDriverDetailDto> get items;
 
@@ -31,9 +29,9 @@ abstract class TransportDriverPageResponseDto
 
   TransportDriverPageResponseDto._();
 
-  factory TransportDriverPageResponseDto([
-    void updates(TransportDriverPageResponseDtoBuilder b),
-  ]) = _$TransportDriverPageResponseDto;
+  factory TransportDriverPageResponseDto(
+          [void updates(TransportDriverPageResponseDtoBuilder b)]) =
+      _$TransportDriverPageResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TransportDriverPageResponseDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$TransportDriverPageResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TransportDriverPageResponseDto,
-    _$TransportDriverPageResponseDto,
+    _$TransportDriverPageResponseDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$TransportDriverPageResponseDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TransportDriverDetailDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(TransportDriverDetailDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$TransportDriverPageResponseDtoSerializer
     TransportDriverPageResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$TransportDriverPageResponseDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TransportDriverDetailDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(TransportDriverDetailDto)]),
           ) as BuiltList<TransportDriverDetailDto>;
           result.items.replace(valueDes);
           break;

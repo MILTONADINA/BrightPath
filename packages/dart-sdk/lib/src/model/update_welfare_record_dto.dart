@@ -28,9 +28,9 @@ abstract class UpdateWelfareRecordDto
 
   UpdateWelfareRecordDto._();
 
-  factory UpdateWelfareRecordDto([
-    void updates(UpdateWelfareRecordDtoBuilder b),
-  ]) = _$UpdateWelfareRecordDto;
+  factory UpdateWelfareRecordDto(
+          [void updates(UpdateWelfareRecordDtoBuilder b)]) =
+      _$UpdateWelfareRecordDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateWelfareRecordDtoBuilder b) => b;
@@ -45,7 +45,7 @@ class _$UpdateWelfareRecordDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateWelfareRecordDto,
-    _$UpdateWelfareRecordDto,
+    _$UpdateWelfareRecordDto
   ];
 
   @override
@@ -76,11 +76,9 @@ class _$UpdateWelfareRecordDtoSerializer
     UpdateWelfareRecordDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

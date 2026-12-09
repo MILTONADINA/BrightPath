@@ -18,10 +18,8 @@ part 'tenancy_lifecycle_timeline_page_dto.g.dart';
 @BuiltValue()
 abstract class TenancyLifecycleTimelinePageDto
     implements
-        Built<
-          TenancyLifecycleTimelinePageDto,
-          TenancyLifecycleTimelinePageDtoBuilder
-        > {
+        Built<TenancyLifecycleTimelinePageDto,
+            TenancyLifecycleTimelinePageDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<TenancyLifecycleTimelineEntryDto> get items;
 
@@ -30,9 +28,9 @@ abstract class TenancyLifecycleTimelinePageDto
 
   TenancyLifecycleTimelinePageDto._();
 
-  factory TenancyLifecycleTimelinePageDto([
-    void updates(TenancyLifecycleTimelinePageDtoBuilder b),
-  ]) = _$TenancyLifecycleTimelinePageDto;
+  factory TenancyLifecycleTimelinePageDto(
+          [void updates(TenancyLifecycleTimelinePageDtoBuilder b)]) =
+      _$TenancyLifecycleTimelinePageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenancyLifecycleTimelinePageDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$TenancyLifecycleTimelinePageDtoSerializer
   @override
   final Iterable<Type> types = const [
     TenancyLifecycleTimelinePageDto,
-    _$TenancyLifecycleTimelinePageDto,
+    _$TenancyLifecycleTimelinePageDto
   ];
 
   @override
@@ -61,9 +59,8 @@ class _$TenancyLifecycleTimelinePageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TenancyLifecycleTimelineEntryDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(TenancyLifecycleTimelineEntryDto)]),
     );
     if (object.nextCursor != null) {
       yield r'next_cursor';
@@ -80,11 +77,9 @@ class _$TenancyLifecycleTimelinePageDtoSerializer
     TenancyLifecycleTimelinePageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -102,9 +97,8 @@ class _$TenancyLifecycleTimelinePageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TenancyLifecycleTimelineEntryDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TenancyLifecycleTimelineEntryDto)]),
           ) as BuiltList<TenancyLifecycleTimelineEntryDto>;
           result.items.replace(valueDes);
           break;

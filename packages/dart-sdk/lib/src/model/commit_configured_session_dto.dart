@@ -38,9 +38,9 @@ abstract class CommitConfiguredSessionDto
 
   CommitConfiguredSessionDto._();
 
-  factory CommitConfiguredSessionDto([
-    void updates(CommitConfiguredSessionDtoBuilder b),
-  ]) = _$CommitConfiguredSessionDto;
+  factory CommitConfiguredSessionDto(
+          [void updates(CommitConfiguredSessionDtoBuilder b)]) =
+      _$CommitConfiguredSessionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommitConfiguredSessionDtoBuilder b) => b;
@@ -55,7 +55,7 @@ class _$CommitConfiguredSessionDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommitConfiguredSessionDto,
-    _$CommitConfiguredSessionDto,
+    _$CommitConfiguredSessionDto
   ];
 
   @override
@@ -94,11 +94,9 @@ class _$CommitConfiguredSessionDtoSerializer
     CommitConfiguredSessionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

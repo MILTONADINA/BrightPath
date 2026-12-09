@@ -21,10 +21,8 @@ part 'security_keys_supply_chain_posture_dto.g.dart';
 @BuiltValue()
 abstract class SecurityKeysSupplyChainPostureDto
     implements
-        Built<
-          SecurityKeysSupplyChainPostureDto,
-          SecurityKeysSupplyChainPostureDtoBuilder
-        > {
+        Built<SecurityKeysSupplyChainPostureDto,
+            SecurityKeysSupplyChainPostureDtoBuilder> {
   /// Current passing, populated SCAN evidence exists for the running artifact
   @BuiltValueField(wireName: r'supply_chain_scans')
   bool get supplyChainScans;
@@ -51,9 +49,9 @@ abstract class SecurityKeysSupplyChainPostureDto
 
   SecurityKeysSupplyChainPostureDto._();
 
-  factory SecurityKeysSupplyChainPostureDto([
-    void updates(SecurityKeysSupplyChainPostureDtoBuilder b),
-  ]) = _$SecurityKeysSupplyChainPostureDto;
+  factory SecurityKeysSupplyChainPostureDto(
+          [void updates(SecurityKeysSupplyChainPostureDtoBuilder b)]) =
+      _$SecurityKeysSupplyChainPostureDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityKeysSupplyChainPostureDtoBuilder b) => b;
@@ -68,7 +66,7 @@ class _$SecurityKeysSupplyChainPostureDtoSerializer
   @override
   final Iterable<Type> types = const [
     SecurityKeysSupplyChainPostureDto,
-    _$SecurityKeysSupplyChainPostureDto,
+    _$SecurityKeysSupplyChainPostureDto
   ];
 
   @override
@@ -117,11 +115,9 @@ class _$SecurityKeysSupplyChainPostureDtoSerializer
     SecurityKeysSupplyChainPostureDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

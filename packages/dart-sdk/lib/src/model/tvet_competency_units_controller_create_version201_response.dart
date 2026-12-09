@@ -20,10 +20,8 @@ part 'tvet_competency_units_controller_create_version201_response.g.dart';
 @BuiltValue()
 abstract class TvetCompetencyUnitsControllerCreateVersion201Response
     implements
-        Built<
-          TvetCompetencyUnitsControllerCreateVersion201Response,
-          TvetCompetencyUnitsControllerCreateVersion201ResponseBuilder
-        > {
+        Built<TvetCompetencyUnitsControllerCreateVersion201Response,
+            TvetCompetencyUnitsControllerCreateVersion201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class TvetCompetencyUnitsControllerCreateVersion201Response
 
   TvetCompetencyUnitsControllerCreateVersion201Response._();
 
-  factory TvetCompetencyUnitsControllerCreateVersion201Response([
-    void updates(
-      TvetCompetencyUnitsControllerCreateVersion201ResponseBuilder b,
-    ),
-  ]) = _$TvetCompetencyUnitsControllerCreateVersion201Response;
+  factory TvetCompetencyUnitsControllerCreateVersion201Response(
+      [void updates(
+          TvetCompetencyUnitsControllerCreateVersion201ResponseBuilder
+              b)]) = _$TvetCompetencyUnitsControllerCreateVersion201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TvetCompetencyUnitsControllerCreateVersion201ResponseBuilder b,
-  ) => b;
+          TvetCompetencyUnitsControllerCreateVersion201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TvetCompetencyUnitsControllerCreateVersion201Response>
-  get serializer =>
-      _$TvetCompetencyUnitsControllerCreateVersion201ResponseSerializer();
+      get serializer =>
+          _$TvetCompetencyUnitsControllerCreateVersion201ResponseSerializer();
 }
 
 class _$TvetCompetencyUnitsControllerCreateVersion201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TvetCompetencyUnitsControllerCreateVersion201Response
-        > {
+            TvetCompetencyUnitsControllerCreateVersion201Response> {
   @override
   final Iterable<Type> types = const [
     TvetCompetencyUnitsControllerCreateVersion201Response,
-    _$TvetCompetencyUnitsControllerCreateVersion201Response,
+    _$TvetCompetencyUnitsControllerCreateVersion201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$TvetCompetencyUnitsControllerCreateVersion201ResponseSerializer
     TvetCompetencyUnitsControllerCreateVersion201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$TvetCompetencyUnitsControllerCreateVersion201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TvetCompetencyUnitsControllerCreateVersion201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

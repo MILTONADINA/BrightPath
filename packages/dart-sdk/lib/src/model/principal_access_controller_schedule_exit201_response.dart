@@ -20,10 +20,8 @@ part 'principal_access_controller_schedule_exit201_response.g.dart';
 @BuiltValue()
 abstract class PrincipalAccessControllerScheduleExit201Response
     implements
-        Built<
-          PrincipalAccessControllerScheduleExit201Response,
-          PrincipalAccessControllerScheduleExit201ResponseBuilder
-        > {
+        Built<PrincipalAccessControllerScheduleExit201Response,
+            PrincipalAccessControllerScheduleExit201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class PrincipalAccessControllerScheduleExit201Response
 
   PrincipalAccessControllerScheduleExit201Response._();
 
-  factory PrincipalAccessControllerScheduleExit201Response([
-    void updates(PrincipalAccessControllerScheduleExit201ResponseBuilder b),
-  ]) = _$PrincipalAccessControllerScheduleExit201Response;
+  factory PrincipalAccessControllerScheduleExit201Response(
+          [void updates(
+              PrincipalAccessControllerScheduleExit201ResponseBuilder b)]) =
+      _$PrincipalAccessControllerScheduleExit201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    PrincipalAccessControllerScheduleExit201ResponseBuilder b,
-  ) => b;
+          PrincipalAccessControllerScheduleExit201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PrincipalAccessControllerScheduleExit201Response>
-  get serializer =>
-      _$PrincipalAccessControllerScheduleExit201ResponseSerializer();
+      get serializer =>
+          _$PrincipalAccessControllerScheduleExit201ResponseSerializer();
 }
 
 class _$PrincipalAccessControllerScheduleExit201ResponseSerializer
@@ -59,7 +58,7 @@ class _$PrincipalAccessControllerScheduleExit201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     PrincipalAccessControllerScheduleExit201Response,
-    _$PrincipalAccessControllerScheduleExit201Response,
+    _$PrincipalAccessControllerScheduleExit201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$PrincipalAccessControllerScheduleExit201ResponseSerializer
     PrincipalAccessControllerScheduleExit201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

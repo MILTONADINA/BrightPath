@@ -41,9 +41,9 @@ class AccessAdministrationApi {
   /// Returns a [Future] containing a [Response] with a [PrincipalAccessControllerCheck200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PrincipalAccessControllerCheck200Response>>
-  principalAccessControllerCheck({
+      principalAccessControllerCheck({
     required PrincipalCapabilitiesPermissionCheckDto
-    principalCapabilitiesPermissionCheckDto,
+        principalCapabilitiesPermissionCheckDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -54,10 +54,16 @@ class AccessAdministrationApi {
     final _path = r'/api/v1/access/permissions/check';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -70,12 +76,14 @@ class AccessAdministrationApi {
     try {
       const _type = FullType(PrincipalCapabilitiesPermissionCheckDto);
       _bodyData = _serializers.serialize(
-        principalCapabilitiesPermissionCheckDto,
-        specifiedType: _type,
-      );
+          principalCapabilitiesPermissionCheckDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -99,9 +107,8 @@ class AccessAdministrationApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                PrincipalAccessControllerCheck200Response,
-              ),
+              specifiedType:
+                  const FullType(PrincipalAccessControllerCheck200Response),
             ) as PrincipalAccessControllerCheck200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -140,9 +147,9 @@ class AccessAdministrationApi {
   /// Returns a [Future] containing a [Response] with a [PrincipalAccessControllerCompose201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PrincipalAccessControllerCompose201Response>>
-  principalAccessControllerCompose({
+      principalAccessControllerCompose({
     required PrincipalCapabilitiesComposeCustomRoleDto
-    principalCapabilitiesComposeCustomRoleDto,
+        principalCapabilitiesComposeCustomRoleDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -153,10 +160,16 @@ class AccessAdministrationApi {
     final _path = r'/api/v1/access/custom-roles';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -169,12 +182,14 @@ class AccessAdministrationApi {
     try {
       const _type = FullType(PrincipalCapabilitiesComposeCustomRoleDto);
       _bodyData = _serializers.serialize(
-        principalCapabilitiesComposeCustomRoleDto,
-        specifiedType: _type,
-      );
+          principalCapabilitiesComposeCustomRoleDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -198,9 +213,8 @@ class AccessAdministrationApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                PrincipalAccessControllerCompose201Response,
-              ),
+              specifiedType:
+                  const FullType(PrincipalAccessControllerCompose201Response),
             ) as PrincipalAccessControllerCompose201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -239,7 +253,7 @@ class AccessAdministrationApi {
   /// Returns a [Future] containing a [Response] with a [PrincipalAccessControllerComposerOptions200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PrincipalAccessControllerComposerOptions200Response>>
-  principalAccessControllerComposerOptions({
+      principalAccessControllerComposerOptions({
     required String organizationId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -251,10 +265,16 @@ class AccessAdministrationApi {
     final _path = r'/api/v1/access/custom-roles/options';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -263,10 +283,7 @@ class AccessAdministrationApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -287,8 +304,7 @@ class AccessAdministrationApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                PrincipalAccessControllerComposerOptions200Response,
-              ),
+                  PrincipalAccessControllerComposerOptions200Response),
             ) as PrincipalAccessControllerComposerOptions200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -330,7 +346,7 @@ class AccessAdministrationApi {
   /// Returns a [Future] containing a [Response] with a [PrincipalAccessControllerListExits200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PrincipalAccessControllerListExits200Response>>
-  principalAccessControllerListExits({
+      principalAccessControllerListExits({
     required String organizationId,
     String? principalId,
     String? cursor,
@@ -345,10 +361,16 @@ class AccessAdministrationApi {
     final _path = r'/api/v1/access/exits';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -357,28 +379,16 @@ class AccessAdministrationApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
       if (principalId != null)
         r'principal_id': encodeQueryParameter(
-          _serializers,
-          principalId,
-          const FullType(String),
-        ),
+            _serializers, principalId, const FullType(String)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -398,9 +408,8 @@ class AccessAdministrationApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                PrincipalAccessControllerListExits200Response,
-              ),
+              specifiedType:
+                  const FullType(PrincipalAccessControllerListExits200Response),
             ) as PrincipalAccessControllerListExits200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -440,7 +449,7 @@ class AccessAdministrationApi {
   /// Returns a [Future] containing a [Response] with a [PrincipalAccessControllerReadExit200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PrincipalAccessControllerReadExit200Response>>
-  principalAccessControllerReadExit({
+      principalAccessControllerReadExit({
     required String id,
     required String organizationId,
     CancelToken? cancelToken,
@@ -451,17 +460,21 @@ class AccessAdministrationApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/access/exits/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -470,10 +483,7 @@ class AccessAdministrationApi {
 
     final _queryParameters = <String, dynamic>{
       r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
+          _serializers, organizationId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -493,9 +503,8 @@ class AccessAdministrationApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                PrincipalAccessControllerReadExit200Response,
-              ),
+              specifiedType:
+                  const FullType(PrincipalAccessControllerReadExit200Response),
             ) as PrincipalAccessControllerReadExit200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -534,9 +543,9 @@ class AccessAdministrationApi {
   /// Returns a [Future] containing a [Response] with a [PrincipalAccessControllerScheduleExit201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<PrincipalAccessControllerScheduleExit201Response>>
-  principalAccessControllerScheduleExit({
+      principalAccessControllerScheduleExit({
     required PrincipalCapabilitiesExitFenceDto
-    principalCapabilitiesExitFenceDto,
+        principalCapabilitiesExitFenceDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -547,10 +556,16 @@ class AccessAdministrationApi {
     final _path = r'/api/v1/access/exits';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -562,13 +577,14 @@ class AccessAdministrationApi {
 
     try {
       const _type = FullType(PrincipalCapabilitiesExitFenceDto);
-      _bodyData = _serializers.serialize(
-        principalCapabilitiesExitFenceDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(principalCapabilitiesExitFenceDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -593,8 +609,7 @@ class AccessAdministrationApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                PrincipalAccessControllerScheduleExit201Response,
-              ),
+                  PrincipalAccessControllerScheduleExit201Response),
             ) as PrincipalAccessControllerScheduleExit201Response;
     } catch (error, stackTrace) {
       throw DioException(

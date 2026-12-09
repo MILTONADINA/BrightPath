@@ -25,10 +25,8 @@ part 'platform_dashboard_metrics_response_dto.g.dart';
 @BuiltValue()
 abstract class PlatformDashboardMetricsResponseDto
     implements
-        Built<
-          PlatformDashboardMetricsResponseDto,
-          PlatformDashboardMetricsResponseDtoBuilder
-        > {
+        Built<PlatformDashboardMetricsResponseDto,
+            PlatformDashboardMetricsResponseDtoBuilder> {
   @BuiltValueField(wireName: r'totalTenants')
   num get totalTenants;
 
@@ -59,9 +57,9 @@ abstract class PlatformDashboardMetricsResponseDto
 
   PlatformDashboardMetricsResponseDto._();
 
-  factory PlatformDashboardMetricsResponseDto([
-    void updates(PlatformDashboardMetricsResponseDtoBuilder b),
-  ]) = _$PlatformDashboardMetricsResponseDto;
+  factory PlatformDashboardMetricsResponseDto(
+          [void updates(PlatformDashboardMetricsResponseDtoBuilder b)]) =
+      _$PlatformDashboardMetricsResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PlatformDashboardMetricsResponseDtoBuilder b) => b;
@@ -76,7 +74,7 @@ class _$PlatformDashboardMetricsResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PlatformDashboardMetricsResponseDto,
-    _$PlatformDashboardMetricsResponseDto,
+    _$PlatformDashboardMetricsResponseDto
   ];
 
   @override
@@ -120,9 +118,8 @@ class _$PlatformDashboardMetricsResponseDtoSerializer
     yield r'revenueByCurrency';
     yield serializers.serialize(
       object.revenueByCurrency,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PlatformCurrencyBucketResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(PlatformCurrencyBucketResponseDto)]),
     );
     yield r'revenueMixedCurrency';
     yield serializers.serialize(
@@ -142,11 +139,9 @@ class _$PlatformDashboardMetricsResponseDtoSerializer
     PlatformDashboardMetricsResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -206,9 +201,8 @@ class _$PlatformDashboardMetricsResponseDtoSerializer
         case r'revenueByCurrency':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PlatformCurrencyBucketResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PlatformCurrencyBucketResponseDto)]),
           ) as BuiltList<PlatformCurrencyBucketResponseDto>;
           result.revenueByCurrency.replace(valueDes);
           break;

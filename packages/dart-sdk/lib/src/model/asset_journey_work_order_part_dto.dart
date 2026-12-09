@@ -17,10 +17,8 @@ part 'asset_journey_work_order_part_dto.g.dart';
 @BuiltValue()
 abstract class AssetJourneyWorkOrderPartDto
     implements
-        Built<
-          AssetJourneyWorkOrderPartDto,
-          AssetJourneyWorkOrderPartDtoBuilder
-        > {
+        Built<AssetJourneyWorkOrderPartDto,
+            AssetJourneyWorkOrderPartDtoBuilder> {
   @BuiltValueField(wireName: r'name')
   String get name;
 
@@ -32,9 +30,9 @@ abstract class AssetJourneyWorkOrderPartDto
 
   AssetJourneyWorkOrderPartDto._();
 
-  factory AssetJourneyWorkOrderPartDto([
-    void updates(AssetJourneyWorkOrderPartDtoBuilder b),
-  ]) = _$AssetJourneyWorkOrderPartDto;
+  factory AssetJourneyWorkOrderPartDto(
+          [void updates(AssetJourneyWorkOrderPartDtoBuilder b)]) =
+      _$AssetJourneyWorkOrderPartDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyWorkOrderPartDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$AssetJourneyWorkOrderPartDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyWorkOrderPartDto,
-    _$AssetJourneyWorkOrderPartDto,
+    _$AssetJourneyWorkOrderPartDto
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$AssetJourneyWorkOrderPartDtoSerializer
     AssetJourneyWorkOrderPartDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

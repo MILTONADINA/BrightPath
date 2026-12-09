@@ -26,10 +26,8 @@ part 'finance_ledger_adjustment_response_dto.g.dart';
 @BuiltValue()
 abstract class FinanceLedgerAdjustmentResponseDto
     implements
-        Built<
-          FinanceLedgerAdjustmentResponseDto,
-          FinanceLedgerAdjustmentResponseDtoBuilder
-        > {
+        Built<FinanceLedgerAdjustmentResponseDto,
+            FinanceLedgerAdjustmentResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -69,9 +67,9 @@ abstract class FinanceLedgerAdjustmentResponseDto
 
   FinanceLedgerAdjustmentResponseDto._();
 
-  factory FinanceLedgerAdjustmentResponseDto([
-    void updates(FinanceLedgerAdjustmentResponseDtoBuilder b),
-  ]) = _$FinanceLedgerAdjustmentResponseDto;
+  factory FinanceLedgerAdjustmentResponseDto(
+          [void updates(FinanceLedgerAdjustmentResponseDtoBuilder b)]) =
+      _$FinanceLedgerAdjustmentResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceLedgerAdjustmentResponseDtoBuilder b) => b;
@@ -86,7 +84,7 @@ class _$FinanceLedgerAdjustmentResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceLedgerAdjustmentResponseDto,
-    _$FinanceLedgerAdjustmentResponseDto,
+    _$FinanceLedgerAdjustmentResponseDto
   ];
 
   @override
@@ -110,9 +108,8 @@ class _$FinanceLedgerAdjustmentResponseDtoSerializer
     yield r'origin';
     yield serializers.serialize(
       object.origin,
-      specifiedType: const FullType(
-        FinanceLedgerAdjustmentResponseDtoOriginEnum,
-      ),
+      specifiedType:
+          const FullType(FinanceLedgerAdjustmentResponseDtoOriginEnum),
     );
     yield r'obligation_id';
     yield object.obligationId == null
@@ -141,9 +138,8 @@ class _$FinanceLedgerAdjustmentResponseDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        FinanceLedgerAdjustmentResponseDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(FinanceLedgerAdjustmentResponseDtoStatusEnum),
     );
     yield r'correction_of';
     yield object.correctionOf == null
@@ -170,11 +166,9 @@ class _$FinanceLedgerAdjustmentResponseDtoSerializer
     FinanceLedgerAdjustmentResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -199,18 +193,16 @@ class _$FinanceLedgerAdjustmentResponseDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinanceLedgerAdjustmentResponseDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(FinanceLedgerAdjustmentResponseDtoKindEnum),
           ) as FinanceLedgerAdjustmentResponseDtoKindEnum;
           result.kind = valueDes;
           break;
         case r'origin':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinanceLedgerAdjustmentResponseDtoOriginEnum,
-            ),
+            specifiedType:
+                const FullType(FinanceLedgerAdjustmentResponseDtoOriginEnum),
           ) as FinanceLedgerAdjustmentResponseDtoOriginEnum;
           result.origin = valueDes;
           break;
@@ -247,9 +239,8 @@ class _$FinanceLedgerAdjustmentResponseDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinanceLedgerAdjustmentResponseDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(FinanceLedgerAdjustmentResponseDtoStatusEnum),
           ) as FinanceLedgerAdjustmentResponseDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -319,7 +310,7 @@ class FinanceLedgerAdjustmentResponseDtoKindEnum extends EnumClass {
       _$financeLedgerAdjustmentResponseDtoKindEnum_reversal;
 
   static Serializer<FinanceLedgerAdjustmentResponseDtoKindEnum>
-  get serializer => _$financeLedgerAdjustmentResponseDtoKindEnumSerializer;
+      get serializer => _$financeLedgerAdjustmentResponseDtoKindEnumSerializer;
 
   const FinanceLedgerAdjustmentResponseDtoKindEnum._(String name) : super(name);
 
@@ -341,10 +332,11 @@ class FinanceLedgerAdjustmentResponseDtoOriginEnum extends EnumClass {
       _$financeLedgerAdjustmentResponseDtoOriginEnum_creditNote;
 
   static Serializer<FinanceLedgerAdjustmentResponseDtoOriginEnum>
-  get serializer => _$financeLedgerAdjustmentResponseDtoOriginEnumSerializer;
+      get serializer =>
+          _$financeLedgerAdjustmentResponseDtoOriginEnumSerializer;
 
   const FinanceLedgerAdjustmentResponseDtoOriginEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<FinanceLedgerAdjustmentResponseDtoOriginEnum> get values =>
       _$financeLedgerAdjustmentResponseDtoOriginEnumValues;
@@ -364,10 +356,11 @@ class FinanceLedgerAdjustmentResponseDtoStatusEnum extends EnumClass {
       _$financeLedgerAdjustmentResponseDtoStatusEnum_rejected;
 
   static Serializer<FinanceLedgerAdjustmentResponseDtoStatusEnum>
-  get serializer => _$financeLedgerAdjustmentResponseDtoStatusEnumSerializer;
+      get serializer =>
+          _$financeLedgerAdjustmentResponseDtoStatusEnumSerializer;
 
   const FinanceLedgerAdjustmentResponseDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<FinanceLedgerAdjustmentResponseDtoStatusEnum> get values =>
       _$financeLedgerAdjustmentResponseDtoStatusEnumValues;

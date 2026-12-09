@@ -21,10 +21,8 @@ part 'tvet_placement_case_controller_catalogue200_response.g.dart';
 @BuiltValue()
 abstract class TvetPlacementCaseControllerCatalogue200Response
     implements
-        Built<
-          TvetPlacementCaseControllerCatalogue200Response,
-          TvetPlacementCaseControllerCatalogue200ResponseBuilder
-        > {
+        Built<TvetPlacementCaseControllerCatalogue200Response,
+            TvetPlacementCaseControllerCatalogue200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,19 +37,20 @@ abstract class TvetPlacementCaseControllerCatalogue200Response
 
   TvetPlacementCaseControllerCatalogue200Response._();
 
-  factory TvetPlacementCaseControllerCatalogue200Response([
-    void updates(TvetPlacementCaseControllerCatalogue200ResponseBuilder b),
-  ]) = _$TvetPlacementCaseControllerCatalogue200Response;
+  factory TvetPlacementCaseControllerCatalogue200Response(
+          [void updates(
+              TvetPlacementCaseControllerCatalogue200ResponseBuilder b)]) =
+      _$TvetPlacementCaseControllerCatalogue200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TvetPlacementCaseControllerCatalogue200ResponseBuilder b,
-  ) => b;
+          TvetPlacementCaseControllerCatalogue200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TvetPlacementCaseControllerCatalogue200Response>
-  get serializer =>
-      _$TvetPlacementCaseControllerCatalogue200ResponseSerializer();
+      get serializer =>
+          _$TvetPlacementCaseControllerCatalogue200ResponseSerializer();
 }
 
 class _$TvetPlacementCaseControllerCatalogue200ResponseSerializer
@@ -60,7 +59,7 @@ class _$TvetPlacementCaseControllerCatalogue200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TvetPlacementCaseControllerCatalogue200Response,
-    _$TvetPlacementCaseControllerCatalogue200Response,
+    _$TvetPlacementCaseControllerCatalogue200Response
   ];
 
   @override
@@ -79,9 +78,8 @@ class _$TvetPlacementCaseControllerCatalogue200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PlacementCaseCatalogueEntryDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(PlacementCaseCatalogueEntryDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -105,11 +103,9 @@ class _$TvetPlacementCaseControllerCatalogue200ResponseSerializer
     TvetPlacementCaseControllerCatalogue200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,9 +130,8 @@ class _$TvetPlacementCaseControllerCatalogue200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PlacementCaseCatalogueEntryDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PlacementCaseCatalogueEntryDto)]),
           ) as BuiltList<PlacementCaseCatalogueEntryDto>;
           result.data.replace(valueDes);
           break;

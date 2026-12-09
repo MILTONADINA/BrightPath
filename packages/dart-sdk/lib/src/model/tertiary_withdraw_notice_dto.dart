@@ -25,9 +25,9 @@ abstract class TertiaryWithdrawNoticeDto
 
   TertiaryWithdrawNoticeDto._();
 
-  factory TertiaryWithdrawNoticeDto([
-    void updates(TertiaryWithdrawNoticeDtoBuilder b),
-  ]) = _$TertiaryWithdrawNoticeDto;
+  factory TertiaryWithdrawNoticeDto(
+          [void updates(TertiaryWithdrawNoticeDtoBuilder b)]) =
+      _$TertiaryWithdrawNoticeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryWithdrawNoticeDtoBuilder b) => b;
@@ -42,7 +42,7 @@ class _$TertiaryWithdrawNoticeDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryWithdrawNoticeDto,
-    _$TertiaryWithdrawNoticeDto,
+    _$TertiaryWithdrawNoticeDto
   ];
 
   @override
@@ -71,11 +71,9 @@ class _$TertiaryWithdrawNoticeDtoSerializer
     TertiaryWithdrawNoticeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

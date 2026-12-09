@@ -25,9 +25,9 @@ abstract class PaymentInvoiceSummaryDto
 
   PaymentInvoiceSummaryDto._();
 
-  factory PaymentInvoiceSummaryDto([
-    void updates(PaymentInvoiceSummaryDtoBuilder b),
-  ]) = _$PaymentInvoiceSummaryDto;
+  factory PaymentInvoiceSummaryDto(
+          [void updates(PaymentInvoiceSummaryDtoBuilder b)]) =
+      _$PaymentInvoiceSummaryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PaymentInvoiceSummaryDtoBuilder b) => b;
@@ -42,7 +42,7 @@ class _$PaymentInvoiceSummaryDtoSerializer
   @override
   final Iterable<Type> types = const [
     PaymentInvoiceSummaryDto,
-    _$PaymentInvoiceSummaryDto,
+    _$PaymentInvoiceSummaryDto
   ];
 
   @override
@@ -71,11 +71,9 @@ class _$PaymentInvoiceSummaryDtoSerializer
     PaymentInvoiceSummaryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

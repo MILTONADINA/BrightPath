@@ -17,10 +17,8 @@ part 'resolve_recruitment_check_dispute_dto.g.dart';
 @BuiltValue()
 abstract class ResolveRecruitmentCheckDisputeDto
     implements
-        Built<
-          ResolveRecruitmentCheckDisputeDto,
-          ResolveRecruitmentCheckDisputeDtoBuilder
-        > {
+        Built<ResolveRecruitmentCheckDisputeDto,
+            ResolveRecruitmentCheckDisputeDtoBuilder> {
   /// Client intent id; a replay returns the same resolution.
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -31,9 +29,9 @@ abstract class ResolveRecruitmentCheckDisputeDto
 
   ResolveRecruitmentCheckDisputeDto._();
 
-  factory ResolveRecruitmentCheckDisputeDto([
-    void updates(ResolveRecruitmentCheckDisputeDtoBuilder b),
-  ]) = _$ResolveRecruitmentCheckDisputeDto;
+  factory ResolveRecruitmentCheckDisputeDto(
+          [void updates(ResolveRecruitmentCheckDisputeDtoBuilder b)]) =
+      _$ResolveRecruitmentCheckDisputeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ResolveRecruitmentCheckDisputeDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$ResolveRecruitmentCheckDisputeDtoSerializer
   @override
   final Iterable<Type> types = const [
     ResolveRecruitmentCheckDisputeDto,
-    _$ResolveRecruitmentCheckDisputeDto,
+    _$ResolveRecruitmentCheckDisputeDto
   ];
 
   @override
@@ -67,9 +65,8 @@ class _$ResolveRecruitmentCheckDisputeDtoSerializer
     yield r'outcome';
     yield serializers.serialize(
       object.outcome,
-      specifiedType: const FullType(
-        ResolveRecruitmentCheckDisputeDtoOutcomeEnum,
-      ),
+      specifiedType:
+          const FullType(ResolveRecruitmentCheckDisputeDtoOutcomeEnum),
     );
   }
 
@@ -79,11 +76,9 @@ class _$ResolveRecruitmentCheckDisputeDtoSerializer
     ResolveRecruitmentCheckDisputeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -108,9 +103,8 @@ class _$ResolveRecruitmentCheckDisputeDtoSerializer
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ResolveRecruitmentCheckDisputeDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(ResolveRecruitmentCheckDisputeDtoOutcomeEnum),
           ) as ResolveRecruitmentCheckDisputeDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
@@ -152,10 +146,11 @@ class ResolveRecruitmentCheckDisputeDtoOutcomeEnum extends EnumClass {
       _$resolveRecruitmentCheckDisputeDtoOutcomeEnum_uphold;
 
   static Serializer<ResolveRecruitmentCheckDisputeDtoOutcomeEnum>
-  get serializer => _$resolveRecruitmentCheckDisputeDtoOutcomeEnumSerializer;
+      get serializer =>
+          _$resolveRecruitmentCheckDisputeDtoOutcomeEnumSerializer;
 
   const ResolveRecruitmentCheckDisputeDtoOutcomeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ResolveRecruitmentCheckDisputeDtoOutcomeEnum> get values =>
       _$resolveRecruitmentCheckDisputeDtoOutcomeEnumValues;

@@ -24,10 +24,8 @@ part 'tvet_placement_log_sync_record_dto.g.dart';
 @BuiltValue()
 abstract class TvetPlacementLogSyncRecordDto
     implements
-        Built<
-          TvetPlacementLogSyncRecordDto,
-          TvetPlacementLogSyncRecordDtoBuilder
-        > {
+        Built<TvetPlacementLogSyncRecordDto,
+            TvetPlacementLogSyncRecordDtoBuilder> {
   @BuiltValueField(wireName: r'client_entry_id')
   String get clientEntryId;
 
@@ -60,9 +58,9 @@ abstract class TvetPlacementLogSyncRecordDto
 
   TvetPlacementLogSyncRecordDto._();
 
-  factory TvetPlacementLogSyncRecordDto([
-    void updates(TvetPlacementLogSyncRecordDtoBuilder b),
-  ]) = _$TvetPlacementLogSyncRecordDto;
+  factory TvetPlacementLogSyncRecordDto(
+          [void updates(TvetPlacementLogSyncRecordDtoBuilder b)]) =
+      _$TvetPlacementLogSyncRecordDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetPlacementLogSyncRecordDtoBuilder b) => b;
@@ -77,7 +75,7 @@ class _$TvetPlacementLogSyncRecordDtoSerializer
   @override
   final Iterable<Type> types = const [
     TvetPlacementLogSyncRecordDto,
-    _$TvetPlacementLogSyncRecordDto,
+    _$TvetPlacementLogSyncRecordDto
   ];
 
   @override
@@ -143,11 +141,9 @@ class _$TvetPlacementLogSyncRecordDtoSerializer
     TvetPlacementLogSyncRecordDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -186,9 +182,8 @@ class _$TvetPlacementLogSyncRecordDtoSerializer
         case r'origin':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TvetPlacementLogSyncRecordDtoOriginEnum,
-            ),
+            specifiedType:
+                const FullType(TvetPlacementLogSyncRecordDtoOriginEnum),
           ) as TvetPlacementLogSyncRecordDtoOriginEnum;
           result.origin = valueDes;
           break;

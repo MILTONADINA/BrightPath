@@ -18,10 +18,8 @@ part 'record_boundary_calendar_draft_error_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundaryCalendarDraftErrorDto
     implements
-        Built<
-          RecordBoundaryCalendarDraftErrorDto,
-          RecordBoundaryCalendarDraftErrorDtoBuilder
-        > {
+        Built<RecordBoundaryCalendarDraftErrorDto,
+            RecordBoundaryCalendarDraftErrorDtoBuilder> {
   @BuiltValueField(wireName: r'code')
   RecordBoundaryCalendarDraftErrorDtoCodeEnum get code;
   // enum codeEnum {  NO_TERMS,  TERM_NO_DUPLICATE,  TERM_DATES_REVERSED,  TERM_OUTSIDE_YEAR,  TERMS_OVERLAP,  };
@@ -35,9 +33,9 @@ abstract class RecordBoundaryCalendarDraftErrorDto
 
   RecordBoundaryCalendarDraftErrorDto._();
 
-  factory RecordBoundaryCalendarDraftErrorDto([
-    void updates(RecordBoundaryCalendarDraftErrorDtoBuilder b),
-  ]) = _$RecordBoundaryCalendarDraftErrorDto;
+  factory RecordBoundaryCalendarDraftErrorDto(
+          [void updates(RecordBoundaryCalendarDraftErrorDtoBuilder b)]) =
+      _$RecordBoundaryCalendarDraftErrorDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundaryCalendarDraftErrorDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$RecordBoundaryCalendarDraftErrorDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundaryCalendarDraftErrorDto,
-    _$RecordBoundaryCalendarDraftErrorDto,
+    _$RecordBoundaryCalendarDraftErrorDto
   ];
 
   @override
@@ -66,9 +64,8 @@ class _$RecordBoundaryCalendarDraftErrorDtoSerializer
     yield r'code';
     yield serializers.serialize(
       object.code,
-      specifiedType: const FullType(
-        RecordBoundaryCalendarDraftErrorDtoCodeEnum,
-      ),
+      specifiedType:
+          const FullType(RecordBoundaryCalendarDraftErrorDtoCodeEnum),
     );
     yield r'term_no';
     yield object.termNo == null
@@ -92,11 +89,9 @@ class _$RecordBoundaryCalendarDraftErrorDtoSerializer
     RecordBoundaryCalendarDraftErrorDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -114,9 +109,8 @@ class _$RecordBoundaryCalendarDraftErrorDtoSerializer
         case r'code':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecordBoundaryCalendarDraftErrorDtoCodeEnum,
-            ),
+            specifiedType:
+                const FullType(RecordBoundaryCalendarDraftErrorDtoCodeEnum),
           ) as RecordBoundaryCalendarDraftErrorDtoCodeEnum;
           result.code = valueDes;
           break;
@@ -182,10 +176,10 @@ class RecordBoundaryCalendarDraftErrorDtoCodeEnum extends EnumClass {
       _$recordBoundaryCalendarDraftErrorDtoCodeEnum_TERMS_OVERLAP;
 
   static Serializer<RecordBoundaryCalendarDraftErrorDtoCodeEnum>
-  get serializer => _$recordBoundaryCalendarDraftErrorDtoCodeEnumSerializer;
+      get serializer => _$recordBoundaryCalendarDraftErrorDtoCodeEnumSerializer;
 
   const RecordBoundaryCalendarDraftErrorDtoCodeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecordBoundaryCalendarDraftErrorDtoCodeEnum> get values =>
       _$recordBoundaryCalendarDraftErrorDtoCodeEnumValues;

@@ -64,7 +64,7 @@ class _$PublishFinePolicyDtoSerializer
   @override
   final Iterable<Type> types = const [
     PublishFinePolicyDto,
-    _$PublishFinePolicyDto,
+    _$PublishFinePolicyDto
   ];
 
   @override
@@ -113,11 +113,9 @@ class _$PublishFinePolicyDtoSerializer
     PublishFinePolicyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -163,9 +161,8 @@ class _$PublishFinePolicyDtoSerializer
         case r'late_appeal_rule':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PublishFinePolicyDtoLateAppealRuleEnum,
-            ),
+            specifiedType:
+                const FullType(PublishFinePolicyDtoLateAppealRuleEnum),
           ) as PublishFinePolicyDtoLateAppealRuleEnum;
           result.lateAppealRule = valueDes;
           break;

@@ -20,10 +20,8 @@ part 'employment_exit_custody_controller_open_item201_response.g.dart';
 @BuiltValue()
 abstract class EmploymentExitCustodyControllerOpenItem201Response
     implements
-        Built<
-          EmploymentExitCustodyControllerOpenItem201Response,
-          EmploymentExitCustodyControllerOpenItem201ResponseBuilder
-        > {
+        Built<EmploymentExitCustodyControllerOpenItem201Response,
+            EmploymentExitCustodyControllerOpenItem201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class EmploymentExitCustodyControllerOpenItem201Response
 
   EmploymentExitCustodyControllerOpenItem201Response._();
 
-  factory EmploymentExitCustodyControllerOpenItem201Response([
-    void updates(EmploymentExitCustodyControllerOpenItem201ResponseBuilder b),
-  ]) = _$EmploymentExitCustodyControllerOpenItem201Response;
+  factory EmploymentExitCustodyControllerOpenItem201Response(
+          [void updates(
+              EmploymentExitCustodyControllerOpenItem201ResponseBuilder b)]) =
+      _$EmploymentExitCustodyControllerOpenItem201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    EmploymentExitCustodyControllerOpenItem201ResponseBuilder b,
-  ) => b;
+          EmploymentExitCustodyControllerOpenItem201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<EmploymentExitCustodyControllerOpenItem201Response>
-  get serializer =>
-      _$EmploymentExitCustodyControllerOpenItem201ResponseSerializer();
+      get serializer =>
+          _$EmploymentExitCustodyControllerOpenItem201ResponseSerializer();
 }
 
 class _$EmploymentExitCustodyControllerOpenItem201ResponseSerializer
     implements
         PrimitiveSerializer<
-          EmploymentExitCustodyControllerOpenItem201Response
-        > {
+            EmploymentExitCustodyControllerOpenItem201Response> {
   @override
   final Iterable<Type> types = const [
     EmploymentExitCustodyControllerOpenItem201Response,
-    _$EmploymentExitCustodyControllerOpenItem201Response,
+    _$EmploymentExitCustodyControllerOpenItem201Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$EmploymentExitCustodyControllerOpenItem201ResponseSerializer
     EmploymentExitCustodyControllerOpenItem201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

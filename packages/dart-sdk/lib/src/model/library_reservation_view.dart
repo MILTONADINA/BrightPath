@@ -80,9 +80,9 @@ abstract class LibraryReservationView
 
   LibraryReservationView._();
 
-  factory LibraryReservationView([
-    void updates(LibraryReservationViewBuilder b),
-  ]) = _$LibraryReservationView;
+  factory LibraryReservationView(
+          [void updates(LibraryReservationViewBuilder b)]) =
+      _$LibraryReservationView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LibraryReservationViewBuilder b) => b;
@@ -97,7 +97,7 @@ class _$LibraryReservationViewSerializer
   @override
   final Iterable<Type> types = const [
     LibraryReservationView,
-    _$LibraryReservationView,
+    _$LibraryReservationView
   ];
 
   @override
@@ -216,11 +216,9 @@ class _$LibraryReservationViewSerializer
     LibraryReservationView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

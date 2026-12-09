@@ -25,10 +25,8 @@ part 'institution_model_composition_create_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelCompositionCreateDto
     implements
-        Built<
-          InstitutionModelCompositionCreateDto,
-          InstitutionModelCompositionCreateDtoBuilder
-        > {
+        Built<InstitutionModelCompositionCreateDto,
+            InstitutionModelCompositionCreateDtoBuilder> {
   /// Leaf school organization (ADR-006); never the group root.
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
@@ -71,9 +69,9 @@ abstract class InstitutionModelCompositionCreateDto
 
   InstitutionModelCompositionCreateDto._();
 
-  factory InstitutionModelCompositionCreateDto([
-    void updates(InstitutionModelCompositionCreateDtoBuilder b),
-  ]) = _$InstitutionModelCompositionCreateDto;
+  factory InstitutionModelCompositionCreateDto(
+          [void updates(InstitutionModelCompositionCreateDtoBuilder b)]) =
+      _$InstitutionModelCompositionCreateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelCompositionCreateDtoBuilder b) => b;
@@ -88,7 +86,7 @@ class _$InstitutionModelCompositionCreateDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelCompositionCreateDto,
-    _$InstitutionModelCompositionCreateDto,
+    _$InstitutionModelCompositionCreateDto
   ];
 
   @override
@@ -165,11 +163,9 @@ class _$InstitutionModelCompositionCreateDtoSerializer
     InstitutionModelCompositionCreateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

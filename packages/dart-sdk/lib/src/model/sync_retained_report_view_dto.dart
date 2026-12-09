@@ -48,9 +48,9 @@ abstract class SyncRetainedReportViewDto
 
   SyncRetainedReportViewDto._();
 
-  factory SyncRetainedReportViewDto([
-    void updates(SyncRetainedReportViewDtoBuilder b),
-  ]) = _$SyncRetainedReportViewDto;
+  factory SyncRetainedReportViewDto(
+          [void updates(SyncRetainedReportViewDtoBuilder b)]) =
+      _$SyncRetainedReportViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SyncRetainedReportViewDtoBuilder b) => b;
@@ -65,7 +65,7 @@ class _$SyncRetainedReportViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     SyncRetainedReportViewDto,
-    _$SyncRetainedReportViewDto,
+    _$SyncRetainedReportViewDto
   ];
 
   @override
@@ -119,11 +119,9 @@ class _$SyncRetainedReportViewDtoSerializer
     SyncRetainedReportViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -176,9 +174,8 @@ class _$SyncRetainedReportViewDtoSerializer
         case r'readAuthority':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SyncRetainedReportViewDtoReadAuthorityEnum,
-            ),
+            specifiedType:
+                const FullType(SyncRetainedReportViewDtoReadAuthorityEnum),
           ) as SyncRetainedReportViewDtoReadAuthorityEnum;
           result.readAuthority = valueDes;
           break;
@@ -224,7 +221,7 @@ class SyncRetainedReportViewDtoReadAuthorityEnum extends EnumClass {
       _$syncRetainedReportViewDtoReadAuthorityEnum_NOT_RENEWED;
 
   static Serializer<SyncRetainedReportViewDtoReadAuthorityEnum>
-  get serializer => _$syncRetainedReportViewDtoReadAuthorityEnumSerializer;
+      get serializer => _$syncRetainedReportViewDtoReadAuthorityEnumSerializer;
 
   const SyncRetainedReportViewDtoReadAuthorityEnum._(String name) : super(name);
 

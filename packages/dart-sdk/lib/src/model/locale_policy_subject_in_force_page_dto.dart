@@ -20,10 +20,8 @@ part 'locale_policy_subject_in_force_page_dto.g.dart';
 @BuiltValue()
 abstract class LocalePolicySubjectInForcePageDto
     implements
-        Built<
-          LocalePolicySubjectInForcePageDto,
-          LocalePolicySubjectInForcePageDtoBuilder
-        > {
+        Built<LocalePolicySubjectInForcePageDto,
+            LocalePolicySubjectInForcePageDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<LocalePolicySubjectDto> get data;
 
@@ -36,9 +34,9 @@ abstract class LocalePolicySubjectInForcePageDto
 
   LocalePolicySubjectInForcePageDto._();
 
-  factory LocalePolicySubjectInForcePageDto([
-    void updates(LocalePolicySubjectInForcePageDtoBuilder b),
-  ]) = _$LocalePolicySubjectInForcePageDto;
+  factory LocalePolicySubjectInForcePageDto(
+          [void updates(LocalePolicySubjectInForcePageDtoBuilder b)]) =
+      _$LocalePolicySubjectInForcePageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LocalePolicySubjectInForcePageDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$LocalePolicySubjectInForcePageDtoSerializer
   @override
   final Iterable<Type> types = const [
     LocalePolicySubjectInForcePageDto,
-    _$LocalePolicySubjectInForcePageDto,
+    _$LocalePolicySubjectInForcePageDto
   ];
 
   @override
@@ -67,9 +65,8 @@ class _$LocalePolicySubjectInForcePageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LocalePolicySubjectDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(LocalePolicySubjectDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -89,11 +86,9 @@ class _$LocalePolicySubjectInForcePageDtoSerializer
     LocalePolicySubjectInForcePageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -111,9 +106,8 @@ class _$LocalePolicySubjectInForcePageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LocalePolicySubjectDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(LocalePolicySubjectDto)]),
           ) as BuiltList<LocalePolicySubjectDto>;
           result.data.replace(valueDes);
           break;

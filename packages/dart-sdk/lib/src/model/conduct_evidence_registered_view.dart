@@ -21,10 +21,8 @@ part 'conduct_evidence_registered_view.g.dart';
 @BuiltValue()
 abstract class ConductEvidenceRegisteredView
     implements
-        Built<
-          ConductEvidenceRegisteredView,
-          ConductEvidenceRegisteredViewBuilder
-        > {
+        Built<ConductEvidenceRegisteredView,
+            ConductEvidenceRegisteredViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -42,9 +40,9 @@ abstract class ConductEvidenceRegisteredView
 
   ConductEvidenceRegisteredView._();
 
-  factory ConductEvidenceRegisteredView([
-    void updates(ConductEvidenceRegisteredViewBuilder b),
-  ]) = _$ConductEvidenceRegisteredView;
+  factory ConductEvidenceRegisteredView(
+          [void updates(ConductEvidenceRegisteredViewBuilder b)]) =
+      _$ConductEvidenceRegisteredView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConductEvidenceRegisteredViewBuilder b) => b;
@@ -59,7 +57,7 @@ class _$ConductEvidenceRegisteredViewSerializer
   @override
   final Iterable<Type> types = const [
     ConductEvidenceRegisteredView,
-    _$ConductEvidenceRegisteredView,
+    _$ConductEvidenceRegisteredView
   ];
 
   @override
@@ -88,9 +86,8 @@ class _$ConductEvidenceRegisteredViewSerializer
     yield r'custody';
     yield serializers.serialize(
       object.custody,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ConductCustodyEventResponseView),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(ConductCustodyEventResponseView)]),
     );
     yield r'replayed';
     yield serializers.serialize(
@@ -105,11 +102,9 @@ class _$ConductEvidenceRegisteredViewSerializer
     ConductEvidenceRegisteredView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -148,9 +143,8 @@ class _$ConductEvidenceRegisteredViewSerializer
         case r'custody':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ConductCustodyEventResponseView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ConductCustodyEventResponseView)]),
           ) as BuiltList<ConductCustodyEventResponseView>;
           result.custody.replace(valueDes);
           break;

@@ -20,10 +20,8 @@ part 'facility_work_orders_controller_create201_response.g.dart';
 @BuiltValue()
 abstract class FacilityWorkOrdersControllerCreate201Response
     implements
-        Built<
-          FacilityWorkOrdersControllerCreate201Response,
-          FacilityWorkOrdersControllerCreate201ResponseBuilder
-        > {
+        Built<FacilityWorkOrdersControllerCreate201Response,
+            FacilityWorkOrdersControllerCreate201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class FacilityWorkOrdersControllerCreate201Response
 
   FacilityWorkOrdersControllerCreate201Response._();
 
-  factory FacilityWorkOrdersControllerCreate201Response([
-    void updates(FacilityWorkOrdersControllerCreate201ResponseBuilder b),
-  ]) = _$FacilityWorkOrdersControllerCreate201Response;
+  factory FacilityWorkOrdersControllerCreate201Response(
+          [void updates(
+              FacilityWorkOrdersControllerCreate201ResponseBuilder b)]) =
+      _$FacilityWorkOrdersControllerCreate201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FacilityWorkOrdersControllerCreate201ResponseBuilder b,
-  ) => b;
+          FacilityWorkOrdersControllerCreate201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FacilityWorkOrdersControllerCreate201Response>
-  get serializer => _$FacilityWorkOrdersControllerCreate201ResponseSerializer();
+      get serializer =>
+          _$FacilityWorkOrdersControllerCreate201ResponseSerializer();
 }
 
 class _$FacilityWorkOrdersControllerCreate201ResponseSerializer
@@ -58,7 +58,7 @@ class _$FacilityWorkOrdersControllerCreate201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     FacilityWorkOrdersControllerCreate201Response,
-    _$FacilityWorkOrdersControllerCreate201Response,
+    _$FacilityWorkOrdersControllerCreate201Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$FacilityWorkOrdersControllerCreate201ResponseSerializer
     FacilityWorkOrdersControllerCreate201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

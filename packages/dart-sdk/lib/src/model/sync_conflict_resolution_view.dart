@@ -65,9 +65,9 @@ abstract class SyncConflictResolutionView
 
   SyncConflictResolutionView._();
 
-  factory SyncConflictResolutionView([
-    void updates(SyncConflictResolutionViewBuilder b),
-  ]) = _$SyncConflictResolutionView;
+  factory SyncConflictResolutionView(
+          [void updates(SyncConflictResolutionViewBuilder b)]) =
+      _$SyncConflictResolutionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SyncConflictResolutionViewBuilder b) => b;
@@ -82,7 +82,7 @@ class _$SyncConflictResolutionViewSerializer
   @override
   final Iterable<Type> types = const [
     SyncConflictResolutionView,
-    _$SyncConflictResolutionView,
+    _$SyncConflictResolutionView
   ];
 
   @override
@@ -96,9 +96,8 @@ class _$SyncConflictResolutionViewSerializer
     yield r'conflict_version';
     yield serializers.serialize(
       object.conflictVersion,
-      specifiedType: const FullType(
-        SyncConflictResolutionViewConflictVersionEnum,
-      ),
+      specifiedType:
+          const FullType(SyncConflictResolutionViewConflictVersionEnum),
     );
     yield r'conflict_id';
     yield serializers.serialize(
@@ -133,20 +132,16 @@ class _$SyncConflictResolutionViewSerializer
     yield r'authored_version';
     yield serializers.serialize(
       object.authoredVersion,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
     yield r'server_version';
     yield object.serverVersion == null
         ? null
         : serializers.serialize(
             object.serverVersion,
-            specifiedType: const FullType.nullable(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           );
     yield r'resolved_at';
     yield serializers.serialize(
@@ -166,11 +161,9 @@ class _$SyncConflictResolutionViewSerializer
     SyncConflictResolutionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -188,9 +181,8 @@ class _$SyncConflictResolutionViewSerializer
         case r'conflict_version':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SyncConflictResolutionViewConflictVersionEnum,
-            ),
+            specifiedType:
+                const FullType(SyncConflictResolutionViewConflictVersionEnum),
           ) as SyncConflictResolutionViewConflictVersionEnum;
           result.conflictVersion = valueDes;
           break;
@@ -239,20 +231,16 @@ class _$SyncConflictResolutionViewSerializer
         case r'authored_version':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.authoredVersion.replace(valueDes);
           break;
         case r'server_version':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>?;
           if (valueDes == null) continue;
           result.serverVersion.replace(valueDes);
@@ -306,10 +294,11 @@ class SyncConflictResolutionViewConflictVersionEnum extends EnumClass {
       _$syncConflictResolutionViewConflictVersionEnum_fR021PeriodV1;
 
   static Serializer<SyncConflictResolutionViewConflictVersionEnum>
-  get serializer => _$syncConflictResolutionViewConflictVersionEnumSerializer;
+      get serializer =>
+          _$syncConflictResolutionViewConflictVersionEnumSerializer;
 
   const SyncConflictResolutionViewConflictVersionEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<SyncConflictResolutionViewConflictVersionEnum> get values =>
       _$syncConflictResolutionViewConflictVersionEnumValues;

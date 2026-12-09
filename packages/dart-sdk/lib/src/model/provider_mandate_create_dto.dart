@@ -68,9 +68,9 @@ abstract class ProviderMandateCreateDto
 
   ProviderMandateCreateDto._();
 
-  factory ProviderMandateCreateDto([
-    void updates(ProviderMandateCreateDtoBuilder b),
-  ]) = _$ProviderMandateCreateDto;
+  factory ProviderMandateCreateDto(
+          [void updates(ProviderMandateCreateDtoBuilder b)]) =
+      _$ProviderMandateCreateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderMandateCreateDtoBuilder b) => b;
@@ -85,7 +85,7 @@ class _$ProviderMandateCreateDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProviderMandateCreateDto,
-    _$ProviderMandateCreateDto,
+    _$ProviderMandateCreateDto
   ];
 
   @override
@@ -156,11 +156,9 @@ class _$ProviderMandateCreateDtoSerializer
     ProviderMandateCreateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -206,9 +204,8 @@ class _$ProviderMandateCreateDtoSerializer
         case r'environment':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ProviderMandateCreateDtoEnvironmentEnum,
-            ),
+            specifiedType:
+                const FullType(ProviderMandateCreateDtoEnvironmentEnum),
           ) as ProviderMandateCreateDtoEnvironmentEnum;
           result.environment = valueDes;
           break;

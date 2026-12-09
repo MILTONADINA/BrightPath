@@ -67,9 +67,9 @@ abstract class ReleaseManifestListItemView
 
   ReleaseManifestListItemView._();
 
-  factory ReleaseManifestListItemView([
-    void updates(ReleaseManifestListItemViewBuilder b),
-  ]) = _$ReleaseManifestListItemView;
+  factory ReleaseManifestListItemView(
+          [void updates(ReleaseManifestListItemViewBuilder b)]) =
+      _$ReleaseManifestListItemView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ReleaseManifestListItemViewBuilder b) => b;
@@ -84,7 +84,7 @@ class _$ReleaseManifestListItemViewSerializer
   @override
   final Iterable<Type> types = const [
     ReleaseManifestListItemView,
-    _$ReleaseManifestListItemView,
+    _$ReleaseManifestListItemView
   ];
 
   @override
@@ -155,9 +155,8 @@ class _$ReleaseManifestListItemViewSerializer
     yield r'transitions';
     yield serializers.serialize(
       object.transitions,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ReleaseManifestHistoryEntryView),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(ReleaseManifestHistoryEntryView)]),
     );
   }
 
@@ -167,11 +166,9 @@ class _$ReleaseManifestListItemViewSerializer
     ReleaseManifestListItemView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -267,9 +264,8 @@ class _$ReleaseManifestListItemViewSerializer
         case r'transitions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ReleaseManifestHistoryEntryView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ReleaseManifestHistoryEntryView)]),
           ) as BuiltList<ReleaseManifestHistoryEntryView>;
           result.transitions.replace(valueDes);
           break;

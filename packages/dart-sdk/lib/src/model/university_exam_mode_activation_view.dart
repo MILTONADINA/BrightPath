@@ -24,10 +24,8 @@ part 'university_exam_mode_activation_view.g.dart';
 @BuiltValue()
 abstract class UniversityExamModeActivationView
     implements
-        Built<
-          UniversityExamModeActivationView,
-          UniversityExamModeActivationViewBuilder
-        > {
+        Built<UniversityExamModeActivationView,
+            UniversityExamModeActivationViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -60,9 +58,9 @@ abstract class UniversityExamModeActivationView
 
   UniversityExamModeActivationView._();
 
-  factory UniversityExamModeActivationView([
-    void updates(UniversityExamModeActivationViewBuilder b),
-  ]) = _$UniversityExamModeActivationView;
+  factory UniversityExamModeActivationView(
+          [void updates(UniversityExamModeActivationViewBuilder b)]) =
+      _$UniversityExamModeActivationView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityExamModeActivationViewBuilder b) => b;
@@ -77,7 +75,7 @@ class _$UniversityExamModeActivationViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamModeActivationView,
-    _$UniversityExamModeActivationView,
+    _$UniversityExamModeActivationView
   ];
 
   @override
@@ -146,11 +144,9 @@ class _$UniversityExamModeActivationViewSerializer
     UniversityExamModeActivationView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

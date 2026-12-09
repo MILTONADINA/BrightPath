@@ -34,7 +34,7 @@ class SubscriptionApi {
   /// Returns a [Future] containing a [Response] with a [SaasCancellationControllerCancel201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SaasCancellationControllerCancel201Response>>
-  saasCancellationControllerCancel({
+      saasCancellationControllerCancel({
     required SaasLifecycleCancellationDto saasLifecycleCancellationDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -46,10 +46,16 @@ class SubscriptionApi {
     final _path = r'/api/v1/subscription/cancellations';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -61,13 +67,14 @@ class SubscriptionApi {
 
     try {
       const _type = FullType(SaasLifecycleCancellationDto);
-      _bodyData = _serializers.serialize(
-        saasLifecycleCancellationDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(saasLifecycleCancellationDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -91,9 +98,8 @@ class SubscriptionApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                SaasCancellationControllerCancel201Response,
-              ),
+              specifiedType:
+                  const FullType(SaasCancellationControllerCancel201Response),
             ) as SaasCancellationControllerCancel201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -131,7 +137,7 @@ class SubscriptionApi {
   /// Returns a [Future] containing a [Response] with a [SaasStandingTenantControllerStanding200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SaasStandingTenantControllerStanding200Response>>
-  saasStandingTenantControllerStanding({
+      saasStandingTenantControllerStanding({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -142,10 +148,16 @@ class SubscriptionApi {
     final _path = r'/api/v1/subscription/standing';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -169,8 +181,7 @@ class SubscriptionApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                SaasStandingTenantControllerStanding200Response,
-              ),
+                  SaasStandingTenantControllerStanding200Response),
             ) as SaasStandingTenantControllerStanding200Response;
     } catch (error, stackTrace) {
       throw DioException(

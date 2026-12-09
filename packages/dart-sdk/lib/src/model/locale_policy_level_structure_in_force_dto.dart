@@ -17,10 +17,8 @@ part 'locale_policy_level_structure_in_force_dto.g.dart';
 @BuiltValue()
 abstract class LocalePolicyLevelStructureInForceDto
     implements
-        Built<
-          LocalePolicyLevelStructureInForceDto,
-          LocalePolicyLevelStructureInForceDtoBuilder
-        > {
+        Built<LocalePolicyLevelStructureInForceDto,
+            LocalePolicyLevelStructureInForceDtoBuilder> {
   /// The school-calendar date the version was decided on
   @BuiltValueField(wireName: r'on_date')
   String get onDate;
@@ -31,9 +29,9 @@ abstract class LocalePolicyLevelStructureInForceDto
 
   LocalePolicyLevelStructureInForceDto._();
 
-  factory LocalePolicyLevelStructureInForceDto([
-    void updates(LocalePolicyLevelStructureInForceDtoBuilder b),
-  ]) = _$LocalePolicyLevelStructureInForceDto;
+  factory LocalePolicyLevelStructureInForceDto(
+          [void updates(LocalePolicyLevelStructureInForceDtoBuilder b)]) =
+      _$LocalePolicyLevelStructureInForceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LocalePolicyLevelStructureInForceDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$LocalePolicyLevelStructureInForceDtoSerializer
   @override
   final Iterable<Type> types = const [
     LocalePolicyLevelStructureInForceDto,
-    _$LocalePolicyLevelStructureInForceDto,
+    _$LocalePolicyLevelStructureInForceDto
   ];
 
   @override
@@ -79,11 +77,9 @@ class _$LocalePolicyLevelStructureInForceDtoSerializer
     LocalePolicyLevelStructureInForceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -108,9 +104,8 @@ class _$LocalePolicyLevelStructureInForceDtoSerializer
         case r'version':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              LocalePolicyLevelStructureDto,
-            ),
+            specifiedType:
+                const FullType.nullable(LocalePolicyLevelStructureDto),
           ) as LocalePolicyLevelStructureDto?;
           if (valueDes == null) continue;
           result.version.replace(valueDes);

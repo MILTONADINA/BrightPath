@@ -17,10 +17,8 @@ part 'lms_external_resource_validation_dto.g.dart';
 @BuiltValue()
 abstract class LmsExternalResourceValidationDto
     implements
-        Built<
-          LmsExternalResourceValidationDto,
-          LmsExternalResourceValidationDtoBuilder
-        > {
+        Built<LmsExternalResourceValidationDto,
+            LmsExternalResourceValidationDtoBuilder> {
   @BuiltValueField(wireName: r'accepted')
   bool get accepted;
 
@@ -32,9 +30,9 @@ abstract class LmsExternalResourceValidationDto
 
   LmsExternalResourceValidationDto._();
 
-  factory LmsExternalResourceValidationDto([
-    void updates(LmsExternalResourceValidationDtoBuilder b),
-  ]) = _$LmsExternalResourceValidationDto;
+  factory LmsExternalResourceValidationDto(
+          [void updates(LmsExternalResourceValidationDtoBuilder b)]) =
+      _$LmsExternalResourceValidationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsExternalResourceValidationDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$LmsExternalResourceValidationDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsExternalResourceValidationDto,
-    _$LmsExternalResourceValidationDto,
+    _$LmsExternalResourceValidationDto
   ];
 
   @override
@@ -87,11 +85,9 @@ class _$LmsExternalResourceValidationDtoSerializer
     LmsExternalResourceValidationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

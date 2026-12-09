@@ -20,10 +20,8 @@ part 'asset_stock_reconciliation_controller_reconcile200_response.g.dart';
 @BuiltValue()
 abstract class AssetStockReconciliationControllerReconcile200Response
     implements
-        Built<
-          AssetStockReconciliationControllerReconcile200Response,
-          AssetStockReconciliationControllerReconcile200ResponseBuilder
-        > {
+        Built<AssetStockReconciliationControllerReconcile200Response,
+            AssetStockReconciliationControllerReconcile200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class AssetStockReconciliationControllerReconcile200Response
 
   AssetStockReconciliationControllerReconcile200Response._();
 
-  factory AssetStockReconciliationControllerReconcile200Response([
-    void updates(
-      AssetStockReconciliationControllerReconcile200ResponseBuilder b,
-    ),
-  ]) = _$AssetStockReconciliationControllerReconcile200Response;
+  factory AssetStockReconciliationControllerReconcile200Response(
+      [void updates(
+          AssetStockReconciliationControllerReconcile200ResponseBuilder
+              b)]) = _$AssetStockReconciliationControllerReconcile200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AssetStockReconciliationControllerReconcile200ResponseBuilder b,
-  ) => b;
+          AssetStockReconciliationControllerReconcile200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AssetStockReconciliationControllerReconcile200Response>
-  get serializer =>
-      _$AssetStockReconciliationControllerReconcile200ResponseSerializer();
+      get serializer =>
+          _$AssetStockReconciliationControllerReconcile200ResponseSerializer();
 }
 
 class _$AssetStockReconciliationControllerReconcile200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AssetStockReconciliationControllerReconcile200Response
-        > {
+            AssetStockReconciliationControllerReconcile200Response> {
   @override
   final Iterable<Type> types = const [
     AssetStockReconciliationControllerReconcile200Response,
-    _$AssetStockReconciliationControllerReconcile200Response,
+    _$AssetStockReconciliationControllerReconcile200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$AssetStockReconciliationControllerReconcile200ResponseSerializer
     AssetStockReconciliationControllerReconcile200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$AssetStockReconciliationControllerReconcile200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AssetStockReconciliationControllerReconcile200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

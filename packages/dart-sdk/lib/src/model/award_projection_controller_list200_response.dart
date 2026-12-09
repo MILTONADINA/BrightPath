@@ -21,10 +21,8 @@ part 'award_projection_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class AwardProjectionControllerList200Response
     implements
-        Built<
-          AwardProjectionControllerList200Response,
-          AwardProjectionControllerList200ResponseBuilder
-        > {
+        Built<AwardProjectionControllerList200Response,
+            AwardProjectionControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,9 +37,9 @@ abstract class AwardProjectionControllerList200Response
 
   AwardProjectionControllerList200Response._();
 
-  factory AwardProjectionControllerList200Response([
-    void updates(AwardProjectionControllerList200ResponseBuilder b),
-  ]) = _$AwardProjectionControllerList200Response;
+  factory AwardProjectionControllerList200Response(
+          [void updates(AwardProjectionControllerList200ResponseBuilder b)]) =
+      _$AwardProjectionControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AwardProjectionControllerList200ResponseBuilder b) => b;
@@ -56,7 +54,7 @@ class _$AwardProjectionControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AwardProjectionControllerList200Response,
-    _$AwardProjectionControllerList200Response,
+    _$AwardProjectionControllerList200Response
   ];
 
   @override
@@ -75,9 +73,8 @@ class _$AwardProjectionControllerList200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AwardProjectionResponseDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AwardProjectionResponseDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -101,11 +98,9 @@ class _$AwardProjectionControllerList200ResponseSerializer
     AwardProjectionControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -130,9 +125,8 @@ class _$AwardProjectionControllerList200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AwardProjectionResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AwardProjectionResponseDto)]),
           ) as BuiltList<AwardProjectionResponseDto>;
           result.data.replace(valueDes);
           break;

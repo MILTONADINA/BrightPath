@@ -15,39 +15,37 @@ part 'notification_controller_get_unread_count200_response_data.g.dart';
 @BuiltValue()
 abstract class NotificationControllerGetUnreadCount200ResponseData
     implements
-        Built<
-          NotificationControllerGetUnreadCount200ResponseData,
-          NotificationControllerGetUnreadCount200ResponseDataBuilder
-        > {
+        Built<NotificationControllerGetUnreadCount200ResponseData,
+            NotificationControllerGetUnreadCount200ResponseDataBuilder> {
   @BuiltValueField(wireName: r'count')
   num? get count;
 
   NotificationControllerGetUnreadCount200ResponseData._();
 
-  factory NotificationControllerGetUnreadCount200ResponseData([
-    void updates(NotificationControllerGetUnreadCount200ResponseDataBuilder b),
-  ]) = _$NotificationControllerGetUnreadCount200ResponseData;
+  factory NotificationControllerGetUnreadCount200ResponseData(
+          [void updates(
+              NotificationControllerGetUnreadCount200ResponseDataBuilder b)]) =
+      _$NotificationControllerGetUnreadCount200ResponseData;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    NotificationControllerGetUnreadCount200ResponseDataBuilder b,
-  ) => b;
+          NotificationControllerGetUnreadCount200ResponseDataBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<NotificationControllerGetUnreadCount200ResponseData>
-  get serializer =>
-      _$NotificationControllerGetUnreadCount200ResponseDataSerializer();
+      get serializer =>
+          _$NotificationControllerGetUnreadCount200ResponseDataSerializer();
 }
 
 class _$NotificationControllerGetUnreadCount200ResponseDataSerializer
     implements
         PrimitiveSerializer<
-          NotificationControllerGetUnreadCount200ResponseData
-        > {
+            NotificationControllerGetUnreadCount200ResponseData> {
   @override
   final Iterable<Type> types = const [
     NotificationControllerGetUnreadCount200ResponseData,
-    _$NotificationControllerGetUnreadCount200ResponseData,
+    _$NotificationControllerGetUnreadCount200ResponseData
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$NotificationControllerGetUnreadCount200ResponseDataSerializer
     NotificationControllerGetUnreadCount200ResponseData object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

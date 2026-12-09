@@ -20,10 +20,8 @@ part 'lms_video_lessons_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class LmsVideoLessonsControllerList200Response
     implements
-        Built<
-          LmsVideoLessonsControllerList200Response,
-          LmsVideoLessonsControllerList200ResponseBuilder
-        > {
+        Built<LmsVideoLessonsControllerList200Response,
+            LmsVideoLessonsControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class LmsVideoLessonsControllerList200Response
 
   LmsVideoLessonsControllerList200Response._();
 
-  factory LmsVideoLessonsControllerList200Response([
-    void updates(LmsVideoLessonsControllerList200ResponseBuilder b),
-  ]) = _$LmsVideoLessonsControllerList200Response;
+  factory LmsVideoLessonsControllerList200Response(
+          [void updates(LmsVideoLessonsControllerList200ResponseBuilder b)]) =
+      _$LmsVideoLessonsControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsVideoLessonsControllerList200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$LmsVideoLessonsControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LmsVideoLessonsControllerList200Response,
-    _$LmsVideoLessonsControllerList200Response,
+    _$LmsVideoLessonsControllerList200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$LmsVideoLessonsControllerList200ResponseSerializer
     LmsVideoLessonsControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

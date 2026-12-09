@@ -18,10 +18,8 @@ part 'configure_collection_policy_dto.g.dart';
 @BuiltValue()
 abstract class ConfigureCollectionPolicyDto
     implements
-        Built<
-          ConfigureCollectionPolicyDto,
-          ConfigureCollectionPolicyDtoBuilder
-        > {
+        Built<ConfigureCollectionPolicyDto,
+            ConfigureCollectionPolicyDtoBuilder> {
   /// Idempotency key for this version
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -36,9 +34,9 @@ abstract class ConfigureCollectionPolicyDto
 
   ConfigureCollectionPolicyDto._();
 
-  factory ConfigureCollectionPolicyDto([
-    void updates(ConfigureCollectionPolicyDtoBuilder b),
-  ]) = _$ConfigureCollectionPolicyDto;
+  factory ConfigureCollectionPolicyDto(
+          [void updates(ConfigureCollectionPolicyDtoBuilder b)]) =
+      _$ConfigureCollectionPolicyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConfigureCollectionPolicyDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$ConfigureCollectionPolicyDtoSerializer
   @override
   final Iterable<Type> types = const [
     ConfigureCollectionPolicyDto,
-    _$ConfigureCollectionPolicyDto,
+    _$ConfigureCollectionPolicyDto
   ];
 
   @override
@@ -72,9 +70,8 @@ class _$ConfigureCollectionPolicyDtoSerializer
     yield r'collection_code';
     yield serializers.serialize(
       object.collectionCode,
-      specifiedType: const FullType(
-        ConfigureCollectionPolicyDtoCollectionCodeEnum,
-      ),
+      specifiedType:
+          const FullType(ConfigureCollectionPolicyDtoCollectionCodeEnum),
     );
     yield r'policy_ref';
     yield serializers.serialize(
@@ -89,11 +86,9 @@ class _$ConfigureCollectionPolicyDtoSerializer
     ConfigureCollectionPolicyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -118,9 +113,8 @@ class _$ConfigureCollectionPolicyDtoSerializer
         case r'collection_code':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ConfigureCollectionPolicyDtoCollectionCodeEnum,
-            ),
+            specifiedType:
+                const FullType(ConfigureCollectionPolicyDtoCollectionCodeEnum),
           ) as ConfigureCollectionPolicyDtoCollectionCodeEnum;
           result.collectionCode = valueDes;
           break;
@@ -163,14 +157,15 @@ class _$ConfigureCollectionPolicyDtoSerializer
 class ConfigureCollectionPolicyDtoCollectionCodeEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'participation.indicators')
   static const ConfigureCollectionPolicyDtoCollectionCodeEnum
-  participationPeriodIndicators =
+      participationPeriodIndicators =
       _$configureCollectionPolicyDtoCollectionCodeEnum_participationPeriodIndicators;
 
   static Serializer<ConfigureCollectionPolicyDtoCollectionCodeEnum>
-  get serializer => _$configureCollectionPolicyDtoCollectionCodeEnumSerializer;
+      get serializer =>
+          _$configureCollectionPolicyDtoCollectionCodeEnumSerializer;
 
   const ConfigureCollectionPolicyDtoCollectionCodeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ConfigureCollectionPolicyDtoCollectionCodeEnum> get values =>
       _$configureCollectionPolicyDtoCollectionCodeEnumValues;

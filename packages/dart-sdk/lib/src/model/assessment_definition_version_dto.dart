@@ -30,10 +30,8 @@ part 'assessment_definition_version_dto.g.dart';
 @BuiltValue()
 abstract class AssessmentDefinitionVersionDto
     implements
-        Built<
-          AssessmentDefinitionVersionDto,
-          AssessmentDefinitionVersionDtoBuilder
-        > {
+        Built<AssessmentDefinitionVersionDto,
+            AssessmentDefinitionVersionDtoBuilder> {
   @BuiltValueField(wireName: r'definition_id')
   String get definitionId;
 
@@ -79,9 +77,9 @@ abstract class AssessmentDefinitionVersionDto
 
   AssessmentDefinitionVersionDto._();
 
-  factory AssessmentDefinitionVersionDto([
-    void updates(AssessmentDefinitionVersionDtoBuilder b),
-  ]) = _$AssessmentDefinitionVersionDto;
+  factory AssessmentDefinitionVersionDto(
+          [void updates(AssessmentDefinitionVersionDtoBuilder b)]) =
+      _$AssessmentDefinitionVersionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssessmentDefinitionVersionDtoBuilder b) => b;
@@ -96,7 +94,7 @@ class _$AssessmentDefinitionVersionDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssessmentDefinitionVersionDto,
-    _$AssessmentDefinitionVersionDto,
+    _$AssessmentDefinitionVersionDto
   ];
 
   @override
@@ -187,11 +185,9 @@ class _$AssessmentDefinitionVersionDtoSerializer
     AssessmentDefinitionVersionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

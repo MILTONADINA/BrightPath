@@ -20,10 +20,8 @@ part 'lms_video_lessons_controller_join201_response.g.dart';
 @BuiltValue()
 abstract class LmsVideoLessonsControllerJoin201Response
     implements
-        Built<
-          LmsVideoLessonsControllerJoin201Response,
-          LmsVideoLessonsControllerJoin201ResponseBuilder
-        > {
+        Built<LmsVideoLessonsControllerJoin201Response,
+            LmsVideoLessonsControllerJoin201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class LmsVideoLessonsControllerJoin201Response
 
   LmsVideoLessonsControllerJoin201Response._();
 
-  factory LmsVideoLessonsControllerJoin201Response([
-    void updates(LmsVideoLessonsControllerJoin201ResponseBuilder b),
-  ]) = _$LmsVideoLessonsControllerJoin201Response;
+  factory LmsVideoLessonsControllerJoin201Response(
+          [void updates(LmsVideoLessonsControllerJoin201ResponseBuilder b)]) =
+      _$LmsVideoLessonsControllerJoin201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsVideoLessonsControllerJoin201ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$LmsVideoLessonsControllerJoin201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LmsVideoLessonsControllerJoin201Response,
-    _$LmsVideoLessonsControllerJoin201Response,
+    _$LmsVideoLessonsControllerJoin201Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$LmsVideoLessonsControllerJoin201ResponseSerializer
     LmsVideoLessonsControllerJoin201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -127,9 +123,8 @@ class _$LmsVideoLessonsControllerJoin201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsVideoLessonsJoinHandoffResponseDto,
-            ),
+            specifiedType:
+                const FullType(LmsVideoLessonsJoinHandoffResponseDto),
           ) as LmsVideoLessonsJoinHandoffResponseDto;
           result.data.replace(valueDes);
           break;

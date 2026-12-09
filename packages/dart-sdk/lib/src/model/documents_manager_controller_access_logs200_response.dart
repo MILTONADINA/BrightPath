@@ -21,10 +21,8 @@ part 'documents_manager_controller_access_logs200_response.g.dart';
 @BuiltValue()
 abstract class DocumentsManagerControllerAccessLogs200Response
     implements
-        Built<
-          DocumentsManagerControllerAccessLogs200Response,
-          DocumentsManagerControllerAccessLogs200ResponseBuilder
-        > {
+        Built<DocumentsManagerControllerAccessLogs200Response,
+            DocumentsManagerControllerAccessLogs200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,19 +37,20 @@ abstract class DocumentsManagerControllerAccessLogs200Response
 
   DocumentsManagerControllerAccessLogs200Response._();
 
-  factory DocumentsManagerControllerAccessLogs200Response([
-    void updates(DocumentsManagerControllerAccessLogs200ResponseBuilder b),
-  ]) = _$DocumentsManagerControllerAccessLogs200Response;
+  factory DocumentsManagerControllerAccessLogs200Response(
+          [void updates(
+              DocumentsManagerControllerAccessLogs200ResponseBuilder b)]) =
+      _$DocumentsManagerControllerAccessLogs200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    DocumentsManagerControllerAccessLogs200ResponseBuilder b,
-  ) => b;
+          DocumentsManagerControllerAccessLogs200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<DocumentsManagerControllerAccessLogs200Response>
-  get serializer =>
-      _$DocumentsManagerControllerAccessLogs200ResponseSerializer();
+      get serializer =>
+          _$DocumentsManagerControllerAccessLogs200ResponseSerializer();
 }
 
 class _$DocumentsManagerControllerAccessLogs200ResponseSerializer
@@ -60,7 +59,7 @@ class _$DocumentsManagerControllerAccessLogs200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     DocumentsManagerControllerAccessLogs200Response,
-    _$DocumentsManagerControllerAccessLogs200Response,
+    _$DocumentsManagerControllerAccessLogs200Response
   ];
 
   @override
@@ -79,9 +78,8 @@ class _$DocumentsManagerControllerAccessLogs200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(DocumentAccessLogResponseDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(DocumentAccessLogResponseDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -105,11 +103,9 @@ class _$DocumentsManagerControllerAccessLogs200ResponseSerializer
     DocumentsManagerControllerAccessLogs200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,9 +130,8 @@ class _$DocumentsManagerControllerAccessLogs200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(DocumentAccessLogResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(DocumentAccessLogResponseDto)]),
           ) as BuiltList<DocumentAccessLogResponseDto>;
           result.data.replace(valueDes);
           break;

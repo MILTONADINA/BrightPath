@@ -44,9 +44,9 @@ abstract class OpsSignalInventoryView
 
   OpsSignalInventoryView._();
 
-  factory OpsSignalInventoryView([
-    void updates(OpsSignalInventoryViewBuilder b),
-  ]) = _$OpsSignalInventoryView;
+  factory OpsSignalInventoryView(
+          [void updates(OpsSignalInventoryViewBuilder b)]) =
+      _$OpsSignalInventoryView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(OpsSignalInventoryViewBuilder b) => b;
@@ -61,7 +61,7 @@ class _$OpsSignalInventoryViewSerializer
   @override
   final Iterable<Type> types = const [
     OpsSignalInventoryView,
-    _$OpsSignalInventoryView,
+    _$OpsSignalInventoryView
   ];
 
   @override
@@ -115,11 +115,9 @@ class _$OpsSignalInventoryViewSerializer
     OpsSignalInventoryView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

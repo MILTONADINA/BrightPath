@@ -55,9 +55,9 @@ abstract class RecruitmentAppealViewDto
 
   RecruitmentAppealViewDto._();
 
-  factory RecruitmentAppealViewDto([
-    void updates(RecruitmentAppealViewDtoBuilder b),
-  ]) = _$RecruitmentAppealViewDto;
+  factory RecruitmentAppealViewDto(
+          [void updates(RecruitmentAppealViewDtoBuilder b)]) =
+      _$RecruitmentAppealViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecruitmentAppealViewDtoBuilder b) => b;
@@ -72,7 +72,7 @@ class _$RecruitmentAppealViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecruitmentAppealViewDto,
-    _$RecruitmentAppealViewDto,
+    _$RecruitmentAppealViewDto
   ];
 
   @override
@@ -136,11 +136,9 @@ class _$RecruitmentAppealViewDtoSerializer
     RecruitmentAppealViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -26,10 +26,8 @@ part 'institution_rules_certification_version_response_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionRulesCertificationVersionResponseDto
     implements
-        Built<
-          InstitutionRulesCertificationVersionResponseDto,
-          InstitutionRulesCertificationVersionResponseDtoBuilder
-        > {
+        Built<InstitutionRulesCertificationVersionResponseDto,
+            InstitutionRulesCertificationVersionResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -66,19 +64,20 @@ abstract class InstitutionRulesCertificationVersionResponseDto
 
   InstitutionRulesCertificationVersionResponseDto._();
 
-  factory InstitutionRulesCertificationVersionResponseDto([
-    void updates(InstitutionRulesCertificationVersionResponseDtoBuilder b),
-  ]) = _$InstitutionRulesCertificationVersionResponseDto;
+  factory InstitutionRulesCertificationVersionResponseDto(
+          [void updates(
+              InstitutionRulesCertificationVersionResponseDtoBuilder b)]) =
+      _$InstitutionRulesCertificationVersionResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    InstitutionRulesCertificationVersionResponseDtoBuilder b,
-  ) => b;
+          InstitutionRulesCertificationVersionResponseDtoBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<InstitutionRulesCertificationVersionResponseDto>
-  get serializer =>
-      _$InstitutionRulesCertificationVersionResponseDtoSerializer();
+      get serializer =>
+          _$InstitutionRulesCertificationVersionResponseDtoSerializer();
 }
 
 class _$InstitutionRulesCertificationVersionResponseDtoSerializer
@@ -87,7 +86,7 @@ class _$InstitutionRulesCertificationVersionResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionRulesCertificationVersionResponseDto,
-    _$InstitutionRulesCertificationVersionResponseDto,
+    _$InstitutionRulesCertificationVersionResponseDto
   ];
 
   @override
@@ -163,11 +162,9 @@ class _$InstitutionRulesCertificationVersionResponseDtoSerializer
     InstitutionRulesCertificationVersionResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

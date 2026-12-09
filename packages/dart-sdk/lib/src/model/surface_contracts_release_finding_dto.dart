@@ -17,10 +17,8 @@ part 'surface_contracts_release_finding_dto.g.dart';
 @BuiltValue()
 abstract class SurfaceContractsReleaseFindingDto
     implements
-        Built<
-          SurfaceContractsReleaseFindingDto,
-          SurfaceContractsReleaseFindingDtoBuilder
-        > {
+        Built<SurfaceContractsReleaseFindingDto,
+            SurfaceContractsReleaseFindingDtoBuilder> {
   @BuiltValueField(wireName: r'reason')
   String get reason;
 
@@ -33,9 +31,9 @@ abstract class SurfaceContractsReleaseFindingDto
 
   SurfaceContractsReleaseFindingDto._();
 
-  factory SurfaceContractsReleaseFindingDto([
-    void updates(SurfaceContractsReleaseFindingDtoBuilder b),
-  ]) = _$SurfaceContractsReleaseFindingDto;
+  factory SurfaceContractsReleaseFindingDto(
+          [void updates(SurfaceContractsReleaseFindingDtoBuilder b)]) =
+      _$SurfaceContractsReleaseFindingDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SurfaceContractsReleaseFindingDtoBuilder b) => b;
@@ -50,7 +48,7 @@ class _$SurfaceContractsReleaseFindingDtoSerializer
   @override
   final Iterable<Type> types = const [
     SurfaceContractsReleaseFindingDto,
-    _$SurfaceContractsReleaseFindingDto,
+    _$SurfaceContractsReleaseFindingDto
   ];
 
   @override
@@ -84,11 +82,9 @@ class _$SurfaceContractsReleaseFindingDtoSerializer
     SurfaceContractsReleaseFindingDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

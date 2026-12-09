@@ -20,10 +20,8 @@ part 'university_research_supervision_read_controller_assigned200_response.g.dar
 @BuiltValue()
 abstract class UniversityResearchSupervisionReadControllerAssigned200Response
     implements
-        Built<
-          UniversityResearchSupervisionReadControllerAssigned200Response,
-          UniversityResearchSupervisionReadControllerAssigned200ResponseBuilder
-        > {
+        Built<UniversityResearchSupervisionReadControllerAssigned200Response,
+            UniversityResearchSupervisionReadControllerAssigned200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class UniversityResearchSupervisionReadControllerAssigned200Response
 
   UniversityResearchSupervisionReadControllerAssigned200Response._();
 
-  factory UniversityResearchSupervisionReadControllerAssigned200Response([
-    void updates(
-      UniversityResearchSupervisionReadControllerAssigned200ResponseBuilder b,
-    ),
-  ]) = _$UniversityResearchSupervisionReadControllerAssigned200Response;
+  factory UniversityResearchSupervisionReadControllerAssigned200Response(
+          [void updates(
+              UniversityResearchSupervisionReadControllerAssigned200ResponseBuilder
+                  b)]) =
+      _$UniversityResearchSupervisionReadControllerAssigned200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityResearchSupervisionReadControllerAssigned200ResponseBuilder b,
-  ) => b;
+          UniversityResearchSupervisionReadControllerAssigned200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    UniversityResearchSupervisionReadControllerAssigned200Response
-  >
-  get serializer =>
-      _$UniversityResearchSupervisionReadControllerAssigned200ResponseSerializer();
+          UniversityResearchSupervisionReadControllerAssigned200Response>
+      get serializer =>
+          _$UniversityResearchSupervisionReadControllerAssigned200ResponseSerializer();
 }
 
 class _$UniversityResearchSupervisionReadControllerAssigned200ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityResearchSupervisionReadControllerAssigned200Response
-        > {
+            UniversityResearchSupervisionReadControllerAssigned200Response> {
   @override
   final Iterable<Type> types = const [
     UniversityResearchSupervisionReadControllerAssigned200Response,
-    _$UniversityResearchSupervisionReadControllerAssigned200Response,
+    _$UniversityResearchSupervisionReadControllerAssigned200Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$UniversityResearchSupervisionReadControllerAssigned200ResponseSerializer
     UniversityResearchSupervisionReadControllerAssigned200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$UniversityResearchSupervisionReadControllerAssigned200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityResearchSupervisionReadControllerAssigned200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -139,9 +134,8 @@ class _$UniversityResearchSupervisionReadControllerAssigned200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityResearchAssignedProjectPageDto,
-            ),
+            specifiedType:
+                const FullType(UniversityResearchAssignedProjectPageDto),
           ) as UniversityResearchAssignedProjectPageDto;
           result.data.replace(valueDes);
           break;

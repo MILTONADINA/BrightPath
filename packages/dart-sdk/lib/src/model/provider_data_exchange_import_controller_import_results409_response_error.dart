@@ -18,10 +18,8 @@ part 'provider_data_exchange_import_controller_import_results409_response_error.
 @BuiltValue()
 abstract class ProviderDataExchangeImportControllerImportResults409ResponseError
     implements
-        Built<
-          ProviderDataExchangeImportControllerImportResults409ResponseError,
-          ProviderDataExchangeImportControllerImportResults409ResponseErrorBuilder
-        > {
+        Built<ProviderDataExchangeImportControllerImportResults409ResponseError,
+            ProviderDataExchangeImportControllerImportResults409ResponseErrorBuilder> {
   @BuiltValueField(wireName: r'code')
   String? get code;
 
@@ -33,35 +31,33 @@ abstract class ProviderDataExchangeImportControllerImportResults409ResponseError
 
   ProviderDataExchangeImportControllerImportResults409ResponseError._();
 
-  factory ProviderDataExchangeImportControllerImportResults409ResponseError([
-    void updates(
-      ProviderDataExchangeImportControllerImportResults409ResponseErrorBuilder
-      b,
-    ),
-  ]) = _$ProviderDataExchangeImportControllerImportResults409ResponseError;
+  factory ProviderDataExchangeImportControllerImportResults409ResponseError(
+          [void updates(
+              ProviderDataExchangeImportControllerImportResults409ResponseErrorBuilder
+                  b)]) =
+      _$ProviderDataExchangeImportControllerImportResults409ResponseError;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ProviderDataExchangeImportControllerImportResults409ResponseErrorBuilder b,
-  ) => b;
+          ProviderDataExchangeImportControllerImportResults409ResponseErrorBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    ProviderDataExchangeImportControllerImportResults409ResponseError
-  >
-  get serializer =>
-      _$ProviderDataExchangeImportControllerImportResults409ResponseErrorSerializer();
+          ProviderDataExchangeImportControllerImportResults409ResponseError>
+      get serializer =>
+          _$ProviderDataExchangeImportControllerImportResults409ResponseErrorSerializer();
 }
 
 class _$ProviderDataExchangeImportControllerImportResults409ResponseErrorSerializer
     implements
         PrimitiveSerializer<
-          ProviderDataExchangeImportControllerImportResults409ResponseError
-        > {
+            ProviderDataExchangeImportControllerImportResults409ResponseError> {
   @override
   final Iterable<Type> types = const [
     ProviderDataExchangeImportControllerImportResults409ResponseError,
-    _$ProviderDataExchangeImportControllerImportResults409ResponseError,
+    _$ProviderDataExchangeImportControllerImportResults409ResponseError
   ];
 
   @override
@@ -102,11 +98,9 @@ class _$ProviderDataExchangeImportControllerImportResults409ResponseErrorSeriali
     ProviderDataExchangeImportControllerImportResults409ResponseError object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -115,7 +109,7 @@ class _$ProviderDataExchangeImportControllerImportResults409ResponseErrorSeriali
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required ProviderDataExchangeImportControllerImportResults409ResponseErrorBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

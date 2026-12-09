@@ -29,10 +29,8 @@ part 'finance_obligation_batch_response_dto.g.dart';
 @BuiltValue()
 abstract class FinanceObligationBatchResponseDto
     implements
-        Built<
-          FinanceObligationBatchResponseDto,
-          FinanceObligationBatchResponseDtoBuilder
-        > {
+        Built<FinanceObligationBatchResponseDto,
+            FinanceObligationBatchResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -73,9 +71,9 @@ abstract class FinanceObligationBatchResponseDto
 
   FinanceObligationBatchResponseDto._();
 
-  factory FinanceObligationBatchResponseDto([
-    void updates(FinanceObligationBatchResponseDtoBuilder b),
-  ]) = _$FinanceObligationBatchResponseDto;
+  factory FinanceObligationBatchResponseDto(
+          [void updates(FinanceObligationBatchResponseDtoBuilder b)]) =
+      _$FinanceObligationBatchResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceObligationBatchResponseDtoBuilder b) => b;
@@ -90,7 +88,7 @@ class _$FinanceObligationBatchResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceObligationBatchResponseDto,
-    _$FinanceObligationBatchResponseDto,
+    _$FinanceObligationBatchResponseDto
   ];
 
   @override
@@ -153,9 +151,8 @@ class _$FinanceObligationBatchResponseDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        FinanceObligationBatchResponseDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(FinanceObligationBatchResponseDtoStatusEnum),
     );
     yield r'counts';
     yield serializers.serialize(
@@ -175,11 +172,9 @@ class _$FinanceObligationBatchResponseDtoSerializer
     FinanceObligationBatchResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -262,9 +257,8 @@ class _$FinanceObligationBatchResponseDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinanceObligationBatchResponseDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(FinanceObligationBatchResponseDtoStatusEnum),
           ) as FinanceObligationBatchResponseDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -320,10 +314,10 @@ class FinanceObligationBatchResponseDtoStatusEnum extends EnumClass {
       _$financeObligationBatchResponseDtoStatusEnum_completed;
 
   static Serializer<FinanceObligationBatchResponseDtoStatusEnum>
-  get serializer => _$financeObligationBatchResponseDtoStatusEnumSerializer;
+      get serializer => _$financeObligationBatchResponseDtoStatusEnumSerializer;
 
   const FinanceObligationBatchResponseDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<FinanceObligationBatchResponseDtoStatusEnum> get values =>
       _$financeObligationBatchResponseDtoStatusEnumValues;

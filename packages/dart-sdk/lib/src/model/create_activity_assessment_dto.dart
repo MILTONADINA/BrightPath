@@ -64,9 +64,9 @@ abstract class CreateActivityAssessmentDto
 
   CreateActivityAssessmentDto._();
 
-  factory CreateActivityAssessmentDto([
-    void updates(CreateActivityAssessmentDtoBuilder b),
-  ]) = _$CreateActivityAssessmentDto;
+  factory CreateActivityAssessmentDto(
+          [void updates(CreateActivityAssessmentDtoBuilder b)]) =
+      _$CreateActivityAssessmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateActivityAssessmentDtoBuilder b) => b;
@@ -81,7 +81,7 @@ class _$CreateActivityAssessmentDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateActivityAssessmentDto,
-    _$CreateActivityAssessmentDto,
+    _$CreateActivityAssessmentDto
   ];
 
   @override
@@ -113,9 +113,8 @@ class _$CreateActivityAssessmentDtoSerializer
       yield r'engagement_level';
       yield serializers.serialize(
         object.engagementLevel,
-        specifiedType: const FullType(
-          CreateActivityAssessmentDtoEngagementLevelEnum,
-        ),
+        specifiedType:
+            const FullType(CreateActivityAssessmentDtoEngagementLevelEnum),
       );
     }
     if (object.skillDemonstrated != null) {
@@ -161,11 +160,9 @@ class _$CreateActivityAssessmentDtoSerializer
     CreateActivityAssessmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -204,9 +201,8 @@ class _$CreateActivityAssessmentDtoSerializer
         case r'engagement_level':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CreateActivityAssessmentDtoEngagementLevelEnum,
-            ),
+            specifiedType:
+                const FullType(CreateActivityAssessmentDtoEngagementLevelEnum),
           ) as CreateActivityAssessmentDtoEngagementLevelEnum;
           result.engagementLevel = valueDes;
           break;
@@ -296,10 +292,11 @@ class CreateActivityAssessmentDtoEngagementLevelEnum extends EnumClass {
       _$createActivityAssessmentDtoEngagementLevelEnum_disengaged;
 
   static Serializer<CreateActivityAssessmentDtoEngagementLevelEnum>
-  get serializer => _$createActivityAssessmentDtoEngagementLevelEnumSerializer;
+      get serializer =>
+          _$createActivityAssessmentDtoEngagementLevelEnumSerializer;
 
   const CreateActivityAssessmentDtoEngagementLevelEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<CreateActivityAssessmentDtoEngagementLevelEnum> get values =>
       _$createActivityAssessmentDtoEngagementLevelEnumValues;

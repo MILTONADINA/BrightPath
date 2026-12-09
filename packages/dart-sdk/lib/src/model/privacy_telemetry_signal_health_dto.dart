@@ -23,10 +23,8 @@ part 'privacy_telemetry_signal_health_dto.g.dart';
 @BuiltValue()
 abstract class PrivacyTelemetrySignalHealthDto
     implements
-        Built<
-          PrivacyTelemetrySignalHealthDto,
-          PrivacyTelemetrySignalHealthDtoBuilder
-        > {
+        Built<PrivacyTelemetrySignalHealthDto,
+            PrivacyTelemetrySignalHealthDtoBuilder> {
   @BuiltValueField(wireName: r'signal')
   String get signal;
 
@@ -48,9 +46,9 @@ abstract class PrivacyTelemetrySignalHealthDto
 
   PrivacyTelemetrySignalHealthDto._();
 
-  factory PrivacyTelemetrySignalHealthDto([
-    void updates(PrivacyTelemetrySignalHealthDtoBuilder b),
-  ]) = _$PrivacyTelemetrySignalHealthDto;
+  factory PrivacyTelemetrySignalHealthDto(
+          [void updates(PrivacyTelemetrySignalHealthDtoBuilder b)]) =
+      _$PrivacyTelemetrySignalHealthDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyTelemetrySignalHealthDtoBuilder b) => b;
@@ -65,7 +63,7 @@ class _$PrivacyTelemetrySignalHealthDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyTelemetrySignalHealthDto,
-    _$PrivacyTelemetrySignalHealthDto,
+    _$PrivacyTelemetrySignalHealthDto
   ];
 
   @override
@@ -89,9 +87,8 @@ class _$PrivacyTelemetrySignalHealthDtoSerializer
     yield r'inventory';
     yield serializers.serialize(
       object.inventory,
-      specifiedType: const FullType(
-        PrivacyTelemetrySignalHealthDtoInventoryEnum,
-      ),
+      specifiedType:
+          const FullType(PrivacyTelemetrySignalHealthDtoInventoryEnum),
     );
     yield r'missingFields';
     yield serializers.serialize(
@@ -116,11 +113,9 @@ class _$PrivacyTelemetrySignalHealthDtoSerializer
     PrivacyTelemetrySignalHealthDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -152,9 +147,8 @@ class _$PrivacyTelemetrySignalHealthDtoSerializer
         case r'inventory':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PrivacyTelemetrySignalHealthDtoInventoryEnum,
-            ),
+            specifiedType:
+                const FullType(PrivacyTelemetrySignalHealthDtoInventoryEnum),
           ) as PrivacyTelemetrySignalHealthDtoInventoryEnum;
           result.inventory = valueDes;
           break;
@@ -217,10 +211,11 @@ class PrivacyTelemetrySignalHealthDtoInventoryEnum extends EnumClass {
       _$privacyTelemetrySignalHealthDtoInventoryEnum_INCOMPLETE;
 
   static Serializer<PrivacyTelemetrySignalHealthDtoInventoryEnum>
-  get serializer => _$privacyTelemetrySignalHealthDtoInventoryEnumSerializer;
+      get serializer =>
+          _$privacyTelemetrySignalHealthDtoInventoryEnumSerializer;
 
   const PrivacyTelemetrySignalHealthDtoInventoryEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<PrivacyTelemetrySignalHealthDtoInventoryEnum> get values =>
       _$privacyTelemetrySignalHealthDtoInventoryEnumValues;

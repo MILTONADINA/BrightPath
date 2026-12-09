@@ -24,10 +24,8 @@ part 'upsert_user_notification_preferences_dto.g.dart';
 @BuiltValue()
 abstract class UpsertUserNotificationPreferencesDto
     implements
-        Built<
-          UpsertUserNotificationPreferencesDto,
-          UpsertUserNotificationPreferencesDtoBuilder
-        > {
+        Built<UpsertUserNotificationPreferencesDto,
+            UpsertUserNotificationPreferencesDtoBuilder> {
   /// Enable email notifications
   @BuiltValueField(wireName: r'email_enabled')
   bool? get emailEnabled;
@@ -70,9 +68,9 @@ abstract class UpsertUserNotificationPreferencesDto
 
   UpsertUserNotificationPreferencesDto._();
 
-  factory UpsertUserNotificationPreferencesDto([
-    void updates(UpsertUserNotificationPreferencesDtoBuilder b),
-  ]) = _$UpsertUserNotificationPreferencesDto;
+  factory UpsertUserNotificationPreferencesDto(
+          [void updates(UpsertUserNotificationPreferencesDtoBuilder b)]) =
+      _$UpsertUserNotificationPreferencesDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpsertUserNotificationPreferencesDtoBuilder b) => b;
@@ -87,7 +85,7 @@ class _$UpsertUserNotificationPreferencesDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpsertUserNotificationPreferencesDto,
-    _$UpsertUserNotificationPreferencesDto,
+    _$UpsertUserNotificationPreferencesDto
   ];
 
   @override
@@ -176,11 +174,9 @@ class _$UpsertUserNotificationPreferencesDtoSerializer
     UpsertUserNotificationPreferencesDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

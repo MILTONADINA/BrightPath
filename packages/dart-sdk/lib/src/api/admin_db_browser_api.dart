@@ -47,21 +47,21 @@ class AdminDBBrowserApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/admin/tables/{table}'.replaceAll(
-      '{'
-      r'table'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        table,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'table' '}',
+        encodeQueryParameter(_serializers, table, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -72,17 +72,11 @@ class AdminDBBrowserApi {
       if (page != null)
         r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
       if (pageSize != null)
-        r'pageSize': encodeQueryParameter(
-          _serializers,
-          pageSize,
-          const FullType(num),
-        ),
+        r'pageSize':
+            encodeQueryParameter(_serializers, pageSize, const FullType(num)),
       if (sort != null)
-        r'sort': encodeQueryParameter(
-          _serializers,
-          sort,
-          const FullType(String),
-        ),
+        r'sort':
+            encodeQueryParameter(_serializers, sort, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(

@@ -71,7 +71,7 @@ class _$OpsJourneySignalViewSerializer
   @override
   final Iterable<Type> types = const [
     OpsJourneySignalView,
-    _$OpsJourneySignalView,
+    _$OpsJourneySignalView
   ];
 
   @override
@@ -129,9 +129,8 @@ class _$OpsJourneySignalViewSerializer
     yield r'outcomes';
     yield serializers.serialize(
       object.outcomes,
-      specifiedType: const FullType(BuiltList, [
-        FullType(OpsSignalOutcomeCountView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(OpsSignalOutcomeCountView)]),
     );
   }
 
@@ -141,11 +140,9 @@ class _$OpsJourneySignalViewSerializer
     OpsJourneySignalView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -221,9 +218,8 @@ class _$OpsJourneySignalViewSerializer
         case r'outcomes':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(OpsSignalOutcomeCountView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(OpsSignalOutcomeCountView)]),
           ) as BuiltList<OpsSignalOutcomeCountView>;
           result.outcomes.replace(valueDes);
           break;

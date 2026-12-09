@@ -15,6 +15,7 @@ SOURCE_SPEC="${OPENAPI_SPEC:-backend/openapi.json}"
 TARGET_DIR="${MOBILE_DART_SDK_DIR:-packages/dart-sdk/mobile}"
 GENERATOR_WRAPPER_VERSION="2.30.2"
 GENERATOR_VERSION="7.20.0"
+DART_VERSION="3.14.0" # Dart bundled with apps/flutter/.fvmrc Flutter 3.50.1.
 LOCK_FILE="$TARGET_DIR/pubspec.lock"
 
 if [[ "$MODE" != "--check" && "$MODE" != "--write" ]]; then
@@ -41,6 +42,11 @@ command -v dart >/dev/null || {
   echo "FAIL: dart is required to run build_runner" >&2
   exit 1
 }
+ACTUAL_DART_VERSION="$(dart --version 2>&1)"
+if [[ "$ACTUAL_DART_VERSION" != "Dart SDK version: $DART_VERSION (stable) "* ]]; then
+  echo "FAIL: expected Dart $DART_VERSION (Flutter 3.50.1), got $ACTUAL_DART_VERSION" >&2
+  exit 1
+fi
 if [[ ! -s "$LOCK_FILE" ]]; then
   echo "FAIL: committed mobile SDK dependency lock is missing: $LOCK_FILE" >&2
   exit 1
@@ -52,7 +58,7 @@ if [[ "$TARGET_DIR" == "packages/dart-sdk/mobile" ]] \
 fi
 
 WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/brightpath-mobile-sdk.XXXXXX")"
-trap 'rm -rf "$WORK_DIR"' EXIT
+trap 'node -e '\''require("node:fs").rmSync(process.argv[1], { recursive: true, force: true })'\'' "$WORK_DIR"' EXIT
 FILTERED_SPEC="$WORK_DIR/mobile-openapi.json"
 GENERATED_DIR="$WORK_DIR/generated"
 

@@ -18,10 +18,8 @@ part 'alumni_outcomes_metric_withdrawn_dto.g.dart';
 @BuiltValue()
 abstract class AlumniOutcomesMetricWithdrawnDto
     implements
-        Built<
-          AlumniOutcomesMetricWithdrawnDto,
-          AlumniOutcomesMetricWithdrawnDtoBuilder
-        > {
+        Built<AlumniOutcomesMetricWithdrawnDto,
+            AlumniOutcomesMetricWithdrawnDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -34,9 +32,9 @@ abstract class AlumniOutcomesMetricWithdrawnDto
 
   AlumniOutcomesMetricWithdrawnDto._();
 
-  factory AlumniOutcomesMetricWithdrawnDto([
-    void updates(AlumniOutcomesMetricWithdrawnDtoBuilder b),
-  ]) = _$AlumniOutcomesMetricWithdrawnDto;
+  factory AlumniOutcomesMetricWithdrawnDto(
+          [void updates(AlumniOutcomesMetricWithdrawnDtoBuilder b)]) =
+      _$AlumniOutcomesMetricWithdrawnDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniOutcomesMetricWithdrawnDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$AlumniOutcomesMetricWithdrawnDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniOutcomesMetricWithdrawnDto,
-    _$AlumniOutcomesMetricWithdrawnDto,
+    _$AlumniOutcomesMetricWithdrawnDto
   ];
 
   @override
@@ -85,11 +83,9 @@ class _$AlumniOutcomesMetricWithdrawnDtoSerializer
     AlumniOutcomesMetricWithdrawnDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -114,9 +110,8 @@ class _$AlumniOutcomesMetricWithdrawnDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniOutcomesMetricWithdrawnDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniOutcomesMetricWithdrawnDtoStateEnum),
           ) as AlumniOutcomesMetricWithdrawnDtoStateEnum;
           result.state = valueDes;
           break;

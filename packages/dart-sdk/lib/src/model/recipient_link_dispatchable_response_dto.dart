@@ -15,18 +15,16 @@ part 'recipient_link_dispatchable_response_dto.g.dart';
 @BuiltValue()
 abstract class RecipientLinkDispatchableResponseDto
     implements
-        Built<
-          RecipientLinkDispatchableResponseDto,
-          RecipientLinkDispatchableResponseDtoBuilder
-        > {
+        Built<RecipientLinkDispatchableResponseDto,
+            RecipientLinkDispatchableResponseDtoBuilder> {
   @BuiltValueField(wireName: r'dispatchable')
   bool get dispatchable;
 
   RecipientLinkDispatchableResponseDto._();
 
-  factory RecipientLinkDispatchableResponseDto([
-    void updates(RecipientLinkDispatchableResponseDtoBuilder b),
-  ]) = _$RecipientLinkDispatchableResponseDto;
+  factory RecipientLinkDispatchableResponseDto(
+          [void updates(RecipientLinkDispatchableResponseDtoBuilder b)]) =
+      _$RecipientLinkDispatchableResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecipientLinkDispatchableResponseDtoBuilder b) => b;
@@ -41,7 +39,7 @@ class _$RecipientLinkDispatchableResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecipientLinkDispatchableResponseDto,
-    _$RecipientLinkDispatchableResponseDto,
+    _$RecipientLinkDispatchableResponseDto
   ];
 
   @override
@@ -65,11 +63,9 @@ class _$RecipientLinkDispatchableResponseDtoSerializer
     RecipientLinkDispatchableResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

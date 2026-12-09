@@ -21,10 +21,8 @@ part 'university_exam_integrity_controller_list_incidents200_response.g.dart';
 @BuiltValue()
 abstract class UniversityExamIntegrityControllerListIncidents200Response
     implements
-        Built<
-          UniversityExamIntegrityControllerListIncidents200Response,
-          UniversityExamIntegrityControllerListIncidents200ResponseBuilder
-        > {
+        Built<UniversityExamIntegrityControllerListIncidents200Response,
+            UniversityExamIntegrityControllerListIncidents200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,32 +37,31 @@ abstract class UniversityExamIntegrityControllerListIncidents200Response
 
   UniversityExamIntegrityControllerListIncidents200Response._();
 
-  factory UniversityExamIntegrityControllerListIncidents200Response([
-    void updates(
-      UniversityExamIntegrityControllerListIncidents200ResponseBuilder b,
-    ),
-  ]) = _$UniversityExamIntegrityControllerListIncidents200Response;
+  factory UniversityExamIntegrityControllerListIncidents200Response(
+          [void updates(
+              UniversityExamIntegrityControllerListIncidents200ResponseBuilder
+                  b)]) =
+      _$UniversityExamIntegrityControllerListIncidents200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityExamIntegrityControllerListIncidents200ResponseBuilder b,
-  ) => b;
+          UniversityExamIntegrityControllerListIncidents200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<UniversityExamIntegrityControllerListIncidents200Response>
-  get serializer =>
-      _$UniversityExamIntegrityControllerListIncidents200ResponseSerializer();
+      get serializer =>
+          _$UniversityExamIntegrityControllerListIncidents200ResponseSerializer();
 }
 
 class _$UniversityExamIntegrityControllerListIncidents200ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityExamIntegrityControllerListIncidents200Response
-        > {
+            UniversityExamIntegrityControllerListIncidents200Response> {
   @override
   final Iterable<Type> types = const [
     UniversityExamIntegrityControllerListIncidents200Response,
-    _$UniversityExamIntegrityControllerListIncidents200Response,
+    _$UniversityExamIntegrityControllerListIncidents200Response
   ];
 
   @override
@@ -84,9 +81,8 @@ class _$UniversityExamIntegrityControllerListIncidents200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(UniversityExamIntegrityIncidentView),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(UniversityExamIntegrityIncidentView)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -110,11 +106,9 @@ class _$UniversityExamIntegrityControllerListIncidents200ResponseSerializer
     UniversityExamIntegrityControllerListIncidents200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,7 +117,7 @@ class _$UniversityExamIntegrityControllerListIncidents200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityExamIntegrityControllerListIncidents200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -140,9 +134,8 @@ class _$UniversityExamIntegrityControllerListIncidents200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(UniversityExamIntegrityIncidentView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(UniversityExamIntegrityIncidentView)]),
           ) as BuiltList<UniversityExamIntegrityIncidentView>;
           result.data.replace(valueDes);
           break;

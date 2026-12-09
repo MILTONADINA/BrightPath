@@ -80,9 +80,8 @@ class _$CommDispatchDtoSerializer
     yield r'channels';
     yield serializers.serialize(
       object.channels,
-      specifiedType: const FullType(BuiltList, [
-        FullType(CommDispatchDtoChannelsEnum),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(CommDispatchDtoChannelsEnum)]),
     );
   }
 
@@ -92,11 +91,9 @@ class _$CommDispatchDtoSerializer
     CommDispatchDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -135,9 +132,8 @@ class _$CommDispatchDtoSerializer
         case r'channels':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CommDispatchDtoChannelsEnum),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(CommDispatchDtoChannelsEnum)]),
           ) as BuiltList<CommDispatchDtoChannelsEnum>;
           result.channels.replace(valueDes);
           break;

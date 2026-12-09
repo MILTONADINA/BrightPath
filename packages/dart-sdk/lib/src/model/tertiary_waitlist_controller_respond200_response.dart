@@ -20,10 +20,8 @@ part 'tertiary_waitlist_controller_respond200_response.g.dart';
 @BuiltValue()
 abstract class TertiaryWaitlistControllerRespond200Response
     implements
-        Built<
-          TertiaryWaitlistControllerRespond200Response,
-          TertiaryWaitlistControllerRespond200ResponseBuilder
-        > {
+        Built<TertiaryWaitlistControllerRespond200Response,
+            TertiaryWaitlistControllerRespond200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class TertiaryWaitlistControllerRespond200Response
 
   TertiaryWaitlistControllerRespond200Response._();
 
-  factory TertiaryWaitlistControllerRespond200Response([
-    void updates(TertiaryWaitlistControllerRespond200ResponseBuilder b),
-  ]) = _$TertiaryWaitlistControllerRespond200Response;
+  factory TertiaryWaitlistControllerRespond200Response(
+          [void updates(
+              TertiaryWaitlistControllerRespond200ResponseBuilder b)]) =
+      _$TertiaryWaitlistControllerRespond200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryWaitlistControllerRespond200ResponseBuilder b,
-  ) => b;
+          TertiaryWaitlistControllerRespond200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryWaitlistControllerRespond200Response>
-  get serializer => _$TertiaryWaitlistControllerRespond200ResponseSerializer();
+      get serializer =>
+          _$TertiaryWaitlistControllerRespond200ResponseSerializer();
 }
 
 class _$TertiaryWaitlistControllerRespond200ResponseSerializer
@@ -58,7 +58,7 @@ class _$TertiaryWaitlistControllerRespond200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryWaitlistControllerRespond200Response,
-    _$TertiaryWaitlistControllerRespond200Response,
+    _$TertiaryWaitlistControllerRespond200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$TertiaryWaitlistControllerRespond200ResponseSerializer
     TertiaryWaitlistControllerRespond200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

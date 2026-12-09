@@ -26,10 +26,8 @@ part 'surface_contracts_release_member_dto.g.dart';
 @BuiltValue()
 abstract class SurfaceContractsReleaseMemberDto
     implements
-        Built<
-          SurfaceContractsReleaseMemberDto,
-          SurfaceContractsReleaseMemberDtoBuilder
-        > {
+        Built<SurfaceContractsReleaseMemberDto,
+            SurfaceContractsReleaseMemberDtoBuilder> {
   /// Artifact member kind
   @BuiltValueField(wireName: r'kind')
   String get kind;
@@ -63,9 +61,9 @@ abstract class SurfaceContractsReleaseMemberDto
 
   SurfaceContractsReleaseMemberDto._();
 
-  factory SurfaceContractsReleaseMemberDto([
-    void updates(SurfaceContractsReleaseMemberDtoBuilder b),
-  ]) = _$SurfaceContractsReleaseMemberDto;
+  factory SurfaceContractsReleaseMemberDto(
+          [void updates(SurfaceContractsReleaseMemberDtoBuilder b)]) =
+      _$SurfaceContractsReleaseMemberDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SurfaceContractsReleaseMemberDtoBuilder b) => b;
@@ -80,7 +78,7 @@ class _$SurfaceContractsReleaseMemberDtoSerializer
   @override
   final Iterable<Type> types = const [
     SurfaceContractsReleaseMemberDto,
-    _$SurfaceContractsReleaseMemberDto,
+    _$SurfaceContractsReleaseMemberDto
   ];
 
   @override
@@ -122,9 +120,8 @@ class _$SurfaceContractsReleaseMemberDtoSerializer
         ? null
         : serializers.serialize(
             object.provenance,
-            specifiedType: const FullType.nullable(
-              SurfaceContractsReleaseProvenanceDto,
-            ),
+            specifiedType:
+                const FullType.nullable(SurfaceContractsReleaseProvenanceDto),
           );
     yield r'compatibility';
     yield object.compatibility == null
@@ -132,8 +129,7 @@ class _$SurfaceContractsReleaseMemberDtoSerializer
         : serializers.serialize(
             object.compatibility,
             specifiedType: const FullType.nullable(
-              SurfaceContractsReleaseCompatibilityDto,
-            ),
+                SurfaceContractsReleaseCompatibilityDto),
           );
     yield r'environment';
     yield object.environment == null
@@ -162,11 +158,9 @@ class _$SurfaceContractsReleaseMemberDtoSerializer
     SurfaceContractsReleaseMemberDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -215,9 +209,8 @@ class _$SurfaceContractsReleaseMemberDtoSerializer
         case r'provenance':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              SurfaceContractsReleaseProvenanceDto,
-            ),
+            specifiedType:
+                const FullType.nullable(SurfaceContractsReleaseProvenanceDto),
           ) as SurfaceContractsReleaseProvenanceDto?;
           if (valueDes == null) continue;
           result.provenance.replace(valueDes);
@@ -226,8 +219,7 @@ class _$SurfaceContractsReleaseMemberDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              SurfaceContractsReleaseCompatibilityDto,
-            ),
+                SurfaceContractsReleaseCompatibilityDto),
           ) as SurfaceContractsReleaseCompatibilityDto?;
           if (valueDes == null) continue;
           result.compatibility.replace(valueDes);
@@ -243,9 +235,8 @@ class _$SurfaceContractsReleaseMemberDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SurfaceContractsReleaseMemberDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(SurfaceContractsReleaseMemberDtoStatusEnum),
           ) as SurfaceContractsReleaseMemberDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -295,7 +286,7 @@ class SurfaceContractsReleaseMemberDtoStatusEnum extends EnumClass {
       _$surfaceContractsReleaseMemberDtoStatusEnum_notApplicable;
 
   static Serializer<SurfaceContractsReleaseMemberDtoStatusEnum>
-  get serializer => _$surfaceContractsReleaseMemberDtoStatusEnumSerializer;
+      get serializer => _$surfaceContractsReleaseMemberDtoStatusEnumSerializer;
 
   const SurfaceContractsReleaseMemberDtoStatusEnum._(String name) : super(name);
 

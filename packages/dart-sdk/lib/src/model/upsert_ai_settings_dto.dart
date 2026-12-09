@@ -63,7 +63,7 @@ class _$UpsertAISettingsDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpsertAISettingsDto,
-    _$UpsertAISettingsDto,
+    _$UpsertAISettingsDto
   ];
 
   @override
@@ -122,11 +122,9 @@ class _$UpsertAISettingsDtoSerializer
     UpsertAISettingsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -18,10 +18,8 @@ part 'alumni_story_withdrawal_response_dto.g.dart';
 @BuiltValue()
 abstract class AlumniStoryWithdrawalResponseDto
     implements
-        Built<
-          AlumniStoryWithdrawalResponseDto,
-          AlumniStoryWithdrawalResponseDtoBuilder
-        > {
+        Built<AlumniStoryWithdrawalResponseDto,
+            AlumniStoryWithdrawalResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -34,9 +32,9 @@ abstract class AlumniStoryWithdrawalResponseDto
 
   AlumniStoryWithdrawalResponseDto._();
 
-  factory AlumniStoryWithdrawalResponseDto([
-    void updates(AlumniStoryWithdrawalResponseDtoBuilder b),
-  ]) = _$AlumniStoryWithdrawalResponseDto;
+  factory AlumniStoryWithdrawalResponseDto(
+          [void updates(AlumniStoryWithdrawalResponseDtoBuilder b)]) =
+      _$AlumniStoryWithdrawalResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniStoryWithdrawalResponseDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$AlumniStoryWithdrawalResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniStoryWithdrawalResponseDto,
-    _$AlumniStoryWithdrawalResponseDto,
+    _$AlumniStoryWithdrawalResponseDto
   ];
 
   @override
@@ -85,11 +83,9 @@ class _$AlumniStoryWithdrawalResponseDtoSerializer
     AlumniStoryWithdrawalResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -114,9 +110,8 @@ class _$AlumniStoryWithdrawalResponseDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniStoryWithdrawalResponseDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniStoryWithdrawalResponseDtoKindEnum),
           ) as AlumniStoryWithdrawalResponseDtoKindEnum;
           result.kind = valueDes;
           break;

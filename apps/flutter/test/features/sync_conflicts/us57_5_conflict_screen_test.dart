@@ -12,7 +12,7 @@ import 'package:brightpath/features/sync_conflicts/data/sync_conflict_api.dart';
 import 'package:brightpath/features/sync_conflicts/data/sync_conflict_models.dart';
 import 'package:brightpath/features/sync_conflicts/screens/sync_conflict_screen.dart';
 import 'package:brightpath/features/sync_repair/sync_repair_policy.dart';
-import 'package:brightpath/l10n/app_localizations.dart';
+import 'package:brightpath/l10n/app_localizations_generated/l10n/app_localizations.dart';
 
 final _en = lookupAppLocalizations(const Locale('en'));
 const _id = '0b9c5f0e-0000-4000-8000-000000000001';

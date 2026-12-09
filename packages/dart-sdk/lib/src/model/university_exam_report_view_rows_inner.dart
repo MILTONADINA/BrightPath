@@ -30,18 +30,16 @@ part 'university_exam_report_view_rows_inner.g.dart';
 @BuiltValue()
 abstract class UniversityExamReportViewRowsInner
     implements
-        Built<
-          UniversityExamReportViewRowsInner,
-          UniversityExamReportViewRowsInnerBuilder
-        > {
+        Built<UniversityExamReportViewRowsInner,
+            UniversityExamReportViewRowsInnerBuilder> {
   /// One Of [UniversityExamGradingVersionReportRow], [UniversityExamRegistrationReportRow], [UniversityExamSittingAttendanceReportRow], [UniversityExamVenueUtilisationReportRow]
   OneOf get oneOf;
 
   UniversityExamReportViewRowsInner._();
 
-  factory UniversityExamReportViewRowsInner([
-    void updates(UniversityExamReportViewRowsInnerBuilder b),
-  ]) = _$UniversityExamReportViewRowsInner;
+  factory UniversityExamReportViewRowsInner(
+          [void updates(UniversityExamReportViewRowsInnerBuilder b)]) =
+      _$UniversityExamReportViewRowsInner;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityExamReportViewRowsInnerBuilder b) => b;
@@ -56,7 +54,7 @@ class _$UniversityExamReportViewRowsInnerSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamReportViewRowsInner,
-    _$UniversityExamReportViewRowsInner,
+    _$UniversityExamReportViewRowsInner
   ];
 
   @override
@@ -75,10 +73,8 @@ class _$UniversityExamReportViewRowsInnerSerializer
     FullType specifiedType = FullType.unspecified,
   }) {
     final oneOf = object.oneOf;
-    return serializers.serialize(
-      oneOf.value,
-      specifiedType: FullType(oneOf.valueType),
-    )!;
+    return serializers.serialize(oneOf.value,
+        specifiedType: FullType(oneOf.valueType))!;
   }
 
   @override
@@ -96,10 +92,8 @@ class _$UniversityExamReportViewRowsInnerSerializer
       FullType(UniversityExamGradingVersionReportRow),
     ]);
     oneOfDataSrc = serialized;
-    result.oneOf = serializers.deserialize(
-      oneOfDataSrc,
-      specifiedType: targetType,
-    ) as OneOf;
+    result.oneOf = serializers.deserialize(oneOfDataSrc,
+        specifiedType: targetType) as OneOf;
     return result.build();
   }
 }
@@ -113,10 +107,10 @@ class UniversityExamReportViewRowsInnerSource_Enum extends EnumClass {
       _$universityExamReportViewRowsInnerSourceEnum_resultVersion;
 
   static Serializer<UniversityExamReportViewRowsInnerSource_Enum>
-  get serializer => _$universityExamReportViewRowsInnerSourceEnumSerializer;
+      get serializer => _$universityExamReportViewRowsInnerSourceEnumSerializer;
 
   const UniversityExamReportViewRowsInnerSource_Enum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UniversityExamReportViewRowsInnerSource_Enum> get values =>
       _$universityExamReportViewRowsInnerSourceEnumValues;

@@ -47,7 +47,7 @@ class _$AssetTransferItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetTransferItemDto,
-    _$AssetTransferItemDto,
+    _$AssetTransferItemDto
   ];
 
   @override
@@ -83,11 +83,9 @@ class _$AssetTransferItemDtoSerializer
     AssetTransferItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

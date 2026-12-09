@@ -29,9 +29,9 @@ abstract class AcademicVersionPageMetaDto
 
   AcademicVersionPageMetaDto._();
 
-  factory AcademicVersionPageMetaDto([
-    void updates(AcademicVersionPageMetaDtoBuilder b),
-  ]) = _$AcademicVersionPageMetaDto;
+  factory AcademicVersionPageMetaDto(
+          [void updates(AcademicVersionPageMetaDtoBuilder b)]) =
+      _$AcademicVersionPageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AcademicVersionPageMetaDtoBuilder b) => b;
@@ -46,7 +46,7 @@ class _$AcademicVersionPageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     AcademicVersionPageMetaDto,
-    _$AcademicVersionPageMetaDto,
+    _$AcademicVersionPageMetaDto
   ];
 
   @override
@@ -82,11 +82,9 @@ class _$AcademicVersionPageMetaDtoSerializer
     AcademicVersionPageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

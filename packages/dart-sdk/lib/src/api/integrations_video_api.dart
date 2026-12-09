@@ -36,7 +36,7 @@ class IntegrationsVideoApi {
   /// Returns a [Future] containing a [Response] with a [LmsVideoWebhookControllerReceive200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LmsVideoWebhookControllerReceive200Response>>
-  lmsVideoWebhookControllerReceive({
+      lmsVideoWebhookControllerReceive({
     required String accountRef,
     required String xVideoSandboxTimestamp,
     required String xVideoSandboxSignature,
@@ -49,15 +49,10 @@ class IntegrationsVideoApi {
   }) async {
     final _path = r'/api/v1/integrations/video/webhooks/{accountRef}'
         .replaceAll(
-          '{'
-          r'accountRef'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            accountRef,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'accountRef' '}',
+            encodeQueryParameter(
+                    _serializers, accountRef, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -65,7 +60,10 @@ class IntegrationsVideoApi {
         r'x-video-sandbox-signature': xVideoSandboxSignature,
         ...?headers,
       },
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       validateStatus: validateStatus,
     );
 
@@ -85,9 +83,8 @@ class IntegrationsVideoApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                LmsVideoWebhookControllerReceive200Response,
-              ),
+              specifiedType:
+                  const FullType(LmsVideoWebhookControllerReceive200Response),
             ) as LmsVideoWebhookControllerReceive200Response;
     } catch (error, stackTrace) {
       throw DioException(

@@ -19,10 +19,8 @@ part 'tertiary_offer_response_record_view.g.dart';
 @BuiltValue()
 abstract class TertiaryOfferResponseRecordView
     implements
-        Built<
-          TertiaryOfferResponseRecordView,
-          TertiaryOfferResponseRecordViewBuilder
-        > {
+        Built<TertiaryOfferResponseRecordView,
+            TertiaryOfferResponseRecordViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -40,9 +38,9 @@ abstract class TertiaryOfferResponseRecordView
 
   TertiaryOfferResponseRecordView._();
 
-  factory TertiaryOfferResponseRecordView([
-    void updates(TertiaryOfferResponseRecordViewBuilder b),
-  ]) = _$TertiaryOfferResponseRecordView;
+  factory TertiaryOfferResponseRecordView(
+          [void updates(TertiaryOfferResponseRecordViewBuilder b)]) =
+      _$TertiaryOfferResponseRecordView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryOfferResponseRecordViewBuilder b) => b;
@@ -57,7 +55,7 @@ class _$TertiaryOfferResponseRecordViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryOfferResponseRecordView,
-    _$TertiaryOfferResponseRecordView,
+    _$TertiaryOfferResponseRecordView
   ];
 
   @override
@@ -101,11 +99,9 @@ class _$TertiaryOfferResponseRecordViewSerializer
     TertiaryOfferResponseRecordView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

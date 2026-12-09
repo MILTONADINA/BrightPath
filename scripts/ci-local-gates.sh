@@ -261,15 +261,8 @@ if require_files "portal src" "$portal_count" 500; then
 fi
 
 hr; echo "[4] Flutter lib <=200 lines"
-flutter_count=$(find apps/flutter/lib -type f \
-  ! -name "*.g.dart" ! -path "apps/flutter/lib/l10n/app_localizations*" \
-  | wc -l | tr -d ' ')
-over=$(find apps/flutter/lib -type f \
-  ! -name "*.g.dart" ! -path "apps/flutter/lib/l10n/app_localizations*" \
-  -exec wc -l {} \; | awk '$1 > 200 {print}')
-if require_files "flutter lib" "$flutter_count" 200; then
-  if [ -n "$over" ]; then echo "FAIL:"; echo "$over"; fail=1; else echo "PASS ($flutter_count files)"; fi
-fi
+python3 scripts/code-quality-subgates.py flutter-god-files
+[ $? -ne 0 ] && fail=1
 
 hr; echo "[5] No unbounded findMany (honors prisma-scan-allow-unbounded marker)"
 python3 - <<'PY'
@@ -1374,6 +1367,8 @@ else
   printf '%s\n' "$MOBILE_SDK_OUT"
 fi
 node_test_floor 'legacy Dart SDK full-surface proof' packages/dart-sdk/tool/contract_surface.test.mjs 10
+[ $? -ne 0 ] && fail=1
+node_test_floor 'legacy Dart SDK formatter proof' packages/dart-sdk/tool/regenerate_contract_apis.test.mjs 4
 [ $? -ne 0 ] && fail=1
 
 # The TypeScript client projection of the same operation vocabulary

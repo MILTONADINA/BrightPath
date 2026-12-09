@@ -19,10 +19,8 @@ part 'alumni_contribution_custody_completion_dto.g.dart';
 @BuiltValue()
 abstract class AlumniContributionCustodyCompletionDto
     implements
-        Built<
-          AlumniContributionCustodyCompletionDto,
-          AlumniContributionCustodyCompletionDtoBuilder
-        > {
+        Built<AlumniContributionCustodyCompletionDto,
+            AlumniContributionCustodyCompletionDtoBuilder> {
   @BuiltValueField(wireName: r'acceptance_version_no')
   num get acceptanceVersionNo;
 
@@ -39,9 +37,9 @@ abstract class AlumniContributionCustodyCompletionDto
 
   AlumniContributionCustodyCompletionDto._();
 
-  factory AlumniContributionCustodyCompletionDto([
-    void updates(AlumniContributionCustodyCompletionDtoBuilder b),
-  ]) = _$AlumniContributionCustodyCompletionDto;
+  factory AlumniContributionCustodyCompletionDto(
+          [void updates(AlumniContributionCustodyCompletionDtoBuilder b)]) =
+      _$AlumniContributionCustodyCompletionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniContributionCustodyCompletionDtoBuilder b) => b;
@@ -56,7 +54,7 @@ class _$AlumniContributionCustodyCompletionDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniContributionCustodyCompletionDto,
-    _$AlumniContributionCustodyCompletionDto,
+    _$AlumniContributionCustodyCompletionDto
   ];
 
   @override
@@ -81,8 +79,7 @@ class _$AlumniContributionCustodyCompletionDtoSerializer
     yield serializers.serialize(
       object.custodyOutcome,
       specifiedType: const FullType(
-        AlumniContributionCustodyCompletionDtoCustodyOutcomeEnum,
-      ),
+          AlumniContributionCustodyCompletionDtoCustodyOutcomeEnum),
     );
     yield r'completed_at';
     yield serializers.serialize(
@@ -97,11 +94,9 @@ class _$AlumniContributionCustodyCompletionDtoSerializer
     AlumniContributionCustodyCompletionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,8 +129,7 @@ class _$AlumniContributionCustodyCompletionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AlumniContributionCustodyCompletionDtoCustodyOutcomeEnum,
-            ),
+                AlumniContributionCustodyCompletionDtoCustodyOutcomeEnum),
           ) as AlumniContributionCustodyCompletionDtoCustodyOutcomeEnum;
           result.custodyOutcome = valueDes;
           break;
@@ -179,24 +173,24 @@ class AlumniContributionCustodyCompletionDtoCustodyOutcomeEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'received')
   static const AlumniContributionCustodyCompletionDtoCustodyOutcomeEnum
-  received =
+      received =
       _$alumniContributionCustodyCompletionDtoCustodyOutcomeEnum_received;
   @BuiltValueEnumConst(wireName: r'partially_received')
   static const AlumniContributionCustodyCompletionDtoCustodyOutcomeEnum
-  partiallyReceived =
+      partiallyReceived =
       _$alumniContributionCustodyCompletionDtoCustodyOutcomeEnum_partiallyReceived;
 
   static Serializer<AlumniContributionCustodyCompletionDtoCustodyOutcomeEnum>
-  get serializer =>
-      _$alumniContributionCustodyCompletionDtoCustodyOutcomeEnumSerializer;
+      get serializer =>
+          _$alumniContributionCustodyCompletionDtoCustodyOutcomeEnumSerializer;
 
   const AlumniContributionCustodyCompletionDtoCustodyOutcomeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniContributionCustodyCompletionDtoCustodyOutcomeEnum>
-  get values =>
-      _$alumniContributionCustodyCompletionDtoCustodyOutcomeEnumValues;
+      get values =>
+          _$alumniContributionCustodyCompletionDtoCustodyOutcomeEnumValues;
   static AlumniContributionCustodyCompletionDtoCustodyOutcomeEnum valueOf(
-    String name,
-  ) => _$alumniContributionCustodyCompletionDtoCustodyOutcomeEnumValueOf(name);
+          String name) =>
+      _$alumniContributionCustodyCompletionDtoCustodyOutcomeEnumValueOf(name);
 }

@@ -28,10 +28,8 @@ part 'durable_process_read_envelope_dto.g.dart';
 @BuiltValue()
 abstract class DurableProcessReadEnvelopeDto
     implements
-        Built<
-          DurableProcessReadEnvelopeDto,
-          DurableProcessReadEnvelopeDtoBuilder
-        > {
+        Built<DurableProcessReadEnvelopeDto,
+            DurableProcessReadEnvelopeDtoBuilder> {
   @BuiltValueField(wireName: r'mode')
   DurableProcessReadEnvelopeDtoModeEnum get mode;
   // enum modeEnum {  CAPABILITY,  PROXY,  };
@@ -67,9 +65,9 @@ abstract class DurableProcessReadEnvelopeDto
 
   DurableProcessReadEnvelopeDto._();
 
-  factory DurableProcessReadEnvelopeDto([
-    void updates(DurableProcessReadEnvelopeDtoBuilder b),
-  ]) = _$DurableProcessReadEnvelopeDto;
+  factory DurableProcessReadEnvelopeDto(
+          [void updates(DurableProcessReadEnvelopeDtoBuilder b)]) =
+      _$DurableProcessReadEnvelopeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DurableProcessReadEnvelopeDtoBuilder b) => b;
@@ -84,7 +82,7 @@ class _$DurableProcessReadEnvelopeDtoSerializer
   @override
   final Iterable<Type> types = const [
     DurableProcessReadEnvelopeDto,
-    _$DurableProcessReadEnvelopeDto,
+    _$DurableProcessReadEnvelopeDto
   ];
 
   @override
@@ -157,11 +155,9 @@ class _$DurableProcessReadEnvelopeDtoSerializer
     DurableProcessReadEnvelopeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -179,9 +175,8 @@ class _$DurableProcessReadEnvelopeDtoSerializer
         case r'mode':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              DurableProcessReadEnvelopeDtoModeEnum,
-            ),
+            specifiedType:
+                const FullType(DurableProcessReadEnvelopeDtoModeEnum),
           ) as DurableProcessReadEnvelopeDtoModeEnum;
           result.mode = valueDes;
           break;
@@ -202,9 +197,8 @@ class _$DurableProcessReadEnvelopeDtoSerializer
         case r'variant':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              DurableProcessReadEnvelopeDtoVariantEnum,
-            ),
+            specifiedType:
+                const FullType(DurableProcessReadEnvelopeDtoVariantEnum),
           ) as DurableProcessReadEnvelopeDtoVariantEnum;
           result.variant = valueDes;
           break;
@@ -225,9 +219,8 @@ class _$DurableProcessReadEnvelopeDtoSerializer
         case r'capability':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              DurableProcessReadCapabilityDto,
-            ),
+            specifiedType:
+                const FullType.nullable(DurableProcessReadCapabilityDto),
           ) as DurableProcessReadCapabilityDto?;
           if (valueDes == null) continue;
           result.capability.replace(valueDes);
@@ -250,9 +243,8 @@ class _$DurableProcessReadEnvelopeDtoSerializer
         case r'residual_exposure':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              DurableProcessReadResidualExposureDto,
-            ),
+            specifiedType:
+                const FullType(DurableProcessReadResidualExposureDto),
           ) as DurableProcessReadResidualExposureDto;
           result.residualExposure.replace(valueDes);
           break;

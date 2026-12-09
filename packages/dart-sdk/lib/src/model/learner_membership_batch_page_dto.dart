@@ -19,10 +19,8 @@ part 'learner_membership_batch_page_dto.g.dart';
 @BuiltValue()
 abstract class LearnerMembershipBatchPageDto
     implements
-        Built<
-          LearnerMembershipBatchPageDto,
-          LearnerMembershipBatchPageDtoBuilder
-        > {
+        Built<LearnerMembershipBatchPageDto,
+            LearnerMembershipBatchPageDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<LearnerMembershipBatchSummaryDto> get data;
 
@@ -35,9 +33,9 @@ abstract class LearnerMembershipBatchPageDto
 
   LearnerMembershipBatchPageDto._();
 
-  factory LearnerMembershipBatchPageDto([
-    void updates(LearnerMembershipBatchPageDtoBuilder b),
-  ]) = _$LearnerMembershipBatchPageDto;
+  factory LearnerMembershipBatchPageDto(
+          [void updates(LearnerMembershipBatchPageDtoBuilder b)]) =
+      _$LearnerMembershipBatchPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LearnerMembershipBatchPageDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$LearnerMembershipBatchPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     LearnerMembershipBatchPageDto,
-    _$LearnerMembershipBatchPageDto,
+    _$LearnerMembershipBatchPageDto
   ];
 
   @override
@@ -66,9 +64,8 @@ class _$LearnerMembershipBatchPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LearnerMembershipBatchSummaryDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(LearnerMembershipBatchSummaryDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -90,11 +87,9 @@ class _$LearnerMembershipBatchPageDtoSerializer
     LearnerMembershipBatchPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -112,9 +107,8 @@ class _$LearnerMembershipBatchPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LearnerMembershipBatchSummaryDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(LearnerMembershipBatchSummaryDto)]),
           ) as BuiltList<LearnerMembershipBatchSummaryDto>;
           result.data.replace(valueDes);
           break;

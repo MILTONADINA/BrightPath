@@ -27,10 +27,8 @@ part 'learner_membership_transfer_admit_result_dto.g.dart';
 @BuiltValue()
 abstract class LearnerMembershipTransferAdmitResultDto
     implements
-        Built<
-          LearnerMembershipTransferAdmitResultDto,
-          LearnerMembershipTransferAdmitResultDtoBuilder
-        > {
+        Built<LearnerMembershipTransferAdmitResultDto,
+            LearnerMembershipTransferAdmitResultDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -54,13 +52,13 @@ abstract class LearnerMembershipTransferAdmitResultDto
   /// Stages that may be recorded next
   @BuiltValueField(wireName: r'next_stages')
   BuiltList<LearnerMembershipTransferAdmitResultDtoNextStagesEnum>
-  get nextStages;
+      get nextStages;
   // enum nextStagesEnum {  request,  source_decision,  admit,  destination_decision,  export,  handover,  source_closure,  destination_enrolment,  compensation,  };
 
   /// This feature never grants destination learner access
   @BuiltValueField(wireName: r'destination_access')
   LearnerMembershipTransferAdmitResultDtoDestinationAccessEnum
-  get destinationAccess;
+      get destinationAccess;
   // enum destinationAccessEnum {  none,  };
 
   /// Local learner (transfer-out only)
@@ -79,14 +77,14 @@ abstract class LearnerMembershipTransferAdmitResultDto
   /// conflict: a possible duplicate of a local learner opened a reconciliation case (never a merge)
   @BuiltValueField(wireName: r'reconciliation_state')
   LearnerMembershipTransferAdmitResultDtoReconciliationStateEnum?
-  get reconciliationState;
+      get reconciliationState;
   // enum reconciliationStateEnum {  staged,  conflict,  };
 
   LearnerMembershipTransferAdmitResultDto._();
 
-  factory LearnerMembershipTransferAdmitResultDto([
-    void updates(LearnerMembershipTransferAdmitResultDtoBuilder b),
-  ]) = _$LearnerMembershipTransferAdmitResultDto;
+  factory LearnerMembershipTransferAdmitResultDto(
+          [void updates(LearnerMembershipTransferAdmitResultDtoBuilder b)]) =
+      _$LearnerMembershipTransferAdmitResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LearnerMembershipTransferAdmitResultDtoBuilder b) => b;
@@ -101,7 +99,7 @@ class _$LearnerMembershipTransferAdmitResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     LearnerMembershipTransferAdmitResultDto,
-    _$LearnerMembershipTransferAdmitResultDto,
+    _$LearnerMembershipTransferAdmitResultDto
   ];
 
   @override
@@ -120,16 +118,14 @@ class _$LearnerMembershipTransferAdmitResultDtoSerializer
     yield r'direction';
     yield serializers.serialize(
       object.direction,
-      specifiedType: const FullType(
-        LearnerMembershipTransferAdmitResultDtoDirectionEnum,
-      ),
+      specifiedType:
+          const FullType(LearnerMembershipTransferAdmitResultDtoDirectionEnum),
     );
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        LearnerMembershipTransferAdmitResultDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(LearnerMembershipTransferAdmitResultDtoStateEnum),
     );
     yield r'completed';
     yield serializers.serialize(
@@ -142,22 +138,19 @@ class _$LearnerMembershipTransferAdmitResultDtoSerializer
         : serializers.serialize(
             object.failedStage,
             specifiedType: const FullType.nullable(
-              LearnerMembershipTransferAdmitResultDtoFailedStageEnum,
-            ),
+                LearnerMembershipTransferAdmitResultDtoFailedStageEnum),
           );
     yield r'next_stages';
     yield serializers.serialize(
       object.nextStages,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LearnerMembershipTransferAdmitResultDtoNextStagesEnum),
-      ]),
+      specifiedType: const FullType(BuiltList,
+          [FullType(LearnerMembershipTransferAdmitResultDtoNextStagesEnum)]),
     );
     yield r'destination_access';
     yield serializers.serialize(
       object.destinationAccess,
       specifiedType: const FullType(
-        LearnerMembershipTransferAdmitResultDtoDestinationAccessEnum,
-      ),
+          LearnerMembershipTransferAdmitResultDtoDestinationAccessEnum),
     );
     yield r'learner_id';
     yield object.learnerId == null
@@ -189,8 +182,7 @@ class _$LearnerMembershipTransferAdmitResultDtoSerializer
         : serializers.serialize(
             object.reconciliationState,
             specifiedType: const FullType.nullable(
-              LearnerMembershipTransferAdmitResultDtoReconciliationStateEnum,
-            ),
+                LearnerMembershipTransferAdmitResultDtoReconciliationStateEnum),
           );
   }
 
@@ -200,11 +192,9 @@ class _$LearnerMembershipTransferAdmitResultDtoSerializer
     LearnerMembershipTransferAdmitResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -230,8 +220,7 @@ class _$LearnerMembershipTransferAdmitResultDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              LearnerMembershipTransferAdmitResultDtoDirectionEnum,
-            ),
+                LearnerMembershipTransferAdmitResultDtoDirectionEnum),
           ) as LearnerMembershipTransferAdmitResultDtoDirectionEnum;
           result.direction = valueDes;
           break;
@@ -239,8 +228,7 @@ class _$LearnerMembershipTransferAdmitResultDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              LearnerMembershipTransferAdmitResultDtoStateEnum,
-            ),
+                LearnerMembershipTransferAdmitResultDtoStateEnum),
           ) as LearnerMembershipTransferAdmitResultDtoStateEnum;
           result.state = valueDes;
           break;
@@ -255,8 +243,7 @@ class _$LearnerMembershipTransferAdmitResultDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              LearnerMembershipTransferAdmitResultDtoFailedStageEnum,
-            ),
+                LearnerMembershipTransferAdmitResultDtoFailedStageEnum),
           ) as LearnerMembershipTransferAdmitResultDtoFailedStageEnum?;
           if (valueDes == null) continue;
           result.failedStage = valueDes;
@@ -265,7 +252,7 @@ class _$LearnerMembershipTransferAdmitResultDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(BuiltList, [
-              FullType(LearnerMembershipTransferAdmitResultDtoNextStagesEnum),
+              FullType(LearnerMembershipTransferAdmitResultDtoNextStagesEnum)
             ]),
           ) as BuiltList<LearnerMembershipTransferAdmitResultDtoNextStagesEnum>;
           result.nextStages.replace(valueDes);
@@ -274,8 +261,7 @@ class _$LearnerMembershipTransferAdmitResultDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              LearnerMembershipTransferAdmitResultDtoDestinationAccessEnum,
-            ),
+                LearnerMembershipTransferAdmitResultDtoDestinationAccessEnum),
           ) as LearnerMembershipTransferAdmitResultDtoDestinationAccessEnum;
           result.destinationAccess = valueDes;
           break;
@@ -313,8 +299,7 @@ class _$LearnerMembershipTransferAdmitResultDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              LearnerMembershipTransferAdmitResultDtoReconciliationStateEnum,
-            ),
+                LearnerMembershipTransferAdmitResultDtoReconciliationStateEnum),
           ) as LearnerMembershipTransferAdmitResultDtoReconciliationStateEnum?;
           if (valueDes == null) continue;
           result.reconciliationState = valueDes;
@@ -357,17 +342,18 @@ class LearnerMembershipTransferAdmitResultDtoDirectionEnum extends EnumClass {
       _$learnerMembershipTransferAdmitResultDtoDirectionEnum_in_;
 
   static Serializer<LearnerMembershipTransferAdmitResultDtoDirectionEnum>
-  get serializer =>
-      _$learnerMembershipTransferAdmitResultDtoDirectionEnumSerializer;
+      get serializer =>
+          _$learnerMembershipTransferAdmitResultDtoDirectionEnumSerializer;
 
   const LearnerMembershipTransferAdmitResultDtoDirectionEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LearnerMembershipTransferAdmitResultDtoDirectionEnum>
-  get values => _$learnerMembershipTransferAdmitResultDtoDirectionEnumValues;
+      get values =>
+          _$learnerMembershipTransferAdmitResultDtoDirectionEnumValues;
   static LearnerMembershipTransferAdmitResultDtoDirectionEnum valueOf(
-    String name,
-  ) => _$learnerMembershipTransferAdmitResultDtoDirectionEnumValueOf(name);
+          String name) =>
+      _$learnerMembershipTransferAdmitResultDtoDirectionEnumValueOf(name);
 }
 
 class LearnerMembershipTransferAdmitResultDtoStateEnum extends EnumClass {
@@ -385,15 +371,15 @@ class LearnerMembershipTransferAdmitResultDtoStateEnum extends EnumClass {
       _$learnerMembershipTransferAdmitResultDtoStateEnum_staged;
   @BuiltValueEnumConst(wireName: r'reconciliation_open')
   static const LearnerMembershipTransferAdmitResultDtoStateEnum
-  reconciliationOpen =
+      reconciliationOpen =
       _$learnerMembershipTransferAdmitResultDtoStateEnum_reconciliationOpen;
   @BuiltValueEnumConst(wireName: r'destination_accepted')
   static const LearnerMembershipTransferAdmitResultDtoStateEnum
-  destinationAccepted =
+      destinationAccepted =
       _$learnerMembershipTransferAdmitResultDtoStateEnum_destinationAccepted;
   @BuiltValueEnumConst(wireName: r'destination_rejected')
   static const LearnerMembershipTransferAdmitResultDtoStateEnum
-  destinationRejected =
+      destinationRejected =
       _$learnerMembershipTransferAdmitResultDtoStateEnum_destinationRejected;
   @BuiltValueEnumConst(wireName: r'packet_issued')
   static const LearnerMembershipTransferAdmitResultDtoStateEnum packetIssued =
@@ -406,7 +392,7 @@ class LearnerMembershipTransferAdmitResultDtoStateEnum extends EnumClass {
       _$learnerMembershipTransferAdmitResultDtoStateEnum_sourceClosed;
   @BuiltValueEnumConst(wireName: r'destination_failed')
   static const LearnerMembershipTransferAdmitResultDtoStateEnum
-  destinationFailed =
+      destinationFailed =
       _$learnerMembershipTransferAdmitResultDtoStateEnum_destinationFailed;
   @BuiltValueEnumConst(wireName: r'completed')
   static const LearnerMembershipTransferAdmitResultDtoStateEnum completed =
@@ -416,17 +402,17 @@ class LearnerMembershipTransferAdmitResultDtoStateEnum extends EnumClass {
       _$learnerMembershipTransferAdmitResultDtoStateEnum_compensated;
 
   static Serializer<LearnerMembershipTransferAdmitResultDtoStateEnum>
-  get serializer =>
-      _$learnerMembershipTransferAdmitResultDtoStateEnumSerializer;
+      get serializer =>
+          _$learnerMembershipTransferAdmitResultDtoStateEnumSerializer;
 
   const LearnerMembershipTransferAdmitResultDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LearnerMembershipTransferAdmitResultDtoStateEnum>
-  get values => _$learnerMembershipTransferAdmitResultDtoStateEnumValues;
+      get values => _$learnerMembershipTransferAdmitResultDtoStateEnumValues;
   static LearnerMembershipTransferAdmitResultDtoStateEnum valueOf(
-    String name,
-  ) => _$learnerMembershipTransferAdmitResultDtoStateEnumValueOf(name);
+          String name) =>
+      _$learnerMembershipTransferAdmitResultDtoStateEnumValueOf(name);
 }
 
 class LearnerMembershipTransferAdmitResultDtoFailedStageEnum extends EnumClass {
@@ -438,7 +424,7 @@ class LearnerMembershipTransferAdmitResultDtoFailedStageEnum extends EnumClass {
   /// The refused or failed stage, if any
   @BuiltValueEnumConst(wireName: r'source_decision')
   static const LearnerMembershipTransferAdmitResultDtoFailedStageEnum
-  sourceDecision =
+      sourceDecision =
       _$learnerMembershipTransferAdmitResultDtoFailedStageEnum_sourceDecision;
 
   /// The refused or failed stage, if any
@@ -449,7 +435,7 @@ class LearnerMembershipTransferAdmitResultDtoFailedStageEnum extends EnumClass {
   /// The refused or failed stage, if any
   @BuiltValueEnumConst(wireName: r'destination_decision')
   static const LearnerMembershipTransferAdmitResultDtoFailedStageEnum
-  destinationDecision =
+      destinationDecision =
       _$learnerMembershipTransferAdmitResultDtoFailedStageEnum_destinationDecision;
 
   /// The refused or failed stage, if any
@@ -465,33 +451,34 @@ class LearnerMembershipTransferAdmitResultDtoFailedStageEnum extends EnumClass {
   /// The refused or failed stage, if any
   @BuiltValueEnumConst(wireName: r'source_closure')
   static const LearnerMembershipTransferAdmitResultDtoFailedStageEnum
-  sourceClosure =
+      sourceClosure =
       _$learnerMembershipTransferAdmitResultDtoFailedStageEnum_sourceClosure;
 
   /// The refused or failed stage, if any
   @BuiltValueEnumConst(wireName: r'destination_enrolment')
   static const LearnerMembershipTransferAdmitResultDtoFailedStageEnum
-  destinationEnrolment =
+      destinationEnrolment =
       _$learnerMembershipTransferAdmitResultDtoFailedStageEnum_destinationEnrolment;
 
   /// The refused or failed stage, if any
   @BuiltValueEnumConst(wireName: r'compensation')
   static const LearnerMembershipTransferAdmitResultDtoFailedStageEnum
-  compensation =
+      compensation =
       _$learnerMembershipTransferAdmitResultDtoFailedStageEnum_compensation;
 
   static Serializer<LearnerMembershipTransferAdmitResultDtoFailedStageEnum>
-  get serializer =>
-      _$learnerMembershipTransferAdmitResultDtoFailedStageEnumSerializer;
+      get serializer =>
+          _$learnerMembershipTransferAdmitResultDtoFailedStageEnumSerializer;
 
   const LearnerMembershipTransferAdmitResultDtoFailedStageEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LearnerMembershipTransferAdmitResultDtoFailedStageEnum>
-  get values => _$learnerMembershipTransferAdmitResultDtoFailedStageEnumValues;
+      get values =>
+          _$learnerMembershipTransferAdmitResultDtoFailedStageEnumValues;
   static LearnerMembershipTransferAdmitResultDtoFailedStageEnum valueOf(
-    String name,
-  ) => _$learnerMembershipTransferAdmitResultDtoFailedStageEnumValueOf(name);
+          String name) =>
+      _$learnerMembershipTransferAdmitResultDtoFailedStageEnumValueOf(name);
 }
 
 class LearnerMembershipTransferAdmitResultDtoNextStagesEnum extends EnumClass {
@@ -500,14 +487,14 @@ class LearnerMembershipTransferAdmitResultDtoNextStagesEnum extends EnumClass {
       _$learnerMembershipTransferAdmitResultDtoNextStagesEnum_request;
   @BuiltValueEnumConst(wireName: r'source_decision')
   static const LearnerMembershipTransferAdmitResultDtoNextStagesEnum
-  sourceDecision =
+      sourceDecision =
       _$learnerMembershipTransferAdmitResultDtoNextStagesEnum_sourceDecision;
   @BuiltValueEnumConst(wireName: r'admit')
   static const LearnerMembershipTransferAdmitResultDtoNextStagesEnum admit =
       _$learnerMembershipTransferAdmitResultDtoNextStagesEnum_admit;
   @BuiltValueEnumConst(wireName: r'destination_decision')
   static const LearnerMembershipTransferAdmitResultDtoNextStagesEnum
-  destinationDecision =
+      destinationDecision =
       _$learnerMembershipTransferAdmitResultDtoNextStagesEnum_destinationDecision;
   @BuiltValueEnumConst(wireName: r'export')
   static const LearnerMembershipTransferAdmitResultDtoNextStagesEnum export_ =
@@ -517,29 +504,30 @@ class LearnerMembershipTransferAdmitResultDtoNextStagesEnum extends EnumClass {
       _$learnerMembershipTransferAdmitResultDtoNextStagesEnum_handover;
   @BuiltValueEnumConst(wireName: r'source_closure')
   static const LearnerMembershipTransferAdmitResultDtoNextStagesEnum
-  sourceClosure =
+      sourceClosure =
       _$learnerMembershipTransferAdmitResultDtoNextStagesEnum_sourceClosure;
   @BuiltValueEnumConst(wireName: r'destination_enrolment')
   static const LearnerMembershipTransferAdmitResultDtoNextStagesEnum
-  destinationEnrolment =
+      destinationEnrolment =
       _$learnerMembershipTransferAdmitResultDtoNextStagesEnum_destinationEnrolment;
   @BuiltValueEnumConst(wireName: r'compensation')
   static const LearnerMembershipTransferAdmitResultDtoNextStagesEnum
-  compensation =
+      compensation =
       _$learnerMembershipTransferAdmitResultDtoNextStagesEnum_compensation;
 
   static Serializer<LearnerMembershipTransferAdmitResultDtoNextStagesEnum>
-  get serializer =>
-      _$learnerMembershipTransferAdmitResultDtoNextStagesEnumSerializer;
+      get serializer =>
+          _$learnerMembershipTransferAdmitResultDtoNextStagesEnumSerializer;
 
   const LearnerMembershipTransferAdmitResultDtoNextStagesEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LearnerMembershipTransferAdmitResultDtoNextStagesEnum>
-  get values => _$learnerMembershipTransferAdmitResultDtoNextStagesEnumValues;
+      get values =>
+          _$learnerMembershipTransferAdmitResultDtoNextStagesEnumValues;
   static LearnerMembershipTransferAdmitResultDtoNextStagesEnum valueOf(
-    String name,
-  ) => _$learnerMembershipTransferAdmitResultDtoNextStagesEnumValueOf(name);
+          String name) =>
+      _$learnerMembershipTransferAdmitResultDtoNextStagesEnumValueOf(name);
 }
 
 class LearnerMembershipTransferAdmitResultDtoDestinationAccessEnum
@@ -547,26 +535,25 @@ class LearnerMembershipTransferAdmitResultDtoDestinationAccessEnum
   /// This feature never grants destination learner access
   @BuiltValueEnumConst(wireName: r'none')
   static const LearnerMembershipTransferAdmitResultDtoDestinationAccessEnum
-  none = _$learnerMembershipTransferAdmitResultDtoDestinationAccessEnum_none;
+      none =
+      _$learnerMembershipTransferAdmitResultDtoDestinationAccessEnum_none;
 
   static Serializer<
-    LearnerMembershipTransferAdmitResultDtoDestinationAccessEnum
-  >
-  get serializer =>
-      _$learnerMembershipTransferAdmitResultDtoDestinationAccessEnumSerializer;
+          LearnerMembershipTransferAdmitResultDtoDestinationAccessEnum>
+      get serializer =>
+          _$learnerMembershipTransferAdmitResultDtoDestinationAccessEnumSerializer;
 
   const LearnerMembershipTransferAdmitResultDtoDestinationAccessEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<LearnerMembershipTransferAdmitResultDtoDestinationAccessEnum>
-  get values =>
-      _$learnerMembershipTransferAdmitResultDtoDestinationAccessEnumValues;
+      get values =>
+          _$learnerMembershipTransferAdmitResultDtoDestinationAccessEnumValues;
   static LearnerMembershipTransferAdmitResultDtoDestinationAccessEnum valueOf(
-    String name,
-  ) => _$learnerMembershipTransferAdmitResultDtoDestinationAccessEnumValueOf(
-    name,
-  );
+          String name) =>
+      _$learnerMembershipTransferAdmitResultDtoDestinationAccessEnumValueOf(
+          name);
 }
 
 class LearnerMembershipTransferAdmitResultDtoReconciliationStateEnum
@@ -574,33 +561,30 @@ class LearnerMembershipTransferAdmitResultDtoReconciliationStateEnum
   /// conflict: a possible duplicate of a local learner opened a reconciliation case (never a merge)
   @BuiltValueEnumConst(wireName: r'staged')
   static const LearnerMembershipTransferAdmitResultDtoReconciliationStateEnum
-  staged =
+      staged =
       _$learnerMembershipTransferAdmitResultDtoReconciliationStateEnum_staged;
 
   /// conflict: a possible duplicate of a local learner opened a reconciliation case (never a merge)
   @BuiltValueEnumConst(wireName: r'conflict')
   static const LearnerMembershipTransferAdmitResultDtoReconciliationStateEnum
-  conflict =
+      conflict =
       _$learnerMembershipTransferAdmitResultDtoReconciliationStateEnum_conflict;
 
   static Serializer<
-    LearnerMembershipTransferAdmitResultDtoReconciliationStateEnum
-  >
-  get serializer =>
-      _$learnerMembershipTransferAdmitResultDtoReconciliationStateEnumSerializer;
+          LearnerMembershipTransferAdmitResultDtoReconciliationStateEnum>
+      get serializer =>
+          _$learnerMembershipTransferAdmitResultDtoReconciliationStateEnumSerializer;
 
   const LearnerMembershipTransferAdmitResultDtoReconciliationStateEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<
-    LearnerMembershipTransferAdmitResultDtoReconciliationStateEnum
-  >
-  get values =>
-      _$learnerMembershipTransferAdmitResultDtoReconciliationStateEnumValues;
+          LearnerMembershipTransferAdmitResultDtoReconciliationStateEnum>
+      get values =>
+          _$learnerMembershipTransferAdmitResultDtoReconciliationStateEnumValues;
   static LearnerMembershipTransferAdmitResultDtoReconciliationStateEnum valueOf(
-    String name,
-  ) => _$learnerMembershipTransferAdmitResultDtoReconciliationStateEnumValueOf(
-    name,
-  );
+          String name) =>
+      _$learnerMembershipTransferAdmitResultDtoReconciliationStateEnumValueOf(
+          name);
 }

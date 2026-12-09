@@ -31,9 +31,9 @@ abstract class ReleaseControlActivateDto
 
   ReleaseControlActivateDto._();
 
-  factory ReleaseControlActivateDto([
-    void updates(ReleaseControlActivateDtoBuilder b),
-  ]) = _$ReleaseControlActivateDto;
+  factory ReleaseControlActivateDto(
+          [void updates(ReleaseControlActivateDtoBuilder b)]) =
+      _$ReleaseControlActivateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ReleaseControlActivateDtoBuilder b) => b;
@@ -48,7 +48,7 @@ class _$ReleaseControlActivateDtoSerializer
   @override
   final Iterable<Type> types = const [
     ReleaseControlActivateDto,
-    _$ReleaseControlActivateDto,
+    _$ReleaseControlActivateDto
   ];
 
   @override
@@ -82,11 +82,9 @@ class _$ReleaseControlActivateDtoSerializer
     ReleaseControlActivateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

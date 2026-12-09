@@ -46,9 +46,9 @@ abstract class AssetJourneyTransitionDto
 
   AssetJourneyTransitionDto._();
 
-  factory AssetJourneyTransitionDto([
-    void updates(AssetJourneyTransitionDtoBuilder b),
-  ]) = _$AssetJourneyTransitionDto;
+  factory AssetJourneyTransitionDto(
+          [void updates(AssetJourneyTransitionDtoBuilder b)]) =
+      _$AssetJourneyTransitionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyTransitionDtoBuilder b) => b;
@@ -63,7 +63,7 @@ class _$AssetJourneyTransitionDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyTransitionDto,
-    _$AssetJourneyTransitionDto,
+    _$AssetJourneyTransitionDto
   ];
 
   @override
@@ -114,11 +114,9 @@ class _$AssetJourneyTransitionDtoSerializer
     AssetJourneyTransitionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

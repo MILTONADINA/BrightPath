@@ -48,9 +48,9 @@ abstract class ConductOutcomeObligationDto
 
   ConductOutcomeObligationDto._();
 
-  factory ConductOutcomeObligationDto([
-    void updates(ConductOutcomeObligationDtoBuilder b),
-  ]) = _$ConductOutcomeObligationDto;
+  factory ConductOutcomeObligationDto(
+          [void updates(ConductOutcomeObligationDtoBuilder b)]) =
+      _$ConductOutcomeObligationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConductOutcomeObligationDtoBuilder b) => b;
@@ -65,7 +65,7 @@ class _$ConductOutcomeObligationDtoSerializer
   @override
   final Iterable<Type> types = const [
     ConductOutcomeObligationDto,
-    _$ConductOutcomeObligationDto,
+    _$ConductOutcomeObligationDto
   ];
 
   @override
@@ -89,9 +89,8 @@ class _$ConductOutcomeObligationDtoSerializer
     yield r'obligation_kind';
     yield serializers.serialize(
       object.obligationKind,
-      specifiedType: const FullType(
-        ConductOutcomeObligationDtoObligationKindEnum,
-      ),
+      specifiedType:
+          const FullType(ConductOutcomeObligationDtoObligationKindEnum),
     );
     yield r'linked_record_id';
     yield serializers.serialize(
@@ -121,11 +120,9 @@ class _$ConductOutcomeObligationDtoSerializer
     ConductOutcomeObligationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -157,9 +154,8 @@ class _$ConductOutcomeObligationDtoSerializer
         case r'obligation_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ConductOutcomeObligationDtoObligationKindEnum,
-            ),
+            specifiedType:
+                const FullType(ConductOutcomeObligationDtoObligationKindEnum),
           ) as ConductOutcomeObligationDtoObligationKindEnum;
           result.obligationKind = valueDes;
           break;
@@ -229,10 +225,11 @@ class ConductOutcomeObligationDtoObligationKindEnum extends EnumClass {
       _$conductOutcomeObligationDtoObligationKindEnum_financial;
 
   static Serializer<ConductOutcomeObligationDtoObligationKindEnum>
-  get serializer => _$conductOutcomeObligationDtoObligationKindEnumSerializer;
+      get serializer =>
+          _$conductOutcomeObligationDtoObligationKindEnumSerializer;
 
   const ConductOutcomeObligationDtoObligationKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ConductOutcomeObligationDtoObligationKindEnum> get values =>
       _$conductOutcomeObligationDtoObligationKindEnumValues;

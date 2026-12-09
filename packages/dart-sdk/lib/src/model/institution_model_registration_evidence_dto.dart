@@ -20,10 +20,8 @@ part 'institution_model_registration_evidence_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelRegistrationEvidenceDto
     implements
-        Built<
-          InstitutionModelRegistrationEvidenceDto,
-          InstitutionModelRegistrationEvidenceDtoBuilder
-        > {
+        Built<InstitutionModelRegistrationEvidenceDto,
+            InstitutionModelRegistrationEvidenceDtoBuilder> {
   /// Client intent id (idempotency).
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -45,9 +43,9 @@ abstract class InstitutionModelRegistrationEvidenceDto
 
   InstitutionModelRegistrationEvidenceDto._();
 
-  factory InstitutionModelRegistrationEvidenceDto([
-    void updates(InstitutionModelRegistrationEvidenceDtoBuilder b),
-  ]) = _$InstitutionModelRegistrationEvidenceDto;
+  factory InstitutionModelRegistrationEvidenceDto(
+          [void updates(InstitutionModelRegistrationEvidenceDtoBuilder b)]) =
+      _$InstitutionModelRegistrationEvidenceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelRegistrationEvidenceDtoBuilder b) => b;
@@ -62,7 +60,7 @@ class _$InstitutionModelRegistrationEvidenceDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelRegistrationEvidenceDto,
-    _$InstitutionModelRegistrationEvidenceDto,
+    _$InstitutionModelRegistrationEvidenceDto
   ];
 
   @override
@@ -87,8 +85,7 @@ class _$InstitutionModelRegistrationEvidenceDtoSerializer
     yield serializers.serialize(
       object.evidenceSource,
       specifiedType: const FullType(
-        InstitutionModelRegistrationEvidenceDtoEvidenceSourceEnum,
-      ),
+          InstitutionModelRegistrationEvidenceDtoEvidenceSourceEnum),
     );
     yield r'evidence_ref';
     yield serializers.serialize(
@@ -110,11 +107,9 @@ class _$InstitutionModelRegistrationEvidenceDtoSerializer
     InstitutionModelRegistrationEvidenceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -147,8 +142,7 @@ class _$InstitutionModelRegistrationEvidenceDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              InstitutionModelRegistrationEvidenceDtoEvidenceSourceEnum,
-            ),
+                InstitutionModelRegistrationEvidenceDtoEvidenceSourceEnum),
           ) as InstitutionModelRegistrationEvidenceDtoEvidenceSourceEnum;
           result.evidenceSource = valueDes;
           break;
@@ -200,28 +194,28 @@ class InstitutionModelRegistrationEvidenceDtoEvidenceSourceEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'institution_record')
   static const InstitutionModelRegistrationEvidenceDtoEvidenceSourceEnum
-  institutionRecord =
+      institutionRecord =
       _$institutionModelRegistrationEvidenceDtoEvidenceSourceEnum_institutionRecord;
   @BuiltValueEnumConst(wireName: r'uploaded_document')
   static const InstitutionModelRegistrationEvidenceDtoEvidenceSourceEnum
-  uploadedDocument =
+      uploadedDocument =
       _$institutionModelRegistrationEvidenceDtoEvidenceSourceEnum_uploadedDocument;
   @BuiltValueEnumConst(wireName: r'placement_dates')
   static const InstitutionModelRegistrationEvidenceDtoEvidenceSourceEnum
-  placementDates =
+      placementDates =
       _$institutionModelRegistrationEvidenceDtoEvidenceSourceEnum_placementDates;
 
   static Serializer<InstitutionModelRegistrationEvidenceDtoEvidenceSourceEnum>
-  get serializer =>
-      _$institutionModelRegistrationEvidenceDtoEvidenceSourceEnumSerializer;
+      get serializer =>
+          _$institutionModelRegistrationEvidenceDtoEvidenceSourceEnumSerializer;
 
   const InstitutionModelRegistrationEvidenceDtoEvidenceSourceEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<InstitutionModelRegistrationEvidenceDtoEvidenceSourceEnum>
-  get values =>
-      _$institutionModelRegistrationEvidenceDtoEvidenceSourceEnumValues;
+      get values =>
+          _$institutionModelRegistrationEvidenceDtoEvidenceSourceEnumValues;
   static InstitutionModelRegistrationEvidenceDtoEvidenceSourceEnum valueOf(
-    String name,
-  ) => _$institutionModelRegistrationEvidenceDtoEvidenceSourceEnumValueOf(name);
+          String name) =>
+      _$institutionModelRegistrationEvidenceDtoEvidenceSourceEnumValueOf(name);
 }

@@ -20,10 +20,8 @@ part 'employment_safeguarding_controller_list_mine200_response.g.dart';
 @BuiltValue()
 abstract class EmploymentSafeguardingControllerListMine200Response
     implements
-        Built<
-          EmploymentSafeguardingControllerListMine200Response,
-          EmploymentSafeguardingControllerListMine200ResponseBuilder
-        > {
+        Built<EmploymentSafeguardingControllerListMine200Response,
+            EmploymentSafeguardingControllerListMine200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class EmploymentSafeguardingControllerListMine200Response
 
   EmploymentSafeguardingControllerListMine200Response._();
 
-  factory EmploymentSafeguardingControllerListMine200Response([
-    void updates(EmploymentSafeguardingControllerListMine200ResponseBuilder b),
-  ]) = _$EmploymentSafeguardingControllerListMine200Response;
+  factory EmploymentSafeguardingControllerListMine200Response(
+          [void updates(
+              EmploymentSafeguardingControllerListMine200ResponseBuilder b)]) =
+      _$EmploymentSafeguardingControllerListMine200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    EmploymentSafeguardingControllerListMine200ResponseBuilder b,
-  ) => b;
+          EmploymentSafeguardingControllerListMine200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<EmploymentSafeguardingControllerListMine200Response>
-  get serializer =>
-      _$EmploymentSafeguardingControllerListMine200ResponseSerializer();
+      get serializer =>
+          _$EmploymentSafeguardingControllerListMine200ResponseSerializer();
 }
 
 class _$EmploymentSafeguardingControllerListMine200ResponseSerializer
     implements
         PrimitiveSerializer<
-          EmploymentSafeguardingControllerListMine200Response
-        > {
+            EmploymentSafeguardingControllerListMine200Response> {
   @override
   final Iterable<Type> types = const [
     EmploymentSafeguardingControllerListMine200Response,
-    _$EmploymentSafeguardingControllerListMine200Response,
+    _$EmploymentSafeguardingControllerListMine200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$EmploymentSafeguardingControllerListMine200ResponseSerializer
     EmploymentSafeguardingControllerListMine200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

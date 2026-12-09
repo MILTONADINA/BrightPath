@@ -27,10 +27,8 @@ part 'institution_model_message_consent_record_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelMessageConsentRecordDto
     implements
-        Built<
-          InstitutionModelMessageConsentRecordDto,
-          InstitutionModelMessageConsentRecordDtoBuilder
-        > {
+        Built<InstitutionModelMessageConsentRecordDto,
+            InstitutionModelMessageConsentRecordDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -72,9 +70,9 @@ abstract class InstitutionModelMessageConsentRecordDto
 
   InstitutionModelMessageConsentRecordDto._();
 
-  factory InstitutionModelMessageConsentRecordDto([
-    void updates(InstitutionModelMessageConsentRecordDtoBuilder b),
-  ]) = _$InstitutionModelMessageConsentRecordDto;
+  factory InstitutionModelMessageConsentRecordDto(
+          [void updates(InstitutionModelMessageConsentRecordDtoBuilder b)]) =
+      _$InstitutionModelMessageConsentRecordDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelMessageConsentRecordDtoBuilder b) => b;
@@ -89,7 +87,7 @@ class _$InstitutionModelMessageConsentRecordDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelMessageConsentRecordDto,
-    _$InstitutionModelMessageConsentRecordDto,
+    _$InstitutionModelMessageConsentRecordDto
   ];
 
   @override
@@ -175,11 +173,9 @@ class _$InstitutionModelMessageConsentRecordDtoSerializer
     InstitutionModelMessageConsentRecordDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

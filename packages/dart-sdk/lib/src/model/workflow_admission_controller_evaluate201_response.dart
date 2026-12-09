@@ -20,10 +20,8 @@ part 'workflow_admission_controller_evaluate201_response.g.dart';
 @BuiltValue()
 abstract class WorkflowAdmissionControllerEvaluate201Response
     implements
-        Built<
-          WorkflowAdmissionControllerEvaluate201Response,
-          WorkflowAdmissionControllerEvaluate201ResponseBuilder
-        > {
+        Built<WorkflowAdmissionControllerEvaluate201Response,
+            WorkflowAdmissionControllerEvaluate201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class WorkflowAdmissionControllerEvaluate201Response
 
   WorkflowAdmissionControllerEvaluate201Response._();
 
-  factory WorkflowAdmissionControllerEvaluate201Response([
-    void updates(WorkflowAdmissionControllerEvaluate201ResponseBuilder b),
-  ]) = _$WorkflowAdmissionControllerEvaluate201Response;
+  factory WorkflowAdmissionControllerEvaluate201Response(
+          [void updates(
+              WorkflowAdmissionControllerEvaluate201ResponseBuilder b)]) =
+      _$WorkflowAdmissionControllerEvaluate201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    WorkflowAdmissionControllerEvaluate201ResponseBuilder b,
-  ) => b;
+          WorkflowAdmissionControllerEvaluate201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<WorkflowAdmissionControllerEvaluate201Response>
-  get serializer =>
-      _$WorkflowAdmissionControllerEvaluate201ResponseSerializer();
+      get serializer =>
+          _$WorkflowAdmissionControllerEvaluate201ResponseSerializer();
 }
 
 class _$WorkflowAdmissionControllerEvaluate201ResponseSerializer
@@ -59,7 +58,7 @@ class _$WorkflowAdmissionControllerEvaluate201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     WorkflowAdmissionControllerEvaluate201Response,
-    _$WorkflowAdmissionControllerEvaluate201Response,
+    _$WorkflowAdmissionControllerEvaluate201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$WorkflowAdmissionControllerEvaluate201ResponseSerializer
     WorkflowAdmissionControllerEvaluate201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

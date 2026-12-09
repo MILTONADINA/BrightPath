@@ -20,10 +20,8 @@ part 'university_research_calendar_controller_record_interval201_response.g.dart
 @BuiltValue()
 abstract class UniversityResearchCalendarControllerRecordInterval201Response
     implements
-        Built<
-          UniversityResearchCalendarControllerRecordInterval201Response,
-          UniversityResearchCalendarControllerRecordInterval201ResponseBuilder
-        > {
+        Built<UniversityResearchCalendarControllerRecordInterval201Response,
+            UniversityResearchCalendarControllerRecordInterval201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class UniversityResearchCalendarControllerRecordInterval201Response
 
   UniversityResearchCalendarControllerRecordInterval201Response._();
 
-  factory UniversityResearchCalendarControllerRecordInterval201Response([
-    void updates(
-      UniversityResearchCalendarControllerRecordInterval201ResponseBuilder b,
-    ),
-  ]) = _$UniversityResearchCalendarControllerRecordInterval201Response;
+  factory UniversityResearchCalendarControllerRecordInterval201Response(
+          [void updates(
+              UniversityResearchCalendarControllerRecordInterval201ResponseBuilder
+                  b)]) =
+      _$UniversityResearchCalendarControllerRecordInterval201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityResearchCalendarControllerRecordInterval201ResponseBuilder b,
-  ) => b;
+          UniversityResearchCalendarControllerRecordInterval201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    UniversityResearchCalendarControllerRecordInterval201Response
-  >
-  get serializer =>
-      _$UniversityResearchCalendarControllerRecordInterval201ResponseSerializer();
+          UniversityResearchCalendarControllerRecordInterval201Response>
+      get serializer =>
+          _$UniversityResearchCalendarControllerRecordInterval201ResponseSerializer();
 }
 
 class _$UniversityResearchCalendarControllerRecordInterval201ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityResearchCalendarControllerRecordInterval201Response
-        > {
+            UniversityResearchCalendarControllerRecordInterval201Response> {
   @override
   final Iterable<Type> types = const [
     UniversityResearchCalendarControllerRecordInterval201Response,
-    _$UniversityResearchCalendarControllerRecordInterval201Response,
+    _$UniversityResearchCalendarControllerRecordInterval201Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$UniversityResearchCalendarControllerRecordInterval201ResponseSerializer
     UniversityResearchCalendarControllerRecordInterval201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$UniversityResearchCalendarControllerRecordInterval201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityResearchCalendarControllerRecordInterval201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -139,9 +134,8 @@ class _$UniversityResearchCalendarControllerRecordInterval201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityResearchCalendarIntervalView,
-            ),
+            specifiedType:
+                const FullType(UniversityResearchCalendarIntervalView),
           ) as UniversityResearchCalendarIntervalView;
           result.data.replace(valueDes);
           break;

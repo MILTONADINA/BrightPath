@@ -20,10 +20,8 @@ part 'finance_policies_controller_prepare_approval201_response.g.dart';
 @BuiltValue()
 abstract class FinancePoliciesControllerPrepareApproval201Response
     implements
-        Built<
-          FinancePoliciesControllerPrepareApproval201Response,
-          FinancePoliciesControllerPrepareApproval201ResponseBuilder
-        > {
+        Built<FinancePoliciesControllerPrepareApproval201Response,
+            FinancePoliciesControllerPrepareApproval201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class FinancePoliciesControllerPrepareApproval201Response
 
   FinancePoliciesControllerPrepareApproval201Response._();
 
-  factory FinancePoliciesControllerPrepareApproval201Response([
-    void updates(FinancePoliciesControllerPrepareApproval201ResponseBuilder b),
-  ]) = _$FinancePoliciesControllerPrepareApproval201Response;
+  factory FinancePoliciesControllerPrepareApproval201Response(
+          [void updates(
+              FinancePoliciesControllerPrepareApproval201ResponseBuilder b)]) =
+      _$FinancePoliciesControllerPrepareApproval201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinancePoliciesControllerPrepareApproval201ResponseBuilder b,
-  ) => b;
+          FinancePoliciesControllerPrepareApproval201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinancePoliciesControllerPrepareApproval201Response>
-  get serializer =>
-      _$FinancePoliciesControllerPrepareApproval201ResponseSerializer();
+      get serializer =>
+          _$FinancePoliciesControllerPrepareApproval201ResponseSerializer();
 }
 
 class _$FinancePoliciesControllerPrepareApproval201ResponseSerializer
     implements
         PrimitiveSerializer<
-          FinancePoliciesControllerPrepareApproval201Response
-        > {
+            FinancePoliciesControllerPrepareApproval201Response> {
   @override
   final Iterable<Type> types = const [
     FinancePoliciesControllerPrepareApproval201Response,
-    _$FinancePoliciesControllerPrepareApproval201Response,
+    _$FinancePoliciesControllerPrepareApproval201Response
   ];
 
   @override
@@ -81,9 +79,8 @@ class _$FinancePoliciesControllerPrepareApproval201ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(
-        FinanceAdjustmentsApprovalPolicyResponseDto,
-      ),
+      specifiedType:
+          const FullType(FinanceAdjustmentsApprovalPolicyResponseDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -107,11 +104,9 @@ class _$FinancePoliciesControllerPrepareApproval201ResponseSerializer
     FinancePoliciesControllerPrepareApproval201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -136,9 +131,8 @@ class _$FinancePoliciesControllerPrepareApproval201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinanceAdjustmentsApprovalPolicyResponseDto,
-            ),
+            specifiedType:
+                const FullType(FinanceAdjustmentsApprovalPolicyResponseDto),
           ) as FinanceAdjustmentsApprovalPolicyResponseDto;
           result.data.replace(valueDes);
           break;

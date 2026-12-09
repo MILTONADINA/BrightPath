@@ -20,10 +20,8 @@ part 'comm_dispatch_accept_controller_accept200_response.g.dart';
 @BuiltValue()
 abstract class CommDispatchAcceptControllerAccept200Response
     implements
-        Built<
-          CommDispatchAcceptControllerAccept200Response,
-          CommDispatchAcceptControllerAccept200ResponseBuilder
-        > {
+        Built<CommDispatchAcceptControllerAccept200Response,
+            CommDispatchAcceptControllerAccept200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class CommDispatchAcceptControllerAccept200Response
 
   CommDispatchAcceptControllerAccept200Response._();
 
-  factory CommDispatchAcceptControllerAccept200Response([
-    void updates(CommDispatchAcceptControllerAccept200ResponseBuilder b),
-  ]) = _$CommDispatchAcceptControllerAccept200Response;
+  factory CommDispatchAcceptControllerAccept200Response(
+          [void updates(
+              CommDispatchAcceptControllerAccept200ResponseBuilder b)]) =
+      _$CommDispatchAcceptControllerAccept200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    CommDispatchAcceptControllerAccept200ResponseBuilder b,
-  ) => b;
+          CommDispatchAcceptControllerAccept200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<CommDispatchAcceptControllerAccept200Response>
-  get serializer => _$CommDispatchAcceptControllerAccept200ResponseSerializer();
+      get serializer =>
+          _$CommDispatchAcceptControllerAccept200ResponseSerializer();
 }
 
 class _$CommDispatchAcceptControllerAccept200ResponseSerializer
@@ -58,7 +58,7 @@ class _$CommDispatchAcceptControllerAccept200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     CommDispatchAcceptControllerAccept200Response,
-    _$CommDispatchAcceptControllerAccept200Response,
+    _$CommDispatchAcceptControllerAccept200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$CommDispatchAcceptControllerAccept200ResponseSerializer
     CommDispatchAcceptControllerAccept200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

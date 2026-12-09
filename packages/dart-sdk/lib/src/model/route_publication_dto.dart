@@ -61,7 +61,7 @@ class _$RoutePublicationDtoSerializer
   @override
   final Iterable<Type> types = const [
     RoutePublicationDto,
-    _$RoutePublicationDto,
+    _$RoutePublicationDto
   ];
 
   @override
@@ -110,11 +110,9 @@ class _$RoutePublicationDtoSerializer
     RoutePublicationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -160,9 +158,8 @@ class _$RoutePublicationDtoSerializer
         case r'stops':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(MinimumStopDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(MinimumStopDto)]),
           ) as BuiltList<MinimumStopDto>;
           result.stops.replace(valueDes);
           break;

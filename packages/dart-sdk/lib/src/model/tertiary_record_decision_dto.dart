@@ -57,9 +57,9 @@ abstract class TertiaryRecordDecisionDto
 
   TertiaryRecordDecisionDto._();
 
-  factory TertiaryRecordDecisionDto([
-    void updates(TertiaryRecordDecisionDtoBuilder b),
-  ]) = _$TertiaryRecordDecisionDto;
+  factory TertiaryRecordDecisionDto(
+          [void updates(TertiaryRecordDecisionDtoBuilder b)]) =
+      _$TertiaryRecordDecisionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryRecordDecisionDtoBuilder b) => b;
@@ -74,7 +74,7 @@ class _$TertiaryRecordDecisionDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryRecordDecisionDto,
-    _$TertiaryRecordDecisionDto,
+    _$TertiaryRecordDecisionDto
   ];
 
   @override
@@ -135,11 +135,9 @@ class _$TertiaryRecordDecisionDtoSerializer
     TertiaryRecordDecisionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

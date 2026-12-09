@@ -33,9 +33,9 @@ abstract class CommModerationRestoreDto
 
   CommModerationRestoreDto._();
 
-  factory CommModerationRestoreDto([
-    void updates(CommModerationRestoreDtoBuilder b),
-  ]) = _$CommModerationRestoreDto;
+  factory CommModerationRestoreDto(
+          [void updates(CommModerationRestoreDtoBuilder b)]) =
+      _$CommModerationRestoreDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommModerationRestoreDtoBuilder b) => b;
@@ -50,7 +50,7 @@ class _$CommModerationRestoreDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommModerationRestoreDto,
-    _$CommModerationRestoreDto,
+    _$CommModerationRestoreDto
   ];
 
   @override
@@ -74,9 +74,8 @@ class _$CommModerationRestoreDtoSerializer
     yield r'remedies';
     yield serializers.serialize(
       object.remedies,
-      specifiedType: const FullType(BuiltList, [
-        FullType(CommModerationRemedyDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(CommModerationRemedyDto)]),
     );
   }
 
@@ -86,11 +85,9 @@ class _$CommModerationRestoreDtoSerializer
     CommModerationRestoreDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,9 +119,8 @@ class _$CommModerationRestoreDtoSerializer
         case r'remedies':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CommModerationRemedyDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(CommModerationRemedyDto)]),
           ) as BuiltList<CommModerationRemedyDto>;
           result.remedies.replace(valueDes);
           break;

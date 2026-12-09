@@ -20,10 +20,8 @@ part 'university_tertiary_lecturer_assignment_view.g.dart';
 @BuiltValue()
 abstract class UniversityTertiaryLecturerAssignmentView
     implements
-        Built<
-          UniversityTertiaryLecturerAssignmentView,
-          UniversityTertiaryLecturerAssignmentViewBuilder
-        > {
+        Built<UniversityTertiaryLecturerAssignmentView,
+            UniversityTertiaryLecturerAssignmentViewBuilder> {
   @BuiltValueField(wireName: r'status')
   UniversityTertiaryLecturerAssignmentViewStatusEnum get status;
   // enum statusEnum {  assigned,  replayed,  ended,  already_ended,  };
@@ -42,9 +40,9 @@ abstract class UniversityTertiaryLecturerAssignmentView
 
   UniversityTertiaryLecturerAssignmentView._();
 
-  factory UniversityTertiaryLecturerAssignmentView([
-    void updates(UniversityTertiaryLecturerAssignmentViewBuilder b),
-  ]) = _$UniversityTertiaryLecturerAssignmentView;
+  factory UniversityTertiaryLecturerAssignmentView(
+          [void updates(UniversityTertiaryLecturerAssignmentViewBuilder b)]) =
+      _$UniversityTertiaryLecturerAssignmentView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityTertiaryLecturerAssignmentViewBuilder b) => b;
@@ -59,7 +57,7 @@ class _$UniversityTertiaryLecturerAssignmentViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityTertiaryLecturerAssignmentView,
-    _$UniversityTertiaryLecturerAssignmentView,
+    _$UniversityTertiaryLecturerAssignmentView
   ];
 
   @override
@@ -73,9 +71,8 @@ class _$UniversityTertiaryLecturerAssignmentViewSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        UniversityTertiaryLecturerAssignmentViewStatusEnum,
-      ),
+      specifiedType:
+          const FullType(UniversityTertiaryLecturerAssignmentViewStatusEnum),
     );
     yield r'assignment_id';
     yield serializers.serialize(
@@ -105,11 +102,9 @@ class _$UniversityTertiaryLecturerAssignmentViewSerializer
     UniversityTertiaryLecturerAssignmentView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -128,8 +123,7 @@ class _$UniversityTertiaryLecturerAssignmentViewSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              UniversityTertiaryLecturerAssignmentViewStatusEnum,
-            ),
+                UniversityTertiaryLecturerAssignmentViewStatusEnum),
           ) as UniversityTertiaryLecturerAssignmentViewStatusEnum;
           result.status = valueDes;
           break;
@@ -205,15 +199,15 @@ class UniversityTertiaryLecturerAssignmentViewStatusEnum extends EnumClass {
       _$universityTertiaryLecturerAssignmentViewStatusEnum_alreadyEnded;
 
   static Serializer<UniversityTertiaryLecturerAssignmentViewStatusEnum>
-  get serializer =>
-      _$universityTertiaryLecturerAssignmentViewStatusEnumSerializer;
+      get serializer =>
+          _$universityTertiaryLecturerAssignmentViewStatusEnumSerializer;
 
   const UniversityTertiaryLecturerAssignmentViewStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UniversityTertiaryLecturerAssignmentViewStatusEnum>
-  get values => _$universityTertiaryLecturerAssignmentViewStatusEnumValues;
+      get values => _$universityTertiaryLecturerAssignmentViewStatusEnumValues;
   static UniversityTertiaryLecturerAssignmentViewStatusEnum valueOf(
-    String name,
-  ) => _$universityTertiaryLecturerAssignmentViewStatusEnumValueOf(name);
+          String name) =>
+      _$universityTertiaryLecturerAssignmentViewStatusEnumValueOf(name);
 }

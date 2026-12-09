@@ -26,9 +26,9 @@ abstract class AlumniJobReportsPageDto
 
   AlumniJobReportsPageDto._();
 
-  factory AlumniJobReportsPageDto([
-    void updates(AlumniJobReportsPageDtoBuilder b),
-  ]) = _$AlumniJobReportsPageDto;
+  factory AlumniJobReportsPageDto(
+          [void updates(AlumniJobReportsPageDtoBuilder b)]) =
+      _$AlumniJobReportsPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniJobReportsPageDtoBuilder b) => b;
@@ -43,7 +43,7 @@ class _$AlumniJobReportsPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniJobReportsPageDto,
-    _$AlumniJobReportsPageDto,
+    _$AlumniJobReportsPageDto
   ];
 
   @override
@@ -57,9 +57,8 @@ class _$AlumniJobReportsPageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AlumniJobReportItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AlumniJobReportItemDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -76,11 +75,9 @@ class _$AlumniJobReportsPageDtoSerializer
     AlumniJobReportsPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -98,9 +95,8 @@ class _$AlumniJobReportsPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AlumniJobReportItemDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(AlumniJobReportItemDto)]),
           ) as BuiltList<AlumniJobReportItemDto>;
           result.items.replace(valueDes);
           break;

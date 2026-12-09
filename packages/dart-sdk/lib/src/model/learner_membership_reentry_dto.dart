@@ -52,9 +52,9 @@ abstract class LearnerMembershipReentryDto
 
   LearnerMembershipReentryDto._();
 
-  factory LearnerMembershipReentryDto([
-    void updates(LearnerMembershipReentryDtoBuilder b),
-  ]) = _$LearnerMembershipReentryDto;
+  factory LearnerMembershipReentryDto(
+          [void updates(LearnerMembershipReentryDtoBuilder b)]) =
+      _$LearnerMembershipReentryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LearnerMembershipReentryDtoBuilder b) => b;
@@ -69,7 +69,7 @@ class _$LearnerMembershipReentryDtoSerializer
   @override
   final Iterable<Type> types = const [
     LearnerMembershipReentryDto,
-    _$LearnerMembershipReentryDto,
+    _$LearnerMembershipReentryDto
   ];
 
   @override
@@ -128,11 +128,9 @@ class _$LearnerMembershipReentryDtoSerializer
     LearnerMembershipReentryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

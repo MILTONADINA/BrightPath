@@ -32,9 +32,8 @@ abstract class AdminCostBreakdownDto
 
   AdminCostBreakdownDto._();
 
-  factory AdminCostBreakdownDto([
-    void updates(AdminCostBreakdownDtoBuilder b),
-  ]) = _$AdminCostBreakdownDto;
+  factory AdminCostBreakdownDto(
+      [void updates(AdminCostBreakdownDtoBuilder b)]) = _$AdminCostBreakdownDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdminCostBreakdownDtoBuilder b) => b;
@@ -49,7 +48,7 @@ class _$AdminCostBreakdownDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdminCostBreakdownDto,
-    _$AdminCostBreakdownDto,
+    _$AdminCostBreakdownDto
   ];
 
   @override
@@ -88,11 +87,9 @@ class _$AdminCostBreakdownDtoSerializer
     AdminCostBreakdownDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

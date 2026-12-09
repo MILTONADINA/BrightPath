@@ -27,9 +27,9 @@ abstract class DocumentListResponseDto
 
   DocumentListResponseDto._();
 
-  factory DocumentListResponseDto([
-    void updates(DocumentListResponseDtoBuilder b),
-  ]) = _$DocumentListResponseDto;
+  factory DocumentListResponseDto(
+          [void updates(DocumentListResponseDtoBuilder b)]) =
+      _$DocumentListResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DocumentListResponseDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$DocumentListResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     DocumentListResponseDto,
-    _$DocumentListResponseDto,
+    _$DocumentListResponseDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$DocumentListResponseDtoSerializer
     DocumentListResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -95,9 +93,8 @@ class _$DocumentListResponseDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(DocumentResponseDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(DocumentResponseDto)]),
           ) as BuiltList<DocumentResponseDto>;
           result.items.replace(valueDes);
           break;

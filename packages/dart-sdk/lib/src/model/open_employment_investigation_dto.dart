@@ -17,10 +17,8 @@ part 'open_employment_investigation_dto.g.dart';
 @BuiltValue()
 abstract class OpenEmploymentInvestigationDto
     implements
-        Built<
-          OpenEmploymentInvestigationDto,
-          OpenEmploymentInvestigationDtoBuilder
-        > {
+        Built<OpenEmploymentInvestigationDto,
+            OpenEmploymentInvestigationDtoBuilder> {
   /// Client-generated intent id; a replay returns the same investigation
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -35,9 +33,9 @@ abstract class OpenEmploymentInvestigationDto
 
   OpenEmploymentInvestigationDto._();
 
-  factory OpenEmploymentInvestigationDto([
-    void updates(OpenEmploymentInvestigationDtoBuilder b),
-  ]) = _$OpenEmploymentInvestigationDto;
+  factory OpenEmploymentInvestigationDto(
+          [void updates(OpenEmploymentInvestigationDtoBuilder b)]) =
+      _$OpenEmploymentInvestigationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(OpenEmploymentInvestigationDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$OpenEmploymentInvestigationDtoSerializer
   @override
   final Iterable<Type> types = const [
     OpenEmploymentInvestigationDto,
-    _$OpenEmploymentInvestigationDto,
+    _$OpenEmploymentInvestigationDto
   ];
 
   @override
@@ -86,11 +84,9 @@ class _$OpenEmploymentInvestigationDtoSerializer
     OpenEmploymentInvestigationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

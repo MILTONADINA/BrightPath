@@ -16,10 +16,8 @@ part 'tertiary_classification_attempt_view.g.dart';
 @BuiltValue()
 abstract class TertiaryClassificationAttemptView
     implements
-        Built<
-          TertiaryClassificationAttemptView,
-          TertiaryClassificationAttemptViewBuilder
-        > {
+        Built<TertiaryClassificationAttemptView,
+            TertiaryClassificationAttemptViewBuilder> {
   @BuiltValueField(wireName: r'attempt_no')
   int get attemptNo;
 
@@ -29,9 +27,9 @@ abstract class TertiaryClassificationAttemptView
 
   TertiaryClassificationAttemptView._();
 
-  factory TertiaryClassificationAttemptView([
-    void updates(TertiaryClassificationAttemptViewBuilder b),
-  ]) = _$TertiaryClassificationAttemptView;
+  factory TertiaryClassificationAttemptView(
+          [void updates(TertiaryClassificationAttemptViewBuilder b)]) =
+      _$TertiaryClassificationAttemptView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryClassificationAttemptViewBuilder b) => b;
@@ -46,7 +44,7 @@ class _$TertiaryClassificationAttemptViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryClassificationAttemptView,
-    _$TertiaryClassificationAttemptView,
+    _$TertiaryClassificationAttemptView
   ];
 
   @override
@@ -75,11 +73,9 @@ class _$TertiaryClassificationAttemptViewSerializer
     TertiaryClassificationAttemptView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

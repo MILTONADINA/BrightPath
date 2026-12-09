@@ -21,9 +21,9 @@ abstract class WebCeremonyRecoveryStartDto
 
   WebCeremonyRecoveryStartDto._();
 
-  factory WebCeremonyRecoveryStartDto([
-    void updates(WebCeremonyRecoveryStartDtoBuilder b),
-  ]) = _$WebCeremonyRecoveryStartDto;
+  factory WebCeremonyRecoveryStartDto(
+          [void updates(WebCeremonyRecoveryStartDtoBuilder b)]) =
+      _$WebCeremonyRecoveryStartDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WebCeremonyRecoveryStartDtoBuilder b) => b;
@@ -38,7 +38,7 @@ class _$WebCeremonyRecoveryStartDtoSerializer
   @override
   final Iterable<Type> types = const [
     WebCeremonyRecoveryStartDto,
-    _$WebCeremonyRecoveryStartDto,
+    _$WebCeremonyRecoveryStartDto
   ];
 
   @override
@@ -62,11 +62,9 @@ class _$WebCeremonyRecoveryStartDtoSerializer
     WebCeremonyRecoveryStartDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -26,10 +26,8 @@ part 'tertiary_admission_case_item_view.g.dart';
 @BuiltValue()
 abstract class TertiaryAdmissionCaseItemView
     implements
-        Built<
-          TertiaryAdmissionCaseItemView,
-          TertiaryAdmissionCaseItemViewBuilder
-        > {
+        Built<TertiaryAdmissionCaseItemView,
+            TertiaryAdmissionCaseItemViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -69,9 +67,9 @@ abstract class TertiaryAdmissionCaseItemView
 
   TertiaryAdmissionCaseItemView._();
 
-  factory TertiaryAdmissionCaseItemView([
-    void updates(TertiaryAdmissionCaseItemViewBuilder b),
-  ]) = _$TertiaryAdmissionCaseItemView;
+  factory TertiaryAdmissionCaseItemView(
+          [void updates(TertiaryAdmissionCaseItemViewBuilder b)]) =
+      _$TertiaryAdmissionCaseItemView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryAdmissionCaseItemViewBuilder b) => b;
@@ -86,7 +84,7 @@ class _$TertiaryAdmissionCaseItemViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAdmissionCaseItemView,
-    _$TertiaryAdmissionCaseItemView,
+    _$TertiaryAdmissionCaseItemView
   ];
 
   @override
@@ -166,11 +164,9 @@ class _$TertiaryAdmissionCaseItemViewSerializer
     TertiaryAdmissionCaseItemView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -225,9 +221,8 @@ class _$TertiaryAdmissionCaseItemViewSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryAdmissionCaseItemViewStatusEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryAdmissionCaseItemViewStatusEnum),
           ) as TertiaryAdmissionCaseItemViewStatusEnum;
           result.status = valueDes;
           break;

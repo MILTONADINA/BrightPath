@@ -43,9 +43,9 @@ abstract class SecurityKeysRotationDto
 
   SecurityKeysRotationDto._();
 
-  factory SecurityKeysRotationDto([
-    void updates(SecurityKeysRotationDtoBuilder b),
-  ]) = _$SecurityKeysRotationDto;
+  factory SecurityKeysRotationDto(
+          [void updates(SecurityKeysRotationDtoBuilder b)]) =
+      _$SecurityKeysRotationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityKeysRotationDtoBuilder b) => b;
@@ -60,7 +60,7 @@ class _$SecurityKeysRotationDtoSerializer
   @override
   final Iterable<Type> types = const [
     SecurityKeysRotationDto,
-    _$SecurityKeysRotationDto,
+    _$SecurityKeysRotationDto
   ];
 
   @override
@@ -111,11 +111,9 @@ class _$SecurityKeysRotationDtoSerializer
     SecurityKeysRotationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

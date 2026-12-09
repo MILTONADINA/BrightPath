@@ -19,10 +19,8 @@ part 'identity_learner_relationship_page_dto.g.dart';
 @BuiltValue()
 abstract class IdentityLearnerRelationshipPageDto
     implements
-        Built<
-          IdentityLearnerRelationshipPageDto,
-          IdentityLearnerRelationshipPageDtoBuilder
-        > {
+        Built<IdentityLearnerRelationshipPageDto,
+            IdentityLearnerRelationshipPageDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<IdentityLearnerRelationshipDto> get items;
 
@@ -35,9 +33,9 @@ abstract class IdentityLearnerRelationshipPageDto
 
   IdentityLearnerRelationshipPageDto._();
 
-  factory IdentityLearnerRelationshipPageDto([
-    void updates(IdentityLearnerRelationshipPageDtoBuilder b),
-  ]) = _$IdentityLearnerRelationshipPageDto;
+  factory IdentityLearnerRelationshipPageDto(
+          [void updates(IdentityLearnerRelationshipPageDtoBuilder b)]) =
+      _$IdentityLearnerRelationshipPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IdentityLearnerRelationshipPageDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$IdentityLearnerRelationshipPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     IdentityLearnerRelationshipPageDto,
-    _$IdentityLearnerRelationshipPageDto,
+    _$IdentityLearnerRelationshipPageDto
   ];
 
   @override
@@ -66,9 +64,8 @@ class _$IdentityLearnerRelationshipPageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(IdentityLearnerRelationshipDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(IdentityLearnerRelationshipDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -90,11 +87,9 @@ class _$IdentityLearnerRelationshipPageDtoSerializer
     IdentityLearnerRelationshipPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -112,9 +107,8 @@ class _$IdentityLearnerRelationshipPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(IdentityLearnerRelationshipDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(IdentityLearnerRelationshipDto)]),
           ) as BuiltList<IdentityLearnerRelationshipDto>;
           result.items.replace(valueDes);
           break;

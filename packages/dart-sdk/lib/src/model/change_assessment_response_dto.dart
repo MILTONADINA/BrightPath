@@ -86,9 +86,9 @@ abstract class ChangeAssessmentResponseDto
 
   ChangeAssessmentResponseDto._();
 
-  factory ChangeAssessmentResponseDto([
-    void updates(ChangeAssessmentResponseDtoBuilder b),
-  ]) = _$ChangeAssessmentResponseDto;
+  factory ChangeAssessmentResponseDto(
+          [void updates(ChangeAssessmentResponseDtoBuilder b)]) =
+      _$ChangeAssessmentResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ChangeAssessmentResponseDtoBuilder b) => b;
@@ -103,7 +103,7 @@ class _$ChangeAssessmentResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     ChangeAssessmentResponseDto,
-    _$ChangeAssessmentResponseDto,
+    _$ChangeAssessmentResponseDto
   ];
 
   @override
@@ -208,11 +208,9 @@ class _$ChangeAssessmentResponseDtoSerializer
     ChangeAssessmentResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

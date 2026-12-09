@@ -20,10 +20,8 @@ part 'provider_data_exchange_list_controller_recipients200_response.g.dart';
 @BuiltValue()
 abstract class ProviderDataExchangeListControllerRecipients200Response
     implements
-        Built<
-          ProviderDataExchangeListControllerRecipients200Response,
-          ProviderDataExchangeListControllerRecipients200ResponseBuilder
-        > {
+        Built<ProviderDataExchangeListControllerRecipients200Response,
+            ProviderDataExchangeListControllerRecipients200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class ProviderDataExchangeListControllerRecipients200Response
 
   ProviderDataExchangeListControllerRecipients200Response._();
 
-  factory ProviderDataExchangeListControllerRecipients200Response([
-    void updates(
-      ProviderDataExchangeListControllerRecipients200ResponseBuilder b,
-    ),
-  ]) = _$ProviderDataExchangeListControllerRecipients200Response;
+  factory ProviderDataExchangeListControllerRecipients200Response(
+      [void updates(
+          ProviderDataExchangeListControllerRecipients200ResponseBuilder
+              b)]) = _$ProviderDataExchangeListControllerRecipients200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ProviderDataExchangeListControllerRecipients200ResponseBuilder b,
-  ) => b;
+          ProviderDataExchangeListControllerRecipients200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ProviderDataExchangeListControllerRecipients200Response>
-  get serializer =>
-      _$ProviderDataExchangeListControllerRecipients200ResponseSerializer();
+      get serializer =>
+          _$ProviderDataExchangeListControllerRecipients200ResponseSerializer();
 }
 
 class _$ProviderDataExchangeListControllerRecipients200ResponseSerializer
     implements
         PrimitiveSerializer<
-          ProviderDataExchangeListControllerRecipients200Response
-        > {
+            ProviderDataExchangeListControllerRecipients200Response> {
   @override
   final Iterable<Type> types = const [
     ProviderDataExchangeListControllerRecipients200Response,
-    _$ProviderDataExchangeListControllerRecipients200Response,
+    _$ProviderDataExchangeListControllerRecipients200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$ProviderDataExchangeListControllerRecipients200ResponseSerializer
     ProviderDataExchangeListControllerRecipients200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$ProviderDataExchangeListControllerRecipients200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required ProviderDataExchangeListControllerRecipients200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

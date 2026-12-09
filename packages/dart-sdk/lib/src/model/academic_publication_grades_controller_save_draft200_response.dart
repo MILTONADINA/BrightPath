@@ -20,10 +20,8 @@ part 'academic_publication_grades_controller_save_draft200_response.g.dart';
 @BuiltValue()
 abstract class AcademicPublicationGradesControllerSaveDraft200Response
     implements
-        Built<
-          AcademicPublicationGradesControllerSaveDraft200Response,
-          AcademicPublicationGradesControllerSaveDraft200ResponseBuilder
-        > {
+        Built<AcademicPublicationGradesControllerSaveDraft200Response,
+            AcademicPublicationGradesControllerSaveDraft200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class AcademicPublicationGradesControllerSaveDraft200Response
 
   AcademicPublicationGradesControllerSaveDraft200Response._();
 
-  factory AcademicPublicationGradesControllerSaveDraft200Response([
-    void updates(
-      AcademicPublicationGradesControllerSaveDraft200ResponseBuilder b,
-    ),
-  ]) = _$AcademicPublicationGradesControllerSaveDraft200Response;
+  factory AcademicPublicationGradesControllerSaveDraft200Response(
+      [void updates(
+          AcademicPublicationGradesControllerSaveDraft200ResponseBuilder
+              b)]) = _$AcademicPublicationGradesControllerSaveDraft200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AcademicPublicationGradesControllerSaveDraft200ResponseBuilder b,
-  ) => b;
+          AcademicPublicationGradesControllerSaveDraft200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AcademicPublicationGradesControllerSaveDraft200Response>
-  get serializer =>
-      _$AcademicPublicationGradesControllerSaveDraft200ResponseSerializer();
+      get serializer =>
+          _$AcademicPublicationGradesControllerSaveDraft200ResponseSerializer();
 }
 
 class _$AcademicPublicationGradesControllerSaveDraft200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AcademicPublicationGradesControllerSaveDraft200Response
-        > {
+            AcademicPublicationGradesControllerSaveDraft200Response> {
   @override
   final Iterable<Type> types = const [
     AcademicPublicationGradesControllerSaveDraft200Response,
-    _$AcademicPublicationGradesControllerSaveDraft200Response,
+    _$AcademicPublicationGradesControllerSaveDraft200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$AcademicPublicationGradesControllerSaveDraft200ResponseSerializer
     AcademicPublicationGradesControllerSaveDraft200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$AcademicPublicationGradesControllerSaveDraft200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AcademicPublicationGradesControllerSaveDraft200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

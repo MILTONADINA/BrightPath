@@ -39,7 +39,7 @@ class ITSupportIntegrationChangesApi {
   /// Returns a [Future] containing a [Response] with a [IctIntegrationChangesControllerPropose201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IctIntegrationChangesControllerPropose201Response>>
-  ictIntegrationChangesControllerApply({
+      ictIntegrationChangesControllerApply({
     required String id,
     required String idempotencyKey,
     required IctIntegrationChangeApplyDto ictIntegrationChangeApplyDto,
@@ -52,15 +52,9 @@ class ITSupportIntegrationChangesApi {
   }) async {
     final _path = r'/api/v1/it-support/integration-changes/{id}/apply'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -69,7 +63,11 @@ class ITSupportIntegrationChangesApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -81,13 +79,14 @@ class ITSupportIntegrationChangesApi {
 
     try {
       const _type = FullType(IctIntegrationChangeApplyDto);
-      _bodyData = _serializers.serialize(
-        ictIntegrationChangeApplyDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(ictIntegrationChangeApplyDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -112,8 +111,7 @@ class ITSupportIntegrationChangesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                IctIntegrationChangesControllerPropose201Response,
-              ),
+                  IctIntegrationChangesControllerPropose201Response),
             ) as IctIntegrationChangesControllerPropose201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -153,7 +151,7 @@ class ITSupportIntegrationChangesApi {
   /// Returns a [Future] containing a [Response] with a [IctIntegrationChangesControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IctIntegrationChangesControllerList200Response>>
-  ictIntegrationChangesControllerList({
+      ictIntegrationChangesControllerList({
     String? after,
     num? limit = 25,
     CancelToken? cancelToken,
@@ -166,10 +164,16 @@ class ITSupportIntegrationChangesApi {
     final _path = r'/api/v1/it-support/integration-changes';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -178,17 +182,11 @@ class ITSupportIntegrationChangesApi {
 
     final _queryParameters = <String, dynamic>{
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -209,8 +207,7 @@ class ITSupportIntegrationChangesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                IctIntegrationChangesControllerList200Response,
-              ),
+                  IctIntegrationChangesControllerList200Response),
             ) as IctIntegrationChangesControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -250,7 +247,7 @@ class ITSupportIntegrationChangesApi {
   /// Returns a [Future] containing a [Response] with a [IctIntegrationChangesControllerPropose201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IctIntegrationChangesControllerPropose201Response>>
-  ictIntegrationChangesControllerPropose({
+      ictIntegrationChangesControllerPropose({
     required String idempotencyKey,
     required IctIntegrationChangeProposeDto ictIntegrationChangeProposeDto,
     CancelToken? cancelToken,
@@ -269,7 +266,11 @@ class ITSupportIntegrationChangesApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -281,13 +282,14 @@ class ITSupportIntegrationChangesApi {
 
     try {
       const _type = FullType(IctIntegrationChangeProposeDto);
-      _bodyData = _serializers.serialize(
-        ictIntegrationChangeProposeDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(ictIntegrationChangeProposeDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -312,8 +314,7 @@ class ITSupportIntegrationChangesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                IctIntegrationChangesControllerPropose201Response,
-              ),
+                  IctIntegrationChangesControllerPropose201Response),
             ) as IctIntegrationChangesControllerPropose201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -354,7 +355,7 @@ class ITSupportIntegrationChangesApi {
   /// Returns a [Future] containing a [Response] with a [IctIntegrationChangesControllerPropose201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<IctIntegrationChangesControllerPropose201Response>>
-  ictIntegrationChangesControllerReview({
+      ictIntegrationChangesControllerReview({
     required String id,
     required String idempotencyKey,
     required IctIntegrationChangeReviewDto ictIntegrationChangeReviewDto,
@@ -367,15 +368,9 @@ class ITSupportIntegrationChangesApi {
   }) async {
     final _path = r'/api/v1/it-support/integration-changes/{id}/review'
         .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'id' '}',
+            encodeQueryParameter(_serializers, id, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -384,7 +379,11 @@ class ITSupportIntegrationChangesApi {
       },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -396,13 +395,14 @@ class ITSupportIntegrationChangesApi {
 
     try {
       const _type = FullType(IctIntegrationChangeReviewDto);
-      _bodyData = _serializers.serialize(
-        ictIntegrationChangeReviewDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(ictIntegrationChangeReviewDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -427,8 +427,7 @@ class ITSupportIntegrationChangesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                IctIntegrationChangesControllerPropose201Response,
-              ),
+                  IctIntegrationChangesControllerPropose201Response),
             ) as IctIntegrationChangesControllerPropose201Response;
     } catch (error, stackTrace) {
       throw DioException(

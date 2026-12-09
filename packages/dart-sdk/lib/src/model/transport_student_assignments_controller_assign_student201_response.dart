@@ -20,10 +20,8 @@ part 'transport_student_assignments_controller_assign_student201_response.g.dart
 @BuiltValue()
 abstract class TransportStudentAssignmentsControllerAssignStudent201Response
     implements
-        Built<
-          TransportStudentAssignmentsControllerAssignStudent201Response,
-          TransportStudentAssignmentsControllerAssignStudent201ResponseBuilder
-        > {
+        Built<TransportStudentAssignmentsControllerAssignStudent201Response,
+            TransportStudentAssignmentsControllerAssignStudent201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class TransportStudentAssignmentsControllerAssignStudent201Response
 
   TransportStudentAssignmentsControllerAssignStudent201Response._();
 
-  factory TransportStudentAssignmentsControllerAssignStudent201Response([
-    void updates(
-      TransportStudentAssignmentsControllerAssignStudent201ResponseBuilder b,
-    ),
-  ]) = _$TransportStudentAssignmentsControllerAssignStudent201Response;
+  factory TransportStudentAssignmentsControllerAssignStudent201Response(
+          [void updates(
+              TransportStudentAssignmentsControllerAssignStudent201ResponseBuilder
+                  b)]) =
+      _$TransportStudentAssignmentsControllerAssignStudent201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TransportStudentAssignmentsControllerAssignStudent201ResponseBuilder b,
-  ) => b;
+          TransportStudentAssignmentsControllerAssignStudent201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    TransportStudentAssignmentsControllerAssignStudent201Response
-  >
-  get serializer =>
-      _$TransportStudentAssignmentsControllerAssignStudent201ResponseSerializer();
+          TransportStudentAssignmentsControllerAssignStudent201Response>
+      get serializer =>
+          _$TransportStudentAssignmentsControllerAssignStudent201ResponseSerializer();
 }
 
 class _$TransportStudentAssignmentsControllerAssignStudent201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TransportStudentAssignmentsControllerAssignStudent201Response
-        > {
+            TransportStudentAssignmentsControllerAssignStudent201Response> {
   @override
   final Iterable<Type> types = const [
     TransportStudentAssignmentsControllerAssignStudent201Response,
-    _$TransportStudentAssignmentsControllerAssignStudent201Response,
+    _$TransportStudentAssignmentsControllerAssignStudent201Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$TransportStudentAssignmentsControllerAssignStudent201ResponseSerializer
     TransportStudentAssignmentsControllerAssignStudent201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$TransportStudentAssignmentsControllerAssignStudent201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TransportStudentAssignmentsControllerAssignStudent201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

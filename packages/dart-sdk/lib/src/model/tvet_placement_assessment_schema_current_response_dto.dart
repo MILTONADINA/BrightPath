@@ -26,10 +26,8 @@ part 'tvet_placement_assessment_schema_current_response_dto.g.dart';
 @BuiltValue()
 abstract class TvetPlacementAssessmentSchemaCurrentResponseDto
     implements
-        Built<
-          TvetPlacementAssessmentSchemaCurrentResponseDto,
-          TvetPlacementAssessmentSchemaCurrentResponseDtoBuilder
-        > {
+        Built<TvetPlacementAssessmentSchemaCurrentResponseDto,
+            TvetPlacementAssessmentSchemaCurrentResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -62,19 +60,20 @@ abstract class TvetPlacementAssessmentSchemaCurrentResponseDto
 
   TvetPlacementAssessmentSchemaCurrentResponseDto._();
 
-  factory TvetPlacementAssessmentSchemaCurrentResponseDto([
-    void updates(TvetPlacementAssessmentSchemaCurrentResponseDtoBuilder b),
-  ]) = _$TvetPlacementAssessmentSchemaCurrentResponseDto;
+  factory TvetPlacementAssessmentSchemaCurrentResponseDto(
+          [void updates(
+              TvetPlacementAssessmentSchemaCurrentResponseDtoBuilder b)]) =
+      _$TvetPlacementAssessmentSchemaCurrentResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TvetPlacementAssessmentSchemaCurrentResponseDtoBuilder b,
-  ) => b;
+          TvetPlacementAssessmentSchemaCurrentResponseDtoBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TvetPlacementAssessmentSchemaCurrentResponseDto>
-  get serializer =>
-      _$TvetPlacementAssessmentSchemaCurrentResponseDtoSerializer();
+      get serializer =>
+          _$TvetPlacementAssessmentSchemaCurrentResponseDtoSerializer();
 }
 
 class _$TvetPlacementAssessmentSchemaCurrentResponseDtoSerializer
@@ -83,7 +82,7 @@ class _$TvetPlacementAssessmentSchemaCurrentResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TvetPlacementAssessmentSchemaCurrentResponseDto,
-    _$TvetPlacementAssessmentSchemaCurrentResponseDto,
+    _$TvetPlacementAssessmentSchemaCurrentResponseDto
   ];
 
   @override
@@ -142,9 +141,8 @@ class _$TvetPlacementAssessmentSchemaCurrentResponseDtoSerializer
     yield r'components';
     yield serializers.serialize(
       object.components,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TvetPlacementAssessmentSchemaComponentRowDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(TvetPlacementAssessmentSchemaComponentRowDto)]),
     );
   }
 
@@ -154,11 +152,9 @@ class _$TvetPlacementAssessmentSchemaCurrentResponseDtoSerializer
     TvetPlacementAssessmentSchemaCurrentResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -239,9 +235,8 @@ class _$TvetPlacementAssessmentSchemaCurrentResponseDtoSerializer
         case r'components':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TvetPlacementAssessmentSchemaComponentRowDto),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(TvetPlacementAssessmentSchemaComponentRowDto)]),
           ) as BuiltList<TvetPlacementAssessmentSchemaComponentRowDto>;
           result.components.replace(valueDes);
           break;

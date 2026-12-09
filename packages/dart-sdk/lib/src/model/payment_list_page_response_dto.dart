@@ -28,9 +28,9 @@ abstract class PaymentListPageResponseDto
 
   PaymentListPageResponseDto._();
 
-  factory PaymentListPageResponseDto([
-    void updates(PaymentListPageResponseDtoBuilder b),
-  ]) = _$PaymentListPageResponseDto;
+  factory PaymentListPageResponseDto(
+          [void updates(PaymentListPageResponseDtoBuilder b)]) =
+      _$PaymentListPageResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PaymentListPageResponseDtoBuilder b) => b;
@@ -45,7 +45,7 @@ class _$PaymentListPageResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PaymentListPageResponseDto,
-    _$PaymentListPageResponseDto,
+    _$PaymentListPageResponseDto
   ];
 
   @override
@@ -59,9 +59,8 @@ class _$PaymentListPageResponseDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PaymentExportPageItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(PaymentExportPageItemDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -76,11 +75,9 @@ class _$PaymentListPageResponseDtoSerializer
     PaymentListPageResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -98,9 +95,8 @@ class _$PaymentListPageResponseDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PaymentExportPageItemDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(PaymentExportPageItemDto)]),
           ) as BuiltList<PaymentExportPageItemDto>;
           result.data.replace(valueDes);
           break;

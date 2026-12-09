@@ -18,10 +18,8 @@ part 'lms_video_lessons_join_handoff_response_dto.g.dart';
 @BuiltValue()
 abstract class LmsVideoLessonsJoinHandoffResponseDto
     implements
-        Built<
-          LmsVideoLessonsJoinHandoffResponseDto,
-          LmsVideoLessonsJoinHandoffResponseDtoBuilder
-        > {
+        Built<LmsVideoLessonsJoinHandoffResponseDto,
+            LmsVideoLessonsJoinHandoffResponseDtoBuilder> {
   @BuiltValueField(wireName: r'lesson_id')
   String get lessonId;
 
@@ -37,9 +35,9 @@ abstract class LmsVideoLessonsJoinHandoffResponseDto
 
   LmsVideoLessonsJoinHandoffResponseDto._();
 
-  factory LmsVideoLessonsJoinHandoffResponseDto([
-    void updates(LmsVideoLessonsJoinHandoffResponseDtoBuilder b),
-  ]) = _$LmsVideoLessonsJoinHandoffResponseDto;
+  factory LmsVideoLessonsJoinHandoffResponseDto(
+          [void updates(LmsVideoLessonsJoinHandoffResponseDtoBuilder b)]) =
+      _$LmsVideoLessonsJoinHandoffResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsVideoLessonsJoinHandoffResponseDtoBuilder b) => b;
@@ -54,7 +52,7 @@ class _$LmsVideoLessonsJoinHandoffResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsVideoLessonsJoinHandoffResponseDto,
-    _$LmsVideoLessonsJoinHandoffResponseDto,
+    _$LmsVideoLessonsJoinHandoffResponseDto
   ];
 
   @override
@@ -93,11 +91,9 @@ class _$LmsVideoLessonsJoinHandoffResponseDtoSerializer
     LmsVideoLessonsJoinHandoffResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

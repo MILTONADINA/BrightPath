@@ -40,9 +40,9 @@ abstract class StaffPayrollHeadroomDto
 
   StaffPayrollHeadroomDto._();
 
-  factory StaffPayrollHeadroomDto([
-    void updates(StaffPayrollHeadroomDtoBuilder b),
-  ]) = _$StaffPayrollHeadroomDto;
+  factory StaffPayrollHeadroomDto(
+          [void updates(StaffPayrollHeadroomDtoBuilder b)]) =
+      _$StaffPayrollHeadroomDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StaffPayrollHeadroomDtoBuilder b) => b;
@@ -57,7 +57,7 @@ class _$StaffPayrollHeadroomDtoSerializer
   @override
   final Iterable<Type> types = const [
     StaffPayrollHeadroomDto,
-    _$StaffPayrollHeadroomDto,
+    _$StaffPayrollHeadroomDto
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$StaffPayrollHeadroomDtoSerializer
     StaffPayrollHeadroomDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

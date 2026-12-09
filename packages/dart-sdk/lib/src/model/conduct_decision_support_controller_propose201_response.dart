@@ -20,10 +20,8 @@ part 'conduct_decision_support_controller_propose201_response.g.dart';
 @BuiltValue()
 abstract class ConductDecisionSupportControllerPropose201Response
     implements
-        Built<
-          ConductDecisionSupportControllerPropose201Response,
-          ConductDecisionSupportControllerPropose201ResponseBuilder
-        > {
+        Built<ConductDecisionSupportControllerPropose201Response,
+            ConductDecisionSupportControllerPropose201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class ConductDecisionSupportControllerPropose201Response
 
   ConductDecisionSupportControllerPropose201Response._();
 
-  factory ConductDecisionSupportControllerPropose201Response([
-    void updates(ConductDecisionSupportControllerPropose201ResponseBuilder b),
-  ]) = _$ConductDecisionSupportControllerPropose201Response;
+  factory ConductDecisionSupportControllerPropose201Response(
+          [void updates(
+              ConductDecisionSupportControllerPropose201ResponseBuilder b)]) =
+      _$ConductDecisionSupportControllerPropose201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ConductDecisionSupportControllerPropose201ResponseBuilder b,
-  ) => b;
+          ConductDecisionSupportControllerPropose201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ConductDecisionSupportControllerPropose201Response>
-  get serializer =>
-      _$ConductDecisionSupportControllerPropose201ResponseSerializer();
+      get serializer =>
+          _$ConductDecisionSupportControllerPropose201ResponseSerializer();
 }
 
 class _$ConductDecisionSupportControllerPropose201ResponseSerializer
     implements
         PrimitiveSerializer<
-          ConductDecisionSupportControllerPropose201Response
-        > {
+            ConductDecisionSupportControllerPropose201Response> {
   @override
   final Iterable<Type> types = const [
     ConductDecisionSupportControllerPropose201Response,
-    _$ConductDecisionSupportControllerPropose201Response,
+    _$ConductDecisionSupportControllerPropose201Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$ConductDecisionSupportControllerPropose201ResponseSerializer
     ConductDecisionSupportControllerPropose201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

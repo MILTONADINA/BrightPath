@@ -42,7 +42,7 @@ class _$CommUpdateMessageDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommUpdateMessageDto,
-    _$CommUpdateMessageDto,
+    _$CommUpdateMessageDto
   ];
 
   @override
@@ -75,11 +75,9 @@ class _$CommUpdateMessageDtoSerializer
     CommUpdateMessageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

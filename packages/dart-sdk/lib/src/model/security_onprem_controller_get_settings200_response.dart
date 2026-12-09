@@ -20,10 +20,8 @@ part 'security_onprem_controller_get_settings200_response.g.dart';
 @BuiltValue()
 abstract class SecurityOnpremControllerGetSettings200Response
     implements
-        Built<
-          SecurityOnpremControllerGetSettings200Response,
-          SecurityOnpremControllerGetSettings200ResponseBuilder
-        > {
+        Built<SecurityOnpremControllerGetSettings200Response,
+            SecurityOnpremControllerGetSettings200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class SecurityOnpremControllerGetSettings200Response
 
   SecurityOnpremControllerGetSettings200Response._();
 
-  factory SecurityOnpremControllerGetSettings200Response([
-    void updates(SecurityOnpremControllerGetSettings200ResponseBuilder b),
-  ]) = _$SecurityOnpremControllerGetSettings200Response;
+  factory SecurityOnpremControllerGetSettings200Response(
+          [void updates(
+              SecurityOnpremControllerGetSettings200ResponseBuilder b)]) =
+      _$SecurityOnpremControllerGetSettings200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    SecurityOnpremControllerGetSettings200ResponseBuilder b,
-  ) => b;
+          SecurityOnpremControllerGetSettings200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SecurityOnpremControllerGetSettings200Response>
-  get serializer =>
-      _$SecurityOnpremControllerGetSettings200ResponseSerializer();
+      get serializer =>
+          _$SecurityOnpremControllerGetSettings200ResponseSerializer();
 }
 
 class _$SecurityOnpremControllerGetSettings200ResponseSerializer
@@ -59,7 +58,7 @@ class _$SecurityOnpremControllerGetSettings200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     SecurityOnpremControllerGetSettings200Response,
-    _$SecurityOnpremControllerGetSettings200Response,
+    _$SecurityOnpremControllerGetSettings200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$SecurityOnpremControllerGetSettings200ResponseSerializer
     SecurityOnpremControllerGetSettings200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -30,10 +30,8 @@ part 'learner_membership_decision_view_dto.g.dart';
 @BuiltValue()
 abstract class LearnerMembershipDecisionViewDto
     implements
-        Built<
-          LearnerMembershipDecisionViewDto,
-          LearnerMembershipDecisionViewDtoBuilder
-        > {
+        Built<LearnerMembershipDecisionViewDto,
+            LearnerMembershipDecisionViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -86,9 +84,9 @@ abstract class LearnerMembershipDecisionViewDto
 
   LearnerMembershipDecisionViewDto._();
 
-  factory LearnerMembershipDecisionViewDto([
-    void updates(LearnerMembershipDecisionViewDtoBuilder b),
-  ]) = _$LearnerMembershipDecisionViewDto;
+  factory LearnerMembershipDecisionViewDto(
+          [void updates(LearnerMembershipDecisionViewDtoBuilder b)]) =
+      _$LearnerMembershipDecisionViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LearnerMembershipDecisionViewDtoBuilder b) => b;
@@ -103,7 +101,7 @@ class _$LearnerMembershipDecisionViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     LearnerMembershipDecisionViewDto,
-    _$LearnerMembershipDecisionViewDto,
+    _$LearnerMembershipDecisionViewDto
   ];
 
   @override
@@ -205,11 +203,9 @@ class _$LearnerMembershipDecisionViewDtoSerializer
     LearnerMembershipDecisionViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -241,18 +237,16 @@ class _$LearnerMembershipDecisionViewDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LearnerMembershipDecisionViewDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(LearnerMembershipDecisionViewDtoKindEnum),
           ) as LearnerMembershipDecisionViewDtoKindEnum;
           result.kind = valueDes;
           break;
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LearnerMembershipDecisionViewDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(LearnerMembershipDecisionViewDtoStatusEnum),
           ) as LearnerMembershipDecisionViewDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -400,7 +394,7 @@ class LearnerMembershipDecisionViewDtoStatusEnum extends EnumClass {
       _$learnerMembershipDecisionViewDtoStatusEnum_pendingPrerequisites;
 
   static Serializer<LearnerMembershipDecisionViewDtoStatusEnum>
-  get serializer => _$learnerMembershipDecisionViewDtoStatusEnumSerializer;
+      get serializer => _$learnerMembershipDecisionViewDtoStatusEnumSerializer;
 
   const LearnerMembershipDecisionViewDtoStatusEnum._(String name) : super(name);
 

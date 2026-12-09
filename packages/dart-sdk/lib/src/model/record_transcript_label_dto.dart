@@ -48,9 +48,9 @@ abstract class RecordTranscriptLabelDto
 
   RecordTranscriptLabelDto._();
 
-  factory RecordTranscriptLabelDto([
-    void updates(RecordTranscriptLabelDtoBuilder b),
-  ]) = _$RecordTranscriptLabelDto;
+  factory RecordTranscriptLabelDto(
+          [void updates(RecordTranscriptLabelDtoBuilder b)]) =
+      _$RecordTranscriptLabelDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordTranscriptLabelDtoBuilder b) => b;
@@ -65,7 +65,7 @@ class _$RecordTranscriptLabelDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordTranscriptLabelDto,
-    _$RecordTranscriptLabelDto,
+    _$RecordTranscriptLabelDto
   ];
 
   @override
@@ -106,9 +106,8 @@ class _$RecordTranscriptLabelDtoSerializer
     yield r'results';
     yield serializers.serialize(
       object.results,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TranscriptLabelResultDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(TranscriptLabelResultDto)]),
     );
   }
 
@@ -118,11 +117,9 @@ class _$RecordTranscriptLabelDtoSerializer
     RecordTranscriptLabelDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -154,9 +151,8 @@ class _$RecordTranscriptLabelDtoSerializer
         case r'authenticity':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecordTranscriptLabelDtoAuthenticityEnum,
-            ),
+            specifiedType:
+                const FullType(RecordTranscriptLabelDtoAuthenticityEnum),
           ) as RecordTranscriptLabelDtoAuthenticityEnum;
           result.authenticity = valueDes;
           break;
@@ -178,9 +174,8 @@ class _$RecordTranscriptLabelDtoSerializer
         case r'results':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TranscriptLabelResultDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(TranscriptLabelResultDto)]),
           ) as BuiltList<TranscriptLabelResultDto>;
           result.results.replace(valueDes);
           break;

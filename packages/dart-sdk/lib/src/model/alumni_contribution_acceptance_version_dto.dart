@@ -20,10 +20,8 @@ part 'alumni_contribution_acceptance_version_dto.g.dart';
 @BuiltValue()
 abstract class AlumniContributionAcceptanceVersionDto
     implements
-        Built<
-          AlumniContributionAcceptanceVersionDto,
-          AlumniContributionAcceptanceVersionDtoBuilder
-        > {
+        Built<AlumniContributionAcceptanceVersionDto,
+            AlumniContributionAcceptanceVersionDtoBuilder> {
   @BuiltValueField(wireName: r'version_no')
   num get versionNo;
 
@@ -43,9 +41,9 @@ abstract class AlumniContributionAcceptanceVersionDto
 
   AlumniContributionAcceptanceVersionDto._();
 
-  factory AlumniContributionAcceptanceVersionDto([
-    void updates(AlumniContributionAcceptanceVersionDtoBuilder b),
-  ]) = _$AlumniContributionAcceptanceVersionDto;
+  factory AlumniContributionAcceptanceVersionDto(
+          [void updates(AlumniContributionAcceptanceVersionDtoBuilder b)]) =
+      _$AlumniContributionAcceptanceVersionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniContributionAcceptanceVersionDtoBuilder b) => b;
@@ -60,7 +58,7 @@ class _$AlumniContributionAcceptanceVersionDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniContributionAcceptanceVersionDto,
-    _$AlumniContributionAcceptanceVersionDto,
+    _$AlumniContributionAcceptanceVersionDto
   ];
 
   @override
@@ -85,8 +83,7 @@ class _$AlumniContributionAcceptanceVersionDtoSerializer
     yield serializers.serialize(
       object.custodyOutcome,
       specifiedType: const FullType(
-        AlumniContributionAcceptanceVersionDtoCustodyOutcomeEnum,
-      ),
+          AlumniContributionAcceptanceVersionDtoCustodyOutcomeEnum),
     );
     yield r'accepted_at';
     yield serializers.serialize(
@@ -108,11 +105,9 @@ class _$AlumniContributionAcceptanceVersionDtoSerializer
     AlumniContributionAcceptanceVersionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -145,8 +140,7 @@ class _$AlumniContributionAcceptanceVersionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AlumniContributionAcceptanceVersionDtoCustodyOutcomeEnum,
-            ),
+                AlumniContributionAcceptanceVersionDtoCustodyOutcomeEnum),
           ) as AlumniContributionAcceptanceVersionDtoCustodyOutcomeEnum;
           result.custodyOutcome = valueDes;
           break;
@@ -198,31 +192,32 @@ class AlumniContributionAcceptanceVersionDtoCustodyOutcomeEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'pending')
   static const AlumniContributionAcceptanceVersionDtoCustodyOutcomeEnum
-  pending = _$alumniContributionAcceptanceVersionDtoCustodyOutcomeEnum_pending;
+      pending =
+      _$alumniContributionAcceptanceVersionDtoCustodyOutcomeEnum_pending;
   @BuiltValueEnumConst(wireName: r'received')
   static const AlumniContributionAcceptanceVersionDtoCustodyOutcomeEnum
-  received =
+      received =
       _$alumniContributionAcceptanceVersionDtoCustodyOutcomeEnum_received;
   @BuiltValueEnumConst(wireName: r'partially_received')
   static const AlumniContributionAcceptanceVersionDtoCustodyOutcomeEnum
-  partiallyReceived =
+      partiallyReceived =
       _$alumniContributionAcceptanceVersionDtoCustodyOutcomeEnum_partiallyReceived;
   @BuiltValueEnumConst(wireName: r'not_received')
   static const AlumniContributionAcceptanceVersionDtoCustodyOutcomeEnum
-  notReceived =
+      notReceived =
       _$alumniContributionAcceptanceVersionDtoCustodyOutcomeEnum_notReceived;
 
   static Serializer<AlumniContributionAcceptanceVersionDtoCustodyOutcomeEnum>
-  get serializer =>
-      _$alumniContributionAcceptanceVersionDtoCustodyOutcomeEnumSerializer;
+      get serializer =>
+          _$alumniContributionAcceptanceVersionDtoCustodyOutcomeEnumSerializer;
 
   const AlumniContributionAcceptanceVersionDtoCustodyOutcomeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniContributionAcceptanceVersionDtoCustodyOutcomeEnum>
-  get values =>
-      _$alumniContributionAcceptanceVersionDtoCustodyOutcomeEnumValues;
+      get values =>
+          _$alumniContributionAcceptanceVersionDtoCustodyOutcomeEnumValues;
   static AlumniContributionAcceptanceVersionDtoCustodyOutcomeEnum valueOf(
-    String name,
-  ) => _$alumniContributionAcceptanceVersionDtoCustodyOutcomeEnumValueOf(name);
+          String name) =>
+      _$alumniContributionAcceptanceVersionDtoCustodyOutcomeEnumValueOf(name);
 }

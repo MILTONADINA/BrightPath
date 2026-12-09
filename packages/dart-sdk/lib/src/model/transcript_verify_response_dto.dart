@@ -44,9 +44,9 @@ abstract class TranscriptVerifyResponseDto
 
   TranscriptVerifyResponseDto._();
 
-  factory TranscriptVerifyResponseDto([
-    void updates(TranscriptVerifyResponseDtoBuilder b),
-  ]) = _$TranscriptVerifyResponseDto;
+  factory TranscriptVerifyResponseDto(
+          [void updates(TranscriptVerifyResponseDtoBuilder b)]) =
+      _$TranscriptVerifyResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TranscriptVerifyResponseDtoBuilder b) => b;
@@ -61,7 +61,7 @@ class _$TranscriptVerifyResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptVerifyResponseDto,
-    _$TranscriptVerifyResponseDto,
+    _$TranscriptVerifyResponseDto
   ];
 
   @override
@@ -110,11 +110,9 @@ class _$TranscriptVerifyResponseDtoSerializer
     TranscriptVerifyResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -160,9 +158,8 @@ class _$TranscriptVerifyResponseDtoSerializer
         case r'key_state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TranscriptVerifyResponseDtoKeyStateEnum,
-            ),
+            specifiedType:
+                const FullType(TranscriptVerifyResponseDtoKeyStateEnum),
           ) as TranscriptVerifyResponseDtoKeyStateEnum;
           result.keyState = valueDes;
           break;

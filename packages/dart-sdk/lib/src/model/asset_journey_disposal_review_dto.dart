@@ -17,10 +17,8 @@ part 'asset_journey_disposal_review_dto.g.dart';
 @BuiltValue()
 abstract class AssetJourneyDisposalReviewDto
     implements
-        Built<
-          AssetJourneyDisposalReviewDto,
-          AssetJourneyDisposalReviewDtoBuilder
-        > {
+        Built<AssetJourneyDisposalReviewDto,
+            AssetJourneyDisposalReviewDtoBuilder> {
   @BuiltValueField(wireName: r'valuation')
   bool get valuation;
 
@@ -32,9 +30,9 @@ abstract class AssetJourneyDisposalReviewDto
 
   AssetJourneyDisposalReviewDto._();
 
-  factory AssetJourneyDisposalReviewDto([
-    void updates(AssetJourneyDisposalReviewDtoBuilder b),
-  ]) = _$AssetJourneyDisposalReviewDto;
+  factory AssetJourneyDisposalReviewDto(
+          [void updates(AssetJourneyDisposalReviewDtoBuilder b)]) =
+      _$AssetJourneyDisposalReviewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyDisposalReviewDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$AssetJourneyDisposalReviewDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyDisposalReviewDto,
-    _$AssetJourneyDisposalReviewDto,
+    _$AssetJourneyDisposalReviewDto
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$AssetJourneyDisposalReviewDtoSerializer
     AssetJourneyDisposalReviewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

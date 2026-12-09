@@ -20,10 +20,8 @@ part 'employment_relationships_boundary_controller_read_partition200_response.g.
 @BuiltValue()
 abstract class EmploymentRelationshipsBoundaryControllerReadPartition200Response
     implements
-        Built<
-          EmploymentRelationshipsBoundaryControllerReadPartition200Response,
-          EmploymentRelationshipsBoundaryControllerReadPartition200ResponseBuilder
-        > {
+        Built<EmploymentRelationshipsBoundaryControllerReadPartition200Response,
+            EmploymentRelationshipsBoundaryControllerReadPartition200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,35 +36,33 @@ abstract class EmploymentRelationshipsBoundaryControllerReadPartition200Response
 
   EmploymentRelationshipsBoundaryControllerReadPartition200Response._();
 
-  factory EmploymentRelationshipsBoundaryControllerReadPartition200Response([
-    void updates(
-      EmploymentRelationshipsBoundaryControllerReadPartition200ResponseBuilder
-      b,
-    ),
-  ]) = _$EmploymentRelationshipsBoundaryControllerReadPartition200Response;
+  factory EmploymentRelationshipsBoundaryControllerReadPartition200Response(
+          [void updates(
+              EmploymentRelationshipsBoundaryControllerReadPartition200ResponseBuilder
+                  b)]) =
+      _$EmploymentRelationshipsBoundaryControllerReadPartition200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    EmploymentRelationshipsBoundaryControllerReadPartition200ResponseBuilder b,
-  ) => b;
+          EmploymentRelationshipsBoundaryControllerReadPartition200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    EmploymentRelationshipsBoundaryControllerReadPartition200Response
-  >
-  get serializer =>
-      _$EmploymentRelationshipsBoundaryControllerReadPartition200ResponseSerializer();
+          EmploymentRelationshipsBoundaryControllerReadPartition200Response>
+      get serializer =>
+          _$EmploymentRelationshipsBoundaryControllerReadPartition200ResponseSerializer();
 }
 
 class _$EmploymentRelationshipsBoundaryControllerReadPartition200ResponseSerializer
     implements
         PrimitiveSerializer<
-          EmploymentRelationshipsBoundaryControllerReadPartition200Response
-        > {
+            EmploymentRelationshipsBoundaryControllerReadPartition200Response> {
   @override
   final Iterable<Type> types = const [
     EmploymentRelationshipsBoundaryControllerReadPartition200Response,
-    _$EmploymentRelationshipsBoundaryControllerReadPartition200Response,
+    _$EmploymentRelationshipsBoundaryControllerReadPartition200Response
   ];
 
   @override
@@ -110,11 +106,9 @@ class _$EmploymentRelationshipsBoundaryControllerReadPartition200ResponseSeriali
     EmploymentRelationshipsBoundaryControllerReadPartition200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,7 +117,7 @@ class _$EmploymentRelationshipsBoundaryControllerReadPartition200ResponseSeriali
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required EmploymentRelationshipsBoundaryControllerReadPartition200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

@@ -17,10 +17,8 @@ part 'lms_assignment_journey_legacy_return_dto.g.dart';
 @BuiltValue()
 abstract class LmsAssignmentJourneyLegacyReturnDto
     implements
-        Built<
-          LmsAssignmentJourneyLegacyReturnDto,
-          LmsAssignmentJourneyLegacyReturnDtoBuilder
-        > {
+        Built<LmsAssignmentJourneyLegacyReturnDto,
+            LmsAssignmentJourneyLegacyReturnDtoBuilder> {
   /// Feedback shown to the student.
   @BuiltValueField(wireName: r'feedback')
   String? get feedback;
@@ -35,9 +33,9 @@ abstract class LmsAssignmentJourneyLegacyReturnDto
 
   LmsAssignmentJourneyLegacyReturnDto._();
 
-  factory LmsAssignmentJourneyLegacyReturnDto([
-    void updates(LmsAssignmentJourneyLegacyReturnDtoBuilder b),
-  ]) = _$LmsAssignmentJourneyLegacyReturnDto;
+  factory LmsAssignmentJourneyLegacyReturnDto(
+          [void updates(LmsAssignmentJourneyLegacyReturnDtoBuilder b)]) =
+      _$LmsAssignmentJourneyLegacyReturnDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsAssignmentJourneyLegacyReturnDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$LmsAssignmentJourneyLegacyReturnDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsAssignmentJourneyLegacyReturnDto,
-    _$LmsAssignmentJourneyLegacyReturnDto,
+    _$LmsAssignmentJourneyLegacyReturnDto
   ];
 
   @override
@@ -88,11 +86,9 @@ class _$LmsAssignmentJourneyLegacyReturnDtoSerializer
     LmsAssignmentJourneyLegacyReturnDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

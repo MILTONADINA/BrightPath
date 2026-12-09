@@ -27,9 +27,9 @@ abstract class LmsOfflineManifestPageDto
 
   LmsOfflineManifestPageDto._();
 
-  factory LmsOfflineManifestPageDto([
-    void updates(LmsOfflineManifestPageDtoBuilder b),
-  ]) = _$LmsOfflineManifestPageDto;
+  factory LmsOfflineManifestPageDto(
+          [void updates(LmsOfflineManifestPageDtoBuilder b)]) =
+      _$LmsOfflineManifestPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsOfflineManifestPageDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$LmsOfflineManifestPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsOfflineManifestPageDto,
-    _$LmsOfflineManifestPageDto,
+    _$LmsOfflineManifestPageDto
   ];
 
   @override
@@ -58,9 +58,8 @@ class _$LmsOfflineManifestPageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LmsOfflineManifestEntryDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(LmsOfflineManifestEntryDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -77,11 +76,9 @@ class _$LmsOfflineManifestPageDtoSerializer
     LmsOfflineManifestPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -99,9 +96,8 @@ class _$LmsOfflineManifestPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsOfflineManifestEntryDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(LmsOfflineManifestEntryDto)]),
           ) as BuiltList<LmsOfflineManifestEntryDto>;
           result.items.replace(valueDes);
           break;

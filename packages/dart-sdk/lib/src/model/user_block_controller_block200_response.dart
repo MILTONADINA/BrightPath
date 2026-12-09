@@ -20,10 +20,8 @@ part 'user_block_controller_block200_response.g.dart';
 @BuiltValue()
 abstract class UserBlockControllerBlock200Response
     implements
-        Built<
-          UserBlockControllerBlock200Response,
-          UserBlockControllerBlock200ResponseBuilder
-        > {
+        Built<UserBlockControllerBlock200Response,
+            UserBlockControllerBlock200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class UserBlockControllerBlock200Response
 
   UserBlockControllerBlock200Response._();
 
-  factory UserBlockControllerBlock200Response([
-    void updates(UserBlockControllerBlock200ResponseBuilder b),
-  ]) = _$UserBlockControllerBlock200Response;
+  factory UserBlockControllerBlock200Response(
+          [void updates(UserBlockControllerBlock200ResponseBuilder b)]) =
+      _$UserBlockControllerBlock200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UserBlockControllerBlock200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$UserBlockControllerBlock200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     UserBlockControllerBlock200Response,
-    _$UserBlockControllerBlock200Response,
+    _$UserBlockControllerBlock200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$UserBlockControllerBlock200ResponseSerializer
     UserBlockControllerBlock200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -25,10 +25,8 @@ part 'university_exam_venue_evidence_view.g.dart';
 @BuiltValue()
 abstract class UniversityExamVenueEvidenceView
     implements
-        Built<
-          UniversityExamVenueEvidenceView,
-          UniversityExamVenueEvidenceViewBuilder
-        > {
+        Built<UniversityExamVenueEvidenceView,
+            UniversityExamVenueEvidenceViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -64,9 +62,9 @@ abstract class UniversityExamVenueEvidenceView
 
   UniversityExamVenueEvidenceView._();
 
-  factory UniversityExamVenueEvidenceView([
-    void updates(UniversityExamVenueEvidenceViewBuilder b),
-  ]) = _$UniversityExamVenueEvidenceView;
+  factory UniversityExamVenueEvidenceView(
+          [void updates(UniversityExamVenueEvidenceViewBuilder b)]) =
+      _$UniversityExamVenueEvidenceView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityExamVenueEvidenceViewBuilder b) => b;
@@ -81,7 +79,7 @@ class _$UniversityExamVenueEvidenceViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamVenueEvidenceView,
-    _$UniversityExamVenueEvidenceView,
+    _$UniversityExamVenueEvidenceView
   ];
 
   @override
@@ -157,11 +155,9 @@ class _$UniversityExamVenueEvidenceViewSerializer
     UniversityExamVenueEvidenceView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

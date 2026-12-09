@@ -20,10 +20,8 @@ part 'provider_data_exchange_register_recipient_dto.g.dart';
 @BuiltValue()
 abstract class ProviderDataExchangeRegisterRecipientDto
     implements
-        Built<
-          ProviderDataExchangeRegisterRecipientDto,
-          ProviderDataExchangeRegisterRecipientDtoBuilder
-        > {
+        Built<ProviderDataExchangeRegisterRecipientDto,
+            ProviderDataExchangeRegisterRecipientDtoBuilder> {
   /// Client intent; a replay returns the same recipient
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -45,9 +43,9 @@ abstract class ProviderDataExchangeRegisterRecipientDto
 
   ProviderDataExchangeRegisterRecipientDto._();
 
-  factory ProviderDataExchangeRegisterRecipientDto([
-    void updates(ProviderDataExchangeRegisterRecipientDtoBuilder b),
-  ]) = _$ProviderDataExchangeRegisterRecipientDto;
+  factory ProviderDataExchangeRegisterRecipientDto(
+          [void updates(ProviderDataExchangeRegisterRecipientDtoBuilder b)]) =
+      _$ProviderDataExchangeRegisterRecipientDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ProviderDataExchangeRegisterRecipientDtoBuilder b) => b;
@@ -62,7 +60,7 @@ class _$ProviderDataExchangeRegisterRecipientDtoSerializer
   @override
   final Iterable<Type> types = const [
     ProviderDataExchangeRegisterRecipientDto,
-    _$ProviderDataExchangeRegisterRecipientDto,
+    _$ProviderDataExchangeRegisterRecipientDto
   ];
 
   @override
@@ -86,9 +84,8 @@ class _$ProviderDataExchangeRegisterRecipientDtoSerializer
     yield r'channel';
     yield serializers.serialize(
       object.channel,
-      specifiedType: const FullType(
-        ProviderDataExchangeRegisterRecipientDtoChannelEnum,
-      ),
+      specifiedType:
+          const FullType(ProviderDataExchangeRegisterRecipientDtoChannelEnum),
     );
     yield r'address';
     yield serializers.serialize(
@@ -108,11 +105,9 @@ class _$ProviderDataExchangeRegisterRecipientDtoSerializer
     ProviderDataExchangeRegisterRecipientDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -145,8 +140,7 @@ class _$ProviderDataExchangeRegisterRecipientDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              ProviderDataExchangeRegisterRecipientDtoChannelEnum,
-            ),
+                ProviderDataExchangeRegisterRecipientDtoChannelEnum),
           ) as ProviderDataExchangeRegisterRecipientDtoChannelEnum;
           result.channel = valueDes;
           break;
@@ -205,19 +199,19 @@ class ProviderDataExchangeRegisterRecipientDtoChannelEnum extends EnumClass {
       _$providerDataExchangeRegisterRecipientDtoChannelEnum_api;
   @BuiltValueEnumConst(wireName: r'manual_upload')
   static const ProviderDataExchangeRegisterRecipientDtoChannelEnum
-  manualUpload =
+      manualUpload =
       _$providerDataExchangeRegisterRecipientDtoChannelEnum_manualUpload;
 
   static Serializer<ProviderDataExchangeRegisterRecipientDtoChannelEnum>
-  get serializer =>
-      _$providerDataExchangeRegisterRecipientDtoChannelEnumSerializer;
+      get serializer =>
+          _$providerDataExchangeRegisterRecipientDtoChannelEnumSerializer;
 
   const ProviderDataExchangeRegisterRecipientDtoChannelEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ProviderDataExchangeRegisterRecipientDtoChannelEnum>
-  get values => _$providerDataExchangeRegisterRecipientDtoChannelEnumValues;
+      get values => _$providerDataExchangeRegisterRecipientDtoChannelEnumValues;
   static ProviderDataExchangeRegisterRecipientDtoChannelEnum valueOf(
-    String name,
-  ) => _$providerDataExchangeRegisterRecipientDtoChannelEnumValueOf(name);
+          String name) =>
+      _$providerDataExchangeRegisterRecipientDtoChannelEnumValueOf(name);
 }

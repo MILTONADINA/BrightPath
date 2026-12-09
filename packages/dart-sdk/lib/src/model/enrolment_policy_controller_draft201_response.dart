@@ -20,10 +20,8 @@ part 'enrolment_policy_controller_draft201_response.g.dart';
 @BuiltValue()
 abstract class EnrolmentPolicyControllerDraft201Response
     implements
-        Built<
-          EnrolmentPolicyControllerDraft201Response,
-          EnrolmentPolicyControllerDraft201ResponseBuilder
-        > {
+        Built<EnrolmentPolicyControllerDraft201Response,
+            EnrolmentPolicyControllerDraft201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class EnrolmentPolicyControllerDraft201Response
 
   EnrolmentPolicyControllerDraft201Response._();
 
-  factory EnrolmentPolicyControllerDraft201Response([
-    void updates(EnrolmentPolicyControllerDraft201ResponseBuilder b),
-  ]) = _$EnrolmentPolicyControllerDraft201Response;
+  factory EnrolmentPolicyControllerDraft201Response(
+          [void updates(EnrolmentPolicyControllerDraft201ResponseBuilder b)]) =
+      _$EnrolmentPolicyControllerDraft201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EnrolmentPolicyControllerDraft201ResponseBuilder b) =>
@@ -56,7 +54,7 @@ class _$EnrolmentPolicyControllerDraft201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     EnrolmentPolicyControllerDraft201Response,
-    _$EnrolmentPolicyControllerDraft201Response,
+    _$EnrolmentPolicyControllerDraft201Response
   ];
 
   @override
@@ -99,11 +97,9 @@ class _$EnrolmentPolicyControllerDraft201ResponseSerializer
     EnrolmentPolicyControllerDraft201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

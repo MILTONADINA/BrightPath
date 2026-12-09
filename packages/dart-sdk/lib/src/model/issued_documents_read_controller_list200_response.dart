@@ -20,10 +20,8 @@ part 'issued_documents_read_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class IssuedDocumentsReadControllerList200Response
     implements
-        Built<
-          IssuedDocumentsReadControllerList200Response,
-          IssuedDocumentsReadControllerList200ResponseBuilder
-        > {
+        Built<IssuedDocumentsReadControllerList200Response,
+            IssuedDocumentsReadControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class IssuedDocumentsReadControllerList200Response
 
   IssuedDocumentsReadControllerList200Response._();
 
-  factory IssuedDocumentsReadControllerList200Response([
-    void updates(IssuedDocumentsReadControllerList200ResponseBuilder b),
-  ]) = _$IssuedDocumentsReadControllerList200Response;
+  factory IssuedDocumentsReadControllerList200Response(
+          [void updates(
+              IssuedDocumentsReadControllerList200ResponseBuilder b)]) =
+      _$IssuedDocumentsReadControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    IssuedDocumentsReadControllerList200ResponseBuilder b,
-  ) => b;
+          IssuedDocumentsReadControllerList200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<IssuedDocumentsReadControllerList200Response>
-  get serializer => _$IssuedDocumentsReadControllerList200ResponseSerializer();
+      get serializer =>
+          _$IssuedDocumentsReadControllerList200ResponseSerializer();
 }
 
 class _$IssuedDocumentsReadControllerList200ResponseSerializer
@@ -58,7 +58,7 @@ class _$IssuedDocumentsReadControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     IssuedDocumentsReadControllerList200Response,
-    _$IssuedDocumentsReadControllerList200Response,
+    _$IssuedDocumentsReadControllerList200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$IssuedDocumentsReadControllerList200ResponseSerializer
     IssuedDocumentsReadControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

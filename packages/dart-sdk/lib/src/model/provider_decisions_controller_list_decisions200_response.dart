@@ -20,10 +20,8 @@ part 'provider_decisions_controller_list_decisions200_response.g.dart';
 @BuiltValue()
 abstract class ProviderDecisionsControllerListDecisions200Response
     implements
-        Built<
-          ProviderDecisionsControllerListDecisions200Response,
-          ProviderDecisionsControllerListDecisions200ResponseBuilder
-        > {
+        Built<ProviderDecisionsControllerListDecisions200Response,
+            ProviderDecisionsControllerListDecisions200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class ProviderDecisionsControllerListDecisions200Response
 
   ProviderDecisionsControllerListDecisions200Response._();
 
-  factory ProviderDecisionsControllerListDecisions200Response([
-    void updates(ProviderDecisionsControllerListDecisions200ResponseBuilder b),
-  ]) = _$ProviderDecisionsControllerListDecisions200Response;
+  factory ProviderDecisionsControllerListDecisions200Response(
+          [void updates(
+              ProviderDecisionsControllerListDecisions200ResponseBuilder b)]) =
+      _$ProviderDecisionsControllerListDecisions200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ProviderDecisionsControllerListDecisions200ResponseBuilder b,
-  ) => b;
+          ProviderDecisionsControllerListDecisions200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ProviderDecisionsControllerListDecisions200Response>
-  get serializer =>
-      _$ProviderDecisionsControllerListDecisions200ResponseSerializer();
+      get serializer =>
+          _$ProviderDecisionsControllerListDecisions200ResponseSerializer();
 }
 
 class _$ProviderDecisionsControllerListDecisions200ResponseSerializer
     implements
         PrimitiveSerializer<
-          ProviderDecisionsControllerListDecisions200Response
-        > {
+            ProviderDecisionsControllerListDecisions200Response> {
   @override
   final Iterable<Type> types = const [
     ProviderDecisionsControllerListDecisions200Response,
-    _$ProviderDecisionsControllerListDecisions200Response,
+    _$ProviderDecisionsControllerListDecisions200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$ProviderDecisionsControllerListDecisions200ResponseSerializer
     ProviderDecisionsControllerListDecisions200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

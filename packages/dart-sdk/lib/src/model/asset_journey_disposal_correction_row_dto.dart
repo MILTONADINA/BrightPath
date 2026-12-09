@@ -28,10 +28,8 @@ part 'asset_journey_disposal_correction_row_dto.g.dart';
 @BuiltValue()
 abstract class AssetJourneyDisposalCorrectionRowDto
     implements
-        Built<
-          AssetJourneyDisposalCorrectionRowDto,
-          AssetJourneyDisposalCorrectionRowDtoBuilder
-        > {
+        Built<AssetJourneyDisposalCorrectionRowDto,
+            AssetJourneyDisposalCorrectionRowDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -77,9 +75,9 @@ abstract class AssetJourneyDisposalCorrectionRowDto
 
   AssetJourneyDisposalCorrectionRowDto._();
 
-  factory AssetJourneyDisposalCorrectionRowDto([
-    void updates(AssetJourneyDisposalCorrectionRowDtoBuilder b),
-  ]) = _$AssetJourneyDisposalCorrectionRowDto;
+  factory AssetJourneyDisposalCorrectionRowDto(
+          [void updates(AssetJourneyDisposalCorrectionRowDtoBuilder b)]) =
+      _$AssetJourneyDisposalCorrectionRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyDisposalCorrectionRowDtoBuilder b) => b;
@@ -94,7 +92,7 @@ class _$AssetJourneyDisposalCorrectionRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyDisposalCorrectionRowDto,
-    _$AssetJourneyDisposalCorrectionRowDto,
+    _$AssetJourneyDisposalCorrectionRowDto
   ];
 
   @override
@@ -189,11 +187,9 @@ class _$AssetJourneyDisposalCorrectionRowDtoSerializer
     AssetJourneyDisposalCorrectionRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

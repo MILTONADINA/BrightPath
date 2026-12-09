@@ -18,10 +18,8 @@ part 'average_invoice_analytics_response_dto.g.dart';
 @BuiltValue()
 abstract class AverageInvoiceAnalyticsResponseDto
     implements
-        Built<
-          AverageInvoiceAnalyticsResponseDto,
-          AverageInvoiceAnalyticsResponseDtoBuilder
-        > {
+        Built<AverageInvoiceAnalyticsResponseDto,
+            AverageInvoiceAnalyticsResponseDtoBuilder> {
   @BuiltValueField(wireName: r'currency')
   String? get currency;
 
@@ -38,9 +36,9 @@ abstract class AverageInvoiceAnalyticsResponseDto
 
   AverageInvoiceAnalyticsResponseDto._();
 
-  factory AverageInvoiceAnalyticsResponseDto([
-    void updates(AverageInvoiceAnalyticsResponseDtoBuilder b),
-  ]) = _$AverageInvoiceAnalyticsResponseDto;
+  factory AverageInvoiceAnalyticsResponseDto(
+          [void updates(AverageInvoiceAnalyticsResponseDtoBuilder b)]) =
+      _$AverageInvoiceAnalyticsResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AverageInvoiceAnalyticsResponseDtoBuilder b) => b;
@@ -55,7 +53,7 @@ class _$AverageInvoiceAnalyticsResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AverageInvoiceAnalyticsResponseDto,
-    _$AverageInvoiceAnalyticsResponseDto,
+    _$AverageInvoiceAnalyticsResponseDto
   ];
 
   @override
@@ -96,11 +94,9 @@ class _$AverageInvoiceAnalyticsResponseDtoSerializer
     AverageInvoiceAnalyticsResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

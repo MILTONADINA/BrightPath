@@ -121,9 +121,9 @@ abstract class MaintenanceCompletionRowDto
 
   MaintenanceCompletionRowDto._();
 
-  factory MaintenanceCompletionRowDto([
-    void updates(MaintenanceCompletionRowDtoBuilder b),
-  ]) = _$MaintenanceCompletionRowDto;
+  factory MaintenanceCompletionRowDto(
+          [void updates(MaintenanceCompletionRowDtoBuilder b)]) =
+      _$MaintenanceCompletionRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(MaintenanceCompletionRowDtoBuilder b) => b;
@@ -138,7 +138,7 @@ class _$MaintenanceCompletionRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     MaintenanceCompletionRowDto,
-    _$MaintenanceCompletionRowDto,
+    _$MaintenanceCompletionRowDto
   ];
 
   @override
@@ -286,9 +286,8 @@ class _$MaintenanceCompletionRowDtoSerializer
         ? null
         : serializers.serialize(
             object.findingsDetail,
-            specifiedType: const FullType.nullable(
-              MaintenanceCompletionFindingsDetailDto,
-            ),
+            specifiedType:
+                const FullType.nullable(MaintenanceCompletionFindingsDetailDto),
           );
   }
 
@@ -298,11 +297,9 @@ class _$MaintenanceCompletionRowDtoSerializer
     MaintenanceCompletionRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -494,9 +491,8 @@ class _$MaintenanceCompletionRowDtoSerializer
         case r'findings_detail':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              MaintenanceCompletionFindingsDetailDto,
-            ),
+            specifiedType:
+                const FullType.nullable(MaintenanceCompletionFindingsDetailDto),
           ) as MaintenanceCompletionFindingsDetailDto?;
           if (valueDes == null) continue;
           result.findingsDetail.replace(valueDes);

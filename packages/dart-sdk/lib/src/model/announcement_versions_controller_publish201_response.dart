@@ -20,10 +20,8 @@ part 'announcement_versions_controller_publish201_response.g.dart';
 @BuiltValue()
 abstract class AnnouncementVersionsControllerPublish201Response
     implements
-        Built<
-          AnnouncementVersionsControllerPublish201Response,
-          AnnouncementVersionsControllerPublish201ResponseBuilder
-        > {
+        Built<AnnouncementVersionsControllerPublish201Response,
+            AnnouncementVersionsControllerPublish201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AnnouncementVersionsControllerPublish201Response
 
   AnnouncementVersionsControllerPublish201Response._();
 
-  factory AnnouncementVersionsControllerPublish201Response([
-    void updates(AnnouncementVersionsControllerPublish201ResponseBuilder b),
-  ]) = _$AnnouncementVersionsControllerPublish201Response;
+  factory AnnouncementVersionsControllerPublish201Response(
+          [void updates(
+              AnnouncementVersionsControllerPublish201ResponseBuilder b)]) =
+      _$AnnouncementVersionsControllerPublish201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AnnouncementVersionsControllerPublish201ResponseBuilder b,
-  ) => b;
+          AnnouncementVersionsControllerPublish201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AnnouncementVersionsControllerPublish201Response>
-  get serializer =>
-      _$AnnouncementVersionsControllerPublish201ResponseSerializer();
+      get serializer =>
+          _$AnnouncementVersionsControllerPublish201ResponseSerializer();
 }
 
 class _$AnnouncementVersionsControllerPublish201ResponseSerializer
@@ -59,7 +58,7 @@ class _$AnnouncementVersionsControllerPublish201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AnnouncementVersionsControllerPublish201Response,
-    _$AnnouncementVersionsControllerPublish201Response,
+    _$AnnouncementVersionsControllerPublish201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AnnouncementVersionsControllerPublish201ResponseSerializer
     AnnouncementVersionsControllerPublish201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

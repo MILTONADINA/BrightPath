@@ -20,10 +20,8 @@ part 'api_dto_errors_resend_verification_response_dto.g.dart';
 @BuiltValue()
 abstract class ApiDtoErrorsResendVerificationResponseDto
     implements
-        Built<
-          ApiDtoErrorsResendVerificationResponseDto,
-          ApiDtoErrorsResendVerificationResponseDtoBuilder
-        > {
+        Built<ApiDtoErrorsResendVerificationResponseDto,
+            ApiDtoErrorsResendVerificationResponseDtoBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -45,9 +43,9 @@ abstract class ApiDtoErrorsResendVerificationResponseDto
 
   ApiDtoErrorsResendVerificationResponseDto._();
 
-  factory ApiDtoErrorsResendVerificationResponseDto([
-    void updates(ApiDtoErrorsResendVerificationResponseDtoBuilder b),
-  ]) = _$ApiDtoErrorsResendVerificationResponseDto;
+  factory ApiDtoErrorsResendVerificationResponseDto(
+          [void updates(ApiDtoErrorsResendVerificationResponseDtoBuilder b)]) =
+      _$ApiDtoErrorsResendVerificationResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApiDtoErrorsResendVerificationResponseDtoBuilder b) =>
@@ -63,7 +61,7 @@ class _$ApiDtoErrorsResendVerificationResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiDtoErrorsResendVerificationResponseDto,
-    _$ApiDtoErrorsResendVerificationResponseDto,
+    _$ApiDtoErrorsResendVerificationResponseDto
   ];
 
   @override
@@ -122,11 +120,9 @@ class _$ApiDtoErrorsResendVerificationResponseDtoSerializer
     ApiDtoErrorsResendVerificationResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

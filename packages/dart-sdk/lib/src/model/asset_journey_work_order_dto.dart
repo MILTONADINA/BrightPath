@@ -58,9 +58,9 @@ abstract class AssetJourneyWorkOrderDto
 
   AssetJourneyWorkOrderDto._();
 
-  factory AssetJourneyWorkOrderDto([
-    void updates(AssetJourneyWorkOrderDtoBuilder b),
-  ]) = _$AssetJourneyWorkOrderDto;
+  factory AssetJourneyWorkOrderDto(
+          [void updates(AssetJourneyWorkOrderDtoBuilder b)]) =
+      _$AssetJourneyWorkOrderDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyWorkOrderDtoBuilder b) => b;
@@ -75,7 +75,7 @@ class _$AssetJourneyWorkOrderDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyWorkOrderDto,
-    _$AssetJourneyWorkOrderDto,
+    _$AssetJourneyWorkOrderDto
   ];
 
   @override
@@ -109,9 +109,8 @@ class _$AssetJourneyWorkOrderDtoSerializer
     yield r'parts';
     yield serializers.serialize(
       object.parts,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AssetJourneyWorkOrderPartDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AssetJourneyWorkOrderPartDto)]),
     );
     yield r'costAmount';
     yield serializers.serialize(
@@ -143,11 +142,9 @@ class _$AssetJourneyWorkOrderDtoSerializer
     AssetJourneyWorkOrderDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -193,9 +190,8 @@ class _$AssetJourneyWorkOrderDtoSerializer
         case r'parts':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AssetJourneyWorkOrderPartDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AssetJourneyWorkOrderPartDto)]),
           ) as BuiltList<AssetJourneyWorkOrderPartDto>;
           result.parts.replace(valueDes);
           break;

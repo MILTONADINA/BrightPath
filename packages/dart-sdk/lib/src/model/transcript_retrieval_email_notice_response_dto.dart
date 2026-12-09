@@ -16,10 +16,8 @@ part 'transcript_retrieval_email_notice_response_dto.g.dart';
 @BuiltValue()
 abstract class TranscriptRetrievalEmailNoticeResponseDto
     implements
-        Built<
-          TranscriptRetrievalEmailNoticeResponseDto,
-          TranscriptRetrievalEmailNoticeResponseDtoBuilder
-        > {
+        Built<TranscriptRetrievalEmailNoticeResponseDto,
+            TranscriptRetrievalEmailNoticeResponseDtoBuilder> {
   @BuiltValueField(wireName: r'subject')
   String get subject;
 
@@ -28,9 +26,9 @@ abstract class TranscriptRetrievalEmailNoticeResponseDto
 
   TranscriptRetrievalEmailNoticeResponseDto._();
 
-  factory TranscriptRetrievalEmailNoticeResponseDto([
-    void updates(TranscriptRetrievalEmailNoticeResponseDtoBuilder b),
-  ]) = _$TranscriptRetrievalEmailNoticeResponseDto;
+  factory TranscriptRetrievalEmailNoticeResponseDto(
+          [void updates(TranscriptRetrievalEmailNoticeResponseDtoBuilder b)]) =
+      _$TranscriptRetrievalEmailNoticeResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TranscriptRetrievalEmailNoticeResponseDtoBuilder b) =>
@@ -46,7 +44,7 @@ class _$TranscriptRetrievalEmailNoticeResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TranscriptRetrievalEmailNoticeResponseDto,
-    _$TranscriptRetrievalEmailNoticeResponseDto,
+    _$TranscriptRetrievalEmailNoticeResponseDto
   ];
 
   @override
@@ -75,11 +73,9 @@ class _$TranscriptRetrievalEmailNoticeResponseDtoSerializer
     TranscriptRetrievalEmailNoticeResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

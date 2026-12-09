@@ -20,10 +20,8 @@ part 'finance_due_policy_controller_evaluate200_response.g.dart';
 @BuiltValue()
 abstract class FinanceDuePolicyControllerEvaluate200Response
     implements
-        Built<
-          FinanceDuePolicyControllerEvaluate200Response,
-          FinanceDuePolicyControllerEvaluate200ResponseBuilder
-        > {
+        Built<FinanceDuePolicyControllerEvaluate200Response,
+            FinanceDuePolicyControllerEvaluate200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class FinanceDuePolicyControllerEvaluate200Response
 
   FinanceDuePolicyControllerEvaluate200Response._();
 
-  factory FinanceDuePolicyControllerEvaluate200Response([
-    void updates(FinanceDuePolicyControllerEvaluate200ResponseBuilder b),
-  ]) = _$FinanceDuePolicyControllerEvaluate200Response;
+  factory FinanceDuePolicyControllerEvaluate200Response(
+          [void updates(
+              FinanceDuePolicyControllerEvaluate200ResponseBuilder b)]) =
+      _$FinanceDuePolicyControllerEvaluate200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    FinanceDuePolicyControllerEvaluate200ResponseBuilder b,
-  ) => b;
+          FinanceDuePolicyControllerEvaluate200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<FinanceDuePolicyControllerEvaluate200Response>
-  get serializer => _$FinanceDuePolicyControllerEvaluate200ResponseSerializer();
+      get serializer =>
+          _$FinanceDuePolicyControllerEvaluate200ResponseSerializer();
 }
 
 class _$FinanceDuePolicyControllerEvaluate200ResponseSerializer
@@ -58,7 +58,7 @@ class _$FinanceDuePolicyControllerEvaluate200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     FinanceDuePolicyControllerEvaluate200Response,
-    _$FinanceDuePolicyControllerEvaluate200Response,
+    _$FinanceDuePolicyControllerEvaluate200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$FinanceDuePolicyControllerEvaluate200ResponseSerializer
     FinanceDuePolicyControllerEvaluate200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

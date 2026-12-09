@@ -21,10 +21,8 @@ part 'tertiary_policy_version_item_view.g.dart';
 @BuiltValue()
 abstract class TertiaryPolicyVersionItemView
     implements
-        Built<
-          TertiaryPolicyVersionItemView,
-          TertiaryPolicyVersionItemViewBuilder
-        > {
+        Built<TertiaryPolicyVersionItemView,
+            TertiaryPolicyVersionItemViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -42,9 +40,9 @@ abstract class TertiaryPolicyVersionItemView
 
   TertiaryPolicyVersionItemView._();
 
-  factory TertiaryPolicyVersionItemView([
-    void updates(TertiaryPolicyVersionItemViewBuilder b),
-  ]) = _$TertiaryPolicyVersionItemView;
+  factory TertiaryPolicyVersionItemView(
+          [void updates(TertiaryPolicyVersionItemViewBuilder b)]) =
+      _$TertiaryPolicyVersionItemView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryPolicyVersionItemViewBuilder b) => b;
@@ -59,7 +57,7 @@ class _$TertiaryPolicyVersionItemViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryPolicyVersionItemView,
-    _$TertiaryPolicyVersionItemView,
+    _$TertiaryPolicyVersionItemView
   ];
 
   @override
@@ -93,10 +91,8 @@ class _$TertiaryPolicyVersionItemViewSerializer
     yield r'body';
     yield serializers.serialize(
       object.body,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
   }
 
@@ -106,11 +102,9 @@ class _$TertiaryPolicyVersionItemViewSerializer
     TertiaryPolicyVersionItemView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -156,10 +150,8 @@ class _$TertiaryPolicyVersionItemViewSerializer
         case r'body':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.body.replace(valueDes);
           break;

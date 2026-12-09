@@ -20,10 +20,8 @@ part 'conduct_hearing_receipt_controller_record_receipt201_response.g.dart';
 @BuiltValue()
 abstract class ConductHearingReceiptControllerRecordReceipt201Response
     implements
-        Built<
-          ConductHearingReceiptControllerRecordReceipt201Response,
-          ConductHearingReceiptControllerRecordReceipt201ResponseBuilder
-        > {
+        Built<ConductHearingReceiptControllerRecordReceipt201Response,
+            ConductHearingReceiptControllerRecordReceipt201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class ConductHearingReceiptControllerRecordReceipt201Response
 
   ConductHearingReceiptControllerRecordReceipt201Response._();
 
-  factory ConductHearingReceiptControllerRecordReceipt201Response([
-    void updates(
-      ConductHearingReceiptControllerRecordReceipt201ResponseBuilder b,
-    ),
-  ]) = _$ConductHearingReceiptControllerRecordReceipt201Response;
+  factory ConductHearingReceiptControllerRecordReceipt201Response(
+      [void updates(
+          ConductHearingReceiptControllerRecordReceipt201ResponseBuilder
+              b)]) = _$ConductHearingReceiptControllerRecordReceipt201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ConductHearingReceiptControllerRecordReceipt201ResponseBuilder b,
-  ) => b;
+          ConductHearingReceiptControllerRecordReceipt201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ConductHearingReceiptControllerRecordReceipt201Response>
-  get serializer =>
-      _$ConductHearingReceiptControllerRecordReceipt201ResponseSerializer();
+      get serializer =>
+          _$ConductHearingReceiptControllerRecordReceipt201ResponseSerializer();
 }
 
 class _$ConductHearingReceiptControllerRecordReceipt201ResponseSerializer
     implements
         PrimitiveSerializer<
-          ConductHearingReceiptControllerRecordReceipt201Response
-        > {
+            ConductHearingReceiptControllerRecordReceipt201Response> {
   @override
   final Iterable<Type> types = const [
     ConductHearingReceiptControllerRecordReceipt201Response,
-    _$ConductHearingReceiptControllerRecordReceipt201Response,
+    _$ConductHearingReceiptControllerRecordReceipt201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$ConductHearingReceiptControllerRecordReceipt201ResponseSerializer
     ConductHearingReceiptControllerRecordReceipt201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$ConductHearingReceiptControllerRecordReceipt201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required ConductHearingReceiptControllerRecordReceipt201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

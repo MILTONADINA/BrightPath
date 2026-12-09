@@ -17,10 +17,8 @@ part 'alumni_event_ops_disclosure_permissions_dto.g.dart';
 @BuiltValue()
 abstract class AlumniEventOpsDisclosurePermissionsDto
     implements
-        Built<
-          AlumniEventOpsDisclosurePermissionsDto,
-          AlumniEventOpsDisclosurePermissionsDtoBuilder
-        > {
+        Built<AlumniEventOpsDisclosurePermissionsDto,
+            AlumniEventOpsDisclosurePermissionsDtoBuilder> {
   /// Participation never grants media publication
   @BuiltValueField(wireName: r'media')
   bool get media;
@@ -35,9 +33,9 @@ abstract class AlumniEventOpsDisclosurePermissionsDto
 
   AlumniEventOpsDisclosurePermissionsDto._();
 
-  factory AlumniEventOpsDisclosurePermissionsDto([
-    void updates(AlumniEventOpsDisclosurePermissionsDtoBuilder b),
-  ]) = _$AlumniEventOpsDisclosurePermissionsDto;
+  factory AlumniEventOpsDisclosurePermissionsDto(
+          [void updates(AlumniEventOpsDisclosurePermissionsDtoBuilder b)]) =
+      _$AlumniEventOpsDisclosurePermissionsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniEventOpsDisclosurePermissionsDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$AlumniEventOpsDisclosurePermissionsDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniEventOpsDisclosurePermissionsDto,
-    _$AlumniEventOpsDisclosurePermissionsDto,
+    _$AlumniEventOpsDisclosurePermissionsDto
   ];
 
   @override
@@ -86,11 +84,9 @@ class _$AlumniEventOpsDisclosurePermissionsDtoSerializer
     AlumniEventOpsDisclosurePermissionsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

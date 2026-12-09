@@ -18,10 +18,8 @@ part 'feature96_invitation_revoke_response_dto.g.dart';
 @BuiltValue()
 abstract class Feature96InvitationRevokeResponseDto
     implements
-        Built<
-          Feature96InvitationRevokeResponseDto,
-          Feature96InvitationRevokeResponseDtoBuilder
-        > {
+        Built<Feature96InvitationRevokeResponseDto,
+            Feature96InvitationRevokeResponseDtoBuilder> {
   @BuiltValueField(wireName: r'invitation_id')
   String get invitationId;
 
@@ -35,9 +33,9 @@ abstract class Feature96InvitationRevokeResponseDto
 
   Feature96InvitationRevokeResponseDto._();
 
-  factory Feature96InvitationRevokeResponseDto([
-    void updates(Feature96InvitationRevokeResponseDtoBuilder b),
-  ]) = _$Feature96InvitationRevokeResponseDto;
+  factory Feature96InvitationRevokeResponseDto(
+          [void updates(Feature96InvitationRevokeResponseDtoBuilder b)]) =
+      _$Feature96InvitationRevokeResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(Feature96InvitationRevokeResponseDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$Feature96InvitationRevokeResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     Feature96InvitationRevokeResponseDto,
-    _$Feature96InvitationRevokeResponseDto,
+    _$Feature96InvitationRevokeResponseDto
   ];
 
   @override
@@ -71,9 +69,8 @@ class _$Feature96InvitationRevokeResponseDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        Feature96InvitationRevokeResponseDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(Feature96InvitationRevokeResponseDtoStatusEnum),
     );
     yield r'version';
     yield serializers.serialize(
@@ -88,11 +85,9 @@ class _$Feature96InvitationRevokeResponseDtoSerializer
     Feature96InvitationRevokeResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -117,9 +112,8 @@ class _$Feature96InvitationRevokeResponseDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              Feature96InvitationRevokeResponseDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(Feature96InvitationRevokeResponseDtoStatusEnum),
           ) as Feature96InvitationRevokeResponseDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -165,10 +159,11 @@ class Feature96InvitationRevokeResponseDtoStatusEnum extends EnumClass {
       _$feature96InvitationRevokeResponseDtoStatusEnum_revoked;
 
   static Serializer<Feature96InvitationRevokeResponseDtoStatusEnum>
-  get serializer => _$feature96InvitationRevokeResponseDtoStatusEnumSerializer;
+      get serializer =>
+          _$feature96InvitationRevokeResponseDtoStatusEnumSerializer;
 
   const Feature96InvitationRevokeResponseDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<Feature96InvitationRevokeResponseDtoStatusEnum> get values =>
       _$feature96InvitationRevokeResponseDtoStatusEnumValues;

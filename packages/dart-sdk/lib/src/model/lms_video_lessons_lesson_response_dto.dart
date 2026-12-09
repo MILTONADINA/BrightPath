@@ -29,10 +29,8 @@ part 'lms_video_lessons_lesson_response_dto.g.dart';
 @BuiltValue()
 abstract class LmsVideoLessonsLessonResponseDto
     implements
-        Built<
-          LmsVideoLessonsLessonResponseDto,
-          LmsVideoLessonsLessonResponseDtoBuilder
-        > {
+        Built<LmsVideoLessonsLessonResponseDto,
+            LmsVideoLessonsLessonResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -81,9 +79,9 @@ abstract class LmsVideoLessonsLessonResponseDto
 
   LmsVideoLessonsLessonResponseDto._();
 
-  factory LmsVideoLessonsLessonResponseDto([
-    void updates(LmsVideoLessonsLessonResponseDtoBuilder b),
-  ]) = _$LmsVideoLessonsLessonResponseDto;
+  factory LmsVideoLessonsLessonResponseDto(
+          [void updates(LmsVideoLessonsLessonResponseDtoBuilder b)]) =
+      _$LmsVideoLessonsLessonResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsVideoLessonsLessonResponseDtoBuilder b) => b;
@@ -98,7 +96,7 @@ class _$LmsVideoLessonsLessonResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsVideoLessonsLessonResponseDto,
-    _$LmsVideoLessonsLessonResponseDto,
+    _$LmsVideoLessonsLessonResponseDto
   ];
 
   @override
@@ -167,9 +165,8 @@ class _$LmsVideoLessonsLessonResponseDtoSerializer
     yield r'meeting_state';
     yield serializers.serialize(
       object.meetingState,
-      specifiedType: const FullType(
-        LmsVideoLessonsLessonResponseDtoMeetingStateEnum,
-      ),
+      specifiedType:
+          const FullType(LmsVideoLessonsLessonResponseDtoMeetingStateEnum),
     );
     yield r'audience_size';
     yield object.audienceSize == null
@@ -191,11 +188,9 @@ class _$LmsVideoLessonsLessonResponseDtoSerializer
     LmsVideoLessonsLessonResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -241,9 +236,8 @@ class _$LmsVideoLessonsLessonResponseDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LmsVideoLessonsLessonResponseDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(LmsVideoLessonsLessonResponseDtoStatusEnum),
           ) as LmsVideoLessonsLessonResponseDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -293,8 +287,7 @@ class _$LmsVideoLessonsLessonResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              LmsVideoLessonsLessonResponseDtoMeetingStateEnum,
-            ),
+                LmsVideoLessonsLessonResponseDtoMeetingStateEnum),
           ) as LmsVideoLessonsLessonResponseDtoMeetingStateEnum;
           result.meetingState = valueDes;
           break;
@@ -354,7 +347,7 @@ class LmsVideoLessonsLessonResponseDtoStatusEnum extends EnumClass {
       _$lmsVideoLessonsLessonResponseDtoStatusEnum_cancelled;
 
   static Serializer<LmsVideoLessonsLessonResponseDtoStatusEnum>
-  get serializer => _$lmsVideoLessonsLessonResponseDtoStatusEnumSerializer;
+      get serializer => _$lmsVideoLessonsLessonResponseDtoStatusEnumSerializer;
 
   const LmsVideoLessonsLessonResponseDtoStatusEnum._(String name) : super(name);
 
@@ -381,15 +374,15 @@ class LmsVideoLessonsLessonResponseDtoMeetingStateEnum extends EnumClass {
       _$lmsVideoLessonsLessonResponseDtoMeetingStateEnum_unavailable;
 
   static Serializer<LmsVideoLessonsLessonResponseDtoMeetingStateEnum>
-  get serializer =>
-      _$lmsVideoLessonsLessonResponseDtoMeetingStateEnumSerializer;
+      get serializer =>
+          _$lmsVideoLessonsLessonResponseDtoMeetingStateEnumSerializer;
 
   const LmsVideoLessonsLessonResponseDtoMeetingStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LmsVideoLessonsLessonResponseDtoMeetingStateEnum>
-  get values => _$lmsVideoLessonsLessonResponseDtoMeetingStateEnumValues;
+      get values => _$lmsVideoLessonsLessonResponseDtoMeetingStateEnumValues;
   static LmsVideoLessonsLessonResponseDtoMeetingStateEnum valueOf(
-    String name,
-  ) => _$lmsVideoLessonsLessonResponseDtoMeetingStateEnumValueOf(name);
+          String name) =>
+      _$lmsVideoLessonsLessonResponseDtoMeetingStateEnumValueOf(name);
 }

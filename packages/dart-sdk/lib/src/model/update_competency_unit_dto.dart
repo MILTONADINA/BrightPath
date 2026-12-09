@@ -71,9 +71,9 @@ abstract class UpdateCompetencyUnitDto
 
   UpdateCompetencyUnitDto._();
 
-  factory UpdateCompetencyUnitDto([
-    void updates(UpdateCompetencyUnitDtoBuilder b),
-  ]) = _$UpdateCompetencyUnitDto;
+  factory UpdateCompetencyUnitDto(
+          [void updates(UpdateCompetencyUnitDtoBuilder b)]) =
+      _$UpdateCompetencyUnitDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateCompetencyUnitDtoBuilder b) => b;
@@ -88,7 +88,7 @@ class _$UpdateCompetencyUnitDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateCompetencyUnitDto,
-    _$UpdateCompetencyUnitDto,
+    _$UpdateCompetencyUnitDto
   ];
 
   @override
@@ -184,11 +184,9 @@ class _$UpdateCompetencyUnitDtoSerializer
     UpdateCompetencyUnitDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

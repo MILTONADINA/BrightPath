@@ -42,9 +42,9 @@ abstract class SecurityRoundAssignmentView
 
   SecurityRoundAssignmentView._();
 
-  factory SecurityRoundAssignmentView([
-    void updates(SecurityRoundAssignmentViewBuilder b),
-  ]) = _$SecurityRoundAssignmentView;
+  factory SecurityRoundAssignmentView(
+          [void updates(SecurityRoundAssignmentViewBuilder b)]) =
+      _$SecurityRoundAssignmentView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityRoundAssignmentViewBuilder b) => b;
@@ -59,7 +59,7 @@ class _$SecurityRoundAssignmentViewSerializer
   @override
   final Iterable<Type> types = const [
     SecurityRoundAssignmentView,
-    _$SecurityRoundAssignmentView,
+    _$SecurityRoundAssignmentView
   ];
 
   @override
@@ -108,11 +108,9 @@ class _$SecurityRoundAssignmentViewSerializer
     SecurityRoundAssignmentView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -23,10 +23,8 @@ part 'asset_journey_valuation_report_dto.g.dart';
 @BuiltValue()
 abstract class AssetJourneyValuationReportDto
     implements
-        Built<
-          AssetJourneyValuationReportDto,
-          AssetJourneyValuationReportDtoBuilder
-        > {
+        Built<AssetJourneyValuationReportDto,
+            AssetJourneyValuationReportDtoBuilder> {
   @BuiltValueField(wireName: r'cohort')
   AssetJourneyValuationCohortDto get cohort;
 
@@ -46,9 +44,9 @@ abstract class AssetJourneyValuationReportDto
 
   AssetJourneyValuationReportDto._();
 
-  factory AssetJourneyValuationReportDto([
-    void updates(AssetJourneyValuationReportDtoBuilder b),
-  ]) = _$AssetJourneyValuationReportDto;
+  factory AssetJourneyValuationReportDto(
+          [void updates(AssetJourneyValuationReportDtoBuilder b)]) =
+      _$AssetJourneyValuationReportDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyValuationReportDtoBuilder b) => b;
@@ -63,7 +61,7 @@ class _$AssetJourneyValuationReportDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyValuationReportDto,
-    _$AssetJourneyValuationReportDto,
+    _$AssetJourneyValuationReportDto
   ];
 
   @override
@@ -82,9 +80,8 @@ class _$AssetJourneyValuationReportDtoSerializer
     yield r'valuationStatus';
     yield serializers.serialize(
       object.valuationStatus,
-      specifiedType: const FullType(
-        AssetJourneyValuationReportDtoValuationStatusEnum,
-      ),
+      specifiedType:
+          const FullType(AssetJourneyValuationReportDtoValuationStatusEnum),
     );
     yield r'basis';
     yield serializers.serialize(
@@ -94,9 +91,8 @@ class _$AssetJourneyValuationReportDtoSerializer
     yield r'partitions';
     yield serializers.serialize(
       object.partitions,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AssetJourneyCurrencyPartitionDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(AssetJourneyCurrencyPartitionDto)]),
     );
     yield r'completeness';
     yield serializers.serialize(
@@ -111,11 +107,9 @@ class _$AssetJourneyValuationReportDtoSerializer
     AssetJourneyValuationReportDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -141,26 +135,23 @@ class _$AssetJourneyValuationReportDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AssetJourneyValuationReportDtoValuationStatusEnum,
-            ),
+                AssetJourneyValuationReportDtoValuationStatusEnum),
           ) as AssetJourneyValuationReportDtoValuationStatusEnum;
           result.valuationStatus = valueDes;
           break;
         case r'basis':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AssetJourneyValuationReportDtoBasisEnum,
-            ),
+            specifiedType:
+                const FullType(AssetJourneyValuationReportDtoBasisEnum),
           ) as AssetJourneyValuationReportDtoBasisEnum;
           result.basis = valueDes;
           break;
         case r'partitions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AssetJourneyCurrencyPartitionDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AssetJourneyCurrencyPartitionDto)]),
           ) as BuiltList<AssetJourneyCurrencyPartitionDto>;
           result.partitions.replace(valueDes);
           break;
@@ -203,21 +194,21 @@ class _$AssetJourneyValuationReportDtoSerializer
 class AssetJourneyValuationReportDtoValuationStatusEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'POLICY_MISSING')
   static const AssetJourneyValuationReportDtoValuationStatusEnum
-  POLICY_MISSING =
+      POLICY_MISSING =
       _$assetJourneyValuationReportDtoValuationStatusEnum_POLICY_MISSING;
 
   static Serializer<AssetJourneyValuationReportDtoValuationStatusEnum>
-  get serializer =>
-      _$assetJourneyValuationReportDtoValuationStatusEnumSerializer;
+      get serializer =>
+          _$assetJourneyValuationReportDtoValuationStatusEnumSerializer;
 
   const AssetJourneyValuationReportDtoValuationStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AssetJourneyValuationReportDtoValuationStatusEnum>
-  get values => _$assetJourneyValuationReportDtoValuationStatusEnumValues;
+      get values => _$assetJourneyValuationReportDtoValuationStatusEnumValues;
   static AssetJourneyValuationReportDtoValuationStatusEnum valueOf(
-    String name,
-  ) => _$assetJourneyValuationReportDtoValuationStatusEnumValueOf(name);
+          String name) =>
+      _$assetJourneyValuationReportDtoValuationStatusEnumValueOf(name);
 }
 
 class AssetJourneyValuationReportDtoBasisEnum extends EnumClass {

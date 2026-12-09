@@ -66,9 +66,9 @@ abstract class PrivacyRestrictionView
 
   PrivacyRestrictionView._();
 
-  factory PrivacyRestrictionView([
-    void updates(PrivacyRestrictionViewBuilder b),
-  ]) = _$PrivacyRestrictionView;
+  factory PrivacyRestrictionView(
+          [void updates(PrivacyRestrictionViewBuilder b)]) =
+      _$PrivacyRestrictionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyRestrictionViewBuilder b) => b;
@@ -83,7 +83,7 @@ class _$PrivacyRestrictionViewSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyRestrictionView,
-    _$PrivacyRestrictionView,
+    _$PrivacyRestrictionView
   ];
 
   @override
@@ -131,9 +131,8 @@ class _$PrivacyRestrictionViewSerializer
     yield r'exceptions';
     yield serializers.serialize(
       object.exceptions,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PrivacyRestrictionExceptionView),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(PrivacyRestrictionExceptionView)]),
     );
     yield r'effective_from';
     yield serializers.serialize(
@@ -172,11 +171,9 @@ class _$PrivacyRestrictionViewSerializer
     PrivacyRestrictionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -238,9 +235,8 @@ class _$PrivacyRestrictionViewSerializer
         case r'exceptions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PrivacyRestrictionExceptionView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PrivacyRestrictionExceptionView)]),
           ) as BuiltList<PrivacyRestrictionExceptionView>;
           result.exceptions.replace(valueDes);
           break;

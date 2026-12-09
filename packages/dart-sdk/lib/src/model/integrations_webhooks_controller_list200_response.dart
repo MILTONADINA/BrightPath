@@ -20,10 +20,8 @@ part 'integrations_webhooks_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class IntegrationsWebhooksControllerList200Response
     implements
-        Built<
-          IntegrationsWebhooksControllerList200Response,
-          IntegrationsWebhooksControllerList200ResponseBuilder
-        > {
+        Built<IntegrationsWebhooksControllerList200Response,
+            IntegrationsWebhooksControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class IntegrationsWebhooksControllerList200Response
 
   IntegrationsWebhooksControllerList200Response._();
 
-  factory IntegrationsWebhooksControllerList200Response([
-    void updates(IntegrationsWebhooksControllerList200ResponseBuilder b),
-  ]) = _$IntegrationsWebhooksControllerList200Response;
+  factory IntegrationsWebhooksControllerList200Response(
+          [void updates(
+              IntegrationsWebhooksControllerList200ResponseBuilder b)]) =
+      _$IntegrationsWebhooksControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    IntegrationsWebhooksControllerList200ResponseBuilder b,
-  ) => b;
+          IntegrationsWebhooksControllerList200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<IntegrationsWebhooksControllerList200Response>
-  get serializer => _$IntegrationsWebhooksControllerList200ResponseSerializer();
+      get serializer =>
+          _$IntegrationsWebhooksControllerList200ResponseSerializer();
 }
 
 class _$IntegrationsWebhooksControllerList200ResponseSerializer
@@ -58,7 +58,7 @@ class _$IntegrationsWebhooksControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     IntegrationsWebhooksControllerList200Response,
-    _$IntegrationsWebhooksControllerList200Response,
+    _$IntegrationsWebhooksControllerList200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$IntegrationsWebhooksControllerList200ResponseSerializer
     IntegrationsWebhooksControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

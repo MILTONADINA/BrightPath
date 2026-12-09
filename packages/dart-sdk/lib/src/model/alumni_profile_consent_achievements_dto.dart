@@ -18,10 +18,8 @@ part 'alumni_profile_consent_achievements_dto.g.dart';
 @BuiltValue()
 abstract class AlumniProfileConsentAchievementsDto
     implements
-        Built<
-          AlumniProfileConsentAchievementsDto,
-          AlumniProfileConsentAchievementsDtoBuilder
-        > {
+        Built<AlumniProfileConsentAchievementsDto,
+            AlumniProfileConsentAchievementsDtoBuilder> {
   /// Client intent identifier for replay
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -36,9 +34,9 @@ abstract class AlumniProfileConsentAchievementsDto
 
   AlumniProfileConsentAchievementsDto._();
 
-  factory AlumniProfileConsentAchievementsDto([
-    void updates(AlumniProfileConsentAchievementsDtoBuilder b),
-  ]) = _$AlumniProfileConsentAchievementsDto;
+  factory AlumniProfileConsentAchievementsDto(
+          [void updates(AlumniProfileConsentAchievementsDtoBuilder b)]) =
+      _$AlumniProfileConsentAchievementsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniProfileConsentAchievementsDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$AlumniProfileConsentAchievementsDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniProfileConsentAchievementsDto,
-    _$AlumniProfileConsentAchievementsDto,
+    _$AlumniProfileConsentAchievementsDto
   ];
 
   @override
@@ -87,11 +85,9 @@ class _$AlumniProfileConsentAchievementsDtoSerializer
     AlumniProfileConsentAchievementsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

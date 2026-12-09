@@ -36,9 +36,9 @@ abstract class CommMessageRecipientDto
 
   CommMessageRecipientDto._();
 
-  factory CommMessageRecipientDto([
-    void updates(CommMessageRecipientDtoBuilder b),
-  ]) = _$CommMessageRecipientDto;
+  factory CommMessageRecipientDto(
+          [void updates(CommMessageRecipientDtoBuilder b)]) =
+      _$CommMessageRecipientDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommMessageRecipientDtoBuilder b) => b;
@@ -53,7 +53,7 @@ class _$CommMessageRecipientDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommMessageRecipientDto,
-    _$CommMessageRecipientDto,
+    _$CommMessageRecipientDto
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$CommMessageRecipientDtoSerializer
     CommMessageRecipientDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

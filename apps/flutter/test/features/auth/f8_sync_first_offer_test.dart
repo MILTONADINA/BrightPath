@@ -11,7 +11,7 @@ import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/features/auth/widgets/logout_discard_dialog.dart';
 import 'package:brightpath/features/auth/widgets/logout_prompt.dart';
-import 'package:brightpath/l10n/app_localizations.dart';
+import 'package:brightpath/l10n/app_localizations_generated/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

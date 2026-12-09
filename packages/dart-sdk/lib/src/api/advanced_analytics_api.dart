@@ -32,7 +32,7 @@ class AdvancedAnalyticsApi {
   /// Returns a [Future] containing a [Response] with a [AdvancedAnalyticsControllerGetAdvancedAnalytics200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AdvancedAnalyticsControllerGetAdvancedAnalytics200Response>>
-  advancedAnalyticsControllerGetAdvancedAnalytics({
+      advancedAnalyticsControllerGetAdvancedAnalytics({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -43,10 +43,16 @@ class AdvancedAnalyticsApi {
     final _path = r'/api/v1/analytics/advanced/overview';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -70,8 +76,7 @@ class AdvancedAnalyticsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AdvancedAnalyticsControllerGetAdvancedAnalytics200Response,
-              ),
+                  AdvancedAnalyticsControllerGetAdvancedAnalytics200Response),
             ) as AdvancedAnalyticsControllerGetAdvancedAnalytics200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -110,7 +115,7 @@ class AdvancedAnalyticsApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>>
-  advancedAnalyticsControllerGetClassPerformanceComparison({
+      advancedAnalyticsControllerGetClassPerformanceComparison({
     required String academicYearId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -122,10 +127,16 @@ class AdvancedAnalyticsApi {
     final _path = r'/api/v1/analytics/advanced/class-performance';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -134,10 +145,7 @@ class AdvancedAnalyticsApi {
 
     final _queryParameters = <String, dynamic>{
       r'academicYearId': encodeQueryParameter(
-        _serializers,
-        academicYearId,
-        const FullType(String),
-      ),
+          _serializers, academicYearId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -180,10 +188,16 @@ class AdvancedAnalyticsApi {
     final _path = r'/api/v1/analytics/advanced/performance-trends';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -191,16 +205,10 @@ class AdvancedAnalyticsApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'studentId': encodeQueryParameter(
-        _serializers,
-        studentId,
-        const FullType(String),
-      ),
-      r'termId': encodeQueryParameter(
-        _serializers,
-        termId,
-        const FullType(String),
-      ),
+      r'studentId':
+          encodeQueryParameter(_serializers, studentId, const FullType(String)),
+      r'termId':
+          encodeQueryParameter(_serializers, termId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -239,10 +247,16 @@ class AdvancedAnalyticsApi {
     final _path = r'/api/v1/analytics/advanced/student-engagement';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -284,10 +298,16 @@ class AdvancedAnalyticsApi {
     final _path = r'/api/v1/analytics/advanced/students-at-risk';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },

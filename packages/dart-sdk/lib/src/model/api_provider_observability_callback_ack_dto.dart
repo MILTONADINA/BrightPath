@@ -19,10 +19,8 @@ part 'api_provider_observability_callback_ack_dto.g.dart';
 @BuiltValue()
 abstract class ApiProviderObservabilityCallbackAckDto
     implements
-        Built<
-          ApiProviderObservabilityCallbackAckDto,
-          ApiProviderObservabilityCallbackAckDtoBuilder
-        > {
+        Built<ApiProviderObservabilityCallbackAckDto,
+            ApiProviderObservabilityCallbackAckDtoBuilder> {
   @BuiltValueField(wireName: r'received')
   bool get received;
 
@@ -36,9 +34,9 @@ abstract class ApiProviderObservabilityCallbackAckDto
 
   ApiProviderObservabilityCallbackAckDto._();
 
-  factory ApiProviderObservabilityCallbackAckDto([
-    void updates(ApiProviderObservabilityCallbackAckDtoBuilder b),
-  ]) = _$ApiProviderObservabilityCallbackAckDto;
+  factory ApiProviderObservabilityCallbackAckDto(
+          [void updates(ApiProviderObservabilityCallbackAckDtoBuilder b)]) =
+      _$ApiProviderObservabilityCallbackAckDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApiProviderObservabilityCallbackAckDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$ApiProviderObservabilityCallbackAckDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiProviderObservabilityCallbackAckDto,
-    _$ApiProviderObservabilityCallbackAckDto,
+    _$ApiProviderObservabilityCallbackAckDto
   ];
 
   @override
@@ -72,17 +70,14 @@ class _$ApiProviderObservabilityCallbackAckDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        ApiProviderObservabilityCallbackAckDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(ApiProviderObservabilityCallbackAckDtoStateEnum),
     );
     yield r'result';
     yield serializers.serialize(
       object.result,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
   }
 
@@ -92,11 +87,9 @@ class _$ApiProviderObservabilityCallbackAckDtoSerializer
     ApiProviderObservabilityCallbackAckDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -121,19 +114,16 @@ class _$ApiProviderObservabilityCallbackAckDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ApiProviderObservabilityCallbackAckDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(ApiProviderObservabilityCallbackAckDtoStateEnum),
           ) as ApiProviderObservabilityCallbackAckDtoStateEnum;
           result.state = valueDes;
           break;
         case r'result':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.result.replace(valueDes);
           break;
@@ -187,10 +177,11 @@ class ApiProviderObservabilityCallbackAckDtoStateEnum extends EnumClass {
       _$apiProviderObservabilityCallbackAckDtoStateEnum_REJECTED_LATE;
 
   static Serializer<ApiProviderObservabilityCallbackAckDtoStateEnum>
-  get serializer => _$apiProviderObservabilityCallbackAckDtoStateEnumSerializer;
+      get serializer =>
+          _$apiProviderObservabilityCallbackAckDtoStateEnumSerializer;
 
   const ApiProviderObservabilityCallbackAckDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ApiProviderObservabilityCallbackAckDtoStateEnum> get values =>
       _$apiProviderObservabilityCallbackAckDtoStateEnumValues;

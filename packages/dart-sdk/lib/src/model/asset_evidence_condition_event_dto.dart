@@ -19,10 +19,8 @@ part 'asset_evidence_condition_event_dto.g.dart';
 @BuiltValue()
 abstract class AssetEvidenceConditionEventDto
     implements
-        Built<
-          AssetEvidenceConditionEventDto,
-          AssetEvidenceConditionEventDtoBuilder
-        > {
+        Built<AssetEvidenceConditionEventDto,
+            AssetEvidenceConditionEventDtoBuilder> {
   /// Stable operation id (idempotency); same as Idempotency-Key
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -43,9 +41,9 @@ abstract class AssetEvidenceConditionEventDto
 
   AssetEvidenceConditionEventDto._();
 
-  factory AssetEvidenceConditionEventDto([
-    void updates(AssetEvidenceConditionEventDtoBuilder b),
-  ]) = _$AssetEvidenceConditionEventDto;
+  factory AssetEvidenceConditionEventDto(
+          [void updates(AssetEvidenceConditionEventDtoBuilder b)]) =
+      _$AssetEvidenceConditionEventDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetEvidenceConditionEventDtoBuilder b) => b;
@@ -60,7 +58,7 @@ class _$AssetEvidenceConditionEventDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetEvidenceConditionEventDto,
-    _$AssetEvidenceConditionEventDto,
+    _$AssetEvidenceConditionEventDto
   ];
 
   @override
@@ -110,11 +108,9 @@ class _$AssetEvidenceConditionEventDtoSerializer
     AssetEvidenceConditionEventDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

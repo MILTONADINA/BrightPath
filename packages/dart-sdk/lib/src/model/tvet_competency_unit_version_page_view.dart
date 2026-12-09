@@ -20,10 +20,8 @@ part 'tvet_competency_unit_version_page_view.g.dart';
 @BuiltValue()
 abstract class TvetCompetencyUnitVersionPageView
     implements
-        Built<
-          TvetCompetencyUnitVersionPageView,
-          TvetCompetencyUnitVersionPageViewBuilder
-        > {
+        Built<TvetCompetencyUnitVersionPageView,
+            TvetCompetencyUnitVersionPageViewBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<TvetCompetencyUnitVersionView> get data;
 
@@ -38,9 +36,9 @@ abstract class TvetCompetencyUnitVersionPageView
 
   TvetCompetencyUnitVersionPageView._();
 
-  factory TvetCompetencyUnitVersionPageView([
-    void updates(TvetCompetencyUnitVersionPageViewBuilder b),
-  ]) = _$TvetCompetencyUnitVersionPageView;
+  factory TvetCompetencyUnitVersionPageView(
+          [void updates(TvetCompetencyUnitVersionPageViewBuilder b)]) =
+      _$TvetCompetencyUnitVersionPageView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetCompetencyUnitVersionPageViewBuilder b) => b;
@@ -55,7 +53,7 @@ class _$TvetCompetencyUnitVersionPageViewSerializer
   @override
   final Iterable<Type> types = const [
     TvetCompetencyUnitVersionPageView,
-    _$TvetCompetencyUnitVersionPageView,
+    _$TvetCompetencyUnitVersionPageView
   ];
 
   @override
@@ -69,9 +67,8 @@ class _$TvetCompetencyUnitVersionPageViewSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TvetCompetencyUnitVersionView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(TvetCompetencyUnitVersionView)]),
     );
     yield r'page';
     yield serializers.serialize(
@@ -96,11 +93,9 @@ class _$TvetCompetencyUnitVersionPageViewSerializer
     TvetCompetencyUnitVersionPageView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -118,9 +113,8 @@ class _$TvetCompetencyUnitVersionPageViewSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TvetCompetencyUnitVersionView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TvetCompetencyUnitVersionView)]),
           ) as BuiltList<TvetCompetencyUnitVersionView>;
           result.data.replace(valueDes);
           break;

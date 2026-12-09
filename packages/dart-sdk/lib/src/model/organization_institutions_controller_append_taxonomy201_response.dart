@@ -20,10 +20,8 @@ part 'organization_institutions_controller_append_taxonomy201_response.g.dart';
 @BuiltValue()
 abstract class OrganizationInstitutionsControllerAppendTaxonomy201Response
     implements
-        Built<
-          OrganizationInstitutionsControllerAppendTaxonomy201Response,
-          OrganizationInstitutionsControllerAppendTaxonomy201ResponseBuilder
-        > {
+        Built<OrganizationInstitutionsControllerAppendTaxonomy201Response,
+            OrganizationInstitutionsControllerAppendTaxonomy201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class OrganizationInstitutionsControllerAppendTaxonomy201Response
 
   OrganizationInstitutionsControllerAppendTaxonomy201Response._();
 
-  factory OrganizationInstitutionsControllerAppendTaxonomy201Response([
-    void updates(
-      OrganizationInstitutionsControllerAppendTaxonomy201ResponseBuilder b,
-    ),
-  ]) = _$OrganizationInstitutionsControllerAppendTaxonomy201Response;
+  factory OrganizationInstitutionsControllerAppendTaxonomy201Response(
+          [void updates(
+              OrganizationInstitutionsControllerAppendTaxonomy201ResponseBuilder
+                  b)]) =
+      _$OrganizationInstitutionsControllerAppendTaxonomy201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    OrganizationInstitutionsControllerAppendTaxonomy201ResponseBuilder b,
-  ) => b;
+          OrganizationInstitutionsControllerAppendTaxonomy201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<OrganizationInstitutionsControllerAppendTaxonomy201Response>
-  get serializer =>
-      _$OrganizationInstitutionsControllerAppendTaxonomy201ResponseSerializer();
+      get serializer =>
+          _$OrganizationInstitutionsControllerAppendTaxonomy201ResponseSerializer();
 }
 
 class _$OrganizationInstitutionsControllerAppendTaxonomy201ResponseSerializer
     implements
         PrimitiveSerializer<
-          OrganizationInstitutionsControllerAppendTaxonomy201Response
-        > {
+            OrganizationInstitutionsControllerAppendTaxonomy201Response> {
   @override
   final Iterable<Type> types = const [
     OrganizationInstitutionsControllerAppendTaxonomy201Response,
-    _$OrganizationInstitutionsControllerAppendTaxonomy201Response,
+    _$OrganizationInstitutionsControllerAppendTaxonomy201Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$OrganizationInstitutionsControllerAppendTaxonomy201ResponseSerializer
     OrganizationInstitutionsControllerAppendTaxonomy201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$OrganizationInstitutionsControllerAppendTaxonomy201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required OrganizationInstitutionsControllerAppendTaxonomy201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +133,8 @@ class _$OrganizationInstitutionsControllerAppendTaxonomy201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              InstitutionModelTaxonomyVersionResponseDto,
-            ),
+            specifiedType:
+                const FullType(InstitutionModelTaxonomyVersionResponseDto),
           ) as InstitutionModelTaxonomyVersionResponseDto;
           result.data.replace(valueDes);
           break;

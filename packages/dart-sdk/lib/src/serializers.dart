@@ -10409,36 +10409,33 @@ part 'serializers.g.dart';
   WorkflowOutcomeDeclarationDto,
   WorkflowUnapprovedElementDto,
 ])
-Serializers serializers =
-    (_$serializers.toBuilder()
-          ..addBuilderFactory(
-            const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
-            () => MapBuilder<String, JsonObject>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltList, [FullType(UpsertAttendanceEntryDto)]),
-            () => ListBuilder<UpsertAttendanceEntryDto>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltList, [FullType(CreateGradeDto)]),
-            () => ListBuilder<CreateGradeDto>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltList, [FullType(String)]),
-            () => ListBuilder<String>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltList, [FullType(CreateTimetableEntryDto)]),
-            () => ListBuilder<CreateTimetableEntryDto>(),
-          )
-          ..add(const OneOfSerializer())
-          ..add(const AnyOfSerializer())
-          ..add(const DateSerializer())
-          ..add(Iso8601DateTimeSerializer()))
-        .build();
+Serializers serializers = (_$serializers.toBuilder()
+      ..addBuilderFactory(
+        const FullType(
+            BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
+        () => MapBuilder<String, JsonObject>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(UpsertAttendanceEntryDto)]),
+        () => ListBuilder<UpsertAttendanceEntryDto>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(CreateGradeDto)]),
+        () => ListBuilder<CreateGradeDto>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(String)]),
+        () => ListBuilder<String>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(CreateTimetableEntryDto)]),
+        () => ListBuilder<CreateTimetableEntryDto>(),
+      )
+      ..add(const OneOfSerializer())
+      ..add(const AnyOfSerializer())
+      ..add(const DateSerializer())
+      ..add(Iso8601DateTimeSerializer()))
+    .build();
 
 Serializers standardSerializers =
     (serializers.toBuilder()..addPlugin(StandardJsonPlugin())).build();

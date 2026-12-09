@@ -17,10 +17,8 @@ part 'timetable_version_current_meta_dto.g.dart';
 @BuiltValue()
 abstract class TimetableVersionCurrentMetaDto
     implements
-        Built<
-          TimetableVersionCurrentMetaDto,
-          TimetableVersionCurrentMetaDtoBuilder
-        > {
+        Built<TimetableVersionCurrentMetaDto,
+            TimetableVersionCurrentMetaDtoBuilder> {
   @BuiltValueField(wireName: r'limit')
   num get limit;
 
@@ -32,9 +30,9 @@ abstract class TimetableVersionCurrentMetaDto
 
   TimetableVersionCurrentMetaDto._();
 
-  factory TimetableVersionCurrentMetaDto([
-    void updates(TimetableVersionCurrentMetaDtoBuilder b),
-  ]) = _$TimetableVersionCurrentMetaDto;
+  factory TimetableVersionCurrentMetaDto(
+          [void updates(TimetableVersionCurrentMetaDtoBuilder b)]) =
+      _$TimetableVersionCurrentMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableVersionCurrentMetaDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$TimetableVersionCurrentMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableVersionCurrentMetaDto,
-    _$TimetableVersionCurrentMetaDto,
+    _$TimetableVersionCurrentMetaDto
   ];
 
   @override
@@ -85,11 +83,9 @@ class _$TimetableVersionCurrentMetaDtoSerializer
     TimetableVersionCurrentMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

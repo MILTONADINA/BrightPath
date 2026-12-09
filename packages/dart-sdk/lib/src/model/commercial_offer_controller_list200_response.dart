@@ -20,10 +20,8 @@ part 'commercial_offer_controller_list200_response.g.dart';
 @BuiltValue()
 abstract class CommercialOfferControllerList200Response
     implements
-        Built<
-          CommercialOfferControllerList200Response,
-          CommercialOfferControllerList200ResponseBuilder
-        > {
+        Built<CommercialOfferControllerList200Response,
+            CommercialOfferControllerList200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class CommercialOfferControllerList200Response
 
   CommercialOfferControllerList200Response._();
 
-  factory CommercialOfferControllerList200Response([
-    void updates(CommercialOfferControllerList200ResponseBuilder b),
-  ]) = _$CommercialOfferControllerList200Response;
+  factory CommercialOfferControllerList200Response(
+          [void updates(CommercialOfferControllerList200ResponseBuilder b)]) =
+      _$CommercialOfferControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommercialOfferControllerList200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$CommercialOfferControllerList200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     CommercialOfferControllerList200Response,
-    _$CommercialOfferControllerList200Response,
+    _$CommercialOfferControllerList200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$CommercialOfferControllerList200ResponseSerializer
     CommercialOfferControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

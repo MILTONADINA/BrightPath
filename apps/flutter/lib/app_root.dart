@@ -5,7 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'l10n/app_localizations.dart';
+import 'l10n/app_localizations_generated/l10n/app_localizations.dart';
 import 'i18n/locale_activation_gate.dart';
 import 'core/auth/auth_service.dart';
 import 'core/debug/sync_debug_overlay.dart';

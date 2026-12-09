@@ -20,10 +20,8 @@ part 'recruitment_requisition_review_status_dto.g.dart';
 @BuiltValue()
 abstract class RecruitmentRequisitionReviewStatusDto
     implements
-        Built<
-          RecruitmentRequisitionReviewStatusDto,
-          RecruitmentRequisitionReviewStatusDtoBuilder
-        > {
+        Built<RecruitmentRequisitionReviewStatusDto,
+            RecruitmentRequisitionReviewStatusDtoBuilder> {
   @BuiltValueField(wireName: r'requisition_id')
   String get requisitionId;
 
@@ -42,9 +40,9 @@ abstract class RecruitmentRequisitionReviewStatusDto
 
   RecruitmentRequisitionReviewStatusDto._();
 
-  factory RecruitmentRequisitionReviewStatusDto([
-    void updates(RecruitmentRequisitionReviewStatusDtoBuilder b),
-  ]) = _$RecruitmentRequisitionReviewStatusDto;
+  factory RecruitmentRequisitionReviewStatusDto(
+          [void updates(RecruitmentRequisitionReviewStatusDtoBuilder b)]) =
+      _$RecruitmentRequisitionReviewStatusDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecruitmentRequisitionReviewStatusDtoBuilder b) => b;
@@ -59,7 +57,7 @@ class _$RecruitmentRequisitionReviewStatusDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecruitmentRequisitionReviewStatusDto,
-    _$RecruitmentRequisitionReviewStatusDto,
+    _$RecruitmentRequisitionReviewStatusDto
   ];
 
   @override
@@ -96,8 +94,7 @@ class _$RecruitmentRequisitionReviewStatusDtoSerializer
         : serializers.serialize(
             object.refusal,
             specifiedType: const FullType.nullable(
-              RecruitmentRequisitionReviewStatusDtoRefusalEnum,
-            ),
+                RecruitmentRequisitionReviewStatusDtoRefusalEnum),
           );
   }
 
@@ -107,11 +104,9 @@ class _$RecruitmentRequisitionReviewStatusDtoSerializer
     RecruitmentRequisitionReviewStatusDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -158,8 +153,7 @@ class _$RecruitmentRequisitionReviewStatusDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              RecruitmentRequisitionReviewStatusDtoRefusalEnum,
-            ),
+                RecruitmentRequisitionReviewStatusDtoRefusalEnum),
           ) as RecruitmentRequisitionReviewStatusDtoRefusalEnum?;
           if (valueDes == null) continue;
           result.refusal = valueDes;
@@ -196,19 +190,19 @@ class _$RecruitmentRequisitionReviewStatusDtoSerializer
 class RecruitmentRequisitionReviewStatusDtoRefusalEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'RECRUITMENT.REQUISITION.STALE_DRAFT')
   static const RecruitmentRequisitionReviewStatusDtoRefusalEnum
-  rECRUITMENTPeriodREQUISITIONPeriodSTALEDRAFT =
+      rECRUITMENTPeriodREQUISITIONPeriodSTALEDRAFT =
       _$recruitmentRequisitionReviewStatusDtoRefusalEnum_rECRUITMENTPeriodREQUISITIONPeriodSTALEDRAFT;
 
   static Serializer<RecruitmentRequisitionReviewStatusDtoRefusalEnum>
-  get serializer =>
-      _$recruitmentRequisitionReviewStatusDtoRefusalEnumSerializer;
+      get serializer =>
+          _$recruitmentRequisitionReviewStatusDtoRefusalEnumSerializer;
 
   const RecruitmentRequisitionReviewStatusDtoRefusalEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecruitmentRequisitionReviewStatusDtoRefusalEnum>
-  get values => _$recruitmentRequisitionReviewStatusDtoRefusalEnumValues;
+      get values => _$recruitmentRequisitionReviewStatusDtoRefusalEnumValues;
   static RecruitmentRequisitionReviewStatusDtoRefusalEnum valueOf(
-    String name,
-  ) => _$recruitmentRequisitionReviewStatusDtoRefusalEnumValueOf(name);
+          String name) =>
+      _$recruitmentRequisitionReviewStatusDtoRefusalEnumValueOf(name);
 }

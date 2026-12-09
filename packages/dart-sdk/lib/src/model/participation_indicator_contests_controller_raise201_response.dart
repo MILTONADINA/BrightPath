@@ -20,10 +20,8 @@ part 'participation_indicator_contests_controller_raise201_response.g.dart';
 @BuiltValue()
 abstract class ParticipationIndicatorContestsControllerRaise201Response
     implements
-        Built<
-          ParticipationIndicatorContestsControllerRaise201Response,
-          ParticipationIndicatorContestsControllerRaise201ResponseBuilder
-        > {
+        Built<ParticipationIndicatorContestsControllerRaise201Response,
+            ParticipationIndicatorContestsControllerRaise201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class ParticipationIndicatorContestsControllerRaise201Response
 
   ParticipationIndicatorContestsControllerRaise201Response._();
 
-  factory ParticipationIndicatorContestsControllerRaise201Response([
-    void updates(
-      ParticipationIndicatorContestsControllerRaise201ResponseBuilder b,
-    ),
-  ]) = _$ParticipationIndicatorContestsControllerRaise201Response;
+  factory ParticipationIndicatorContestsControllerRaise201Response(
+      [void updates(
+          ParticipationIndicatorContestsControllerRaise201ResponseBuilder
+              b)]) = _$ParticipationIndicatorContestsControllerRaise201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ParticipationIndicatorContestsControllerRaise201ResponseBuilder b,
-  ) => b;
+          ParticipationIndicatorContestsControllerRaise201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ParticipationIndicatorContestsControllerRaise201Response>
-  get serializer =>
-      _$ParticipationIndicatorContestsControllerRaise201ResponseSerializer();
+      get serializer =>
+          _$ParticipationIndicatorContestsControllerRaise201ResponseSerializer();
 }
 
 class _$ParticipationIndicatorContestsControllerRaise201ResponseSerializer
     implements
         PrimitiveSerializer<
-          ParticipationIndicatorContestsControllerRaise201Response
-        > {
+            ParticipationIndicatorContestsControllerRaise201Response> {
   @override
   final Iterable<Type> types = const [
     ParticipationIndicatorContestsControllerRaise201Response,
-    _$ParticipationIndicatorContestsControllerRaise201Response,
+    _$ParticipationIndicatorContestsControllerRaise201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$ParticipationIndicatorContestsControllerRaise201ResponseSerializer
     ParticipationIndicatorContestsControllerRaise201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$ParticipationIndicatorContestsControllerRaise201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required ParticipationIndicatorContestsControllerRaise201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

@@ -31,9 +31,9 @@ abstract class SecurityRoundAssignmentPage
 
   SecurityRoundAssignmentPage._();
 
-  factory SecurityRoundAssignmentPage([
-    void updates(SecurityRoundAssignmentPageBuilder b),
-  ]) = _$SecurityRoundAssignmentPage;
+  factory SecurityRoundAssignmentPage(
+          [void updates(SecurityRoundAssignmentPageBuilder b)]) =
+      _$SecurityRoundAssignmentPage;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityRoundAssignmentPageBuilder b) => b;
@@ -48,7 +48,7 @@ class _$SecurityRoundAssignmentPageSerializer
   @override
   final Iterable<Type> types = const [
     SecurityRoundAssignmentPage,
-    _$SecurityRoundAssignmentPage,
+    _$SecurityRoundAssignmentPage
   ];
 
   @override
@@ -62,9 +62,8 @@ class _$SecurityRoundAssignmentPageSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(SecurityRoundAssignmentView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(SecurityRoundAssignmentView)]),
     );
     yield r'has_more';
     yield serializers.serialize(
@@ -86,11 +85,9 @@ class _$SecurityRoundAssignmentPageSerializer
     SecurityRoundAssignmentPage object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -108,9 +105,8 @@ class _$SecurityRoundAssignmentPageSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SecurityRoundAssignmentView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(SecurityRoundAssignmentView)]),
           ) as BuiltList<SecurityRoundAssignmentView>;
           result.data.replace(valueDes);
           break;

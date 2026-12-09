@@ -20,10 +20,8 @@ part 'library_licences_controller_register_licence201_response.g.dart';
 @BuiltValue()
 abstract class LibraryLicencesControllerRegisterLicence201Response
     implements
-        Built<
-          LibraryLicencesControllerRegisterLicence201Response,
-          LibraryLicencesControllerRegisterLicence201ResponseBuilder
-        > {
+        Built<LibraryLicencesControllerRegisterLicence201Response,
+            LibraryLicencesControllerRegisterLicence201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class LibraryLicencesControllerRegisterLicence201Response
 
   LibraryLicencesControllerRegisterLicence201Response._();
 
-  factory LibraryLicencesControllerRegisterLicence201Response([
-    void updates(LibraryLicencesControllerRegisterLicence201ResponseBuilder b),
-  ]) = _$LibraryLicencesControllerRegisterLicence201Response;
+  factory LibraryLicencesControllerRegisterLicence201Response(
+          [void updates(
+              LibraryLicencesControllerRegisterLicence201ResponseBuilder b)]) =
+      _$LibraryLicencesControllerRegisterLicence201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LibraryLicencesControllerRegisterLicence201ResponseBuilder b,
-  ) => b;
+          LibraryLicencesControllerRegisterLicence201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LibraryLicencesControllerRegisterLicence201Response>
-  get serializer =>
-      _$LibraryLicencesControllerRegisterLicence201ResponseSerializer();
+      get serializer =>
+          _$LibraryLicencesControllerRegisterLicence201ResponseSerializer();
 }
 
 class _$LibraryLicencesControllerRegisterLicence201ResponseSerializer
     implements
         PrimitiveSerializer<
-          LibraryLicencesControllerRegisterLicence201Response
-        > {
+            LibraryLicencesControllerRegisterLicence201Response> {
   @override
   final Iterable<Type> types = const [
     LibraryLicencesControllerRegisterLicence201Response,
-    _$LibraryLicencesControllerRegisterLicence201Response,
+    _$LibraryLicencesControllerRegisterLicence201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$LibraryLicencesControllerRegisterLicence201ResponseSerializer
     LibraryLicencesControllerRegisterLicence201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

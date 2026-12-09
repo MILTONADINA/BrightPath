@@ -19,10 +19,8 @@ part 'lms_quiz_journey_quiz_summary_dto.g.dart';
 @BuiltValue()
 abstract class LmsQuizJourneyQuizSummaryDto
     implements
-        Built<
-          LmsQuizJourneyQuizSummaryDto,
-          LmsQuizJourneyQuizSummaryDtoBuilder
-        > {
+        Built<LmsQuizJourneyQuizSummaryDto,
+            LmsQuizJourneyQuizSummaryDtoBuilder> {
   @BuiltValueField(wireName: r'quiz_id')
   String get quizId;
 
@@ -40,9 +38,9 @@ abstract class LmsQuizJourneyQuizSummaryDto
 
   LmsQuizJourneyQuizSummaryDto._();
 
-  factory LmsQuizJourneyQuizSummaryDto([
-    void updates(LmsQuizJourneyQuizSummaryDtoBuilder b),
-  ]) = _$LmsQuizJourneyQuizSummaryDto;
+  factory LmsQuizJourneyQuizSummaryDto(
+          [void updates(LmsQuizJourneyQuizSummaryDtoBuilder b)]) =
+      _$LmsQuizJourneyQuizSummaryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsQuizJourneyQuizSummaryDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$LmsQuizJourneyQuizSummaryDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsQuizJourneyQuizSummaryDto,
-    _$LmsQuizJourneyQuizSummaryDto,
+    _$LmsQuizJourneyQuizSummaryDto
   ];
 
   @override
@@ -101,11 +99,9 @@ class _$LmsQuizJourneyQuizSummaryDtoSerializer
     LmsQuizJourneyQuizSummaryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -18,10 +18,8 @@ part 'ux_journeys_support_handoff_page_meta_dto.g.dart';
 @BuiltValue()
 abstract class UxJourneysSupportHandoffPageMetaDto
     implements
-        Built<
-          UxJourneysSupportHandoffPageMetaDto,
-          UxJourneysSupportHandoffPageMetaDtoBuilder
-        > {
+        Built<UxJourneysSupportHandoffPageMetaDto,
+            UxJourneysSupportHandoffPageMetaDtoBuilder> {
   @BuiltValueField(wireName: r'limit')
   num get limit;
 
@@ -36,9 +34,9 @@ abstract class UxJourneysSupportHandoffPageMetaDto
 
   UxJourneysSupportHandoffPageMetaDto._();
 
-  factory UxJourneysSupportHandoffPageMetaDto([
-    void updates(UxJourneysSupportHandoffPageMetaDtoBuilder b),
-  ]) = _$UxJourneysSupportHandoffPageMetaDto;
+  factory UxJourneysSupportHandoffPageMetaDto(
+          [void updates(UxJourneysSupportHandoffPageMetaDtoBuilder b)]) =
+      _$UxJourneysSupportHandoffPageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UxJourneysSupportHandoffPageMetaDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$UxJourneysSupportHandoffPageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     UxJourneysSupportHandoffPageMetaDto,
-    _$UxJourneysSupportHandoffPageMetaDto,
+    _$UxJourneysSupportHandoffPageMetaDto
   ];
 
   @override
@@ -94,11 +92,9 @@ class _$UxJourneysSupportHandoffPageMetaDtoSerializer
     UxJourneysSupportHandoffPageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

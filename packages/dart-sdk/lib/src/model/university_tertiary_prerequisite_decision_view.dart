@@ -22,10 +22,8 @@ part 'university_tertiary_prerequisite_decision_view.g.dart';
 @BuiltValue()
 abstract class UniversityTertiaryPrerequisiteDecisionView
     implements
-        Built<
-          UniversityTertiaryPrerequisiteDecisionView,
-          UniversityTertiaryPrerequisiteDecisionViewBuilder
-        > {
+        Built<UniversityTertiaryPrerequisiteDecisionView,
+            UniversityTertiaryPrerequisiteDecisionViewBuilder> {
   @BuiltValueField(wireName: r'course_key')
   String get courseKey;
 
@@ -47,9 +45,9 @@ abstract class UniversityTertiaryPrerequisiteDecisionView
 
   UniversityTertiaryPrerequisiteDecisionView._();
 
-  factory UniversityTertiaryPrerequisiteDecisionView([
-    void updates(UniversityTertiaryPrerequisiteDecisionViewBuilder b),
-  ]) = _$UniversityTertiaryPrerequisiteDecisionView;
+  factory UniversityTertiaryPrerequisiteDecisionView(
+          [void updates(UniversityTertiaryPrerequisiteDecisionViewBuilder b)]) =
+      _$UniversityTertiaryPrerequisiteDecisionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityTertiaryPrerequisiteDecisionViewBuilder b) =>
@@ -57,7 +55,8 @@ abstract class UniversityTertiaryPrerequisiteDecisionView
 
   @BuiltValueSerializer(custom: true)
   static Serializer<UniversityTertiaryPrerequisiteDecisionView>
-  get serializer => _$UniversityTertiaryPrerequisiteDecisionViewSerializer();
+      get serializer =>
+          _$UniversityTertiaryPrerequisiteDecisionViewSerializer();
 }
 
 class _$UniversityTertiaryPrerequisiteDecisionViewSerializer
@@ -65,7 +64,7 @@ class _$UniversityTertiaryPrerequisiteDecisionViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityTertiaryPrerequisiteDecisionView,
-    _$UniversityTertiaryPrerequisiteDecisionView,
+    _$UniversityTertiaryPrerequisiteDecisionView
   ];
 
   @override
@@ -84,9 +83,8 @@ class _$UniversityTertiaryPrerequisiteDecisionViewSerializer
     yield r'outcome';
     yield serializers.serialize(
       object.outcome,
-      specifiedType: const FullType(
-        UniversityTertiaryPrerequisiteDecisionViewOutcomeEnum,
-      ),
+      specifiedType:
+          const FullType(UniversityTertiaryPrerequisiteDecisionViewOutcomeEnum),
     );
     yield r'ruleVersion';
     yield serializers.serialize(
@@ -101,9 +99,8 @@ class _$UniversityTertiaryPrerequisiteDecisionViewSerializer
     yield r'evidence';
     yield serializers.serialize(
       object.evidence,
-      specifiedType: const FullType(BuiltList, [
-        FullType(UniversityTertiaryPrerequisiteEvidenceView),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(UniversityTertiaryPrerequisiteEvidenceView)]),
     );
     yield r'correction';
     yield serializers.serialize(
@@ -118,11 +115,9 @@ class _$UniversityTertiaryPrerequisiteDecisionViewSerializer
     UniversityTertiaryPrerequisiteDecisionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -148,8 +143,7 @@ class _$UniversityTertiaryPrerequisiteDecisionViewSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              UniversityTertiaryPrerequisiteDecisionViewOutcomeEnum,
-            ),
+                UniversityTertiaryPrerequisiteDecisionViewOutcomeEnum),
           ) as UniversityTertiaryPrerequisiteDecisionViewOutcomeEnum;
           result.outcome = valueDes;
           break;
@@ -170,9 +164,8 @@ class _$UniversityTertiaryPrerequisiteDecisionViewSerializer
         case r'evidence':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(UniversityTertiaryPrerequisiteEvidenceView),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(UniversityTertiaryPrerequisiteEvidenceView)]),
           ) as BuiltList<UniversityTertiaryPrerequisiteEvidenceView>;
           result.evidence.replace(valueDes);
           break;
@@ -224,23 +217,24 @@ class UniversityTertiaryPrerequisiteDecisionViewOutcomeEnum extends EnumClass {
       _$universityTertiaryPrerequisiteDecisionViewOutcomeEnum_waived;
   @BuiltValueEnumConst(wireName: r'appeal_required')
   static const UniversityTertiaryPrerequisiteDecisionViewOutcomeEnum
-  appealRequired =
+      appealRequired =
       _$universityTertiaryPrerequisiteDecisionViewOutcomeEnum_appealRequired;
   @BuiltValueEnumConst(wireName: r'stale_catalogue')
   static const UniversityTertiaryPrerequisiteDecisionViewOutcomeEnum
-  staleCatalogue =
+      staleCatalogue =
       _$universityTertiaryPrerequisiteDecisionViewOutcomeEnum_staleCatalogue;
 
   static Serializer<UniversityTertiaryPrerequisiteDecisionViewOutcomeEnum>
-  get serializer =>
-      _$universityTertiaryPrerequisiteDecisionViewOutcomeEnumSerializer;
+      get serializer =>
+          _$universityTertiaryPrerequisiteDecisionViewOutcomeEnumSerializer;
 
   const UniversityTertiaryPrerequisiteDecisionViewOutcomeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UniversityTertiaryPrerequisiteDecisionViewOutcomeEnum>
-  get values => _$universityTertiaryPrerequisiteDecisionViewOutcomeEnumValues;
+      get values =>
+          _$universityTertiaryPrerequisiteDecisionViewOutcomeEnumValues;
   static UniversityTertiaryPrerequisiteDecisionViewOutcomeEnum valueOf(
-    String name,
-  ) => _$universityTertiaryPrerequisiteDecisionViewOutcomeEnumValueOf(name);
+          String name) =>
+      _$universityTertiaryPrerequisiteDecisionViewOutcomeEnumValueOf(name);
 }

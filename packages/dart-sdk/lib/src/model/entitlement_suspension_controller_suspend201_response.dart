@@ -20,10 +20,8 @@ part 'entitlement_suspension_controller_suspend201_response.g.dart';
 @BuiltValue()
 abstract class EntitlementSuspensionControllerSuspend201Response
     implements
-        Built<
-          EntitlementSuspensionControllerSuspend201Response,
-          EntitlementSuspensionControllerSuspend201ResponseBuilder
-        > {
+        Built<EntitlementSuspensionControllerSuspend201Response,
+            EntitlementSuspensionControllerSuspend201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class EntitlementSuspensionControllerSuspend201Response
 
   EntitlementSuspensionControllerSuspend201Response._();
 
-  factory EntitlementSuspensionControllerSuspend201Response([
-    void updates(EntitlementSuspensionControllerSuspend201ResponseBuilder b),
-  ]) = _$EntitlementSuspensionControllerSuspend201Response;
+  factory EntitlementSuspensionControllerSuspend201Response(
+          [void updates(
+              EntitlementSuspensionControllerSuspend201ResponseBuilder b)]) =
+      _$EntitlementSuspensionControllerSuspend201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    EntitlementSuspensionControllerSuspend201ResponseBuilder b,
-  ) => b;
+          EntitlementSuspensionControllerSuspend201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<EntitlementSuspensionControllerSuspend201Response>
-  get serializer =>
-      _$EntitlementSuspensionControllerSuspend201ResponseSerializer();
+      get serializer =>
+          _$EntitlementSuspensionControllerSuspend201ResponseSerializer();
 }
 
 class _$EntitlementSuspensionControllerSuspend201ResponseSerializer
@@ -59,7 +58,7 @@ class _$EntitlementSuspensionControllerSuspend201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     EntitlementSuspensionControllerSuspend201Response,
-    _$EntitlementSuspensionControllerSuspend201Response,
+    _$EntitlementSuspensionControllerSuspend201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$EntitlementSuspensionControllerSuspend201ResponseSerializer
     EntitlementSuspensionControllerSuspend201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -131,9 +128,8 @@ class _$EntitlementSuspensionControllerSuspend201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TenancyLifecycleSuspensionResponseDto,
-            ),
+            specifiedType:
+                const FullType(TenancyLifecycleSuspensionResponseDto),
           ) as TenancyLifecycleSuspensionResponseDto;
           result.data.replace(valueDes);
           break;

@@ -30,10 +30,8 @@ part 'saas_lifecycle_collection_intent_row_dto.g.dart';
 @BuiltValue()
 abstract class SaasLifecycleCollectionIntentRowDto
     implements
-        Built<
-          SaasLifecycleCollectionIntentRowDto,
-          SaasLifecycleCollectionIntentRowDtoBuilder
-        > {
+        Built<SaasLifecycleCollectionIntentRowDto,
+            SaasLifecycleCollectionIntentRowDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -84,9 +82,9 @@ abstract class SaasLifecycleCollectionIntentRowDto
 
   SaasLifecycleCollectionIntentRowDto._();
 
-  factory SaasLifecycleCollectionIntentRowDto([
-    void updates(SaasLifecycleCollectionIntentRowDtoBuilder b),
-  ]) = _$SaasLifecycleCollectionIntentRowDto;
+  factory SaasLifecycleCollectionIntentRowDto(
+          [void updates(SaasLifecycleCollectionIntentRowDtoBuilder b)]) =
+      _$SaasLifecycleCollectionIntentRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SaasLifecycleCollectionIntentRowDtoBuilder b) => b;
@@ -101,7 +99,7 @@ class _$SaasLifecycleCollectionIntentRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     SaasLifecycleCollectionIntentRowDto,
-    _$SaasLifecycleCollectionIntentRowDto,
+    _$SaasLifecycleCollectionIntentRowDto
   ];
 
   @override
@@ -159,16 +157,14 @@ class _$SaasLifecycleCollectionIntentRowDtoSerializer
     yield r'method';
     yield serializers.serialize(
       object.method,
-      specifiedType: const FullType(
-        SaasLifecycleCollectionIntentRowDtoMethodEnum,
-      ),
+      specifiedType:
+          const FullType(SaasLifecycleCollectionIntentRowDtoMethodEnum),
     );
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        SaasLifecycleCollectionIntentRowDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(SaasLifecycleCollectionIntentRowDtoStatusEnum),
     );
     yield r'indeterminate';
     yield serializers.serialize(
@@ -207,11 +203,9 @@ class _$SaasLifecycleCollectionIntentRowDtoSerializer
     SaasLifecycleCollectionIntentRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -287,18 +281,16 @@ class _$SaasLifecycleCollectionIntentRowDtoSerializer
         case r'method':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SaasLifecycleCollectionIntentRowDtoMethodEnum,
-            ),
+            specifiedType:
+                const FullType(SaasLifecycleCollectionIntentRowDtoMethodEnum),
           ) as SaasLifecycleCollectionIntentRowDtoMethodEnum;
           result.method = valueDes;
           break;
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              SaasLifecycleCollectionIntentRowDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(SaasLifecycleCollectionIntentRowDtoStatusEnum),
           ) as SaasLifecycleCollectionIntentRowDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -377,10 +369,11 @@ class SaasLifecycleCollectionIntentRowDtoMethodEnum extends EnumClass {
       _$saasLifecycleCollectionIntentRowDtoMethodEnum_provider;
 
   static Serializer<SaasLifecycleCollectionIntentRowDtoMethodEnum>
-  get serializer => _$saasLifecycleCollectionIntentRowDtoMethodEnumSerializer;
+      get serializer =>
+          _$saasLifecycleCollectionIntentRowDtoMethodEnumSerializer;
 
   const SaasLifecycleCollectionIntentRowDtoMethodEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<SaasLifecycleCollectionIntentRowDtoMethodEnum> get values =>
       _$saasLifecycleCollectionIntentRowDtoMethodEnumValues;
@@ -403,10 +396,11 @@ class SaasLifecycleCollectionIntentRowDtoStatusEnum extends EnumClass {
       _$saasLifecycleCollectionIntentRowDtoStatusEnum_indeterminate;
 
   static Serializer<SaasLifecycleCollectionIntentRowDtoStatusEnum>
-  get serializer => _$saasLifecycleCollectionIntentRowDtoStatusEnumSerializer;
+      get serializer =>
+          _$saasLifecycleCollectionIntentRowDtoStatusEnumSerializer;
 
   const SaasLifecycleCollectionIntentRowDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<SaasLifecycleCollectionIntentRowDtoStatusEnum> get values =>
       _$saasLifecycleCollectionIntentRowDtoStatusEnumValues;

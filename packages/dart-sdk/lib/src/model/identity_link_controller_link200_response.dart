@@ -20,10 +20,8 @@ part 'identity_link_controller_link200_response.g.dart';
 @BuiltValue()
 abstract class IdentityLinkControllerLink200Response
     implements
-        Built<
-          IdentityLinkControllerLink200Response,
-          IdentityLinkControllerLink200ResponseBuilder
-        > {
+        Built<IdentityLinkControllerLink200Response,
+            IdentityLinkControllerLink200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class IdentityLinkControllerLink200Response
 
   IdentityLinkControllerLink200Response._();
 
-  factory IdentityLinkControllerLink200Response([
-    void updates(IdentityLinkControllerLink200ResponseBuilder b),
-  ]) = _$IdentityLinkControllerLink200Response;
+  factory IdentityLinkControllerLink200Response(
+          [void updates(IdentityLinkControllerLink200ResponseBuilder b)]) =
+      _$IdentityLinkControllerLink200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(IdentityLinkControllerLink200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$IdentityLinkControllerLink200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     IdentityLinkControllerLink200Response,
-    _$IdentityLinkControllerLink200Response,
+    _$IdentityLinkControllerLink200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$IdentityLinkControllerLink200ResponseSerializer
     IdentityLinkControllerLink200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -38,10 +38,10 @@ class PlatformApi {
   /// Returns a [Future] containing a [Response] with a [TenantPlatformLifecycleControllerArchive200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TenantPlatformLifecycleControllerArchive200Response>>
-  tenantPlatformLifecycleControllerArchive({
+      tenantPlatformLifecycleControllerArchive({
     required String id,
     required DomainPersistenceArchiveTenantDto
-    domainPersistenceArchiveTenantDto,
+        domainPersistenceArchiveTenantDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -50,17 +50,21 @@ class PlatformApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/platform/tenants/{id}/archive'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -72,13 +76,14 @@ class PlatformApi {
 
     try {
       const _type = FullType(DomainPersistenceArchiveTenantDto);
-      _bodyData = _serializers.serialize(
-        domainPersistenceArchiveTenantDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(domainPersistenceArchiveTenantDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -103,8 +108,7 @@ class PlatformApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TenantPlatformLifecycleControllerArchive200Response,
-              ),
+                  TenantPlatformLifecycleControllerArchive200Response),
             ) as TenantPlatformLifecycleControllerArchive200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -143,9 +147,9 @@ class PlatformApi {
   /// Returns a [Future] containing a [Response] with a [TenantPlatformLifecycleControllerProvision201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TenantPlatformLifecycleControllerProvision201Response>>
-  tenantPlatformLifecycleControllerProvision({
+      tenantPlatformLifecycleControllerProvision({
     required DomainPersistenceProvisionTenantDto
-    domainPersistenceProvisionTenantDto,
+        domainPersistenceProvisionTenantDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -156,10 +160,16 @@ class PlatformApi {
     final _path = r'/api/v1/platform/tenants/provision';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -171,13 +181,14 @@ class PlatformApi {
 
     try {
       const _type = FullType(DomainPersistenceProvisionTenantDto);
-      _bodyData = _serializers.serialize(
-        domainPersistenceProvisionTenantDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(domainPersistenceProvisionTenantDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -202,8 +213,7 @@ class PlatformApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TenantPlatformLifecycleControllerProvision201Response,
-              ),
+                  TenantPlatformLifecycleControllerProvision201Response),
             ) as TenantPlatformLifecycleControllerProvision201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -243,10 +253,10 @@ class PlatformApi {
   /// Returns a [Future] containing a [Response] with a [TenantPlatformLifecycleControllerArchive200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TenantPlatformLifecycleControllerArchive200Response>>
-  tenantPlatformLifecycleControllerRestore({
+      tenantPlatformLifecycleControllerRestore({
     required String id,
     required DomainPersistenceRestoreTenantDto
-    domainPersistenceRestoreTenantDto,
+        domainPersistenceRestoreTenantDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -255,17 +265,21 @@ class PlatformApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/platform/tenants/{id}/restore'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -277,13 +291,14 @@ class PlatformApi {
 
     try {
       const _type = FullType(DomainPersistenceRestoreTenantDto);
-      _bodyData = _serializers.serialize(
-        domainPersistenceRestoreTenantDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(domainPersistenceRestoreTenantDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -308,8 +323,7 @@ class PlatformApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TenantPlatformLifecycleControllerArchive200Response,
-              ),
+                  TenantPlatformLifecycleControllerArchive200Response),
             ) as TenantPlatformLifecycleControllerArchive200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -348,7 +362,7 @@ class PlatformApi {
   /// Returns a [Future] containing a [Response] with a [TenantPlatformLifecycleControllerProvision201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TenantPlatformLifecycleControllerProvision201Response>>
-  tenantPlatformLifecycleControllerStatus({
+      tenantPlatformLifecycleControllerStatus({
     required String intentId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -358,21 +372,21 @@ class PlatformApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/platform/tenants/provision/{intentId}'.replaceAll(
-      '{'
-      r'intentId'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        intentId,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'intentId' '}',
+        encodeQueryParameter(_serializers, intentId, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -396,8 +410,7 @@ class PlatformApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                TenantPlatformLifecycleControllerProvision201Response,
-              ),
+                  TenantPlatformLifecycleControllerProvision201Response),
             ) as TenantPlatformLifecycleControllerProvision201Response;
     } catch (error, stackTrace) {
       throw DioException(

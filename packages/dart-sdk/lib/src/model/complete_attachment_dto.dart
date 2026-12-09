@@ -21,9 +21,8 @@ abstract class CompleteAttachmentDto
 
   CompleteAttachmentDto._();
 
-  factory CompleteAttachmentDto([
-    void updates(CompleteAttachmentDtoBuilder b),
-  ]) = _$CompleteAttachmentDto;
+  factory CompleteAttachmentDto(
+      [void updates(CompleteAttachmentDtoBuilder b)]) = _$CompleteAttachmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CompleteAttachmentDtoBuilder b) => b;
@@ -38,7 +37,7 @@ class _$CompleteAttachmentDtoSerializer
   @override
   final Iterable<Type> types = const [
     CompleteAttachmentDto,
-    _$CompleteAttachmentDto,
+    _$CompleteAttachmentDto
   ];
 
   @override
@@ -62,11 +61,9 @@ class _$CompleteAttachmentDtoSerializer
     CompleteAttachmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

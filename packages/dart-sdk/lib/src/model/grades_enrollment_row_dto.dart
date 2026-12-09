@@ -56,9 +56,9 @@ abstract class GradesEnrollmentRowDto
 
   GradesEnrollmentRowDto._();
 
-  factory GradesEnrollmentRowDto([
-    void updates(GradesEnrollmentRowDtoBuilder b),
-  ]) = _$GradesEnrollmentRowDto;
+  factory GradesEnrollmentRowDto(
+          [void updates(GradesEnrollmentRowDtoBuilder b)]) =
+      _$GradesEnrollmentRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(GradesEnrollmentRowDtoBuilder b) => b;
@@ -73,7 +73,7 @@ class _$GradesEnrollmentRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     GradesEnrollmentRowDto,
-    _$GradesEnrollmentRowDto,
+    _$GradesEnrollmentRowDto
   ];
 
   @override
@@ -150,11 +150,9 @@ class _$GradesEnrollmentRowDtoSerializer
     GradesEnrollmentRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -15,19 +15,17 @@ part 'passkey_registration_options_dto.g.dart';
 @BuiltValue()
 abstract class PasskeyRegistrationOptionsDto
     implements
-        Built<
-          PasskeyRegistrationOptionsDto,
-          PasskeyRegistrationOptionsDtoBuilder
-        > {
+        Built<PasskeyRegistrationOptionsDto,
+            PasskeyRegistrationOptionsDtoBuilder> {
   /// User-visible label for this passkey
   @BuiltValueField(wireName: r'name')
   String? get name;
 
   PasskeyRegistrationOptionsDto._();
 
-  factory PasskeyRegistrationOptionsDto([
-    void updates(PasskeyRegistrationOptionsDtoBuilder b),
-  ]) = _$PasskeyRegistrationOptionsDto;
+  factory PasskeyRegistrationOptionsDto(
+          [void updates(PasskeyRegistrationOptionsDtoBuilder b)]) =
+      _$PasskeyRegistrationOptionsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PasskeyRegistrationOptionsDtoBuilder b) => b;
@@ -42,7 +40,7 @@ class _$PasskeyRegistrationOptionsDtoSerializer
   @override
   final Iterable<Type> types = const [
     PasskeyRegistrationOptionsDto,
-    _$PasskeyRegistrationOptionsDto,
+    _$PasskeyRegistrationOptionsDto
   ];
 
   @override
@@ -68,11 +66,9 @@ class _$PasskeyRegistrationOptionsDtoSerializer
     PasskeyRegistrationOptionsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

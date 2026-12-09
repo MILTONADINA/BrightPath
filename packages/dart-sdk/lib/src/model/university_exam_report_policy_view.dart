@@ -21,10 +21,8 @@ part 'university_exam_report_policy_view.g.dart';
 @BuiltValue()
 abstract class UniversityExamReportPolicyView
     implements
-        Built<
-          UniversityExamReportPolicyView,
-          UniversityExamReportPolicyViewBuilder
-        > {
+        Built<UniversityExamReportPolicyView,
+            UniversityExamReportPolicyViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -48,9 +46,9 @@ abstract class UniversityExamReportPolicyView
 
   UniversityExamReportPolicyView._();
 
-  factory UniversityExamReportPolicyView([
-    void updates(UniversityExamReportPolicyViewBuilder b),
-  ]) = _$UniversityExamReportPolicyView;
+  factory UniversityExamReportPolicyView(
+          [void updates(UniversityExamReportPolicyViewBuilder b)]) =
+      _$UniversityExamReportPolicyView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityExamReportPolicyViewBuilder b) => b;
@@ -65,7 +63,7 @@ class _$UniversityExamReportPolicyViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamReportPolicyView,
-    _$UniversityExamReportPolicyView,
+    _$UniversityExamReportPolicyView
   ];
 
   @override
@@ -119,11 +117,9 @@ class _$UniversityExamReportPolicyViewSerializer
     UniversityExamReportPolicyView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

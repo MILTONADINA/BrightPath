@@ -19,10 +19,8 @@ part 'lms_analytics_risk_alert_cue_page_dto.g.dart';
 @BuiltValue()
 abstract class LmsAnalyticsRiskAlertCuePageDto
     implements
-        Built<
-          LmsAnalyticsRiskAlertCuePageDto,
-          LmsAnalyticsRiskAlertCuePageDtoBuilder
-        > {
+        Built<LmsAnalyticsRiskAlertCuePageDto,
+            LmsAnalyticsRiskAlertCuePageDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<LmsAnalyticsRiskAlertCueRowDto> get data;
 
@@ -31,9 +29,9 @@ abstract class LmsAnalyticsRiskAlertCuePageDto
 
   LmsAnalyticsRiskAlertCuePageDto._();
 
-  factory LmsAnalyticsRiskAlertCuePageDto([
-    void updates(LmsAnalyticsRiskAlertCuePageDtoBuilder b),
-  ]) = _$LmsAnalyticsRiskAlertCuePageDto;
+  factory LmsAnalyticsRiskAlertCuePageDto(
+          [void updates(LmsAnalyticsRiskAlertCuePageDtoBuilder b)]) =
+      _$LmsAnalyticsRiskAlertCuePageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsAnalyticsRiskAlertCuePageDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$LmsAnalyticsRiskAlertCuePageDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsAnalyticsRiskAlertCuePageDto,
-    _$LmsAnalyticsRiskAlertCuePageDto,
+    _$LmsAnalyticsRiskAlertCuePageDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$LmsAnalyticsRiskAlertCuePageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LmsAnalyticsRiskAlertCueRowDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(LmsAnalyticsRiskAlertCueRowDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$LmsAnalyticsRiskAlertCuePageDtoSerializer
     LmsAnalyticsRiskAlertCuePageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$LmsAnalyticsRiskAlertCuePageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsAnalyticsRiskAlertCueRowDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(LmsAnalyticsRiskAlertCueRowDto)]),
           ) as BuiltList<LmsAnalyticsRiskAlertCueRowDto>;
           result.data.replace(valueDes);
           break;

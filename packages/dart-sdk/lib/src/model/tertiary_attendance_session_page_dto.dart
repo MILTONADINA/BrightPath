@@ -19,10 +19,8 @@ part 'tertiary_attendance_session_page_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryAttendanceSessionPageDto
     implements
-        Built<
-          TertiaryAttendanceSessionPageDto,
-          TertiaryAttendanceSessionPageDtoBuilder
-        > {
+        Built<TertiaryAttendanceSessionPageDto,
+            TertiaryAttendanceSessionPageDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<TertiaryAttendanceSessionViewDto> get data;
 
@@ -31,9 +29,9 @@ abstract class TertiaryAttendanceSessionPageDto
 
   TertiaryAttendanceSessionPageDto._();
 
-  factory TertiaryAttendanceSessionPageDto([
-    void updates(TertiaryAttendanceSessionPageDtoBuilder b),
-  ]) = _$TertiaryAttendanceSessionPageDto;
+  factory TertiaryAttendanceSessionPageDto(
+          [void updates(TertiaryAttendanceSessionPageDtoBuilder b)]) =
+      _$TertiaryAttendanceSessionPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryAttendanceSessionPageDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$TertiaryAttendanceSessionPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceSessionPageDto,
-    _$TertiaryAttendanceSessionPageDto,
+    _$TertiaryAttendanceSessionPageDto
   ];
 
   @override
@@ -62,9 +60,8 @@ class _$TertiaryAttendanceSessionPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryAttendanceSessionViewDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(TertiaryAttendanceSessionViewDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -79,11 +76,9 @@ class _$TertiaryAttendanceSessionPageDtoSerializer
     TertiaryAttendanceSessionPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -101,9 +96,8 @@ class _$TertiaryAttendanceSessionPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryAttendanceSessionViewDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TertiaryAttendanceSessionViewDto)]),
           ) as BuiltList<TertiaryAttendanceSessionViewDto>;
           result.data.replace(valueDes);
           break;

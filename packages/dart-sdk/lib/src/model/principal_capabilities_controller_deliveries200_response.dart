@@ -20,10 +20,8 @@ part 'principal_capabilities_controller_deliveries200_response.g.dart';
 @BuiltValue()
 abstract class PrincipalCapabilitiesControllerDeliveries200Response
     implements
-        Built<
-          PrincipalCapabilitiesControllerDeliveries200Response,
-          PrincipalCapabilitiesControllerDeliveries200ResponseBuilder
-        > {
+        Built<PrincipalCapabilitiesControllerDeliveries200Response,
+            PrincipalCapabilitiesControllerDeliveries200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class PrincipalCapabilitiesControllerDeliveries200Response
 
   PrincipalCapabilitiesControllerDeliveries200Response._();
 
-  factory PrincipalCapabilitiesControllerDeliveries200Response([
-    void updates(PrincipalCapabilitiesControllerDeliveries200ResponseBuilder b),
-  ]) = _$PrincipalCapabilitiesControllerDeliveries200Response;
+  factory PrincipalCapabilitiesControllerDeliveries200Response(
+          [void updates(
+              PrincipalCapabilitiesControllerDeliveries200ResponseBuilder b)]) =
+      _$PrincipalCapabilitiesControllerDeliveries200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    PrincipalCapabilitiesControllerDeliveries200ResponseBuilder b,
-  ) => b;
+          PrincipalCapabilitiesControllerDeliveries200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PrincipalCapabilitiesControllerDeliveries200Response>
-  get serializer =>
-      _$PrincipalCapabilitiesControllerDeliveries200ResponseSerializer();
+      get serializer =>
+          _$PrincipalCapabilitiesControllerDeliveries200ResponseSerializer();
 }
 
 class _$PrincipalCapabilitiesControllerDeliveries200ResponseSerializer
     implements
         PrimitiveSerializer<
-          PrincipalCapabilitiesControllerDeliveries200Response
-        > {
+            PrincipalCapabilitiesControllerDeliveries200Response> {
   @override
   final Iterable<Type> types = const [
     PrincipalCapabilitiesControllerDeliveries200Response,
-    _$PrincipalCapabilitiesControllerDeliveries200Response,
+    _$PrincipalCapabilitiesControllerDeliveries200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$PrincipalCapabilitiesControllerDeliveries200ResponseSerializer
     PrincipalCapabilitiesControllerDeliveries200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

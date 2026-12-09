@@ -61,9 +61,9 @@ abstract class PrincipalExitFenceRowView
 
   PrincipalExitFenceRowView._();
 
-  factory PrincipalExitFenceRowView([
-    void updates(PrincipalExitFenceRowViewBuilder b),
-  ]) = _$PrincipalExitFenceRowView;
+  factory PrincipalExitFenceRowView(
+          [void updates(PrincipalExitFenceRowViewBuilder b)]) =
+      _$PrincipalExitFenceRowView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrincipalExitFenceRowViewBuilder b) => b;
@@ -78,7 +78,7 @@ class _$PrincipalExitFenceRowViewSerializer
   @override
   final Iterable<Type> types = const [
     PrincipalExitFenceRowView,
-    _$PrincipalExitFenceRowView,
+    _$PrincipalExitFenceRowView
   ];
 
   @override
@@ -152,11 +152,9 @@ class _$PrincipalExitFenceRowViewSerializer
     PrincipalExitFenceRowView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

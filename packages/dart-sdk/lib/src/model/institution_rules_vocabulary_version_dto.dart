@@ -24,10 +24,8 @@ part 'institution_rules_vocabulary_version_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionRulesVocabularyVersionDto
     implements
-        Built<
-          InstitutionRulesVocabularyVersionDto,
-          InstitutionRulesVocabularyVersionDtoBuilder
-        > {
+        Built<InstitutionRulesVocabularyVersionDto,
+            InstitutionRulesVocabularyVersionDtoBuilder> {
   /// Leaf school (ADR-006).
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
@@ -55,9 +53,9 @@ abstract class InstitutionRulesVocabularyVersionDto
 
   InstitutionRulesVocabularyVersionDto._();
 
-  factory InstitutionRulesVocabularyVersionDto([
-    void updates(InstitutionRulesVocabularyVersionDtoBuilder b),
-  ]) = _$InstitutionRulesVocabularyVersionDto;
+  factory InstitutionRulesVocabularyVersionDto(
+          [void updates(InstitutionRulesVocabularyVersionDtoBuilder b)]) =
+      _$InstitutionRulesVocabularyVersionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionRulesVocabularyVersionDtoBuilder b) => b;
@@ -72,7 +70,7 @@ class _$InstitutionRulesVocabularyVersionDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionRulesVocabularyVersionDto,
-    _$InstitutionRulesVocabularyVersionDto,
+    _$InstitutionRulesVocabularyVersionDto
   ];
 
   @override
@@ -111,16 +109,14 @@ class _$InstitutionRulesVocabularyVersionDtoSerializer
     yield r'competencies';
     yield serializers.serialize(
       object.competencies,
-      specifiedType: const FullType(BuiltList, [
-        FullType(InstitutionRulesCompetencyDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(InstitutionRulesCompetencyDto)]),
     );
     yield r'result_terms';
     yield serializers.serialize(
       object.resultTerms,
-      specifiedType: const FullType(BuiltList, [
-        FullType(InstitutionRulesResultTermDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(InstitutionRulesResultTermDto)]),
     );
   }
 
@@ -130,11 +126,9 @@ class _$InstitutionRulesVocabularyVersionDtoSerializer
     InstitutionRulesVocabularyVersionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -187,18 +181,16 @@ class _$InstitutionRulesVocabularyVersionDtoSerializer
         case r'competencies':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(InstitutionRulesCompetencyDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(InstitutionRulesCompetencyDto)]),
           ) as BuiltList<InstitutionRulesCompetencyDto>;
           result.competencies.replace(valueDes);
           break;
         case r'result_terms':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(InstitutionRulesResultTermDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(InstitutionRulesResultTermDto)]),
           ) as BuiltList<InstitutionRulesResultTermDto>;
           result.resultTerms.replace(valueDes);
           break;

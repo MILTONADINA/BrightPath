@@ -16,10 +16,8 @@ part 'platform_currency_bucket_response_dto.g.dart';
 @BuiltValue()
 abstract class PlatformCurrencyBucketResponseDto
     implements
-        Built<
-          PlatformCurrencyBucketResponseDto,
-          PlatformCurrencyBucketResponseDtoBuilder
-        > {
+        Built<PlatformCurrencyBucketResponseDto,
+            PlatformCurrencyBucketResponseDtoBuilder> {
   @BuiltValueField(wireName: r'currency')
   String get currency;
 
@@ -29,9 +27,9 @@ abstract class PlatformCurrencyBucketResponseDto
 
   PlatformCurrencyBucketResponseDto._();
 
-  factory PlatformCurrencyBucketResponseDto([
-    void updates(PlatformCurrencyBucketResponseDtoBuilder b),
-  ]) = _$PlatformCurrencyBucketResponseDto;
+  factory PlatformCurrencyBucketResponseDto(
+          [void updates(PlatformCurrencyBucketResponseDtoBuilder b)]) =
+      _$PlatformCurrencyBucketResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PlatformCurrencyBucketResponseDtoBuilder b) => b;
@@ -46,7 +44,7 @@ class _$PlatformCurrencyBucketResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PlatformCurrencyBucketResponseDto,
-    _$PlatformCurrencyBucketResponseDto,
+    _$PlatformCurrencyBucketResponseDto
   ];
 
   @override
@@ -75,11 +73,9 @@ class _$PlatformCurrencyBucketResponseDtoSerializer
     PlatformCurrencyBucketResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

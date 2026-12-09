@@ -33,9 +33,9 @@ abstract class SendTestNotificationDto
 
   SendTestNotificationDto._();
 
-  factory SendTestNotificationDto([
-    void updates(SendTestNotificationDtoBuilder b),
-  ]) = _$SendTestNotificationDto;
+  factory SendTestNotificationDto(
+          [void updates(SendTestNotificationDtoBuilder b)]) =
+      _$SendTestNotificationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SendTestNotificationDtoBuilder b) => b;
@@ -50,7 +50,7 @@ class _$SendTestNotificationDtoSerializer
   @override
   final Iterable<Type> types = const [
     SendTestNotificationDto,
-    _$SendTestNotificationDto,
+    _$SendTestNotificationDto
   ];
 
   @override
@@ -86,11 +86,9 @@ class _$SendTestNotificationDtoSerializer
     SendTestNotificationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

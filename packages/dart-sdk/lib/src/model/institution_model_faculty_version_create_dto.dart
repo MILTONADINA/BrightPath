@@ -19,10 +19,8 @@ part 'institution_model_faculty_version_create_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelFacultyVersionCreateDto
     implements
-        Built<
-          InstitutionModelFacultyVersionCreateDto,
-          InstitutionModelFacultyVersionCreateDtoBuilder
-        > {
+        Built<InstitutionModelFacultyVersionCreateDto,
+            InstitutionModelFacultyVersionCreateDtoBuilder> {
   /// Client intent id (idempotency).
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -42,9 +40,9 @@ abstract class InstitutionModelFacultyVersionCreateDto
 
   InstitutionModelFacultyVersionCreateDto._();
 
-  factory InstitutionModelFacultyVersionCreateDto([
-    void updates(InstitutionModelFacultyVersionCreateDtoBuilder b),
-  ]) = _$InstitutionModelFacultyVersionCreateDto;
+  factory InstitutionModelFacultyVersionCreateDto(
+          [void updates(InstitutionModelFacultyVersionCreateDtoBuilder b)]) =
+      _$InstitutionModelFacultyVersionCreateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelFacultyVersionCreateDtoBuilder b) => b;
@@ -59,7 +57,7 @@ class _$InstitutionModelFacultyVersionCreateDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelFacultyVersionCreateDto,
-    _$InstitutionModelFacultyVersionCreateDto,
+    _$InstitutionModelFacultyVersionCreateDto
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$InstitutionModelFacultyVersionCreateDtoSerializer
     InstitutionModelFacultyVersionCreateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

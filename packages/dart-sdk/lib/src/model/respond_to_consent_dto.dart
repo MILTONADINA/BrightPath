@@ -39,7 +39,7 @@ class _$RespondToConsentDtoSerializer
   @override
   final Iterable<Type> types = const [
     RespondToConsentDto,
-    _$RespondToConsentDto,
+    _$RespondToConsentDto
   ];
 
   @override
@@ -63,11 +63,9 @@ class _$RespondToConsentDtoSerializer
     RespondToConsentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

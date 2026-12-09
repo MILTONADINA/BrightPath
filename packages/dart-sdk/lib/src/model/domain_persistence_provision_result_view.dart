@@ -21,10 +21,8 @@ part 'domain_persistence_provision_result_view.g.dart';
 @BuiltValue()
 abstract class DomainPersistenceProvisionResultView
     implements
-        Built<
-          DomainPersistenceProvisionResultView,
-          DomainPersistenceProvisionResultViewBuilder
-        > {
+        Built<DomainPersistenceProvisionResultView,
+            DomainPersistenceProvisionResultViewBuilder> {
   @BuiltValueField(wireName: r'tenant_id')
   String? get tenantId;
 
@@ -48,9 +46,9 @@ abstract class DomainPersistenceProvisionResultView
 
   DomainPersistenceProvisionResultView._();
 
-  factory DomainPersistenceProvisionResultView([
-    void updates(DomainPersistenceProvisionResultViewBuilder b),
-  ]) = _$DomainPersistenceProvisionResultView;
+  factory DomainPersistenceProvisionResultView(
+          [void updates(DomainPersistenceProvisionResultViewBuilder b)]) =
+      _$DomainPersistenceProvisionResultView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DomainPersistenceProvisionResultViewBuilder b) => b;
@@ -65,7 +63,7 @@ class _$DomainPersistenceProvisionResultViewSerializer
   @override
   final Iterable<Type> types = const [
     DomainPersistenceProvisionResultView,
-    _$DomainPersistenceProvisionResultView,
+    _$DomainPersistenceProvisionResultView
   ];
 
   @override
@@ -91,9 +89,8 @@ class _$DomainPersistenceProvisionResultViewSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        DomainPersistenceProvisionResultViewStateEnum,
-      ),
+      specifiedType:
+          const FullType(DomainPersistenceProvisionResultViewStateEnum),
     );
     if (object.recoveryHint != null) {
       yield r'recovery_hint';
@@ -107,8 +104,7 @@ class _$DomainPersistenceProvisionResultViewSerializer
       yield serializers.serialize(
         object.ownerState,
         specifiedType: const FullType.nullable(
-          DomainPersistenceProvisionResultViewOwnerStateEnum,
-        ),
+            DomainPersistenceProvisionResultViewOwnerStateEnum),
       );
     }
     if (object.ownerInvitationExpiresAt != null) {
@@ -126,11 +122,9 @@ class _$DomainPersistenceProvisionResultViewSerializer
     DomainPersistenceProvisionResultView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -163,9 +157,8 @@ class _$DomainPersistenceProvisionResultViewSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              DomainPersistenceProvisionResultViewStateEnum,
-            ),
+            specifiedType:
+                const FullType(DomainPersistenceProvisionResultViewStateEnum),
           ) as DomainPersistenceProvisionResultViewStateEnum;
           result.state = valueDes;
           break;
@@ -181,8 +174,7 @@ class _$DomainPersistenceProvisionResultViewSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              DomainPersistenceProvisionResultViewOwnerStateEnum,
-            ),
+                DomainPersistenceProvisionResultViewOwnerStateEnum),
           ) as DomainPersistenceProvisionResultViewOwnerStateEnum?;
           if (valueDes == null) continue;
           result.ownerState = valueDes;
@@ -239,10 +231,11 @@ class DomainPersistenceProvisionResultViewStateEnum extends EnumClass {
       _$domainPersistenceProvisionResultViewStateEnum_FAILED;
 
   static Serializer<DomainPersistenceProvisionResultViewStateEnum>
-  get serializer => _$domainPersistenceProvisionResultViewStateEnumSerializer;
+      get serializer =>
+          _$domainPersistenceProvisionResultViewStateEnumSerializer;
 
   const DomainPersistenceProvisionResultViewStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<DomainPersistenceProvisionResultViewStateEnum> get values =>
       _$domainPersistenceProvisionResultViewStateEnumValues;
@@ -254,7 +247,7 @@ class DomainPersistenceProvisionResultViewOwnerStateEnum extends EnumClass {
   /// Bootstrap owner: INVITED_NOT_ACCEPTED until the invitation is accepted; no principal exists before ACCEPTED
   @BuiltValueEnumConst(wireName: r'INVITED_NOT_ACCEPTED')
   static const DomainPersistenceProvisionResultViewOwnerStateEnum
-  INVITED_NOT_ACCEPTED =
+      INVITED_NOT_ACCEPTED =
       _$domainPersistenceProvisionResultViewOwnerStateEnum_INVITED_NOT_ACCEPTED;
 
   /// Bootstrap owner: INVITED_NOT_ACCEPTED until the invitation is accepted; no principal exists before ACCEPTED
@@ -265,19 +258,19 @@ class DomainPersistenceProvisionResultViewOwnerStateEnum extends EnumClass {
   /// Bootstrap owner: INVITED_NOT_ACCEPTED until the invitation is accepted; no principal exists before ACCEPTED
   @BuiltValueEnumConst(wireName: r'INVITATION_UNUSABLE')
   static const DomainPersistenceProvisionResultViewOwnerStateEnum
-  INVITATION_UNUSABLE =
+      INVITATION_UNUSABLE =
       _$domainPersistenceProvisionResultViewOwnerStateEnum_INVITATION_UNUSABLE;
 
   static Serializer<DomainPersistenceProvisionResultViewOwnerStateEnum>
-  get serializer =>
-      _$domainPersistenceProvisionResultViewOwnerStateEnumSerializer;
+      get serializer =>
+          _$domainPersistenceProvisionResultViewOwnerStateEnumSerializer;
 
   const DomainPersistenceProvisionResultViewOwnerStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<DomainPersistenceProvisionResultViewOwnerStateEnum>
-  get values => _$domainPersistenceProvisionResultViewOwnerStateEnumValues;
+      get values => _$domainPersistenceProvisionResultViewOwnerStateEnumValues;
   static DomainPersistenceProvisionResultViewOwnerStateEnum valueOf(
-    String name,
-  ) => _$domainPersistenceProvisionResultViewOwnerStateEnumValueOf(name);
+          String name) =>
+      _$domainPersistenceProvisionResultViewOwnerStateEnumValueOf(name);
 }

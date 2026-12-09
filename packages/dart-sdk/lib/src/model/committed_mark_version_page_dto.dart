@@ -28,9 +28,9 @@ abstract class CommittedMarkVersionPageDto
 
   CommittedMarkVersionPageDto._();
 
-  factory CommittedMarkVersionPageDto([
-    void updates(CommittedMarkVersionPageDtoBuilder b),
-  ]) = _$CommittedMarkVersionPageDto;
+  factory CommittedMarkVersionPageDto(
+          [void updates(CommittedMarkVersionPageDtoBuilder b)]) =
+      _$CommittedMarkVersionPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommittedMarkVersionPageDtoBuilder b) => b;
@@ -45,7 +45,7 @@ class _$CommittedMarkVersionPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommittedMarkVersionPageDto,
-    _$CommittedMarkVersionPageDto,
+    _$CommittedMarkVersionPageDto
   ];
 
   @override
@@ -59,9 +59,8 @@ class _$CommittedMarkVersionPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(CommittedMarkVersionDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(CommittedMarkVersionDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -76,11 +75,9 @@ class _$CommittedMarkVersionPageDtoSerializer
     CommittedMarkVersionPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -98,9 +95,8 @@ class _$CommittedMarkVersionPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CommittedMarkVersionDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(CommittedMarkVersionDto)]),
           ) as BuiltList<CommittedMarkVersionDto>;
           result.data.replace(valueDes);
           break;

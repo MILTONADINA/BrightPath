@@ -81,11 +81,9 @@ class _$DedupStaffDtoSerializer implements PrimitiveSerializer<DedupStaffDto> {
     DedupStaffDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

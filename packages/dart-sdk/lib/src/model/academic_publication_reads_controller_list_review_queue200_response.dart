@@ -20,10 +20,8 @@ part 'academic_publication_reads_controller_list_review_queue200_response.g.dart
 @BuiltValue()
 abstract class AcademicPublicationReadsControllerListReviewQueue200Response
     implements
-        Built<
-          AcademicPublicationReadsControllerListReviewQueue200Response,
-          AcademicPublicationReadsControllerListReviewQueue200ResponseBuilder
-        > {
+        Built<AcademicPublicationReadsControllerListReviewQueue200Response,
+            AcademicPublicationReadsControllerListReviewQueue200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,34 +36,33 @@ abstract class AcademicPublicationReadsControllerListReviewQueue200Response
 
   AcademicPublicationReadsControllerListReviewQueue200Response._();
 
-  factory AcademicPublicationReadsControllerListReviewQueue200Response([
-    void updates(
-      AcademicPublicationReadsControllerListReviewQueue200ResponseBuilder b,
-    ),
-  ]) = _$AcademicPublicationReadsControllerListReviewQueue200Response;
+  factory AcademicPublicationReadsControllerListReviewQueue200Response(
+          [void updates(
+              AcademicPublicationReadsControllerListReviewQueue200ResponseBuilder
+                  b)]) =
+      _$AcademicPublicationReadsControllerListReviewQueue200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AcademicPublicationReadsControllerListReviewQueue200ResponseBuilder b,
-  ) => b;
+          AcademicPublicationReadsControllerListReviewQueue200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    AcademicPublicationReadsControllerListReviewQueue200Response
-  >
-  get serializer =>
-      _$AcademicPublicationReadsControllerListReviewQueue200ResponseSerializer();
+          AcademicPublicationReadsControllerListReviewQueue200Response>
+      get serializer =>
+          _$AcademicPublicationReadsControllerListReviewQueue200ResponseSerializer();
 }
 
 class _$AcademicPublicationReadsControllerListReviewQueue200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AcademicPublicationReadsControllerListReviewQueue200Response
-        > {
+            AcademicPublicationReadsControllerListReviewQueue200Response> {
   @override
   final Iterable<Type> types = const [
     AcademicPublicationReadsControllerListReviewQueue200Response,
-    _$AcademicPublicationReadsControllerListReviewQueue200Response,
+    _$AcademicPublicationReadsControllerListReviewQueue200Response
   ];
 
   @override
@@ -109,11 +106,9 @@ class _$AcademicPublicationReadsControllerListReviewQueue200ResponseSerializer
     AcademicPublicationReadsControllerListReviewQueue200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -122,7 +117,7 @@ class _$AcademicPublicationReadsControllerListReviewQueue200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AcademicPublicationReadsControllerListReviewQueue200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -139,9 +134,8 @@ class _$AcademicPublicationReadsControllerListReviewQueue200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AcademicPublicationReviewQueuePageDto,
-            ),
+            specifiedType:
+                const FullType(AcademicPublicationReviewQueuePageDto),
           ) as AcademicPublicationReviewQueuePageDto;
           result.data.replace(valueDes);
           break;

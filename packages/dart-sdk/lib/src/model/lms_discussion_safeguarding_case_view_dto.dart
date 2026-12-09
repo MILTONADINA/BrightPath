@@ -16,10 +16,8 @@ part 'lms_discussion_safeguarding_case_view_dto.g.dart';
 @BuiltValue()
 abstract class LmsDiscussionSafeguardingCaseViewDto
     implements
-        Built<
-          LmsDiscussionSafeguardingCaseViewDto,
-          LmsDiscussionSafeguardingCaseViewDtoBuilder
-        > {
+        Built<LmsDiscussionSafeguardingCaseViewDto,
+            LmsDiscussionSafeguardingCaseViewDtoBuilder> {
   /// Opaque safeguarding case id
   @BuiltValueField(wireName: r'case_id')
   String get caseId;
@@ -29,9 +27,9 @@ abstract class LmsDiscussionSafeguardingCaseViewDto
 
   LmsDiscussionSafeguardingCaseViewDto._();
 
-  factory LmsDiscussionSafeguardingCaseViewDto([
-    void updates(LmsDiscussionSafeguardingCaseViewDtoBuilder b),
-  ]) = _$LmsDiscussionSafeguardingCaseViewDto;
+  factory LmsDiscussionSafeguardingCaseViewDto(
+          [void updates(LmsDiscussionSafeguardingCaseViewDtoBuilder b)]) =
+      _$LmsDiscussionSafeguardingCaseViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsDiscussionSafeguardingCaseViewDtoBuilder b) => b;
@@ -46,7 +44,7 @@ class _$LmsDiscussionSafeguardingCaseViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsDiscussionSafeguardingCaseViewDto,
-    _$LmsDiscussionSafeguardingCaseViewDto,
+    _$LmsDiscussionSafeguardingCaseViewDto
   ];
 
   @override
@@ -75,11 +73,9 @@ class _$LmsDiscussionSafeguardingCaseViewDtoSerializer
     LmsDiscussionSafeguardingCaseViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

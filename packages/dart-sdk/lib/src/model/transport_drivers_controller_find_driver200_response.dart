@@ -20,10 +20,8 @@ part 'transport_drivers_controller_find_driver200_response.g.dart';
 @BuiltValue()
 abstract class TransportDriversControllerFindDriver200Response
     implements
-        Built<
-          TransportDriversControllerFindDriver200Response,
-          TransportDriversControllerFindDriver200ResponseBuilder
-        > {
+        Built<TransportDriversControllerFindDriver200Response,
+            TransportDriversControllerFindDriver200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class TransportDriversControllerFindDriver200Response
 
   TransportDriversControllerFindDriver200Response._();
 
-  factory TransportDriversControllerFindDriver200Response([
-    void updates(TransportDriversControllerFindDriver200ResponseBuilder b),
-  ]) = _$TransportDriversControllerFindDriver200Response;
+  factory TransportDriversControllerFindDriver200Response(
+          [void updates(
+              TransportDriversControllerFindDriver200ResponseBuilder b)]) =
+      _$TransportDriversControllerFindDriver200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TransportDriversControllerFindDriver200ResponseBuilder b,
-  ) => b;
+          TransportDriversControllerFindDriver200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TransportDriversControllerFindDriver200Response>
-  get serializer =>
-      _$TransportDriversControllerFindDriver200ResponseSerializer();
+      get serializer =>
+          _$TransportDriversControllerFindDriver200ResponseSerializer();
 }
 
 class _$TransportDriversControllerFindDriver200ResponseSerializer
@@ -59,7 +58,7 @@ class _$TransportDriversControllerFindDriver200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TransportDriversControllerFindDriver200Response,
-    _$TransportDriversControllerFindDriver200Response,
+    _$TransportDriversControllerFindDriver200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$TransportDriversControllerFindDriver200ResponseSerializer
     TransportDriversControllerFindDriver200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

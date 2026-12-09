@@ -21,10 +21,8 @@ part 'platform_revenue_controller_get_revenue_by_country200_response.g.dart';
 @BuiltValue()
 abstract class PlatformRevenueControllerGetRevenueByCountry200Response
     implements
-        Built<
-          PlatformRevenueControllerGetRevenueByCountry200Response,
-          PlatformRevenueControllerGetRevenueByCountry200ResponseBuilder
-        > {
+        Built<PlatformRevenueControllerGetRevenueByCountry200Response,
+            PlatformRevenueControllerGetRevenueByCountry200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,32 +37,30 @@ abstract class PlatformRevenueControllerGetRevenueByCountry200Response
 
   PlatformRevenueControllerGetRevenueByCountry200Response._();
 
-  factory PlatformRevenueControllerGetRevenueByCountry200Response([
-    void updates(
-      PlatformRevenueControllerGetRevenueByCountry200ResponseBuilder b,
-    ),
-  ]) = _$PlatformRevenueControllerGetRevenueByCountry200Response;
+  factory PlatformRevenueControllerGetRevenueByCountry200Response(
+      [void updates(
+          PlatformRevenueControllerGetRevenueByCountry200ResponseBuilder
+              b)]) = _$PlatformRevenueControllerGetRevenueByCountry200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    PlatformRevenueControllerGetRevenueByCountry200ResponseBuilder b,
-  ) => b;
+          PlatformRevenueControllerGetRevenueByCountry200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PlatformRevenueControllerGetRevenueByCountry200Response>
-  get serializer =>
-      _$PlatformRevenueControllerGetRevenueByCountry200ResponseSerializer();
+      get serializer =>
+          _$PlatformRevenueControllerGetRevenueByCountry200ResponseSerializer();
 }
 
 class _$PlatformRevenueControllerGetRevenueByCountry200ResponseSerializer
     implements
         PrimitiveSerializer<
-          PlatformRevenueControllerGetRevenueByCountry200Response
-        > {
+            PlatformRevenueControllerGetRevenueByCountry200Response> {
   @override
   final Iterable<Type> types = const [
     PlatformRevenueControllerGetRevenueByCountry200Response,
-    _$PlatformRevenueControllerGetRevenueByCountry200Response,
+    _$PlatformRevenueControllerGetRevenueByCountry200Response
   ];
 
   @override
@@ -84,9 +80,8 @@ class _$PlatformRevenueControllerGetRevenueByCountry200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PlatformRevenueByCountryResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(PlatformRevenueByCountryResponseDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -110,11 +105,9 @@ class _$PlatformRevenueControllerGetRevenueByCountry200ResponseSerializer
     PlatformRevenueControllerGetRevenueByCountry200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,7 +116,7 @@ class _$PlatformRevenueControllerGetRevenueByCountry200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required PlatformRevenueControllerGetRevenueByCountry200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -140,9 +133,8 @@ class _$PlatformRevenueControllerGetRevenueByCountry200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PlatformRevenueByCountryResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PlatformRevenueByCountryResponseDto)]),
           ) as BuiltList<PlatformRevenueByCountryResponseDto>;
           result.data.replace(valueDes);
           break;

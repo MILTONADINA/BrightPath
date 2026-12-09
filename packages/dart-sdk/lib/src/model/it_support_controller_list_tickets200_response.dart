@@ -20,10 +20,8 @@ part 'it_support_controller_list_tickets200_response.g.dart';
 @BuiltValue()
 abstract class ItSupportControllerListTickets200Response
     implements
-        Built<
-          ItSupportControllerListTickets200Response,
-          ItSupportControllerListTickets200ResponseBuilder
-        > {
+        Built<ItSupportControllerListTickets200Response,
+            ItSupportControllerListTickets200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class ItSupportControllerListTickets200Response
 
   ItSupportControllerListTickets200Response._();
 
-  factory ItSupportControllerListTickets200Response([
-    void updates(ItSupportControllerListTickets200ResponseBuilder b),
-  ]) = _$ItSupportControllerListTickets200Response;
+  factory ItSupportControllerListTickets200Response(
+          [void updates(ItSupportControllerListTickets200ResponseBuilder b)]) =
+      _$ItSupportControllerListTickets200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ItSupportControllerListTickets200ResponseBuilder b) =>
@@ -56,7 +54,7 @@ class _$ItSupportControllerListTickets200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ItSupportControllerListTickets200Response,
-    _$ItSupportControllerListTickets200Response,
+    _$ItSupportControllerListTickets200Response
   ];
 
   @override
@@ -99,11 +97,9 @@ class _$ItSupportControllerListTickets200ResponseSerializer
     ItSupportControllerListTickets200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

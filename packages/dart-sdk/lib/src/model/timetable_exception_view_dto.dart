@@ -54,9 +54,9 @@ abstract class TimetableExceptionViewDto
 
   TimetableExceptionViewDto._();
 
-  factory TimetableExceptionViewDto([
-    void updates(TimetableExceptionViewDtoBuilder b),
-  ]) = _$TimetableExceptionViewDto;
+  factory TimetableExceptionViewDto(
+          [void updates(TimetableExceptionViewDtoBuilder b)]) =
+      _$TimetableExceptionViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TimetableExceptionViewDtoBuilder b) => b;
@@ -71,7 +71,7 @@ class _$TimetableExceptionViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     TimetableExceptionViewDto,
-    _$TimetableExceptionViewDto,
+    _$TimetableExceptionViewDto
   ];
 
   @override
@@ -135,11 +135,9 @@ class _$TimetableExceptionViewDtoSerializer
     TimetableExceptionViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

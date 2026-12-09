@@ -63,9 +63,9 @@ abstract class TertiaryExceptionViewDto
 
   TertiaryExceptionViewDto._();
 
-  factory TertiaryExceptionViewDto([
-    void updates(TertiaryExceptionViewDtoBuilder b),
-  ]) = _$TertiaryExceptionViewDto;
+  factory TertiaryExceptionViewDto(
+          [void updates(TertiaryExceptionViewDtoBuilder b)]) =
+      _$TertiaryExceptionViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryExceptionViewDtoBuilder b) => b;
@@ -80,7 +80,7 @@ class _$TertiaryExceptionViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryExceptionViewDto,
-    _$TertiaryExceptionViewDto,
+    _$TertiaryExceptionViewDto
   ];
 
   @override
@@ -160,11 +160,9 @@ class _$TertiaryExceptionViewDtoSerializer
     TertiaryExceptionViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

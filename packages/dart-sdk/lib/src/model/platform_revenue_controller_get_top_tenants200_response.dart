@@ -21,10 +21,8 @@ part 'platform_revenue_controller_get_top_tenants200_response.g.dart';
 @BuiltValue()
 abstract class PlatformRevenueControllerGetTopTenants200Response
     implements
-        Built<
-          PlatformRevenueControllerGetTopTenants200Response,
-          PlatformRevenueControllerGetTopTenants200ResponseBuilder
-        > {
+        Built<PlatformRevenueControllerGetTopTenants200Response,
+            PlatformRevenueControllerGetTopTenants200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,19 +37,20 @@ abstract class PlatformRevenueControllerGetTopTenants200Response
 
   PlatformRevenueControllerGetTopTenants200Response._();
 
-  factory PlatformRevenueControllerGetTopTenants200Response([
-    void updates(PlatformRevenueControllerGetTopTenants200ResponseBuilder b),
-  ]) = _$PlatformRevenueControllerGetTopTenants200Response;
+  factory PlatformRevenueControllerGetTopTenants200Response(
+          [void updates(
+              PlatformRevenueControllerGetTopTenants200ResponseBuilder b)]) =
+      _$PlatformRevenueControllerGetTopTenants200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    PlatformRevenueControllerGetTopTenants200ResponseBuilder b,
-  ) => b;
+          PlatformRevenueControllerGetTopTenants200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PlatformRevenueControllerGetTopTenants200Response>
-  get serializer =>
-      _$PlatformRevenueControllerGetTopTenants200ResponseSerializer();
+      get serializer =>
+          _$PlatformRevenueControllerGetTopTenants200ResponseSerializer();
 }
 
 class _$PlatformRevenueControllerGetTopTenants200ResponseSerializer
@@ -60,7 +59,7 @@ class _$PlatformRevenueControllerGetTopTenants200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     PlatformRevenueControllerGetTopTenants200Response,
-    _$PlatformRevenueControllerGetTopTenants200Response,
+    _$PlatformRevenueControllerGetTopTenants200Response
   ];
 
   @override
@@ -79,9 +78,8 @@ class _$PlatformRevenueControllerGetTopTenants200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PlatformTopTenantResponseDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(PlatformTopTenantResponseDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -105,11 +103,9 @@ class _$PlatformRevenueControllerGetTopTenants200ResponseSerializer
     PlatformRevenueControllerGetTopTenants200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,9 +130,8 @@ class _$PlatformRevenueControllerGetTopTenants200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PlatformTopTenantResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PlatformTopTenantResponseDto)]),
           ) as BuiltList<PlatformTopTenantResponseDto>;
           result.data.replace(valueDes);
           break;

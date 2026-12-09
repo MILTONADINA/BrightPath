@@ -27,10 +27,8 @@ part 'tertiary_registration_evaluate_response_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryRegistrationEvaluateResponseDto
     implements
-        Built<
-          TertiaryRegistrationEvaluateResponseDto,
-          TertiaryRegistrationEvaluateResponseDtoBuilder
-        > {
+        Built<TertiaryRegistrationEvaluateResponseDto,
+            TertiaryRegistrationEvaluateResponseDtoBuilder> {
   @BuiltValueField(wireName: r'status')
   TertiaryRegistrationEvaluateResponseDtoStatusEnum get status;
   // enum statusEnum {  evaluated,  };
@@ -63,9 +61,9 @@ abstract class TertiaryRegistrationEvaluateResponseDto
 
   TertiaryRegistrationEvaluateResponseDto._();
 
-  factory TertiaryRegistrationEvaluateResponseDto([
-    void updates(TertiaryRegistrationEvaluateResponseDtoBuilder b),
-  ]) = _$TertiaryRegistrationEvaluateResponseDto;
+  factory TertiaryRegistrationEvaluateResponseDto(
+          [void updates(TertiaryRegistrationEvaluateResponseDtoBuilder b)]) =
+      _$TertiaryRegistrationEvaluateResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryRegistrationEvaluateResponseDtoBuilder b) => b;
@@ -80,7 +78,7 @@ class _$TertiaryRegistrationEvaluateResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryRegistrationEvaluateResponseDto,
-    _$TertiaryRegistrationEvaluateResponseDto,
+    _$TertiaryRegistrationEvaluateResponseDto
   ];
 
   @override
@@ -94,9 +92,8 @@ class _$TertiaryRegistrationEvaluateResponseDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        TertiaryRegistrationEvaluateResponseDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(TertiaryRegistrationEvaluateResponseDtoStatusEnum),
     );
     yield r'student_id';
     yield serializers.serialize(
@@ -136,9 +133,8 @@ class _$TertiaryRegistrationEvaluateResponseDtoSerializer
     yield r'offerings';
     yield serializers.serialize(
       object.offerings,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryRegistrationEvaluateOfferingDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(TertiaryRegistrationEvaluateOfferingDto)]),
     );
   }
 
@@ -148,11 +144,9 @@ class _$TertiaryRegistrationEvaluateResponseDtoSerializer
     TertiaryRegistrationEvaluateResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -171,8 +165,7 @@ class _$TertiaryRegistrationEvaluateResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              TertiaryRegistrationEvaluateResponseDtoStatusEnum,
-            ),
+                TertiaryRegistrationEvaluateResponseDtoStatusEnum),
           ) as TertiaryRegistrationEvaluateResponseDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -207,18 +200,16 @@ class _$TertiaryRegistrationEvaluateResponseDtoSerializer
         case r'validated_versions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryRegistrationEvaluateVersionsDto,
-            ),
+            specifiedType:
+                const FullType(TertiaryRegistrationEvaluateVersionsDto),
           ) as TertiaryRegistrationEvaluateVersionsDto;
           result.validatedVersions.replace(valueDes);
           break;
         case r'window':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryRegistrationEvaluateWindowDto,
-            ),
+            specifiedType:
+                const FullType(TertiaryRegistrationEvaluateWindowDto),
           ) as TertiaryRegistrationEvaluateWindowDto;
           result.window.replace(valueDes);
           break;
@@ -232,9 +223,8 @@ class _$TertiaryRegistrationEvaluateResponseDtoSerializer
         case r'offerings':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryRegistrationEvaluateOfferingDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TertiaryRegistrationEvaluateOfferingDto)]),
           ) as BuiltList<TertiaryRegistrationEvaluateOfferingDto>;
           result.offerings.replace(valueDes);
           break;
@@ -273,15 +263,15 @@ class TertiaryRegistrationEvaluateResponseDtoStatusEnum extends EnumClass {
       _$tertiaryRegistrationEvaluateResponseDtoStatusEnum_evaluated;
 
   static Serializer<TertiaryRegistrationEvaluateResponseDtoStatusEnum>
-  get serializer =>
-      _$tertiaryRegistrationEvaluateResponseDtoStatusEnumSerializer;
+      get serializer =>
+          _$tertiaryRegistrationEvaluateResponseDtoStatusEnumSerializer;
 
   const TertiaryRegistrationEvaluateResponseDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TertiaryRegistrationEvaluateResponseDtoStatusEnum>
-  get values => _$tertiaryRegistrationEvaluateResponseDtoStatusEnumValues;
+      get values => _$tertiaryRegistrationEvaluateResponseDtoStatusEnumValues;
   static TertiaryRegistrationEvaluateResponseDtoStatusEnum valueOf(
-    String name,
-  ) => _$tertiaryRegistrationEvaluateResponseDtoStatusEnumValueOf(name);
+          String name) =>
+      _$tertiaryRegistrationEvaluateResponseDtoStatusEnumValueOf(name);
 }

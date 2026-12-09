@@ -30,9 +30,9 @@ abstract class WebhookSecretRevealDto
 
   WebhookSecretRevealDto._();
 
-  factory WebhookSecretRevealDto([
-    void updates(WebhookSecretRevealDtoBuilder b),
-  ]) = _$WebhookSecretRevealDto;
+  factory WebhookSecretRevealDto(
+          [void updates(WebhookSecretRevealDtoBuilder b)]) =
+      _$WebhookSecretRevealDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WebhookSecretRevealDtoBuilder b) => b;
@@ -47,7 +47,7 @@ class _$WebhookSecretRevealDtoSerializer
   @override
   final Iterable<Type> types = const [
     WebhookSecretRevealDto,
-    _$WebhookSecretRevealDto,
+    _$WebhookSecretRevealDto
   ];
 
   @override
@@ -83,11 +83,9 @@ class _$WebhookSecretRevealDtoSerializer
     WebhookSecretRevealDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

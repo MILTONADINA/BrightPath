@@ -17,10 +17,8 @@ part 'alumni_service_contribution_accepted_response_dto.g.dart';
 @BuiltValue()
 abstract class AlumniServiceContributionAcceptedResponseDto
     implements
-        Built<
-          AlumniServiceContributionAcceptedResponseDto,
-          AlumniServiceContributionAcceptedResponseDtoBuilder
-        > {
+        Built<AlumniServiceContributionAcceptedResponseDto,
+            AlumniServiceContributionAcceptedResponseDtoBuilder> {
   /// Acceptance id
   @BuiltValueField(wireName: r'id')
   String get id;
@@ -31,18 +29,20 @@ abstract class AlumniServiceContributionAcceptedResponseDto
 
   AlumniServiceContributionAcceptedResponseDto._();
 
-  factory AlumniServiceContributionAcceptedResponseDto([
-    void updates(AlumniServiceContributionAcceptedResponseDtoBuilder b),
-  ]) = _$AlumniServiceContributionAcceptedResponseDto;
+  factory AlumniServiceContributionAcceptedResponseDto(
+          [void updates(
+              AlumniServiceContributionAcceptedResponseDtoBuilder b)]) =
+      _$AlumniServiceContributionAcceptedResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniServiceContributionAcceptedResponseDtoBuilder b,
-  ) => b;
+          AlumniServiceContributionAcceptedResponseDtoBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniServiceContributionAcceptedResponseDto>
-  get serializer => _$AlumniServiceContributionAcceptedResponseDtoSerializer();
+      get serializer =>
+          _$AlumniServiceContributionAcceptedResponseDtoSerializer();
 }
 
 class _$AlumniServiceContributionAcceptedResponseDtoSerializer
@@ -51,7 +51,7 @@ class _$AlumniServiceContributionAcceptedResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniServiceContributionAcceptedResponseDto,
-    _$AlumniServiceContributionAcceptedResponseDto,
+    _$AlumniServiceContributionAcceptedResponseDto
   ];
 
   @override
@@ -70,9 +70,8 @@ class _$AlumniServiceContributionAcceptedResponseDtoSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        AlumniServiceContributionAcceptedResponseDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(AlumniServiceContributionAcceptedResponseDtoStateEnum),
     );
   }
 
@@ -82,11 +81,9 @@ class _$AlumniServiceContributionAcceptedResponseDtoSerializer
     AlumniServiceContributionAcceptedResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -112,8 +109,7 @@ class _$AlumniServiceContributionAcceptedResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AlumniServiceContributionAcceptedResponseDtoStateEnum,
-            ),
+                AlumniServiceContributionAcceptedResponseDtoStateEnum),
           ) as AlumniServiceContributionAcceptedResponseDtoStateEnum;
           result.state = valueDes;
           break;
@@ -152,15 +148,16 @@ class AlumniServiceContributionAcceptedResponseDtoStateEnum extends EnumClass {
       _$alumniServiceContributionAcceptedResponseDtoStateEnum_ACCEPTED;
 
   static Serializer<AlumniServiceContributionAcceptedResponseDtoStateEnum>
-  get serializer =>
-      _$alumniServiceContributionAcceptedResponseDtoStateEnumSerializer;
+      get serializer =>
+          _$alumniServiceContributionAcceptedResponseDtoStateEnumSerializer;
 
   const AlumniServiceContributionAcceptedResponseDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniServiceContributionAcceptedResponseDtoStateEnum>
-  get values => _$alumniServiceContributionAcceptedResponseDtoStateEnumValues;
+      get values =>
+          _$alumniServiceContributionAcceptedResponseDtoStateEnumValues;
   static AlumniServiceContributionAcceptedResponseDtoStateEnum valueOf(
-    String name,
-  ) => _$alumniServiceContributionAcceptedResponseDtoStateEnumValueOf(name);
+          String name) =>
+      _$alumniServiceContributionAcceptedResponseDtoStateEnumValueOf(name);
 }

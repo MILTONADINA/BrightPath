@@ -19,10 +19,8 @@ part 'university_tertiary_programme_draft_view.g.dart';
 @BuiltValue()
 abstract class UniversityTertiaryProgrammeDraftView
     implements
-        Built<
-          UniversityTertiaryProgrammeDraftView,
-          UniversityTertiaryProgrammeDraftViewBuilder
-        > {
+        Built<UniversityTertiaryProgrammeDraftView,
+            UniversityTertiaryProgrammeDraftViewBuilder> {
   @BuiltValueField(wireName: r'status')
   UniversityTertiaryProgrammeDraftViewStatusEnum get status;
   // enum statusEnum {  applied,  replayed,  };
@@ -38,9 +36,9 @@ abstract class UniversityTertiaryProgrammeDraftView
 
   UniversityTertiaryProgrammeDraftView._();
 
-  factory UniversityTertiaryProgrammeDraftView([
-    void updates(UniversityTertiaryProgrammeDraftViewBuilder b),
-  ]) = _$UniversityTertiaryProgrammeDraftView;
+  factory UniversityTertiaryProgrammeDraftView(
+          [void updates(UniversityTertiaryProgrammeDraftViewBuilder b)]) =
+      _$UniversityTertiaryProgrammeDraftView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityTertiaryProgrammeDraftViewBuilder b) => b;
@@ -55,7 +53,7 @@ class _$UniversityTertiaryProgrammeDraftViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityTertiaryProgrammeDraftView,
-    _$UniversityTertiaryProgrammeDraftView,
+    _$UniversityTertiaryProgrammeDraftView
   ];
 
   @override
@@ -69,9 +67,8 @@ class _$UniversityTertiaryProgrammeDraftViewSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        UniversityTertiaryProgrammeDraftViewStatusEnum,
-      ),
+      specifiedType:
+          const FullType(UniversityTertiaryProgrammeDraftViewStatusEnum),
     );
     yield r'programme_key';
     yield serializers.serialize(
@@ -96,11 +93,9 @@ class _$UniversityTertiaryProgrammeDraftViewSerializer
     UniversityTertiaryProgrammeDraftView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -118,9 +113,8 @@ class _$UniversityTertiaryProgrammeDraftViewSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityTertiaryProgrammeDraftViewStatusEnum,
-            ),
+            specifiedType:
+                const FullType(UniversityTertiaryProgrammeDraftViewStatusEnum),
           ) as UniversityTertiaryProgrammeDraftViewStatusEnum;
           result.status = valueDes;
           break;
@@ -183,10 +177,11 @@ class UniversityTertiaryProgrammeDraftViewStatusEnum extends EnumClass {
       _$universityTertiaryProgrammeDraftViewStatusEnum_replayed;
 
   static Serializer<UniversityTertiaryProgrammeDraftViewStatusEnum>
-  get serializer => _$universityTertiaryProgrammeDraftViewStatusEnumSerializer;
+      get serializer =>
+          _$universityTertiaryProgrammeDraftViewStatusEnumSerializer;
 
   const UniversityTertiaryProgrammeDraftViewStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UniversityTertiaryProgrammeDraftViewStatusEnum> get values =>
       _$universityTertiaryProgrammeDraftViewStatusEnumValues;

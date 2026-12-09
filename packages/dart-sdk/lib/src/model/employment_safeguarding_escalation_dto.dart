@@ -19,10 +19,8 @@ part 'employment_safeguarding_escalation_dto.g.dart';
 @BuiltValue()
 abstract class EmploymentSafeguardingEscalationDto
     implements
-        Built<
-          EmploymentSafeguardingEscalationDto,
-          EmploymentSafeguardingEscalationDtoBuilder
-        > {
+        Built<EmploymentSafeguardingEscalationDto,
+            EmploymentSafeguardingEscalationDtoBuilder> {
   /// Client-generated intent id; a replay returns the same escalation
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -45,9 +43,9 @@ abstract class EmploymentSafeguardingEscalationDto
 
   EmploymentSafeguardingEscalationDto._();
 
-  factory EmploymentSafeguardingEscalationDto([
-    void updates(EmploymentSafeguardingEscalationDtoBuilder b),
-  ]) = _$EmploymentSafeguardingEscalationDto;
+  factory EmploymentSafeguardingEscalationDto(
+          [void updates(EmploymentSafeguardingEscalationDtoBuilder b)]) =
+      _$EmploymentSafeguardingEscalationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentSafeguardingEscalationDtoBuilder b) => b;
@@ -62,7 +60,7 @@ class _$EmploymentSafeguardingEscalationDtoSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentSafeguardingEscalationDto,
-    _$EmploymentSafeguardingEscalationDto,
+    _$EmploymentSafeguardingEscalationDto
   ];
 
   @override
@@ -110,11 +108,9 @@ class _$EmploymentSafeguardingEscalationDtoSerializer
     EmploymentSafeguardingEscalationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

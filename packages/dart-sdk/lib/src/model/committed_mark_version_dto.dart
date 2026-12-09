@@ -44,9 +44,9 @@ abstract class CommittedMarkVersionDto
 
   CommittedMarkVersionDto._();
 
-  factory CommittedMarkVersionDto([
-    void updates(CommittedMarkVersionDtoBuilder b),
-  ]) = _$CommittedMarkVersionDto;
+  factory CommittedMarkVersionDto(
+          [void updates(CommittedMarkVersionDtoBuilder b)]) =
+      _$CommittedMarkVersionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommittedMarkVersionDtoBuilder b) => b;
@@ -61,7 +61,7 @@ class _$CommittedMarkVersionDtoSerializer
   @override
   final Iterable<Type> types = const [
     CommittedMarkVersionDto,
-    _$CommittedMarkVersionDto,
+    _$CommittedMarkVersionDto
   ];
 
   @override
@@ -96,9 +96,8 @@ class _$CommittedMarkVersionDtoSerializer
       yield r'versions';
       yield serializers.serialize(
         object.versions,
-        specifiedType: const FullType(BuiltList, [
-          FullType(CommittedMarkHistoryEntryDto),
-        ]),
+        specifiedType:
+            const FullType(BuiltList, [FullType(CommittedMarkHistoryEntryDto)]),
       );
     }
   }
@@ -109,11 +108,9 @@ class _$CommittedMarkVersionDtoSerializer
     CommittedMarkVersionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -138,18 +135,16 @@ class _$CommittedMarkVersionDtoSerializer
         case r'committed_status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CommittedMarkVersionDtoCommittedStatusEnum,
-            ),
+            specifiedType:
+                const FullType(CommittedMarkVersionDtoCommittedStatusEnum),
           ) as CommittedMarkVersionDtoCommittedStatusEnum;
           result.committedStatus = valueDes;
           break;
         case r'current_status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CommittedMarkVersionDtoCurrentStatusEnum,
-            ),
+            specifiedType:
+                const FullType(CommittedMarkVersionDtoCurrentStatusEnum),
           ) as CommittedMarkVersionDtoCurrentStatusEnum;
           result.currentStatus = valueDes;
           break;
@@ -163,9 +158,8 @@ class _$CommittedMarkVersionDtoSerializer
         case r'versions':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CommittedMarkHistoryEntryDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(CommittedMarkHistoryEntryDto)]),
           ) as BuiltList<CommittedMarkHistoryEntryDto>;
           result.versions.replace(valueDes);
           break;
@@ -215,7 +209,7 @@ class CommittedMarkVersionDtoCommittedStatusEnum extends EnumClass {
       _$committedMarkVersionDtoCommittedStatusEnum_EXCUSED;
 
   static Serializer<CommittedMarkVersionDtoCommittedStatusEnum>
-  get serializer => _$committedMarkVersionDtoCommittedStatusEnumSerializer;
+      get serializer => _$committedMarkVersionDtoCommittedStatusEnumSerializer;
 
   const CommittedMarkVersionDtoCommittedStatusEnum._(String name) : super(name);
 

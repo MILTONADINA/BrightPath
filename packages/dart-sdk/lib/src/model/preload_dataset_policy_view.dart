@@ -41,9 +41,9 @@ abstract class PreloadDatasetPolicyView
 
   PreloadDatasetPolicyView._();
 
-  factory PreloadDatasetPolicyView([
-    void updates(PreloadDatasetPolicyViewBuilder b),
-  ]) = _$PreloadDatasetPolicyView;
+  factory PreloadDatasetPolicyView(
+          [void updates(PreloadDatasetPolicyViewBuilder b)]) =
+      _$PreloadDatasetPolicyView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PreloadDatasetPolicyViewBuilder b) => b;
@@ -58,7 +58,7 @@ class _$PreloadDatasetPolicyViewSerializer
   @override
   final Iterable<Type> types = const [
     PreloadDatasetPolicyView,
-    _$PreloadDatasetPolicyView,
+    _$PreloadDatasetPolicyView
   ];
 
   @override
@@ -94,9 +94,8 @@ class _$PreloadDatasetPolicyViewSerializer
     yield r'reasons';
     yield serializers.serialize(
       object.reasons,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PreloadDatasetPolicyViewReasonsEnum),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(PreloadDatasetPolicyViewReasonsEnum)]),
     );
   }
 
@@ -106,11 +105,9 @@ class _$PreloadDatasetPolicyViewSerializer
     PreloadDatasetPolicyView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -157,9 +154,8 @@ class _$PreloadDatasetPolicyViewSerializer
         case r'reasons':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PreloadDatasetPolicyViewReasonsEnum),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PreloadDatasetPolicyViewReasonsEnum)]),
           ) as BuiltList<PreloadDatasetPolicyViewReasonsEnum>;
           result.reasons.replace(valueDes);
           break;

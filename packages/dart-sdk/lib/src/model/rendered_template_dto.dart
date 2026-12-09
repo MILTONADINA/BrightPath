@@ -57,7 +57,7 @@ class _$RenderedTemplateDtoSerializer
   @override
   final Iterable<Type> types = const [
     RenderedTemplateDto,
-    _$RenderedTemplateDto,
+    _$RenderedTemplateDto
   ];
 
   @override
@@ -105,11 +105,9 @@ class _$RenderedTemplateDtoSerializer
     RenderedTemplateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

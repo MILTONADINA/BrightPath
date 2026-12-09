@@ -20,10 +20,8 @@ part 'native_session_custody_storage_transfer_error_dto.g.dart';
 @BuiltValue()
 abstract class NativeSessionCustodyStorageTransferErrorDto
     implements
-        Built<
-          NativeSessionCustodyStorageTransferErrorDto,
-          NativeSessionCustodyStorageTransferErrorDtoBuilder
-        > {
+        Built<NativeSessionCustodyStorageTransferErrorDto,
+            NativeSessionCustodyStorageTransferErrorDtoBuilder> {
   @BuiltValueField(wireName: r'code')
   NativeSessionCustodyStorageTransferErrorCode get code;
   // enum codeEnum {  STORAGE.TRANSFER.LEGACY_UPLOAD_DISABLED,  STORAGE.TRANSFER.CLIENT_PATH_REFUSED,  STORAGE.TRANSFER.RESERVATION_NOT_FOUND,  STORAGE.TRANSFER.AUTHORITY_URL_REFUSED,  STORAGE.PROXY.BOUNDARY_DENIED,  };
@@ -36,9 +34,10 @@ abstract class NativeSessionCustodyStorageTransferErrorDto
 
   NativeSessionCustodyStorageTransferErrorDto._();
 
-  factory NativeSessionCustodyStorageTransferErrorDto([
-    void updates(NativeSessionCustodyStorageTransferErrorDtoBuilder b),
-  ]) = _$NativeSessionCustodyStorageTransferErrorDto;
+  factory NativeSessionCustodyStorageTransferErrorDto(
+          [void updates(
+              NativeSessionCustodyStorageTransferErrorDtoBuilder b)]) =
+      _$NativeSessionCustodyStorageTransferErrorDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(NativeSessionCustodyStorageTransferErrorDtoBuilder b) =>
@@ -46,7 +45,8 @@ abstract class NativeSessionCustodyStorageTransferErrorDto
 
   @BuiltValueSerializer(custom: true)
   static Serializer<NativeSessionCustodyStorageTransferErrorDto>
-  get serializer => _$NativeSessionCustodyStorageTransferErrorDtoSerializer();
+      get serializer =>
+          _$NativeSessionCustodyStorageTransferErrorDtoSerializer();
 }
 
 class _$NativeSessionCustodyStorageTransferErrorDtoSerializer
@@ -55,7 +55,7 @@ class _$NativeSessionCustodyStorageTransferErrorDtoSerializer
   @override
   final Iterable<Type> types = const [
     NativeSessionCustodyStorageTransferErrorDto,
-    _$NativeSessionCustodyStorageTransferErrorDto,
+    _$NativeSessionCustodyStorageTransferErrorDto
   ];
 
   @override
@@ -69,9 +69,8 @@ class _$NativeSessionCustodyStorageTransferErrorDtoSerializer
     yield r'code';
     yield serializers.serialize(
       object.code,
-      specifiedType: const FullType(
-        NativeSessionCustodyStorageTransferErrorCode,
-      ),
+      specifiedType:
+          const FullType(NativeSessionCustodyStorageTransferErrorCode),
     );
     yield r'message';
     yield serializers.serialize(
@@ -83,10 +82,8 @@ class _$NativeSessionCustodyStorageTransferErrorDtoSerializer
         ? null
         : serializers.serialize(
             object.details,
-            specifiedType: const FullType.nullable(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           );
   }
 
@@ -96,11 +93,9 @@ class _$NativeSessionCustodyStorageTransferErrorDtoSerializer
     NativeSessionCustodyStorageTransferErrorDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -118,9 +113,8 @@ class _$NativeSessionCustodyStorageTransferErrorDtoSerializer
         case r'code':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              NativeSessionCustodyStorageTransferErrorCode,
-            ),
+            specifiedType:
+                const FullType(NativeSessionCustodyStorageTransferErrorCode),
           ) as NativeSessionCustodyStorageTransferErrorCode;
           result.code = valueDes;
           break;
@@ -134,10 +128,8 @@ class _$NativeSessionCustodyStorageTransferErrorDtoSerializer
         case r'details':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType.nullable(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>?;
           if (valueDes == null) continue;
           result.details.replace(valueDes);

@@ -15,18 +15,16 @@ part 'university_exam_report_suppression_view.g.dart';
 @BuiltValue()
 abstract class UniversityExamReportSuppressionView
     implements
-        Built<
-          UniversityExamReportSuppressionView,
-          UniversityExamReportSuppressionViewBuilder
-        > {
+        Built<UniversityExamReportSuppressionView,
+            UniversityExamReportSuppressionViewBuilder> {
   @BuiltValueField(wireName: r'min_cohort_size')
   int get minCohortSize;
 
   UniversityExamReportSuppressionView._();
 
-  factory UniversityExamReportSuppressionView([
-    void updates(UniversityExamReportSuppressionViewBuilder b),
-  ]) = _$UniversityExamReportSuppressionView;
+  factory UniversityExamReportSuppressionView(
+          [void updates(UniversityExamReportSuppressionViewBuilder b)]) =
+      _$UniversityExamReportSuppressionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityExamReportSuppressionViewBuilder b) => b;
@@ -41,7 +39,7 @@ class _$UniversityExamReportSuppressionViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamReportSuppressionView,
-    _$UniversityExamReportSuppressionView,
+    _$UniversityExamReportSuppressionView
   ];
 
   @override
@@ -65,11 +63,9 @@ class _$UniversityExamReportSuppressionViewSerializer
     UniversityExamReportSuppressionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

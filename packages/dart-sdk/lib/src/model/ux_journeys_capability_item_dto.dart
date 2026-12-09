@@ -32,9 +32,9 @@ abstract class UxJourneysCapabilityItemDto
 
   UxJourneysCapabilityItemDto._();
 
-  factory UxJourneysCapabilityItemDto([
-    void updates(UxJourneysCapabilityItemDtoBuilder b),
-  ]) = _$UxJourneysCapabilityItemDto;
+  factory UxJourneysCapabilityItemDto(
+          [void updates(UxJourneysCapabilityItemDtoBuilder b)]) =
+      _$UxJourneysCapabilityItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UxJourneysCapabilityItemDtoBuilder b) => b;
@@ -49,7 +49,7 @@ class _$UxJourneysCapabilityItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     UxJourneysCapabilityItemDto,
-    _$UxJourneysCapabilityItemDto,
+    _$UxJourneysCapabilityItemDto
   ];
 
   @override
@@ -68,9 +68,8 @@ class _$UxJourneysCapabilityItemDtoSerializer
     yield r'release_state';
     yield serializers.serialize(
       object.releaseState,
-      specifiedType: const FullType(
-        UxJourneysCapabilityItemDtoReleaseStateEnum,
-      ),
+      specifiedType:
+          const FullType(UxJourneysCapabilityItemDtoReleaseStateEnum),
     );
     yield r'reason_code';
     yield serializers.serialize(
@@ -85,11 +84,9 @@ class _$UxJourneysCapabilityItemDtoSerializer
     UxJourneysCapabilityItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -114,9 +111,8 @@ class _$UxJourneysCapabilityItemDtoSerializer
         case r'release_state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UxJourneysCapabilityItemDtoReleaseStateEnum,
-            ),
+            specifiedType:
+                const FullType(UxJourneysCapabilityItemDtoReleaseStateEnum),
           ) as UxJourneysCapabilityItemDtoReleaseStateEnum;
           result.releaseState = valueDes;
           break;
@@ -162,10 +158,10 @@ class UxJourneysCapabilityItemDtoReleaseStateEnum extends EnumClass {
       _$uxJourneysCapabilityItemDtoReleaseStateEnum_ADMITTED;
 
   static Serializer<UxJourneysCapabilityItemDtoReleaseStateEnum>
-  get serializer => _$uxJourneysCapabilityItemDtoReleaseStateEnumSerializer;
+      get serializer => _$uxJourneysCapabilityItemDtoReleaseStateEnumSerializer;
 
   const UxJourneysCapabilityItemDtoReleaseStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UxJourneysCapabilityItemDtoReleaseStateEnum> get values =>
       _$uxJourneysCapabilityItemDtoReleaseStateEnumValues;

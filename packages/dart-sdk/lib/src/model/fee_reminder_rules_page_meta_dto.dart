@@ -41,9 +41,9 @@ abstract class FeeReminderRulesPageMetaDto
 
   FeeReminderRulesPageMetaDto._();
 
-  factory FeeReminderRulesPageMetaDto([
-    void updates(FeeReminderRulesPageMetaDtoBuilder b),
-  ]) = _$FeeReminderRulesPageMetaDto;
+  factory FeeReminderRulesPageMetaDto(
+          [void updates(FeeReminderRulesPageMetaDtoBuilder b)]) =
+      _$FeeReminderRulesPageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FeeReminderRulesPageMetaDtoBuilder b) => b;
@@ -58,7 +58,7 @@ class _$FeeReminderRulesPageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     FeeReminderRulesPageMetaDto,
-    _$FeeReminderRulesPageMetaDto,
+    _$FeeReminderRulesPageMetaDto
   ];
 
   @override
@@ -109,11 +109,9 @@ class _$FeeReminderRulesPageMetaDtoSerializer
     FeeReminderRulesPageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

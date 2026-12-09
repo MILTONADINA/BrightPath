@@ -21,10 +21,8 @@ part 'tertiary_admission_case_command_view.g.dart';
 @BuiltValue()
 abstract class TertiaryAdmissionCaseCommandView
     implements
-        Built<
-          TertiaryAdmissionCaseCommandView,
-          TertiaryAdmissionCaseCommandViewBuilder
-        > {
+        Built<TertiaryAdmissionCaseCommandView,
+            TertiaryAdmissionCaseCommandViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -48,9 +46,9 @@ abstract class TertiaryAdmissionCaseCommandView
 
   TertiaryAdmissionCaseCommandView._();
 
-  factory TertiaryAdmissionCaseCommandView([
-    void updates(TertiaryAdmissionCaseCommandViewBuilder b),
-  ]) = _$TertiaryAdmissionCaseCommandView;
+  factory TertiaryAdmissionCaseCommandView(
+          [void updates(TertiaryAdmissionCaseCommandViewBuilder b)]) =
+      _$TertiaryAdmissionCaseCommandView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryAdmissionCaseCommandViewBuilder b) => b;
@@ -65,7 +63,7 @@ class _$TertiaryAdmissionCaseCommandViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryAdmissionCaseCommandView,
-    _$TertiaryAdmissionCaseCommandView,
+    _$TertiaryAdmissionCaseCommandView
   ];
 
   @override
@@ -119,11 +117,9 @@ class _$TertiaryAdmissionCaseCommandViewSerializer
     TertiaryAdmissionCaseCommandView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

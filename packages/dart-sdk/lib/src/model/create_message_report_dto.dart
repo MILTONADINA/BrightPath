@@ -42,9 +42,9 @@ abstract class CreateMessageReportDto
 
   CreateMessageReportDto._();
 
-  factory CreateMessageReportDto([
-    void updates(CreateMessageReportDtoBuilder b),
-  ]) = _$CreateMessageReportDto;
+  factory CreateMessageReportDto(
+          [void updates(CreateMessageReportDtoBuilder b)]) =
+      _$CreateMessageReportDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateMessageReportDtoBuilder b) => b;
@@ -59,7 +59,7 @@ class _$CreateMessageReportDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateMessageReportDto,
-    _$CreateMessageReportDto,
+    _$CreateMessageReportDto
   ];
 
   @override
@@ -103,11 +103,9 @@ class _$CreateMessageReportDtoSerializer
     CreateMessageReportDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

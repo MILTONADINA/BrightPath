@@ -20,10 +20,8 @@ part 'award_projection_controller_activate_rule201_response.g.dart';
 @BuiltValue()
 abstract class AwardProjectionControllerActivateRule201Response
     implements
-        Built<
-          AwardProjectionControllerActivateRule201Response,
-          AwardProjectionControllerActivateRule201ResponseBuilder
-        > {
+        Built<AwardProjectionControllerActivateRule201Response,
+            AwardProjectionControllerActivateRule201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AwardProjectionControllerActivateRule201Response
 
   AwardProjectionControllerActivateRule201Response._();
 
-  factory AwardProjectionControllerActivateRule201Response([
-    void updates(AwardProjectionControllerActivateRule201ResponseBuilder b),
-  ]) = _$AwardProjectionControllerActivateRule201Response;
+  factory AwardProjectionControllerActivateRule201Response(
+          [void updates(
+              AwardProjectionControllerActivateRule201ResponseBuilder b)]) =
+      _$AwardProjectionControllerActivateRule201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AwardProjectionControllerActivateRule201ResponseBuilder b,
-  ) => b;
+          AwardProjectionControllerActivateRule201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AwardProjectionControllerActivateRule201Response>
-  get serializer =>
-      _$AwardProjectionControllerActivateRule201ResponseSerializer();
+      get serializer =>
+          _$AwardProjectionControllerActivateRule201ResponseSerializer();
 }
 
 class _$AwardProjectionControllerActivateRule201ResponseSerializer
@@ -59,7 +58,7 @@ class _$AwardProjectionControllerActivateRule201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AwardProjectionControllerActivateRule201Response,
-    _$AwardProjectionControllerActivateRule201Response,
+    _$AwardProjectionControllerActivateRule201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AwardProjectionControllerActivateRule201ResponseSerializer
     AwardProjectionControllerActivateRule201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -20,10 +20,8 @@ part 'transport_route_stops_controller_add_route_stop201_response.g.dart';
 @BuiltValue()
 abstract class TransportRouteStopsControllerAddRouteStop201Response
     implements
-        Built<
-          TransportRouteStopsControllerAddRouteStop201Response,
-          TransportRouteStopsControllerAddRouteStop201ResponseBuilder
-        > {
+        Built<TransportRouteStopsControllerAddRouteStop201Response,
+            TransportRouteStopsControllerAddRouteStop201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class TransportRouteStopsControllerAddRouteStop201Response
 
   TransportRouteStopsControllerAddRouteStop201Response._();
 
-  factory TransportRouteStopsControllerAddRouteStop201Response([
-    void updates(TransportRouteStopsControllerAddRouteStop201ResponseBuilder b),
-  ]) = _$TransportRouteStopsControllerAddRouteStop201Response;
+  factory TransportRouteStopsControllerAddRouteStop201Response(
+          [void updates(
+              TransportRouteStopsControllerAddRouteStop201ResponseBuilder b)]) =
+      _$TransportRouteStopsControllerAddRouteStop201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TransportRouteStopsControllerAddRouteStop201ResponseBuilder b,
-  ) => b;
+          TransportRouteStopsControllerAddRouteStop201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TransportRouteStopsControllerAddRouteStop201Response>
-  get serializer =>
-      _$TransportRouteStopsControllerAddRouteStop201ResponseSerializer();
+      get serializer =>
+          _$TransportRouteStopsControllerAddRouteStop201ResponseSerializer();
 }
 
 class _$TransportRouteStopsControllerAddRouteStop201ResponseSerializer
     implements
         PrimitiveSerializer<
-          TransportRouteStopsControllerAddRouteStop201Response
-        > {
+            TransportRouteStopsControllerAddRouteStop201Response> {
   @override
   final Iterable<Type> types = const [
     TransportRouteStopsControllerAddRouteStop201Response,
-    _$TransportRouteStopsControllerAddRouteStop201Response,
+    _$TransportRouteStopsControllerAddRouteStop201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$TransportRouteStopsControllerAddRouteStop201ResponseSerializer
     TransportRouteStopsControllerAddRouteStop201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

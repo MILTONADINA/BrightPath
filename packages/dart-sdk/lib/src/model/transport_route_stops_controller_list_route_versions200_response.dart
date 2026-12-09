@@ -20,10 +20,8 @@ part 'transport_route_stops_controller_list_route_versions200_response.g.dart';
 @BuiltValue()
 abstract class TransportRouteStopsControllerListRouteVersions200Response
     implements
-        Built<
-          TransportRouteStopsControllerListRouteVersions200Response,
-          TransportRouteStopsControllerListRouteVersions200ResponseBuilder
-        > {
+        Built<TransportRouteStopsControllerListRouteVersions200Response,
+            TransportRouteStopsControllerListRouteVersions200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,31 @@ abstract class TransportRouteStopsControllerListRouteVersions200Response
 
   TransportRouteStopsControllerListRouteVersions200Response._();
 
-  factory TransportRouteStopsControllerListRouteVersions200Response([
-    void updates(
-      TransportRouteStopsControllerListRouteVersions200ResponseBuilder b,
-    ),
-  ]) = _$TransportRouteStopsControllerListRouteVersions200Response;
+  factory TransportRouteStopsControllerListRouteVersions200Response(
+          [void updates(
+              TransportRouteStopsControllerListRouteVersions200ResponseBuilder
+                  b)]) =
+      _$TransportRouteStopsControllerListRouteVersions200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TransportRouteStopsControllerListRouteVersions200ResponseBuilder b,
-  ) => b;
+          TransportRouteStopsControllerListRouteVersions200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TransportRouteStopsControllerListRouteVersions200Response>
-  get serializer =>
-      _$TransportRouteStopsControllerListRouteVersions200ResponseSerializer();
+      get serializer =>
+          _$TransportRouteStopsControllerListRouteVersions200ResponseSerializer();
 }
 
 class _$TransportRouteStopsControllerListRouteVersions200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TransportRouteStopsControllerListRouteVersions200Response
-        > {
+            TransportRouteStopsControllerListRouteVersions200Response> {
   @override
   final Iterable<Type> types = const [
     TransportRouteStopsControllerListRouteVersions200Response,
-    _$TransportRouteStopsControllerListRouteVersions200Response,
+    _$TransportRouteStopsControllerListRouteVersions200Response
   ];
 
   @override
@@ -107,11 +104,9 @@ class _$TransportRouteStopsControllerListRouteVersions200ResponseSerializer
     TransportRouteStopsControllerListRouteVersions200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +115,7 @@ class _$TransportRouteStopsControllerListRouteVersions200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TransportRouteStopsControllerListRouteVersions200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

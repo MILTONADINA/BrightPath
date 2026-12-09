@@ -18,10 +18,8 @@ part 'employment_complaint_routing_view.g.dart';
 @BuiltValue()
 abstract class EmploymentComplaintRoutingView
     implements
-        Built<
-          EmploymentComplaintRoutingView,
-          EmploymentComplaintRoutingViewBuilder
-        > {
+        Built<EmploymentComplaintRoutingView,
+            EmploymentComplaintRoutingViewBuilder> {
   @BuiltValueField(wireName: r'event')
   EmploymentComplaintEventView get event;
 
@@ -30,9 +28,9 @@ abstract class EmploymentComplaintRoutingView
 
   EmploymentComplaintRoutingView._();
 
-  factory EmploymentComplaintRoutingView([
-    void updates(EmploymentComplaintRoutingViewBuilder b),
-  ]) = _$EmploymentComplaintRoutingView;
+  factory EmploymentComplaintRoutingView(
+          [void updates(EmploymentComplaintRoutingViewBuilder b)]) =
+      _$EmploymentComplaintRoutingView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentComplaintRoutingViewBuilder b) => b;
@@ -47,7 +45,7 @@ class _$EmploymentComplaintRoutingViewSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentComplaintRoutingView,
-    _$EmploymentComplaintRoutingView,
+    _$EmploymentComplaintRoutingView
   ];
 
   @override
@@ -76,11 +74,9 @@ class _$EmploymentComplaintRoutingViewSerializer
     EmploymentComplaintRoutingView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

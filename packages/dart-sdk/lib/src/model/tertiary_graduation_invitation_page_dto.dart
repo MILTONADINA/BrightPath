@@ -18,10 +18,8 @@ part 'tertiary_graduation_invitation_page_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryGraduationInvitationPageDto
     implements
-        Built<
-          TertiaryGraduationInvitationPageDto,
-          TertiaryGraduationInvitationPageDtoBuilder
-        > {
+        Built<TertiaryGraduationInvitationPageDto,
+            TertiaryGraduationInvitationPageDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<TertiaryGraduationInvitationDto> get data;
 
@@ -30,9 +28,9 @@ abstract class TertiaryGraduationInvitationPageDto
 
   TertiaryGraduationInvitationPageDto._();
 
-  factory TertiaryGraduationInvitationPageDto([
-    void updates(TertiaryGraduationInvitationPageDtoBuilder b),
-  ]) = _$TertiaryGraduationInvitationPageDto;
+  factory TertiaryGraduationInvitationPageDto(
+          [void updates(TertiaryGraduationInvitationPageDtoBuilder b)]) =
+      _$TertiaryGraduationInvitationPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryGraduationInvitationPageDtoBuilder b) => b;
@@ -47,7 +45,7 @@ class _$TertiaryGraduationInvitationPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryGraduationInvitationPageDto,
-    _$TertiaryGraduationInvitationPageDto,
+    _$TertiaryGraduationInvitationPageDto
   ];
 
   @override
@@ -61,9 +59,8 @@ class _$TertiaryGraduationInvitationPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(TertiaryGraduationInvitationDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(TertiaryGraduationInvitationDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -80,11 +77,9 @@ class _$TertiaryGraduationInvitationPageDtoSerializer
     TertiaryGraduationInvitationPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -102,9 +97,8 @@ class _$TertiaryGraduationInvitationPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryGraduationInvitationDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(TertiaryGraduationInvitationDto)]),
           ) as BuiltList<TertiaryGraduationInvitationDto>;
           result.data.replace(valueDes);
           break;

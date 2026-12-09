@@ -37,7 +37,7 @@ class _$CancelAllocationDtoSerializer
   @override
   final Iterable<Type> types = const [
     CancelAllocationDto,
-    _$CancelAllocationDto,
+    _$CancelAllocationDto
   ];
 
   @override
@@ -61,11 +61,9 @@ class _$CancelAllocationDtoSerializer
     CancelAllocationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

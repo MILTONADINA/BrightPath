@@ -38,9 +38,9 @@ abstract class LearnerOnboardResultDto
 
   LearnerOnboardResultDto._();
 
-  factory LearnerOnboardResultDto([
-    void updates(LearnerOnboardResultDtoBuilder b),
-  ]) = _$LearnerOnboardResultDto;
+  factory LearnerOnboardResultDto(
+          [void updates(LearnerOnboardResultDtoBuilder b)]) =
+      _$LearnerOnboardResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LearnerOnboardResultDtoBuilder b) => b;
@@ -55,7 +55,7 @@ class _$LearnerOnboardResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     LearnerOnboardResultDto,
-    _$LearnerOnboardResultDto,
+    _$LearnerOnboardResultDto
   ];
 
   @override
@@ -98,11 +98,9 @@ class _$LearnerOnboardResultDtoSerializer
     LearnerOnboardResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,9 +132,8 @@ class _$LearnerOnboardResultDtoSerializer
         case r'learner_action':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LearnerOnboardResultDtoLearnerActionEnum,
-            ),
+            specifiedType:
+                const FullType(LearnerOnboardResultDtoLearnerActionEnum),
           ) as LearnerOnboardResultDtoLearnerActionEnum;
           result.learnerAction = valueDes;
           break;

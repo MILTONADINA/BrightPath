@@ -23,10 +23,8 @@ part 'saas_lifecycle_renewal_due_row_dto.g.dart';
 @BuiltValue()
 abstract class SaasLifecycleRenewalDueRowDto
     implements
-        Built<
-          SaasLifecycleRenewalDueRowDto,
-          SaasLifecycleRenewalDueRowDtoBuilder
-        > {
+        Built<SaasLifecycleRenewalDueRowDto,
+            SaasLifecycleRenewalDueRowDtoBuilder> {
   @BuiltValueField(wireName: r'subscription_id')
   String get subscriptionId;
 
@@ -56,9 +54,9 @@ abstract class SaasLifecycleRenewalDueRowDto
 
   SaasLifecycleRenewalDueRowDto._();
 
-  factory SaasLifecycleRenewalDueRowDto([
-    void updates(SaasLifecycleRenewalDueRowDtoBuilder b),
-  ]) = _$SaasLifecycleRenewalDueRowDto;
+  factory SaasLifecycleRenewalDueRowDto(
+          [void updates(SaasLifecycleRenewalDueRowDtoBuilder b)]) =
+      _$SaasLifecycleRenewalDueRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SaasLifecycleRenewalDueRowDtoBuilder b) => b;
@@ -73,7 +71,7 @@ class _$SaasLifecycleRenewalDueRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     SaasLifecycleRenewalDueRowDto,
-    _$SaasLifecycleRenewalDueRowDto,
+    _$SaasLifecycleRenewalDueRowDto
   ];
 
   @override
@@ -145,11 +143,9 @@ class _$SaasLifecycleRenewalDueRowDtoSerializer
     SaasLifecycleRenewalDueRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

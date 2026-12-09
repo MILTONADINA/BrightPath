@@ -28,9 +28,9 @@ abstract class PrivacyClosureCopyView
 
   PrivacyClosureCopyView._();
 
-  factory PrivacyClosureCopyView([
-    void updates(PrivacyClosureCopyViewBuilder b),
-  ]) = _$PrivacyClosureCopyView;
+  factory PrivacyClosureCopyView(
+          [void updates(PrivacyClosureCopyViewBuilder b)]) =
+      _$PrivacyClosureCopyView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyClosureCopyViewBuilder b) => b;
@@ -45,7 +45,7 @@ class _$PrivacyClosureCopyViewSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyClosureCopyView,
-    _$PrivacyClosureCopyView,
+    _$PrivacyClosureCopyView
   ];
 
   @override
@@ -81,11 +81,9 @@ class _$PrivacyClosureCopyViewSerializer
     PrivacyClosureCopyView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

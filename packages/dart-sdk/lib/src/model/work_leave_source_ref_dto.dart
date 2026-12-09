@@ -29,9 +29,8 @@ abstract class WorkLeaveSourceRefDto
 
   WorkLeaveSourceRefDto._();
 
-  factory WorkLeaveSourceRefDto([
-    void updates(WorkLeaveSourceRefDtoBuilder b),
-  ]) = _$WorkLeaveSourceRefDto;
+  factory WorkLeaveSourceRefDto(
+      [void updates(WorkLeaveSourceRefDtoBuilder b)]) = _$WorkLeaveSourceRefDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WorkLeaveSourceRefDtoBuilder b) => b;
@@ -46,7 +45,7 @@ class _$WorkLeaveSourceRefDtoSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeaveSourceRefDto,
-    _$WorkLeaveSourceRefDto,
+    _$WorkLeaveSourceRefDto
   ];
 
   @override
@@ -80,11 +79,9 @@ class _$WorkLeaveSourceRefDtoSerializer
     WorkLeaveSourceRefDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

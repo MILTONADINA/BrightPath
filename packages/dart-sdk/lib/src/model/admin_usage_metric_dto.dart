@@ -48,7 +48,7 @@ class _$AdminUsageMetricDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdminUsageMetricDto,
-    _$AdminUsageMetricDto,
+    _$AdminUsageMetricDto
   ];
 
   @override
@@ -84,11 +84,9 @@ class _$AdminUsageMetricDtoSerializer
     AdminUsageMetricDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

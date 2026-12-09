@@ -20,10 +20,8 @@ part 'audit_integrity_controller_search200_response.g.dart';
 @BuiltValue()
 abstract class AuditIntegrityControllerSearch200Response
     implements
-        Built<
-          AuditIntegrityControllerSearch200Response,
-          AuditIntegrityControllerSearch200ResponseBuilder
-        > {
+        Built<AuditIntegrityControllerSearch200Response,
+            AuditIntegrityControllerSearch200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class AuditIntegrityControllerSearch200Response
 
   AuditIntegrityControllerSearch200Response._();
 
-  factory AuditIntegrityControllerSearch200Response([
-    void updates(AuditIntegrityControllerSearch200ResponseBuilder b),
-  ]) = _$AuditIntegrityControllerSearch200Response;
+  factory AuditIntegrityControllerSearch200Response(
+          [void updates(AuditIntegrityControllerSearch200ResponseBuilder b)]) =
+      _$AuditIntegrityControllerSearch200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AuditIntegrityControllerSearch200ResponseBuilder b) =>
@@ -56,7 +54,7 @@ class _$AuditIntegrityControllerSearch200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AuditIntegrityControllerSearch200Response,
-    _$AuditIntegrityControllerSearch200Response,
+    _$AuditIntegrityControllerSearch200Response
   ];
 
   @override
@@ -99,11 +97,9 @@ class _$AuditIntegrityControllerSearch200ResponseSerializer
     AuditIntegrityControllerSearch200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

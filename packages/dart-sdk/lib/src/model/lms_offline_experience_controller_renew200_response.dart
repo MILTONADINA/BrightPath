@@ -20,10 +20,8 @@ part 'lms_offline_experience_controller_renew200_response.g.dart';
 @BuiltValue()
 abstract class LmsOfflineExperienceControllerRenew200Response
     implements
-        Built<
-          LmsOfflineExperienceControllerRenew200Response,
-          LmsOfflineExperienceControllerRenew200ResponseBuilder
-        > {
+        Built<LmsOfflineExperienceControllerRenew200Response,
+            LmsOfflineExperienceControllerRenew200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class LmsOfflineExperienceControllerRenew200Response
 
   LmsOfflineExperienceControllerRenew200Response._();
 
-  factory LmsOfflineExperienceControllerRenew200Response([
-    void updates(LmsOfflineExperienceControllerRenew200ResponseBuilder b),
-  ]) = _$LmsOfflineExperienceControllerRenew200Response;
+  factory LmsOfflineExperienceControllerRenew200Response(
+          [void updates(
+              LmsOfflineExperienceControllerRenew200ResponseBuilder b)]) =
+      _$LmsOfflineExperienceControllerRenew200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LmsOfflineExperienceControllerRenew200ResponseBuilder b,
-  ) => b;
+          LmsOfflineExperienceControllerRenew200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LmsOfflineExperienceControllerRenew200Response>
-  get serializer =>
-      _$LmsOfflineExperienceControllerRenew200ResponseSerializer();
+      get serializer =>
+          _$LmsOfflineExperienceControllerRenew200ResponseSerializer();
 }
 
 class _$LmsOfflineExperienceControllerRenew200ResponseSerializer
@@ -59,7 +58,7 @@ class _$LmsOfflineExperienceControllerRenew200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LmsOfflineExperienceControllerRenew200Response,
-    _$LmsOfflineExperienceControllerRenew200Response,
+    _$LmsOfflineExperienceControllerRenew200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$LmsOfflineExperienceControllerRenew200ResponseSerializer
     LmsOfflineExperienceControllerRenew200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

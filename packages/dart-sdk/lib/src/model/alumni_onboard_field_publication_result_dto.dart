@@ -18,10 +18,8 @@ part 'alumni_onboard_field_publication_result_dto.g.dart';
 @BuiltValue()
 abstract class AlumniOnboardFieldPublicationResultDto
     implements
-        Built<
-          AlumniOnboardFieldPublicationResultDto,
-          AlumniOnboardFieldPublicationResultDtoBuilder
-        > {
+        Built<AlumniOnboardFieldPublicationResultDto,
+            AlumniOnboardFieldPublicationResultDtoBuilder> {
   @BuiltValueField(wireName: r'field')
   String get field;
 
@@ -36,9 +34,9 @@ abstract class AlumniOnboardFieldPublicationResultDto
 
   AlumniOnboardFieldPublicationResultDto._();
 
-  factory AlumniOnboardFieldPublicationResultDto([
-    void updates(AlumniOnboardFieldPublicationResultDtoBuilder b),
-  ]) = _$AlumniOnboardFieldPublicationResultDto;
+  factory AlumniOnboardFieldPublicationResultDto(
+          [void updates(AlumniOnboardFieldPublicationResultDtoBuilder b)]) =
+      _$AlumniOnboardFieldPublicationResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniOnboardFieldPublicationResultDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$AlumniOnboardFieldPublicationResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniOnboardFieldPublicationResultDto,
-    _$AlumniOnboardFieldPublicationResultDto,
+    _$AlumniOnboardFieldPublicationResultDto
   ];
 
   @override
@@ -92,11 +90,9 @@ class _$AlumniOnboardFieldPublicationResultDtoSerializer
     AlumniOnboardFieldPublicationResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

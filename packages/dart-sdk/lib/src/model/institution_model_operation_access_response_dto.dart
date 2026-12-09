@@ -20,10 +20,8 @@ part 'institution_model_operation_access_response_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelOperationAccessResponseDto
     implements
-        Built<
-          InstitutionModelOperationAccessResponseDto,
-          InstitutionModelOperationAccessResponseDtoBuilder
-        > {
+        Built<InstitutionModelOperationAccessResponseDto,
+            InstitutionModelOperationAccessResponseDtoBuilder> {
   @BuiltValueField(wireName: r'operation')
   String get operation;
 
@@ -40,9 +38,9 @@ abstract class InstitutionModelOperationAccessResponseDto
 
   InstitutionModelOperationAccessResponseDto._();
 
-  factory InstitutionModelOperationAccessResponseDto([
-    void updates(InstitutionModelOperationAccessResponseDtoBuilder b),
-  ]) = _$InstitutionModelOperationAccessResponseDto;
+  factory InstitutionModelOperationAccessResponseDto(
+          [void updates(InstitutionModelOperationAccessResponseDtoBuilder b)]) =
+      _$InstitutionModelOperationAccessResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelOperationAccessResponseDtoBuilder b) =>
@@ -50,7 +48,8 @@ abstract class InstitutionModelOperationAccessResponseDto
 
   @BuiltValueSerializer(custom: true)
   static Serializer<InstitutionModelOperationAccessResponseDto>
-  get serializer => _$InstitutionModelOperationAccessResponseDtoSerializer();
+      get serializer =>
+          _$InstitutionModelOperationAccessResponseDtoSerializer();
 }
 
 class _$InstitutionModelOperationAccessResponseDtoSerializer
@@ -58,7 +57,7 @@ class _$InstitutionModelOperationAccessResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelOperationAccessResponseDto,
-    _$InstitutionModelOperationAccessResponseDto,
+    _$InstitutionModelOperationAccessResponseDto
   ];
 
   @override
@@ -85,8 +84,7 @@ class _$InstitutionModelOperationAccessResponseDtoSerializer
         : serializers.serialize(
             object.refusal,
             specifiedType: const FullType.nullable(
-              InstitutionModelOperationAccessResponseDtoRefusalEnum,
-            ),
+                InstitutionModelOperationAccessResponseDtoRefusalEnum),
           );
     yield r'blockers';
     yield serializers.serialize(
@@ -101,11 +99,9 @@ class _$InstitutionModelOperationAccessResponseDtoSerializer
     InstitutionModelOperationAccessResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -138,8 +134,7 @@ class _$InstitutionModelOperationAccessResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              InstitutionModelOperationAccessResponseDtoRefusalEnum,
-            ),
+                InstitutionModelOperationAccessResponseDtoRefusalEnum),
           ) as InstitutionModelOperationAccessResponseDtoRefusalEnum?;
           if (valueDes == null) continue;
           result.refusal = valueDes;
@@ -183,27 +178,28 @@ class _$InstitutionModelOperationAccessResponseDtoSerializer
 class InstitutionModelOperationAccessResponseDtoRefusalEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'row_not_activatable')
   static const InstitutionModelOperationAccessResponseDtoRefusalEnum
-  rowNotActivatable =
+      rowNotActivatable =
       _$institutionModelOperationAccessResponseDtoRefusalEnum_rowNotActivatable;
   @BuiltValueEnumConst(wireName: r'operation_not_admitted')
   static const InstitutionModelOperationAccessResponseDtoRefusalEnum
-  operationNotAdmitted =
+      operationNotAdmitted =
       _$institutionModelOperationAccessResponseDtoRefusalEnum_operationNotAdmitted;
   @BuiltValueEnumConst(wireName: r'dependency_not_admitted')
   static const InstitutionModelOperationAccessResponseDtoRefusalEnum
-  dependencyNotAdmitted =
+      dependencyNotAdmitted =
       _$institutionModelOperationAccessResponseDtoRefusalEnum_dependencyNotAdmitted;
 
   static Serializer<InstitutionModelOperationAccessResponseDtoRefusalEnum>
-  get serializer =>
-      _$institutionModelOperationAccessResponseDtoRefusalEnumSerializer;
+      get serializer =>
+          _$institutionModelOperationAccessResponseDtoRefusalEnumSerializer;
 
   const InstitutionModelOperationAccessResponseDtoRefusalEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<InstitutionModelOperationAccessResponseDtoRefusalEnum>
-  get values => _$institutionModelOperationAccessResponseDtoRefusalEnumValues;
+      get values =>
+          _$institutionModelOperationAccessResponseDtoRefusalEnumValues;
   static InstitutionModelOperationAccessResponseDtoRefusalEnum valueOf(
-    String name,
-  ) => _$institutionModelOperationAccessResponseDtoRefusalEnumValueOf(name);
+          String name) =>
+      _$institutionModelOperationAccessResponseDtoRefusalEnumValueOf(name);
 }

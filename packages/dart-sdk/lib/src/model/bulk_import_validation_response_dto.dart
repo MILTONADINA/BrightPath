@@ -28,10 +28,8 @@ part 'bulk_import_validation_response_dto.g.dart';
 @BuiltValue()
 abstract class BulkImportValidationResponseDto
     implements
-        Built<
-          BulkImportValidationResponseDto,
-          BulkImportValidationResponseDtoBuilder
-        > {
+        Built<BulkImportValidationResponseDto,
+            BulkImportValidationResponseDtoBuilder> {
   @BuiltValueField(wireName: r'valid')
   bool get valid;
 
@@ -67,9 +65,9 @@ abstract class BulkImportValidationResponseDto
 
   BulkImportValidationResponseDto._();
 
-  factory BulkImportValidationResponseDto([
-    void updates(BulkImportValidationResponseDtoBuilder b),
-  ]) = _$BulkImportValidationResponseDto;
+  factory BulkImportValidationResponseDto(
+          [void updates(BulkImportValidationResponseDtoBuilder b)]) =
+      _$BulkImportValidationResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BulkImportValidationResponseDtoBuilder b) => b;
@@ -84,7 +82,7 @@ class _$BulkImportValidationResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     BulkImportValidationResponseDto,
-    _$BulkImportValidationResponseDto,
+    _$BulkImportValidationResponseDto
   ];
 
   @override
@@ -118,23 +116,20 @@ class _$BulkImportValidationResponseDtoSerializer
     yield r'errors';
     yield serializers.serialize(
       object.errors,
-      specifiedType: const FullType(BuiltList, [
-        FullType(BulkImportIssueResponseDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(BulkImportIssueResponseDto)]),
     );
     yield r'duplicates';
     yield serializers.serialize(
       object.duplicates,
-      specifiedType: const FullType(BuiltList, [
-        FullType(BulkImportDuplicateResponseDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(BulkImportDuplicateResponseDto)]),
     );
     yield r'warnings';
     yield serializers.serialize(
       object.warnings,
-      specifiedType: const FullType(BuiltList, [
-        FullType(BulkImportIssueResponseDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(BulkImportIssueResponseDto)]),
     );
     yield r'errorsTotal';
     yield serializers.serialize(
@@ -164,11 +159,9 @@ class _$BulkImportValidationResponseDtoSerializer
     BulkImportValidationResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -214,27 +207,24 @@ class _$BulkImportValidationResponseDtoSerializer
         case r'errors':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(BulkImportIssueResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(BulkImportIssueResponseDto)]),
           ) as BuiltList<BulkImportIssueResponseDto>;
           result.errors.replace(valueDes);
           break;
         case r'duplicates':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(BulkImportDuplicateResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(BulkImportDuplicateResponseDto)]),
           ) as BuiltList<BulkImportDuplicateResponseDto>;
           result.duplicates.replace(valueDes);
           break;
         case r'warnings':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(BulkImportIssueResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(BulkImportIssueResponseDto)]),
           ) as BuiltList<BulkImportIssueResponseDto>;
           result.warnings.replace(valueDes);
           break;

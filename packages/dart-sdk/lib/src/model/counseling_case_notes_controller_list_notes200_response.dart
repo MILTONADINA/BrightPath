@@ -20,10 +20,8 @@ part 'counseling_case_notes_controller_list_notes200_response.g.dart';
 @BuiltValue()
 abstract class CounselingCaseNotesControllerListNotes200Response
     implements
-        Built<
-          CounselingCaseNotesControllerListNotes200Response,
-          CounselingCaseNotesControllerListNotes200ResponseBuilder
-        > {
+        Built<CounselingCaseNotesControllerListNotes200Response,
+            CounselingCaseNotesControllerListNotes200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class CounselingCaseNotesControllerListNotes200Response
 
   CounselingCaseNotesControllerListNotes200Response._();
 
-  factory CounselingCaseNotesControllerListNotes200Response([
-    void updates(CounselingCaseNotesControllerListNotes200ResponseBuilder b),
-  ]) = _$CounselingCaseNotesControllerListNotes200Response;
+  factory CounselingCaseNotesControllerListNotes200Response(
+          [void updates(
+              CounselingCaseNotesControllerListNotes200ResponseBuilder b)]) =
+      _$CounselingCaseNotesControllerListNotes200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    CounselingCaseNotesControllerListNotes200ResponseBuilder b,
-  ) => b;
+          CounselingCaseNotesControllerListNotes200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<CounselingCaseNotesControllerListNotes200Response>
-  get serializer =>
-      _$CounselingCaseNotesControllerListNotes200ResponseSerializer();
+      get serializer =>
+          _$CounselingCaseNotesControllerListNotes200ResponseSerializer();
 }
 
 class _$CounselingCaseNotesControllerListNotes200ResponseSerializer
@@ -59,7 +58,7 @@ class _$CounselingCaseNotesControllerListNotes200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     CounselingCaseNotesControllerListNotes200Response,
-    _$CounselingCaseNotesControllerListNotes200Response,
+    _$CounselingCaseNotesControllerListNotes200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$CounselingCaseNotesControllerListNotes200ResponseSerializer
     CounselingCaseNotesControllerListNotes200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

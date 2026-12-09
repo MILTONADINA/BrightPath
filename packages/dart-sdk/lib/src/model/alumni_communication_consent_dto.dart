@@ -20,10 +20,8 @@ part 'alumni_communication_consent_dto.g.dart';
 @BuiltValue()
 abstract class AlumniCommunicationConsentDto
     implements
-        Built<
-          AlumniCommunicationConsentDto,
-          AlumniCommunicationConsentDtoBuilder
-        > {
+        Built<AlumniCommunicationConsentDto,
+            AlumniCommunicationConsentDtoBuilder> {
   /// Client intent id (idempotency)
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -45,9 +43,9 @@ abstract class AlumniCommunicationConsentDto
 
   AlumniCommunicationConsentDto._();
 
-  factory AlumniCommunicationConsentDto([
-    void updates(AlumniCommunicationConsentDtoBuilder b),
-  ]) = _$AlumniCommunicationConsentDto;
+  factory AlumniCommunicationConsentDto(
+          [void updates(AlumniCommunicationConsentDtoBuilder b)]) =
+      _$AlumniCommunicationConsentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniCommunicationConsentDtoBuilder b) => b;
@@ -62,7 +60,7 @@ class _$AlumniCommunicationConsentDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniCommunicationConsentDto,
-    _$AlumniCommunicationConsentDto,
+    _$AlumniCommunicationConsentDto
   ];
 
   @override
@@ -110,11 +108,9 @@ class _$AlumniCommunicationConsentDtoSerializer
     AlumniCommunicationConsentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -139,9 +135,8 @@ class _$AlumniCommunicationConsentDtoSerializer
         case r'channel':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniCommunicationConsentDtoChannelEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniCommunicationConsentDtoChannelEnum),
           ) as AlumniCommunicationConsentDtoChannelEnum;
           result.channel = valueDes;
           break;
@@ -162,9 +157,8 @@ class _$AlumniCommunicationConsentDtoSerializer
         case r'period':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniCommunicationConsentDtoPeriodEnum,
-            ),
+            specifiedType:
+                const FullType(AlumniCommunicationConsentDtoPeriodEnum),
           ) as AlumniCommunicationConsentDtoPeriodEnum;
           result.period = valueDes;
           break;

@@ -18,10 +18,8 @@ part 'principal_grant_deliveries_view.g.dart';
 @BuiltValue()
 abstract class PrincipalGrantDeliveriesView
     implements
-        Built<
-          PrincipalGrantDeliveriesView,
-          PrincipalGrantDeliveriesViewBuilder
-        > {
+        Built<PrincipalGrantDeliveriesView,
+            PrincipalGrantDeliveriesViewBuilder> {
   @BuiltValueField(wireName: r'grant_status')
   String get grantStatus;
 
@@ -30,9 +28,9 @@ abstract class PrincipalGrantDeliveriesView
 
   PrincipalGrantDeliveriesView._();
 
-  factory PrincipalGrantDeliveriesView([
-    void updates(PrincipalGrantDeliveriesViewBuilder b),
-  ]) = _$PrincipalGrantDeliveriesView;
+  factory PrincipalGrantDeliveriesView(
+          [void updates(PrincipalGrantDeliveriesViewBuilder b)]) =
+      _$PrincipalGrantDeliveriesView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrincipalGrantDeliveriesViewBuilder b) => b;
@@ -47,7 +45,7 @@ class _$PrincipalGrantDeliveriesViewSerializer
   @override
   final Iterable<Type> types = const [
     PrincipalGrantDeliveriesView,
-    _$PrincipalGrantDeliveriesView,
+    _$PrincipalGrantDeliveriesView
   ];
 
   @override
@@ -66,9 +64,8 @@ class _$PrincipalGrantDeliveriesViewSerializer
     yield r'deliveries';
     yield serializers.serialize(
       object.deliveries,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PrincipalGrantDeliveryView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(PrincipalGrantDeliveryView)]),
     );
   }
 
@@ -78,11 +75,9 @@ class _$PrincipalGrantDeliveriesViewSerializer
     PrincipalGrantDeliveriesView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -107,9 +102,8 @@ class _$PrincipalGrantDeliveriesViewSerializer
         case r'deliveries':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PrincipalGrantDeliveryView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PrincipalGrantDeliveryView)]),
           ) as BuiltList<PrincipalGrantDeliveryView>;
           result.deliveries.replace(valueDes);
           break;

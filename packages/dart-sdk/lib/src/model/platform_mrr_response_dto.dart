@@ -44,9 +44,9 @@ abstract class PlatformMrrResponseDto
 
   PlatformMrrResponseDto._();
 
-  factory PlatformMrrResponseDto([
-    void updates(PlatformMrrResponseDtoBuilder b),
-  ]) = _$PlatformMrrResponseDto;
+  factory PlatformMrrResponseDto(
+          [void updates(PlatformMrrResponseDtoBuilder b)]) =
+      _$PlatformMrrResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PlatformMrrResponseDtoBuilder b) => b;
@@ -61,7 +61,7 @@ class _$PlatformMrrResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     PlatformMrrResponseDto,
-    _$PlatformMrrResponseDto,
+    _$PlatformMrrResponseDto
   ];
 
   @override
@@ -110,11 +110,9 @@ class _$PlatformMrrResponseDtoSerializer
     PlatformMrrResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

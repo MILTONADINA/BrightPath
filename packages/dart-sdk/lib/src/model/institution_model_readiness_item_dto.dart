@@ -22,10 +22,8 @@ part 'institution_model_readiness_item_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelReadinessItemDto
     implements
-        Built<
-          InstitutionModelReadinessItemDto,
-          InstitutionModelReadinessItemDtoBuilder
-        > {
+        Built<InstitutionModelReadinessItemDto,
+            InstitutionModelReadinessItemDtoBuilder> {
   /// Checklist item id to bind evidence against.
   @BuiltValueField(wireName: r'checklist_item_id')
   String get checklistItemId;
@@ -51,9 +49,9 @@ abstract class InstitutionModelReadinessItemDto
 
   InstitutionModelReadinessItemDto._();
 
-  factory InstitutionModelReadinessItemDto([
-    void updates(InstitutionModelReadinessItemDtoBuilder b),
-  ]) = _$InstitutionModelReadinessItemDto;
+  factory InstitutionModelReadinessItemDto(
+          [void updates(InstitutionModelReadinessItemDtoBuilder b)]) =
+      _$InstitutionModelReadinessItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelReadinessItemDtoBuilder b) => b;
@@ -68,7 +66,7 @@ class _$InstitutionModelReadinessItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelReadinessItemDto,
-    _$InstitutionModelReadinessItemDto,
+    _$InstitutionModelReadinessItemDto
   ];
 
   @override
@@ -124,11 +122,9 @@ class _$InstitutionModelReadinessItemDtoSerializer
     InstitutionModelReadinessItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -167,9 +163,8 @@ class _$InstitutionModelReadinessItemDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              InstitutionModelReadinessItemDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(InstitutionModelReadinessItemDtoStateEnum),
           ) as InstitutionModelReadinessItemDtoStateEnum;
           result.state = valueDes;
           break;

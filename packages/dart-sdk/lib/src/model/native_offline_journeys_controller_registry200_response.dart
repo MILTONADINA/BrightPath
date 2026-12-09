@@ -20,10 +20,8 @@ part 'native_offline_journeys_controller_registry200_response.g.dart';
 @BuiltValue()
 abstract class NativeOfflineJourneysControllerRegistry200Response
     implements
-        Built<
-          NativeOfflineJourneysControllerRegistry200Response,
-          NativeOfflineJourneysControllerRegistry200ResponseBuilder
-        > {
+        Built<NativeOfflineJourneysControllerRegistry200Response,
+            NativeOfflineJourneysControllerRegistry200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class NativeOfflineJourneysControllerRegistry200Response
 
   NativeOfflineJourneysControllerRegistry200Response._();
 
-  factory NativeOfflineJourneysControllerRegistry200Response([
-    void updates(NativeOfflineJourneysControllerRegistry200ResponseBuilder b),
-  ]) = _$NativeOfflineJourneysControllerRegistry200Response;
+  factory NativeOfflineJourneysControllerRegistry200Response(
+          [void updates(
+              NativeOfflineJourneysControllerRegistry200ResponseBuilder b)]) =
+      _$NativeOfflineJourneysControllerRegistry200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    NativeOfflineJourneysControllerRegistry200ResponseBuilder b,
-  ) => b;
+          NativeOfflineJourneysControllerRegistry200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<NativeOfflineJourneysControllerRegistry200Response>
-  get serializer =>
-      _$NativeOfflineJourneysControllerRegistry200ResponseSerializer();
+      get serializer =>
+          _$NativeOfflineJourneysControllerRegistry200ResponseSerializer();
 }
 
 class _$NativeOfflineJourneysControllerRegistry200ResponseSerializer
     implements
         PrimitiveSerializer<
-          NativeOfflineJourneysControllerRegistry200Response
-        > {
+            NativeOfflineJourneysControllerRegistry200Response> {
   @override
   final Iterable<Type> types = const [
     NativeOfflineJourneysControllerRegistry200Response,
-    _$NativeOfflineJourneysControllerRegistry200Response,
+    _$NativeOfflineJourneysControllerRegistry200Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$NativeOfflineJourneysControllerRegistry200ResponseSerializer
     NativeOfflineJourneysControllerRegistry200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

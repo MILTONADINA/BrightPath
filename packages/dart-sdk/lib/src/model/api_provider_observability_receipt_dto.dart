@@ -27,10 +27,8 @@ part 'api_provider_observability_receipt_dto.g.dart';
 @BuiltValue()
 abstract class ApiProviderObservabilityReceiptDto
     implements
-        Built<
-          ApiProviderObservabilityReceiptDto,
-          ApiProviderObservabilityReceiptDtoBuilder
-        > {
+        Built<ApiProviderObservabilityReceiptDto,
+            ApiProviderObservabilityReceiptDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -69,9 +67,9 @@ abstract class ApiProviderObservabilityReceiptDto
 
   ApiProviderObservabilityReceiptDto._();
 
-  factory ApiProviderObservabilityReceiptDto([
-    void updates(ApiProviderObservabilityReceiptDtoBuilder b),
-  ]) = _$ApiProviderObservabilityReceiptDto;
+  factory ApiProviderObservabilityReceiptDto(
+          [void updates(ApiProviderObservabilityReceiptDtoBuilder b)]) =
+      _$ApiProviderObservabilityReceiptDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApiProviderObservabilityReceiptDtoBuilder b) => b;
@@ -86,7 +84,7 @@ class _$ApiProviderObservabilityReceiptDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiProviderObservabilityReceiptDto,
-    _$ApiProviderObservabilityReceiptDto,
+    _$ApiProviderObservabilityReceiptDto
   ];
 
   @override
@@ -115,16 +113,14 @@ class _$ApiProviderObservabilityReceiptDtoSerializer
     yield r'environment';
     yield serializers.serialize(
       object.environment,
-      specifiedType: const FullType(
-        ApiProviderObservabilityReceiptDtoEnvironmentEnum,
-      ),
+      specifiedType:
+          const FullType(ApiProviderObservabilityReceiptDtoEnvironmentEnum),
     );
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        ApiProviderObservabilityReceiptDtoStateEnum,
-      ),
+      specifiedType:
+          const FullType(ApiProviderObservabilityReceiptDtoStateEnum),
     );
     yield r'received_at';
     yield serializers.serialize(
@@ -144,10 +140,8 @@ class _$ApiProviderObservabilityReceiptDtoSerializer
     yield r'retained_result';
     yield serializers.serialize(
       object.retainedResult,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
     if (object.organizationId != null) {
       yield r'organization_id';
@@ -169,11 +163,9 @@ class _$ApiProviderObservabilityReceiptDtoSerializer
     ApiProviderObservabilityReceiptDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -213,17 +205,15 @@ class _$ApiProviderObservabilityReceiptDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              ApiProviderObservabilityReceiptDtoEnvironmentEnum,
-            ),
+                ApiProviderObservabilityReceiptDtoEnvironmentEnum),
           ) as ApiProviderObservabilityReceiptDtoEnvironmentEnum;
           result.environment = valueDes;
           break;
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ApiProviderObservabilityReceiptDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(ApiProviderObservabilityReceiptDtoStateEnum),
           ) as ApiProviderObservabilityReceiptDtoStateEnum;
           result.state = valueDes;
           break;
@@ -251,10 +241,8 @@ class _$ApiProviderObservabilityReceiptDtoSerializer
         case r'retained_result':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.retainedResult.replace(valueDes);
           break;
@@ -311,17 +299,17 @@ class ApiProviderObservabilityReceiptDtoEnvironmentEnum extends EnumClass {
       _$apiProviderObservabilityReceiptDtoEnvironmentEnum_production;
 
   static Serializer<ApiProviderObservabilityReceiptDtoEnvironmentEnum>
-  get serializer =>
-      _$apiProviderObservabilityReceiptDtoEnvironmentEnumSerializer;
+      get serializer =>
+          _$apiProviderObservabilityReceiptDtoEnvironmentEnumSerializer;
 
   const ApiProviderObservabilityReceiptDtoEnvironmentEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ApiProviderObservabilityReceiptDtoEnvironmentEnum>
-  get values => _$apiProviderObservabilityReceiptDtoEnvironmentEnumValues;
+      get values => _$apiProviderObservabilityReceiptDtoEnvironmentEnumValues;
   static ApiProviderObservabilityReceiptDtoEnvironmentEnum valueOf(
-    String name,
-  ) => _$apiProviderObservabilityReceiptDtoEnvironmentEnumValueOf(name);
+          String name) =>
+      _$apiProviderObservabilityReceiptDtoEnvironmentEnumValueOf(name);
 }
 
 class ApiProviderObservabilityReceiptDtoStateEnum extends EnumClass {
@@ -345,10 +333,10 @@ class ApiProviderObservabilityReceiptDtoStateEnum extends EnumClass {
       _$apiProviderObservabilityReceiptDtoStateEnum_REJECTED_LATE;
 
   static Serializer<ApiProviderObservabilityReceiptDtoStateEnum>
-  get serializer => _$apiProviderObservabilityReceiptDtoStateEnumSerializer;
+      get serializer => _$apiProviderObservabilityReceiptDtoStateEnumSerializer;
 
   const ApiProviderObservabilityReceiptDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ApiProviderObservabilityReceiptDtoStateEnum> get values =>
       _$apiProviderObservabilityReceiptDtoStateEnumValues;

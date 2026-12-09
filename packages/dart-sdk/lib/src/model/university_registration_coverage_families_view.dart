@@ -20,10 +20,8 @@ part 'university_registration_coverage_families_view.g.dart';
 @BuiltValue()
 abstract class UniversityRegistrationCoverageFamiliesView
     implements
-        Built<
-          UniversityRegistrationCoverageFamiliesView,
-          UniversityRegistrationCoverageFamiliesViewBuilder
-        > {
+        Built<UniversityRegistrationCoverageFamiliesView,
+            UniversityRegistrationCoverageFamiliesViewBuilder> {
   @BuiltValueField(wireName: r'registration')
   UniversityRegistrationCoverageFamiliesViewRegistrationEnum get registration;
   // enum registrationEnum {  covered,  refused_mapping_missing,  not_claimed,  };
@@ -46,9 +44,9 @@ abstract class UniversityRegistrationCoverageFamiliesView
 
   UniversityRegistrationCoverageFamiliesView._();
 
-  factory UniversityRegistrationCoverageFamiliesView([
-    void updates(UniversityRegistrationCoverageFamiliesViewBuilder b),
-  ]) = _$UniversityRegistrationCoverageFamiliesView;
+  factory UniversityRegistrationCoverageFamiliesView(
+          [void updates(UniversityRegistrationCoverageFamiliesViewBuilder b)]) =
+      _$UniversityRegistrationCoverageFamiliesView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityRegistrationCoverageFamiliesViewBuilder b) =>
@@ -56,7 +54,8 @@ abstract class UniversityRegistrationCoverageFamiliesView
 
   @BuiltValueSerializer(custom: true)
   static Serializer<UniversityRegistrationCoverageFamiliesView>
-  get serializer => _$UniversityRegistrationCoverageFamiliesViewSerializer();
+      get serializer =>
+          _$UniversityRegistrationCoverageFamiliesViewSerializer();
 }
 
 class _$UniversityRegistrationCoverageFamiliesViewSerializer
@@ -64,7 +63,7 @@ class _$UniversityRegistrationCoverageFamiliesViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityRegistrationCoverageFamiliesView,
-    _$UniversityRegistrationCoverageFamiliesView,
+    _$UniversityRegistrationCoverageFamiliesView
   ];
 
   @override
@@ -79,36 +78,31 @@ class _$UniversityRegistrationCoverageFamiliesViewSerializer
     yield serializers.serialize(
       object.registration,
       specifiedType: const FullType(
-        UniversityRegistrationCoverageFamiliesViewRegistrationEnum,
-      ),
+          UniversityRegistrationCoverageFamiliesViewRegistrationEnum),
     );
     yield r'timetable';
     yield serializers.serialize(
       object.timetable,
       specifiedType: const FullType(
-        UniversityRegistrationCoverageFamiliesViewTimetableEnum,
-      ),
+          UniversityRegistrationCoverageFamiliesViewTimetableEnum),
     );
     yield r'attendance';
     yield serializers.serialize(
       object.attendance,
       specifiedType: const FullType(
-        UniversityRegistrationCoverageFamiliesViewAttendanceEnum,
-      ),
+          UniversityRegistrationCoverageFamiliesViewAttendanceEnum),
     );
     yield r'progression';
     yield serializers.serialize(
       object.progression,
       specifiedType: const FullType(
-        UniversityRegistrationCoverageFamiliesViewProgressionEnum,
-      ),
+          UniversityRegistrationCoverageFamiliesViewProgressionEnum),
     );
     yield r'examination';
     yield serializers.serialize(
       object.examination,
       specifiedType: const FullType(
-        UniversityRegistrationCoverageFamiliesViewExaminationEnum,
-      ),
+          UniversityRegistrationCoverageFamiliesViewExaminationEnum),
     );
   }
 
@@ -118,11 +112,9 @@ class _$UniversityRegistrationCoverageFamiliesViewSerializer
     UniversityRegistrationCoverageFamiliesView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -141,8 +133,7 @@ class _$UniversityRegistrationCoverageFamiliesViewSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              UniversityRegistrationCoverageFamiliesViewRegistrationEnum,
-            ),
+                UniversityRegistrationCoverageFamiliesViewRegistrationEnum),
           ) as UniversityRegistrationCoverageFamiliesViewRegistrationEnum;
           result.registration = valueDes;
           break;
@@ -150,8 +141,7 @@ class _$UniversityRegistrationCoverageFamiliesViewSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              UniversityRegistrationCoverageFamiliesViewTimetableEnum,
-            ),
+                UniversityRegistrationCoverageFamiliesViewTimetableEnum),
           ) as UniversityRegistrationCoverageFamiliesViewTimetableEnum;
           result.timetable = valueDes;
           break;
@@ -159,8 +149,7 @@ class _$UniversityRegistrationCoverageFamiliesViewSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              UniversityRegistrationCoverageFamiliesViewAttendanceEnum,
-            ),
+                UniversityRegistrationCoverageFamiliesViewAttendanceEnum),
           ) as UniversityRegistrationCoverageFamiliesViewAttendanceEnum;
           result.attendance = valueDes;
           break;
@@ -168,8 +157,7 @@ class _$UniversityRegistrationCoverageFamiliesViewSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              UniversityRegistrationCoverageFamiliesViewProgressionEnum,
-            ),
+                UniversityRegistrationCoverageFamiliesViewProgressionEnum),
           ) as UniversityRegistrationCoverageFamiliesViewProgressionEnum;
           result.progression = valueDes;
           break;
@@ -177,8 +165,7 @@ class _$UniversityRegistrationCoverageFamiliesViewSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              UniversityRegistrationCoverageFamiliesViewExaminationEnum,
-            ),
+                UniversityRegistrationCoverageFamiliesViewExaminationEnum),
           ) as UniversityRegistrationCoverageFamiliesViewExaminationEnum;
           result.examination = valueDes;
           break;
@@ -215,31 +202,30 @@ class UniversityRegistrationCoverageFamiliesViewRegistrationEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'covered')
   static const UniversityRegistrationCoverageFamiliesViewRegistrationEnum
-  covered =
+      covered =
       _$universityRegistrationCoverageFamiliesViewRegistrationEnum_covered;
   @BuiltValueEnumConst(wireName: r'refused_mapping_missing')
   static const UniversityRegistrationCoverageFamiliesViewRegistrationEnum
-  refusedMappingMissing =
+      refusedMappingMissing =
       _$universityRegistrationCoverageFamiliesViewRegistrationEnum_refusedMappingMissing;
   @BuiltValueEnumConst(wireName: r'not_claimed')
   static const UniversityRegistrationCoverageFamiliesViewRegistrationEnum
-  notClaimed =
+      notClaimed =
       _$universityRegistrationCoverageFamiliesViewRegistrationEnum_notClaimed;
 
   static Serializer<UniversityRegistrationCoverageFamiliesViewRegistrationEnum>
-  get serializer =>
-      _$universityRegistrationCoverageFamiliesViewRegistrationEnumSerializer;
+      get serializer =>
+          _$universityRegistrationCoverageFamiliesViewRegistrationEnumSerializer;
 
   const UniversityRegistrationCoverageFamiliesViewRegistrationEnum._(
-    String name,
-  ) : super(name);
+      String name)
+      : super(name);
 
   static BuiltSet<UniversityRegistrationCoverageFamiliesViewRegistrationEnum>
-  get values =>
-      _$universityRegistrationCoverageFamiliesViewRegistrationEnumValues;
+      get values =>
+          _$universityRegistrationCoverageFamiliesViewRegistrationEnumValues;
   static UniversityRegistrationCoverageFamiliesViewRegistrationEnum valueOf(
-    String name,
-  ) =>
+          String name) =>
       _$universityRegistrationCoverageFamiliesViewRegistrationEnumValueOf(name);
 }
 
@@ -250,110 +236,114 @@ class UniversityRegistrationCoverageFamiliesViewTimetableEnum
       _$universityRegistrationCoverageFamiliesViewTimetableEnum_covered;
   @BuiltValueEnumConst(wireName: r'refused_mapping_missing')
   static const UniversityRegistrationCoverageFamiliesViewTimetableEnum
-  refusedMappingMissing =
+      refusedMappingMissing =
       _$universityRegistrationCoverageFamiliesViewTimetableEnum_refusedMappingMissing;
   @BuiltValueEnumConst(wireName: r'not_claimed')
   static const UniversityRegistrationCoverageFamiliesViewTimetableEnum
-  notClaimed =
+      notClaimed =
       _$universityRegistrationCoverageFamiliesViewTimetableEnum_notClaimed;
 
   static Serializer<UniversityRegistrationCoverageFamiliesViewTimetableEnum>
-  get serializer =>
-      _$universityRegistrationCoverageFamiliesViewTimetableEnumSerializer;
+      get serializer =>
+          _$universityRegistrationCoverageFamiliesViewTimetableEnumSerializer;
 
   const UniversityRegistrationCoverageFamiliesViewTimetableEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UniversityRegistrationCoverageFamiliesViewTimetableEnum>
-  get values => _$universityRegistrationCoverageFamiliesViewTimetableEnumValues;
+      get values =>
+          _$universityRegistrationCoverageFamiliesViewTimetableEnumValues;
   static UniversityRegistrationCoverageFamiliesViewTimetableEnum valueOf(
-    String name,
-  ) => _$universityRegistrationCoverageFamiliesViewTimetableEnumValueOf(name);
+          String name) =>
+      _$universityRegistrationCoverageFamiliesViewTimetableEnumValueOf(name);
 }
 
 class UniversityRegistrationCoverageFamiliesViewAttendanceEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'covered')
   static const UniversityRegistrationCoverageFamiliesViewAttendanceEnum
-  covered = _$universityRegistrationCoverageFamiliesViewAttendanceEnum_covered;
+      covered =
+      _$universityRegistrationCoverageFamiliesViewAttendanceEnum_covered;
   @BuiltValueEnumConst(wireName: r'refused_mapping_missing')
   static const UniversityRegistrationCoverageFamiliesViewAttendanceEnum
-  refusedMappingMissing =
+      refusedMappingMissing =
       _$universityRegistrationCoverageFamiliesViewAttendanceEnum_refusedMappingMissing;
   @BuiltValueEnumConst(wireName: r'not_claimed')
   static const UniversityRegistrationCoverageFamiliesViewAttendanceEnum
-  notClaimed =
+      notClaimed =
       _$universityRegistrationCoverageFamiliesViewAttendanceEnum_notClaimed;
 
   static Serializer<UniversityRegistrationCoverageFamiliesViewAttendanceEnum>
-  get serializer =>
-      _$universityRegistrationCoverageFamiliesViewAttendanceEnumSerializer;
+      get serializer =>
+          _$universityRegistrationCoverageFamiliesViewAttendanceEnumSerializer;
 
   const UniversityRegistrationCoverageFamiliesViewAttendanceEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UniversityRegistrationCoverageFamiliesViewAttendanceEnum>
-  get values =>
-      _$universityRegistrationCoverageFamiliesViewAttendanceEnumValues;
+      get values =>
+          _$universityRegistrationCoverageFamiliesViewAttendanceEnumValues;
   static UniversityRegistrationCoverageFamiliesViewAttendanceEnum valueOf(
-    String name,
-  ) => _$universityRegistrationCoverageFamiliesViewAttendanceEnumValueOf(name);
+          String name) =>
+      _$universityRegistrationCoverageFamiliesViewAttendanceEnumValueOf(name);
 }
 
 class UniversityRegistrationCoverageFamiliesViewProgressionEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'covered')
   static const UniversityRegistrationCoverageFamiliesViewProgressionEnum
-  covered = _$universityRegistrationCoverageFamiliesViewProgressionEnum_covered;
+      covered =
+      _$universityRegistrationCoverageFamiliesViewProgressionEnum_covered;
   @BuiltValueEnumConst(wireName: r'refused_mapping_missing')
   static const UniversityRegistrationCoverageFamiliesViewProgressionEnum
-  refusedMappingMissing =
+      refusedMappingMissing =
       _$universityRegistrationCoverageFamiliesViewProgressionEnum_refusedMappingMissing;
   @BuiltValueEnumConst(wireName: r'not_claimed')
   static const UniversityRegistrationCoverageFamiliesViewProgressionEnum
-  notClaimed =
+      notClaimed =
       _$universityRegistrationCoverageFamiliesViewProgressionEnum_notClaimed;
 
   static Serializer<UniversityRegistrationCoverageFamiliesViewProgressionEnum>
-  get serializer =>
-      _$universityRegistrationCoverageFamiliesViewProgressionEnumSerializer;
+      get serializer =>
+          _$universityRegistrationCoverageFamiliesViewProgressionEnumSerializer;
 
   const UniversityRegistrationCoverageFamiliesViewProgressionEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UniversityRegistrationCoverageFamiliesViewProgressionEnum>
-  get values =>
-      _$universityRegistrationCoverageFamiliesViewProgressionEnumValues;
+      get values =>
+          _$universityRegistrationCoverageFamiliesViewProgressionEnumValues;
   static UniversityRegistrationCoverageFamiliesViewProgressionEnum valueOf(
-    String name,
-  ) => _$universityRegistrationCoverageFamiliesViewProgressionEnumValueOf(name);
+          String name) =>
+      _$universityRegistrationCoverageFamiliesViewProgressionEnumValueOf(name);
 }
 
 class UniversityRegistrationCoverageFamiliesViewExaminationEnum
     extends EnumClass {
   @BuiltValueEnumConst(wireName: r'covered')
   static const UniversityRegistrationCoverageFamiliesViewExaminationEnum
-  covered = _$universityRegistrationCoverageFamiliesViewExaminationEnum_covered;
+      covered =
+      _$universityRegistrationCoverageFamiliesViewExaminationEnum_covered;
   @BuiltValueEnumConst(wireName: r'refused_mapping_missing')
   static const UniversityRegistrationCoverageFamiliesViewExaminationEnum
-  refusedMappingMissing =
+      refusedMappingMissing =
       _$universityRegistrationCoverageFamiliesViewExaminationEnum_refusedMappingMissing;
   @BuiltValueEnumConst(wireName: r'not_claimed')
   static const UniversityRegistrationCoverageFamiliesViewExaminationEnum
-  notClaimed =
+      notClaimed =
       _$universityRegistrationCoverageFamiliesViewExaminationEnum_notClaimed;
 
   static Serializer<UniversityRegistrationCoverageFamiliesViewExaminationEnum>
-  get serializer =>
-      _$universityRegistrationCoverageFamiliesViewExaminationEnumSerializer;
+      get serializer =>
+          _$universityRegistrationCoverageFamiliesViewExaminationEnumSerializer;
 
   const UniversityRegistrationCoverageFamiliesViewExaminationEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<UniversityRegistrationCoverageFamiliesViewExaminationEnum>
-  get values =>
-      _$universityRegistrationCoverageFamiliesViewExaminationEnumValues;
+      get values =>
+          _$universityRegistrationCoverageFamiliesViewExaminationEnumValues;
   static UniversityRegistrationCoverageFamiliesViewExaminationEnum valueOf(
-    String name,
-  ) => _$universityRegistrationCoverageFamiliesViewExaminationEnumValueOf(name);
+          String name) =>
+      _$universityRegistrationCoverageFamiliesViewExaminationEnumValueOf(name);
 }

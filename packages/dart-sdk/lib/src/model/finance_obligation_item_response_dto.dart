@@ -24,10 +24,8 @@ part 'finance_obligation_item_response_dto.g.dart';
 @BuiltValue()
 abstract class FinanceObligationItemResponseDto
     implements
-        Built<
-          FinanceObligationItemResponseDto,
-          FinanceObligationItemResponseDtoBuilder
-        > {
+        Built<FinanceObligationItemResponseDto,
+            FinanceObligationItemResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -59,9 +57,9 @@ abstract class FinanceObligationItemResponseDto
 
   FinanceObligationItemResponseDto._();
 
-  factory FinanceObligationItemResponseDto([
-    void updates(FinanceObligationItemResponseDtoBuilder b),
-  ]) = _$FinanceObligationItemResponseDto;
+  factory FinanceObligationItemResponseDto(
+          [void updates(FinanceObligationItemResponseDtoBuilder b)]) =
+      _$FinanceObligationItemResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceObligationItemResponseDtoBuilder b) => b;
@@ -76,7 +74,7 @@ class _$FinanceObligationItemResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceObligationItemResponseDto,
-    _$FinanceObligationItemResponseDto,
+    _$FinanceObligationItemResponseDto
   ];
 
   @override
@@ -110,9 +108,8 @@ class _$FinanceObligationItemResponseDtoSerializer
     yield r'outcome';
     yield serializers.serialize(
       object.outcome,
-      specifiedType: const FullType(
-        FinanceObligationItemResponseDtoOutcomeEnum,
-      ),
+      specifiedType:
+          const FullType(FinanceObligationItemResponseDtoOutcomeEnum),
     );
     yield r'refusal_reason';
     yield object.refusalReason == null
@@ -120,8 +117,7 @@ class _$FinanceObligationItemResponseDtoSerializer
         : serializers.serialize(
             object.refusalReason,
             specifiedType: const FullType.nullable(
-              FinanceObligationItemResponseDtoRefusalReasonEnum,
-            ),
+                FinanceObligationItemResponseDtoRefusalReasonEnum),
           );
     yield r'invoice_id';
     yield object.invoiceId == null
@@ -152,11 +148,9 @@ class _$FinanceObligationItemResponseDtoSerializer
     FinanceObligationItemResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -202,9 +196,8 @@ class _$FinanceObligationItemResponseDtoSerializer
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinanceObligationItemResponseDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(FinanceObligationItemResponseDtoOutcomeEnum),
           ) as FinanceObligationItemResponseDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
@@ -212,8 +205,7 @@ class _$FinanceObligationItemResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              FinanceObligationItemResponseDtoRefusalReasonEnum,
-            ),
+                FinanceObligationItemResponseDtoRefusalReasonEnum),
           ) as FinanceObligationItemResponseDtoRefusalReasonEnum?;
           if (valueDes == null) continue;
           result.refusalReason = valueDes;
@@ -283,10 +275,10 @@ class FinanceObligationItemResponseDtoOutcomeEnum extends EnumClass {
       _$financeObligationItemResponseDtoOutcomeEnum_refused;
 
   static Serializer<FinanceObligationItemResponseDtoOutcomeEnum>
-  get serializer => _$financeObligationItemResponseDtoOutcomeEnumSerializer;
+      get serializer => _$financeObligationItemResponseDtoOutcomeEnumSerializer;
 
   const FinanceObligationItemResponseDtoOutcomeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<FinanceObligationItemResponseDtoOutcomeEnum> get values =>
       _$financeObligationItemResponseDtoOutcomeEnumValues;
@@ -297,39 +289,39 @@ class FinanceObligationItemResponseDtoOutcomeEnum extends EnumClass {
 class FinanceObligationItemResponseDtoRefusalReasonEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'missing_currency')
   static const FinanceObligationItemResponseDtoRefusalReasonEnum
-  missingCurrency =
+      missingCurrency =
       _$financeObligationItemResponseDtoRefusalReasonEnum_missingCurrency;
   @BuiltValueEnumConst(wireName: r'duplicate_payer_linkage')
   static const FinanceObligationItemResponseDtoRefusalReasonEnum
-  duplicatePayerLinkage =
+      duplicatePayerLinkage =
       _$financeObligationItemResponseDtoRefusalReasonEnum_duplicatePayerLinkage;
   @BuiltValueEnumConst(wireName: r'no_payer_linkage')
   static const FinanceObligationItemResponseDtoRefusalReasonEnum
-  noPayerLinkage =
+      noPayerLinkage =
       _$financeObligationItemResponseDtoRefusalReasonEnum_noPayerLinkage;
   @BuiltValueEnumConst(wireName: r'stale_enrollment')
   static const FinanceObligationItemResponseDtoRefusalReasonEnum
-  staleEnrollment =
+      staleEnrollment =
       _$financeObligationItemResponseDtoRefusalReasonEnum_staleEnrollment;
   @BuiltValueEnumConst(wireName: r'student_out_of_scope')
   static const FinanceObligationItemResponseDtoRefusalReasonEnum
-  studentOutOfScope =
+      studentOutOfScope =
       _$financeObligationItemResponseDtoRefusalReasonEnum_studentOutOfScope;
   @BuiltValueEnumConst(wireName: r'existing_obligation')
   static const FinanceObligationItemResponseDtoRefusalReasonEnum
-  existingObligation =
+      existingObligation =
       _$financeObligationItemResponseDtoRefusalReasonEnum_existingObligation;
 
   static Serializer<FinanceObligationItemResponseDtoRefusalReasonEnum>
-  get serializer =>
-      _$financeObligationItemResponseDtoRefusalReasonEnumSerializer;
+      get serializer =>
+          _$financeObligationItemResponseDtoRefusalReasonEnumSerializer;
 
   const FinanceObligationItemResponseDtoRefusalReasonEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<FinanceObligationItemResponseDtoRefusalReasonEnum>
-  get values => _$financeObligationItemResponseDtoRefusalReasonEnumValues;
+      get values => _$financeObligationItemResponseDtoRefusalReasonEnumValues;
   static FinanceObligationItemResponseDtoRefusalReasonEnum valueOf(
-    String name,
-  ) => _$financeObligationItemResponseDtoRefusalReasonEnumValueOf(name);
+          String name) =>
+      _$financeObligationItemResponseDtoRefusalReasonEnumValueOf(name);
 }

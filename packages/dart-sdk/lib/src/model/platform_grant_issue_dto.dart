@@ -31,9 +31,8 @@ abstract class PlatformGrantIssueDto
 
   PlatformGrantIssueDto._();
 
-  factory PlatformGrantIssueDto([
-    void updates(PlatformGrantIssueDtoBuilder b),
-  ]) = _$PlatformGrantIssueDto;
+  factory PlatformGrantIssueDto(
+      [void updates(PlatformGrantIssueDtoBuilder b)]) = _$PlatformGrantIssueDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PlatformGrantIssueDtoBuilder b) => b;
@@ -48,7 +47,7 @@ class _$PlatformGrantIssueDtoSerializer
   @override
   final Iterable<Type> types = const [
     PlatformGrantIssueDto,
-    _$PlatformGrantIssueDto,
+    _$PlatformGrantIssueDto
   ];
 
   @override
@@ -84,11 +83,9 @@ class _$PlatformGrantIssueDtoSerializer
     PlatformGrantIssueDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -20,10 +20,8 @@ part 'lms_unlocking_state_response_dto.g.dart';
 @BuiltValue()
 abstract class LmsUnlockingStateResponseDto
     implements
-        Built<
-          LmsUnlockingStateResponseDto,
-          LmsUnlockingStateResponseDtoBuilder
-        > {
+        Built<LmsUnlockingStateResponseDto,
+            LmsUnlockingStateResponseDtoBuilder> {
   @BuiltValueField(wireName: r'course_id')
   String get courseId;
 
@@ -37,14 +35,14 @@ abstract class LmsUnlockingStateResponseDto
   /// Exact unlocking capability ids the caller currently holds in this school; deny by default (empty when no grant source exists).
   @BuiltValueField(wireName: r'viewer_capabilities')
   BuiltList<LmsUnlockingStateResponseDtoViewerCapabilitiesEnum>
-  get viewerCapabilities;
+      get viewerCapabilities;
   // enum viewerCapabilitiesEnum {  lms.unlocking.graph.write,  lms.unlocking.state.read,  lms.unlocking.override,  };
 
   LmsUnlockingStateResponseDto._();
 
-  factory LmsUnlockingStateResponseDto([
-    void updates(LmsUnlockingStateResponseDtoBuilder b),
-  ]) = _$LmsUnlockingStateResponseDto;
+  factory LmsUnlockingStateResponseDto(
+          [void updates(LmsUnlockingStateResponseDtoBuilder b)]) =
+      _$LmsUnlockingStateResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LmsUnlockingStateResponseDtoBuilder b) => b;
@@ -59,7 +57,7 @@ class _$LmsUnlockingStateResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     LmsUnlockingStateResponseDto,
-    _$LmsUnlockingStateResponseDto,
+    _$LmsUnlockingStateResponseDto
   ];
 
   @override
@@ -83,16 +81,14 @@ class _$LmsUnlockingStateResponseDtoSerializer
     yield r'modules';
     yield serializers.serialize(
       object.modules,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LmsUnlockingModuleUnlockResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(LmsUnlockingModuleUnlockResponseDto)]),
     );
     yield r'viewer_capabilities';
     yield serializers.serialize(
       object.viewerCapabilities,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LmsUnlockingStateResponseDtoViewerCapabilitiesEnum),
-      ]),
+      specifiedType: const FullType(BuiltList,
+          [FullType(LmsUnlockingStateResponseDtoViewerCapabilitiesEnum)]),
     );
   }
 
@@ -102,11 +98,9 @@ class _$LmsUnlockingStateResponseDtoSerializer
     LmsUnlockingStateResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -138,18 +132,16 @@ class _$LmsUnlockingStateResponseDtoSerializer
         case r'modules':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsUnlockingModuleUnlockResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(LmsUnlockingModuleUnlockResponseDto)]),
           ) as BuiltList<LmsUnlockingModuleUnlockResponseDto>;
           result.modules.replace(valueDes);
           break;
         case r'viewer_capabilities':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsUnlockingStateResponseDtoViewerCapabilitiesEnum),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(LmsUnlockingStateResponseDtoViewerCapabilitiesEnum)]),
           ) as BuiltList<LmsUnlockingStateResponseDtoViewerCapabilitiesEnum>;
           result.viewerCapabilities.replace(valueDes);
           break;
@@ -185,27 +177,27 @@ class _$LmsUnlockingStateResponseDtoSerializer
 class LmsUnlockingStateResponseDtoViewerCapabilitiesEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'lms.unlocking.graph.write')
   static const LmsUnlockingStateResponseDtoViewerCapabilitiesEnum
-  lmsPeriodUnlockingPeriodGraphPeriodWrite =
+      lmsPeriodUnlockingPeriodGraphPeriodWrite =
       _$lmsUnlockingStateResponseDtoViewerCapabilitiesEnum_lmsPeriodUnlockingPeriodGraphPeriodWrite;
   @BuiltValueEnumConst(wireName: r'lms.unlocking.state.read')
   static const LmsUnlockingStateResponseDtoViewerCapabilitiesEnum
-  lmsPeriodUnlockingPeriodStatePeriodRead =
+      lmsPeriodUnlockingPeriodStatePeriodRead =
       _$lmsUnlockingStateResponseDtoViewerCapabilitiesEnum_lmsPeriodUnlockingPeriodStatePeriodRead;
   @BuiltValueEnumConst(wireName: r'lms.unlocking.override')
   static const LmsUnlockingStateResponseDtoViewerCapabilitiesEnum
-  lmsPeriodUnlockingPeriodOverride =
+      lmsPeriodUnlockingPeriodOverride =
       _$lmsUnlockingStateResponseDtoViewerCapabilitiesEnum_lmsPeriodUnlockingPeriodOverride;
 
   static Serializer<LmsUnlockingStateResponseDtoViewerCapabilitiesEnum>
-  get serializer =>
-      _$lmsUnlockingStateResponseDtoViewerCapabilitiesEnumSerializer;
+      get serializer =>
+          _$lmsUnlockingStateResponseDtoViewerCapabilitiesEnumSerializer;
 
   const LmsUnlockingStateResponseDtoViewerCapabilitiesEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LmsUnlockingStateResponseDtoViewerCapabilitiesEnum>
-  get values => _$lmsUnlockingStateResponseDtoViewerCapabilitiesEnumValues;
+      get values => _$lmsUnlockingStateResponseDtoViewerCapabilitiesEnumValues;
   static LmsUnlockingStateResponseDtoViewerCapabilitiesEnum valueOf(
-    String name,
-  ) => _$lmsUnlockingStateResponseDtoViewerCapabilitiesEnumValueOf(name);
+          String name) =>
+      _$lmsUnlockingStateResponseDtoViewerCapabilitiesEnumValueOf(name);
 }

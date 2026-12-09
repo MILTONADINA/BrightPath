@@ -43,9 +43,9 @@ abstract class RecordEthicsApprovalDto
 
   RecordEthicsApprovalDto._();
 
-  factory RecordEthicsApprovalDto([
-    void updates(RecordEthicsApprovalDtoBuilder b),
-  ]) = _$RecordEthicsApprovalDto;
+  factory RecordEthicsApprovalDto(
+          [void updates(RecordEthicsApprovalDtoBuilder b)]) =
+      _$RecordEthicsApprovalDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordEthicsApprovalDtoBuilder b) => b;
@@ -60,7 +60,7 @@ class _$RecordEthicsApprovalDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordEthicsApprovalDto,
-    _$RecordEthicsApprovalDto,
+    _$RecordEthicsApprovalDto
   ];
 
   @override
@@ -79,9 +79,8 @@ class _$RecordEthicsApprovalDtoSerializer
     yield r'scope';
     yield serializers.serialize(
       object.scope,
-      specifiedType: const FullType(BuiltList, [
-        FullType(RecordEthicsApprovalDtoScopeEnum),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(RecordEthicsApprovalDtoScopeEnum)]),
     );
     if (object.siteIds != null) {
       yield r'site_ids';
@@ -110,11 +109,9 @@ class _$RecordEthicsApprovalDtoSerializer
     RecordEthicsApprovalDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -139,9 +136,8 @@ class _$RecordEthicsApprovalDtoSerializer
         case r'scope':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RecordEthicsApprovalDtoScopeEnum),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(RecordEthicsApprovalDtoScopeEnum)]),
           ) as BuiltList<RecordEthicsApprovalDtoScopeEnum>;
           result.scope.replace(valueDes);
           break;

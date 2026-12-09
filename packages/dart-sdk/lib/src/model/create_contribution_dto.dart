@@ -46,9 +46,8 @@ abstract class CreateContributionDto
 
   CreateContributionDto._();
 
-  factory CreateContributionDto([
-    void updates(CreateContributionDtoBuilder b),
-  ]) = _$CreateContributionDto;
+  factory CreateContributionDto(
+      [void updates(CreateContributionDtoBuilder b)]) = _$CreateContributionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateContributionDtoBuilder b) => b;
@@ -63,7 +62,7 @@ class _$CreateContributionDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateContributionDto,
-    _$CreateContributionDto,
+    _$CreateContributionDto
   ];
 
   @override
@@ -120,11 +119,9 @@ class _$CreateContributionDtoSerializer
     CreateContributionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

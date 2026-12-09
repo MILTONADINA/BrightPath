@@ -20,10 +20,8 @@ part 'record_screening_observation_dto.g.dart';
 @BuiltValue()
 abstract class RecordScreeningObservationDto
     implements
-        Built<
-          RecordScreeningObservationDto,
-          RecordScreeningObservationDtoBuilder
-        > {
+        Built<RecordScreeningObservationDto,
+            RecordScreeningObservationDtoBuilder> {
   /// Learner UUID
   @BuiltValueField(wireName: r'learner_id')
   String get learnerId;
@@ -50,9 +48,9 @@ abstract class RecordScreeningObservationDto
 
   RecordScreeningObservationDto._();
 
-  factory RecordScreeningObservationDto([
-    void updates(RecordScreeningObservationDtoBuilder b),
-  ]) = _$RecordScreeningObservationDto;
+  factory RecordScreeningObservationDto(
+          [void updates(RecordScreeningObservationDtoBuilder b)]) =
+      _$RecordScreeningObservationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordScreeningObservationDtoBuilder b) => b;
@@ -67,7 +65,7 @@ class _$RecordScreeningObservationDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordScreeningObservationDto,
-    _$RecordScreeningObservationDto,
+    _$RecordScreeningObservationDto
   ];
 
   @override
@@ -116,11 +114,9 @@ class _$RecordScreeningObservationDtoSerializer
     RecordScreeningObservationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

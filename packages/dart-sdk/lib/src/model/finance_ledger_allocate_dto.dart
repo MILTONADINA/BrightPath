@@ -32,9 +32,9 @@ abstract class FinanceLedgerAllocateDto
 
   FinanceLedgerAllocateDto._();
 
-  factory FinanceLedgerAllocateDto([
-    void updates(FinanceLedgerAllocateDtoBuilder b),
-  ]) = _$FinanceLedgerAllocateDto;
+  factory FinanceLedgerAllocateDto(
+          [void updates(FinanceLedgerAllocateDtoBuilder b)]) =
+      _$FinanceLedgerAllocateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceLedgerAllocateDtoBuilder b) => b;
@@ -49,7 +49,7 @@ class _$FinanceLedgerAllocateDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceLedgerAllocateDto,
-    _$FinanceLedgerAllocateDto,
+    _$FinanceLedgerAllocateDto
   ];
 
   @override
@@ -73,9 +73,8 @@ class _$FinanceLedgerAllocateDtoSerializer
     yield r'lines';
     yield serializers.serialize(
       object.lines,
-      specifiedType: const FullType(BuiltList, [
-        FullType(FinanceLedgerAllocationLineDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(FinanceLedgerAllocationLineDto)]),
     );
   }
 
@@ -85,11 +84,9 @@ class _$FinanceLedgerAllocateDtoSerializer
     FinanceLedgerAllocateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -121,9 +118,8 @@ class _$FinanceLedgerAllocateDtoSerializer
         case r'lines':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(FinanceLedgerAllocationLineDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(FinanceLedgerAllocationLineDto)]),
           ) as BuiltList<FinanceLedgerAllocationLineDto>;
           result.lines.replace(valueDes);
           break;

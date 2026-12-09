@@ -45,9 +45,9 @@ abstract class FileIssuanceReserveDto
 
   FileIssuanceReserveDto._();
 
-  factory FileIssuanceReserveDto([
-    void updates(FileIssuanceReserveDtoBuilder b),
-  ]) = _$FileIssuanceReserveDto;
+  factory FileIssuanceReserveDto(
+          [void updates(FileIssuanceReserveDtoBuilder b)]) =
+      _$FileIssuanceReserveDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FileIssuanceReserveDtoBuilder b) => b;
@@ -62,7 +62,7 @@ class _$FileIssuanceReserveDtoSerializer
   @override
   final Iterable<Type> types = const [
     FileIssuanceReserveDto,
-    _$FileIssuanceReserveDto,
+    _$FileIssuanceReserveDto
   ];
 
   @override
@@ -111,11 +111,9 @@ class _$FileIssuanceReserveDtoSerializer
     FileIssuanceReserveDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

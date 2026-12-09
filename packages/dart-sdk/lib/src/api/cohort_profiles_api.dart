@@ -42,9 +42,9 @@ class CohortProfilesApi {
   /// Returns a [Future] containing a [Response] with a [OpsSignalsControllerApprove201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<OpsSignalsControllerApprove201Response>>
-  opsSignalsControllerApprove({
+      opsSignalsControllerApprove({
     required CohortProfilesApproveSignalInventoryDto
-    cohortProfilesApproveSignalInventoryDto,
+        cohortProfilesApproveSignalInventoryDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -55,10 +55,16 @@ class CohortProfilesApi {
     final _path = r'/api/v1/ops/signal-inventories';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -71,12 +77,14 @@ class CohortProfilesApi {
     try {
       const _type = FullType(CohortProfilesApproveSignalInventoryDto);
       _bodyData = _serializers.serialize(
-        cohortProfilesApproveSignalInventoryDto,
-        specifiedType: _type,
-      );
+          cohortProfilesApproveSignalInventoryDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -100,9 +108,8 @@ class CohortProfilesApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                OpsSignalsControllerApprove201Response,
-              ),
+              specifiedType:
+                  const FullType(OpsSignalsControllerApprove201Response),
             ) as OpsSignalsControllerApprove201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -141,7 +148,7 @@ class CohortProfilesApi {
   /// Returns a [Future] containing a [Response] with a [OpsSignalsControllerRead200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<OpsSignalsControllerRead200Response>>
-  opsSignalsControllerRead({
+      opsSignalsControllerRead({
     required String journey,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -151,21 +158,21 @@ class CohortProfilesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/ops/signals/{journey}'.replaceAll(
-      '{'
-      r'journey'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        journey,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'journey' '}',
+        encodeQueryParameter(_serializers, journey, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -188,9 +195,8 @@ class CohortProfilesApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                OpsSignalsControllerRead200Response,
-              ),
+              specifiedType:
+                  const FullType(OpsSignalsControllerRead200Response),
             ) as OpsSignalsControllerRead200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -229,7 +235,7 @@ class CohortProfilesApi {
   /// Returns a [Future] containing a [Response] with a [ProfileClaimsControllerCheck200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ProfileClaimsControllerCheck200Response>>
-  profileClaimsControllerCheck({
+      profileClaimsControllerCheck({
     required CohortProfilesCheckClaimsDto cohortProfilesCheckClaimsDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -241,10 +247,16 @@ class CohortProfilesApi {
     final _path = r'/api/v1/profile/claims/check';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -256,13 +268,14 @@ class CohortProfilesApi {
 
     try {
       const _type = FullType(CohortProfilesCheckClaimsDto);
-      _bodyData = _serializers.serialize(
-        cohortProfilesCheckClaimsDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(cohortProfilesCheckClaimsDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -286,9 +299,8 @@ class CohortProfilesApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ProfileClaimsControllerCheck200Response,
-              ),
+              specifiedType:
+                  const FullType(ProfileClaimsControllerCheck200Response),
             ) as ProfileClaimsControllerCheck200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -326,7 +338,7 @@ class CohortProfilesApi {
   /// Returns a [Future] containing a [Response] with a [ProfileClaimsControllerRead200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ProfileClaimsControllerRead200Response>>
-  profileClaimsControllerRead({
+      profileClaimsControllerRead({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -337,10 +349,16 @@ class CohortProfilesApi {
     final _path = r'/api/v1/profile/claims';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -363,9 +381,8 @@ class CohortProfilesApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                ProfileClaimsControllerRead200Response,
-              ),
+              specifiedType:
+                  const FullType(ProfileClaimsControllerRead200Response),
             ) as ProfileClaimsControllerRead200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -405,7 +422,7 @@ class CohortProfilesApi {
   /// Returns a [Future] containing a [Response] with a [ProfileEvidenceControllerAdmitLocale201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ProfileEvidenceControllerAdmitLocale201Response>>
-  profileEvidenceControllerAdmitLocale({
+      profileEvidenceControllerAdmitLocale({
     required String locale,
     required CohortProfilesLocaleAdmissionDto cohortProfilesLocaleAdmissionDto,
     CancelToken? cancelToken,
@@ -416,21 +433,21 @@ class CohortProfilesApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/profile/locales/{locale}/admission'.replaceAll(
-      '{'
-      r'locale'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        locale,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'locale' '}',
+        encodeQueryParameter(_serializers, locale, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -442,13 +459,14 @@ class CohortProfilesApi {
 
     try {
       const _type = FullType(CohortProfilesLocaleAdmissionDto);
-      _bodyData = _serializers.serialize(
-        cohortProfilesLocaleAdmissionDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(cohortProfilesLocaleAdmissionDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -473,8 +491,7 @@ class CohortProfilesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ProfileEvidenceControllerAdmitLocale201Response,
-              ),
+                  ProfileEvidenceControllerAdmitLocale201Response),
             ) as ProfileEvidenceControllerAdmitLocale201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -513,7 +530,7 @@ class CohortProfilesApi {
   /// Returns a [Future] containing a [Response] with a [ProfileEvidenceControllerRecordBudget201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<ProfileEvidenceControllerRecordBudget201Response>>
-  profileEvidenceControllerRecordBudget({
+      profileEvidenceControllerRecordBudget({
     required CohortProfilesRecordBudgetDto cohortProfilesRecordBudgetDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -525,10 +542,16 @@ class CohortProfilesApi {
     final _path = r'/api/v1/profile/budgets';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -540,13 +563,14 @@ class CohortProfilesApi {
 
     try {
       const _type = FullType(CohortProfilesRecordBudgetDto);
-      _bodyData = _serializers.serialize(
-        cohortProfilesRecordBudgetDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(cohortProfilesRecordBudgetDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -571,8 +595,7 @@ class CohortProfilesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                ProfileEvidenceControllerRecordBudget201Response,
-              ),
+                  ProfileEvidenceControllerRecordBudget201Response),
             ) as ProfileEvidenceControllerRecordBudget201Response;
     } catch (error, stackTrace) {
       throw DioException(

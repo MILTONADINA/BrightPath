@@ -44,9 +44,9 @@ abstract class CreateEmploymentPolicyDto
 
   CreateEmploymentPolicyDto._();
 
-  factory CreateEmploymentPolicyDto([
-    void updates(CreateEmploymentPolicyDtoBuilder b),
-  ]) = _$CreateEmploymentPolicyDto;
+  factory CreateEmploymentPolicyDto(
+          [void updates(CreateEmploymentPolicyDtoBuilder b)]) =
+      _$CreateEmploymentPolicyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateEmploymentPolicyDtoBuilder b) => b;
@@ -61,7 +61,7 @@ class _$CreateEmploymentPolicyDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateEmploymentPolicyDto,
-    _$CreateEmploymentPolicyDto,
+    _$CreateEmploymentPolicyDto
   ];
 
   @override
@@ -95,10 +95,8 @@ class _$CreateEmploymentPolicyDtoSerializer
     yield r'rules';
     yield serializers.serialize(
       object.rules,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
   }
 
@@ -108,11 +106,9 @@ class _$CreateEmploymentPolicyDtoSerializer
     CreateEmploymentPolicyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -144,9 +140,8 @@ class _$CreateEmploymentPolicyDtoSerializer
         case r'policy_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              CreateEmploymentPolicyDtoPolicyKindEnum,
-            ),
+            specifiedType:
+                const FullType(CreateEmploymentPolicyDtoPolicyKindEnum),
           ) as CreateEmploymentPolicyDtoPolicyKindEnum;
           result.policyKind = valueDes;
           break;
@@ -160,10 +155,8 @@ class _$CreateEmploymentPolicyDtoSerializer
         case r'rules':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.rules.replace(valueDes);
           break;

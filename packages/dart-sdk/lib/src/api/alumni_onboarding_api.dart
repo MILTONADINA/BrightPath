@@ -38,9 +38,9 @@ class AlumniOnboardingApi {
   /// Returns a [Future] containing a [Response] with a [AlumniOnboardingEventsContributionControllerAccept200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<AlumniOnboardingEventsContributionControllerAccept200Response>
-  >
-  alumniOnboardingEventsContributionControllerAccept({
+          Response<
+              AlumniOnboardingEventsContributionControllerAccept200Response>>
+      alumniOnboardingEventsContributionControllerAccept({
     required AlumniOnboardAcceptInvitationDto alumniOnboardAcceptInvitationDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -52,10 +52,16 @@ class AlumniOnboardingApi {
     final _path = r'/api/v1/alumni/invitations/accept';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -67,13 +73,14 @@ class AlumniOnboardingApi {
 
     try {
       const _type = FullType(AlumniOnboardAcceptInvitationDto);
-      _bodyData = _serializers.serialize(
-        alumniOnboardAcceptInvitationDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(alumniOnboardAcceptInvitationDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -90,7 +97,7 @@ class AlumniOnboardingApi {
     );
 
     AlumniOnboardingEventsContributionControllerAccept200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -99,8 +106,7 @@ class AlumniOnboardingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AlumniOnboardingEventsContributionControllerAccept200Response,
-              ),
+                  AlumniOnboardingEventsContributionControllerAccept200Response),
             ) as AlumniOnboardingEventsContributionControllerAccept200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -113,8 +119,7 @@ class AlumniOnboardingApi {
     }
 
     return Response<
-      AlumniOnboardingEventsContributionControllerAccept200Response
-    >(
+        AlumniOnboardingEventsContributionControllerAccept200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -141,7 +146,7 @@ class AlumniOnboardingApi {
   /// Returns a [Future] containing a [Response] with a [AlumniOnboardingEventsContributionControllerIssue201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AlumniOnboardingEventsContributionControllerIssue201Response>>
-  alumniOnboardingEventsContributionControllerIssue({
+      alumniOnboardingEventsContributionControllerIssue({
     required AlumniOnboardIssueInvitationDto alumniOnboardIssueInvitationDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -153,10 +158,16 @@ class AlumniOnboardingApi {
     final _path = r'/api/v1/alumni/invitations';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -168,13 +179,14 @@ class AlumniOnboardingApi {
 
     try {
       const _type = FullType(AlumniOnboardIssueInvitationDto);
-      _bodyData = _serializers.serialize(
-        alumniOnboardIssueInvitationDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(alumniOnboardIssueInvitationDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -199,8 +211,7 @@ class AlumniOnboardingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AlumniOnboardingEventsContributionControllerIssue201Response,
-              ),
+                  AlumniOnboardingEventsContributionControllerIssue201Response),
             ) as AlumniOnboardingEventsContributionControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -213,8 +224,7 @@ class AlumniOnboardingApi {
     }
 
     return Response<
-      AlumniOnboardingEventsContributionControllerIssue201Response
-    >(
+        AlumniOnboardingEventsContributionControllerIssue201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -242,9 +252,9 @@ class AlumniOnboardingApi {
   /// Returns a [Future] containing a [Response] with a [AlumniOnboardingEventsContributionControllerPutField200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<AlumniOnboardingEventsContributionControllerPutField200Response>
-  >
-  alumniOnboardingEventsContributionControllerPutField({
+          Response<
+              AlumniOnboardingEventsContributionControllerPutField200Response>>
+      alumniOnboardingEventsContributionControllerPutField({
     required String field,
     required AlumniOnboardFieldPublicationDto alumniOnboardFieldPublicationDto,
     CancelToken? cancelToken,
@@ -255,21 +265,21 @@ class AlumniOnboardingApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/alumni/me/field-publications/{field}'.replaceAll(
-      '{'
-      r'field'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        field,
-        const FullType(String),
-      ).toString(),
-    );
+        '{' r'field' '}',
+        encodeQueryParameter(_serializers, field, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'PUT',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -281,13 +291,14 @@ class AlumniOnboardingApi {
 
     try {
       const _type = FullType(AlumniOnboardFieldPublicationDto);
-      _bodyData = _serializers.serialize(
-        alumniOnboardFieldPublicationDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(alumniOnboardFieldPublicationDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -304,7 +315,7 @@ class AlumniOnboardingApi {
     );
 
     AlumniOnboardingEventsContributionControllerPutField200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -313,8 +324,7 @@ class AlumniOnboardingApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AlumniOnboardingEventsContributionControllerPutField200Response,
-              ),
+                  AlumniOnboardingEventsContributionControllerPutField200Response),
             ) as AlumniOnboardingEventsContributionControllerPutField200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -327,8 +337,7 @@ class AlumniOnboardingApi {
     }
 
     return Response<
-      AlumniOnboardingEventsContributionControllerPutField200Response
-    >(
+        AlumniOnboardingEventsContributionControllerPutField200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

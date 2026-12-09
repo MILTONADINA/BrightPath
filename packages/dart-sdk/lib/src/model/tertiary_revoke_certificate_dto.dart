@@ -17,10 +17,8 @@ part 'tertiary_revoke_certificate_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryRevokeCertificateDto
     implements
-        Built<
-          TertiaryRevokeCertificateDto,
-          TertiaryRevokeCertificateDtoBuilder
-        > {
+        Built<TertiaryRevokeCertificateDto,
+            TertiaryRevokeCertificateDtoBuilder> {
   /// School (organization) leaf
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
@@ -34,9 +32,9 @@ abstract class TertiaryRevokeCertificateDto
 
   TertiaryRevokeCertificateDto._();
 
-  factory TertiaryRevokeCertificateDto([
-    void updates(TertiaryRevokeCertificateDtoBuilder b),
-  ]) = _$TertiaryRevokeCertificateDto;
+  factory TertiaryRevokeCertificateDto(
+          [void updates(TertiaryRevokeCertificateDtoBuilder b)]) =
+      _$TertiaryRevokeCertificateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryRevokeCertificateDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$TertiaryRevokeCertificateDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryRevokeCertificateDto,
-    _$TertiaryRevokeCertificateDto,
+    _$TertiaryRevokeCertificateDto
   ];
 
   @override
@@ -85,11 +83,9 @@ class _$TertiaryRevokeCertificateDtoSerializer
     TertiaryRevokeCertificateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

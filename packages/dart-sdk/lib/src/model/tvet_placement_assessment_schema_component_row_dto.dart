@@ -30,10 +30,8 @@ part 'tvet_placement_assessment_schema_component_row_dto.g.dart';
 @BuiltValue()
 abstract class TvetPlacementAssessmentSchemaComponentRowDto
     implements
-        Built<
-          TvetPlacementAssessmentSchemaComponentRowDto,
-          TvetPlacementAssessmentSchemaComponentRowDtoBuilder
-        > {
+        Built<TvetPlacementAssessmentSchemaComponentRowDto,
+            TvetPlacementAssessmentSchemaComponentRowDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -85,18 +83,20 @@ abstract class TvetPlacementAssessmentSchemaComponentRowDto
 
   TvetPlacementAssessmentSchemaComponentRowDto._();
 
-  factory TvetPlacementAssessmentSchemaComponentRowDto([
-    void updates(TvetPlacementAssessmentSchemaComponentRowDtoBuilder b),
-  ]) = _$TvetPlacementAssessmentSchemaComponentRowDto;
+  factory TvetPlacementAssessmentSchemaComponentRowDto(
+          [void updates(
+              TvetPlacementAssessmentSchemaComponentRowDtoBuilder b)]) =
+      _$TvetPlacementAssessmentSchemaComponentRowDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TvetPlacementAssessmentSchemaComponentRowDtoBuilder b,
-  ) => b;
+          TvetPlacementAssessmentSchemaComponentRowDtoBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TvetPlacementAssessmentSchemaComponentRowDto>
-  get serializer => _$TvetPlacementAssessmentSchemaComponentRowDtoSerializer();
+      get serializer =>
+          _$TvetPlacementAssessmentSchemaComponentRowDtoSerializer();
 }
 
 class _$TvetPlacementAssessmentSchemaComponentRowDtoSerializer
@@ -105,7 +105,7 @@ class _$TvetPlacementAssessmentSchemaComponentRowDtoSerializer
   @override
   final Iterable<Type> types = const [
     TvetPlacementAssessmentSchemaComponentRowDto,
-    _$TvetPlacementAssessmentSchemaComponentRowDto,
+    _$TvetPlacementAssessmentSchemaComponentRowDto
   ];
 
   @override
@@ -162,8 +162,7 @@ class _$TvetPlacementAssessmentSchemaComponentRowDtoSerializer
         : serializers.serialize(
             object.scaleValues,
             specifiedType: const FullType.nullable(
-              StaffWorkLeaveAssessmentVersionDtoSourceRefs,
-            ),
+                StaffWorkLeaveAssessmentVersionDtoSourceRefs),
           );
     yield r'scale_min';
     yield object.scaleMin == null
@@ -185,8 +184,7 @@ class _$TvetPlacementAssessmentSchemaComponentRowDtoSerializer
         : serializers.serialize(
             object.passingValues,
             specifiedType: const FullType.nullable(
-              StaffWorkLeaveAssessmentVersionDtoSourceRefs,
-            ),
+                StaffWorkLeaveAssessmentVersionDtoSourceRefs),
           );
     yield r'passing_min';
     yield object.passingMin == null
@@ -208,8 +206,7 @@ class _$TvetPlacementAssessmentSchemaComponentRowDtoSerializer
         : serializers.serialize(
             object.requiredRoles,
             specifiedType: const FullType.nullable(
-              StaffWorkLeaveAssessmentVersionDtoSourceRefs,
-            ),
+                StaffWorkLeaveAssessmentVersionDtoSourceRefs),
           );
   }
 
@@ -219,11 +216,9 @@ class _$TvetPlacementAssessmentSchemaComponentRowDtoSerializer
     TvetPlacementAssessmentSchemaComponentRowDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -298,8 +293,7 @@ class _$TvetPlacementAssessmentSchemaComponentRowDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              StaffWorkLeaveAssessmentVersionDtoSourceRefs,
-            ),
+                StaffWorkLeaveAssessmentVersionDtoSourceRefs),
           ) as StaffWorkLeaveAssessmentVersionDtoSourceRefs?;
           if (valueDes == null) continue;
           result.scaleValues.replace(valueDes);
@@ -324,8 +318,7 @@ class _$TvetPlacementAssessmentSchemaComponentRowDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              StaffWorkLeaveAssessmentVersionDtoSourceRefs,
-            ),
+                StaffWorkLeaveAssessmentVersionDtoSourceRefs),
           ) as StaffWorkLeaveAssessmentVersionDtoSourceRefs?;
           if (valueDes == null) continue;
           result.passingValues.replace(valueDes);
@@ -350,8 +343,7 @@ class _$TvetPlacementAssessmentSchemaComponentRowDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType.nullable(
-              StaffWorkLeaveAssessmentVersionDtoSourceRefs,
-            ),
+                StaffWorkLeaveAssessmentVersionDtoSourceRefs),
           ) as StaffWorkLeaveAssessmentVersionDtoSourceRefs?;
           if (valueDes == null) continue;
           result.requiredRoles.replace(valueDes);

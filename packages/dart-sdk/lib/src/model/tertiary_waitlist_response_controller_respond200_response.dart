@@ -20,10 +20,8 @@ part 'tertiary_waitlist_response_controller_respond200_response.g.dart';
 @BuiltValue()
 abstract class TertiaryWaitlistResponseControllerRespond200Response
     implements
-        Built<
-          TertiaryWaitlistResponseControllerRespond200Response,
-          TertiaryWaitlistResponseControllerRespond200ResponseBuilder
-        > {
+        Built<TertiaryWaitlistResponseControllerRespond200Response,
+            TertiaryWaitlistResponseControllerRespond200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class TertiaryWaitlistResponseControllerRespond200Response
 
   TertiaryWaitlistResponseControllerRespond200Response._();
 
-  factory TertiaryWaitlistResponseControllerRespond200Response([
-    void updates(TertiaryWaitlistResponseControllerRespond200ResponseBuilder b),
-  ]) = _$TertiaryWaitlistResponseControllerRespond200Response;
+  factory TertiaryWaitlistResponseControllerRespond200Response(
+          [void updates(
+              TertiaryWaitlistResponseControllerRespond200ResponseBuilder b)]) =
+      _$TertiaryWaitlistResponseControllerRespond200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryWaitlistResponseControllerRespond200ResponseBuilder b,
-  ) => b;
+          TertiaryWaitlistResponseControllerRespond200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryWaitlistResponseControllerRespond200Response>
-  get serializer =>
-      _$TertiaryWaitlistResponseControllerRespond200ResponseSerializer();
+      get serializer =>
+          _$TertiaryWaitlistResponseControllerRespond200ResponseSerializer();
 }
 
 class _$TertiaryWaitlistResponseControllerRespond200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TertiaryWaitlistResponseControllerRespond200Response
-        > {
+            TertiaryWaitlistResponseControllerRespond200Response> {
   @override
   final Iterable<Type> types = const [
     TertiaryWaitlistResponseControllerRespond200Response,
-    _$TertiaryWaitlistResponseControllerRespond200Response,
+    _$TertiaryWaitlistResponseControllerRespond200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$TertiaryWaitlistResponseControllerRespond200ResponseSerializer
     TertiaryWaitlistResponseControllerRespond200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -17,10 +17,8 @@ part 'institution_rules_certification_decision_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionRulesCertificationDecisionDto
     implements
-        Built<
-          InstitutionRulesCertificationDecisionDto,
-          InstitutionRulesCertificationDecisionDtoBuilder
-        > {
+        Built<InstitutionRulesCertificationDecisionDto,
+            InstitutionRulesCertificationDecisionDtoBuilder> {
   /// Leaf school (ADR-006).
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
@@ -35,9 +33,9 @@ abstract class InstitutionRulesCertificationDecisionDto
 
   InstitutionRulesCertificationDecisionDto._();
 
-  factory InstitutionRulesCertificationDecisionDto([
-    void updates(InstitutionRulesCertificationDecisionDtoBuilder b),
-  ]) = _$InstitutionRulesCertificationDecisionDto;
+  factory InstitutionRulesCertificationDecisionDto(
+          [void updates(InstitutionRulesCertificationDecisionDtoBuilder b)]) =
+      _$InstitutionRulesCertificationDecisionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionRulesCertificationDecisionDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$InstitutionRulesCertificationDecisionDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionRulesCertificationDecisionDto,
-    _$InstitutionRulesCertificationDecisionDto,
+    _$InstitutionRulesCertificationDecisionDto
   ];
 
   @override
@@ -86,11 +84,9 @@ class _$InstitutionRulesCertificationDecisionDtoSerializer
     InstitutionRulesCertificationDecisionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

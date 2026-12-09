@@ -48,9 +48,9 @@ abstract class TertiaryLatePolicyViewDto
 
   TertiaryLatePolicyViewDto._();
 
-  factory TertiaryLatePolicyViewDto([
-    void updates(TertiaryLatePolicyViewDtoBuilder b),
-  ]) = _$TertiaryLatePolicyViewDto;
+  factory TertiaryLatePolicyViewDto(
+          [void updates(TertiaryLatePolicyViewDtoBuilder b)]) =
+      _$TertiaryLatePolicyViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryLatePolicyViewDtoBuilder b) => b;
@@ -65,7 +65,7 @@ class _$TertiaryLatePolicyViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryLatePolicyViewDto,
-    _$TertiaryLatePolicyViewDto,
+    _$TertiaryLatePolicyViewDto
   ];
 
   @override
@@ -127,11 +127,9 @@ class _$TertiaryLatePolicyViewDtoSerializer
     TertiaryLatePolicyViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -20,10 +20,8 @@ part 'workflow_files_offline_jobs_controller_create_version201_response.g.dart';
 @BuiltValue()
 abstract class WorkflowFilesOfflineJobsControllerCreateVersion201Response
     implements
-        Built<
-          WorkflowFilesOfflineJobsControllerCreateVersion201Response,
-          WorkflowFilesOfflineJobsControllerCreateVersion201ResponseBuilder
-        > {
+        Built<WorkflowFilesOfflineJobsControllerCreateVersion201Response,
+            WorkflowFilesOfflineJobsControllerCreateVersion201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class WorkflowFilesOfflineJobsControllerCreateVersion201Response
 
   WorkflowFilesOfflineJobsControllerCreateVersion201Response._();
 
-  factory WorkflowFilesOfflineJobsControllerCreateVersion201Response([
-    void updates(
-      WorkflowFilesOfflineJobsControllerCreateVersion201ResponseBuilder b,
-    ),
-  ]) = _$WorkflowFilesOfflineJobsControllerCreateVersion201Response;
+  factory WorkflowFilesOfflineJobsControllerCreateVersion201Response(
+          [void updates(
+              WorkflowFilesOfflineJobsControllerCreateVersion201ResponseBuilder
+                  b)]) =
+      _$WorkflowFilesOfflineJobsControllerCreateVersion201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    WorkflowFilesOfflineJobsControllerCreateVersion201ResponseBuilder b,
-  ) => b;
+          WorkflowFilesOfflineJobsControllerCreateVersion201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<WorkflowFilesOfflineJobsControllerCreateVersion201Response>
-  get serializer =>
-      _$WorkflowFilesOfflineJobsControllerCreateVersion201ResponseSerializer();
+      get serializer =>
+          _$WorkflowFilesOfflineJobsControllerCreateVersion201ResponseSerializer();
 }
 
 class _$WorkflowFilesOfflineJobsControllerCreateVersion201ResponseSerializer
     implements
         PrimitiveSerializer<
-          WorkflowFilesOfflineJobsControllerCreateVersion201Response
-        > {
+            WorkflowFilesOfflineJobsControllerCreateVersion201Response> {
   @override
   final Iterable<Type> types = const [
     WorkflowFilesOfflineJobsControllerCreateVersion201Response,
-    _$WorkflowFilesOfflineJobsControllerCreateVersion201Response,
+    _$WorkflowFilesOfflineJobsControllerCreateVersion201Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$WorkflowFilesOfflineJobsControllerCreateVersion201ResponseSerializer
     WorkflowFilesOfflineJobsControllerCreateVersion201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$WorkflowFilesOfflineJobsControllerCreateVersion201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required WorkflowFilesOfflineJobsControllerCreateVersion201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -137,9 +133,8 @@ class _$WorkflowFilesOfflineJobsControllerCreateVersion201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              WorkflowJobsSchedulePolicyResponseDto,
-            ),
+            specifiedType:
+                const FullType(WorkflowJobsSchedulePolicyResponseDto),
           ) as WorkflowJobsSchedulePolicyResponseDto;
           result.data.replace(valueDes);
           break;

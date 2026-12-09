@@ -29,9 +29,9 @@ abstract class AssetJourneyCustodyMetaDto
 
   AssetJourneyCustodyMetaDto._();
 
-  factory AssetJourneyCustodyMetaDto([
-    void updates(AssetJourneyCustodyMetaDtoBuilder b),
-  ]) = _$AssetJourneyCustodyMetaDto;
+  factory AssetJourneyCustodyMetaDto(
+          [void updates(AssetJourneyCustodyMetaDtoBuilder b)]) =
+      _$AssetJourneyCustodyMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetJourneyCustodyMetaDtoBuilder b) => b;
@@ -46,7 +46,7 @@ class _$AssetJourneyCustodyMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetJourneyCustodyMetaDto,
-    _$AssetJourneyCustodyMetaDto,
+    _$AssetJourneyCustodyMetaDto
   ];
 
   @override
@@ -82,11 +82,9 @@ class _$AssetJourneyCustodyMetaDtoSerializer
     AssetJourneyCustodyMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

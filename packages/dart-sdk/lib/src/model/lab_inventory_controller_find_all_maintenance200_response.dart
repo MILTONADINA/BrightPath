@@ -20,10 +20,8 @@ part 'lab_inventory_controller_find_all_maintenance200_response.g.dart';
 @BuiltValue()
 abstract class LabInventoryControllerFindAllMaintenance200Response
     implements
-        Built<
-          LabInventoryControllerFindAllMaintenance200Response,
-          LabInventoryControllerFindAllMaintenance200ResponseBuilder
-        > {
+        Built<LabInventoryControllerFindAllMaintenance200Response,
+            LabInventoryControllerFindAllMaintenance200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class LabInventoryControllerFindAllMaintenance200Response
 
   LabInventoryControllerFindAllMaintenance200Response._();
 
-  factory LabInventoryControllerFindAllMaintenance200Response([
-    void updates(LabInventoryControllerFindAllMaintenance200ResponseBuilder b),
-  ]) = _$LabInventoryControllerFindAllMaintenance200Response;
+  factory LabInventoryControllerFindAllMaintenance200Response(
+          [void updates(
+              LabInventoryControllerFindAllMaintenance200ResponseBuilder b)]) =
+      _$LabInventoryControllerFindAllMaintenance200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LabInventoryControllerFindAllMaintenance200ResponseBuilder b,
-  ) => b;
+          LabInventoryControllerFindAllMaintenance200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LabInventoryControllerFindAllMaintenance200Response>
-  get serializer =>
-      _$LabInventoryControllerFindAllMaintenance200ResponseSerializer();
+      get serializer =>
+          _$LabInventoryControllerFindAllMaintenance200ResponseSerializer();
 }
 
 class _$LabInventoryControllerFindAllMaintenance200ResponseSerializer
     implements
         PrimitiveSerializer<
-          LabInventoryControllerFindAllMaintenance200Response
-        > {
+            LabInventoryControllerFindAllMaintenance200Response> {
   @override
   final Iterable<Type> types = const [
     LabInventoryControllerFindAllMaintenance200Response,
-    _$LabInventoryControllerFindAllMaintenance200Response,
+    _$LabInventoryControllerFindAllMaintenance200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$LabInventoryControllerFindAllMaintenance200ResponseSerializer
     LabInventoryControllerFindAllMaintenance200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

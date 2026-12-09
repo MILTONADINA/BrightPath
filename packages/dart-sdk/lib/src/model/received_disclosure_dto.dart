@@ -41,9 +41,8 @@ abstract class ReceivedDisclosureDto
 
   ReceivedDisclosureDto._();
 
-  factory ReceivedDisclosureDto([
-    void updates(ReceivedDisclosureDtoBuilder b),
-  ]) = _$ReceivedDisclosureDto;
+  factory ReceivedDisclosureDto(
+      [void updates(ReceivedDisclosureDtoBuilder b)]) = _$ReceivedDisclosureDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ReceivedDisclosureDtoBuilder b) => b;
@@ -58,7 +57,7 @@ class _$ReceivedDisclosureDtoSerializer
   @override
   final Iterable<Type> types = const [
     ReceivedDisclosureDto,
-    _$ReceivedDisclosureDto,
+    _$ReceivedDisclosureDto
   ];
 
   @override
@@ -107,11 +106,9 @@ class _$ReceivedDisclosureDtoSerializer
     ReceivedDisclosureDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -19,10 +19,8 @@ part 'learner_membership_transfer_open_dto.g.dart';
 @BuiltValue()
 abstract class LearnerMembershipTransferOpenDto
     implements
-        Built<
-          LearnerMembershipTransferOpenDto,
-          LearnerMembershipTransferOpenDtoBuilder
-        > {
+        Built<LearnerMembershipTransferOpenDto,
+            LearnerMembershipTransferOpenDtoBuilder> {
   /// out: this leaf is the source; in: this leaf is the destination
   @BuiltValueField(wireName: r'direction')
   LearnerMembershipTransferOpenDtoDirectionEnum get direction;
@@ -41,9 +39,9 @@ abstract class LearnerMembershipTransferOpenDto
 
   LearnerMembershipTransferOpenDto._();
 
-  factory LearnerMembershipTransferOpenDto([
-    void updates(LearnerMembershipTransferOpenDtoBuilder b),
-  ]) = _$LearnerMembershipTransferOpenDto;
+  factory LearnerMembershipTransferOpenDto(
+          [void updates(LearnerMembershipTransferOpenDtoBuilder b)]) =
+      _$LearnerMembershipTransferOpenDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LearnerMembershipTransferOpenDtoBuilder b) => b;
@@ -58,7 +56,7 @@ class _$LearnerMembershipTransferOpenDtoSerializer
   @override
   final Iterable<Type> types = const [
     LearnerMembershipTransferOpenDto,
-    _$LearnerMembershipTransferOpenDto,
+    _$LearnerMembershipTransferOpenDto
   ];
 
   @override
@@ -72,9 +70,8 @@ class _$LearnerMembershipTransferOpenDtoSerializer
     yield r'direction';
     yield serializers.serialize(
       object.direction,
-      specifiedType: const FullType(
-        LearnerMembershipTransferOpenDtoDirectionEnum,
-      ),
+      specifiedType:
+          const FullType(LearnerMembershipTransferOpenDtoDirectionEnum),
     );
     if (object.learnerId != null) {
       yield r'learner_id';
@@ -101,11 +98,9 @@ class _$LearnerMembershipTransferOpenDtoSerializer
     LearnerMembershipTransferOpenDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,9 +118,8 @@ class _$LearnerMembershipTransferOpenDtoSerializer
         case r'direction':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              LearnerMembershipTransferOpenDtoDirectionEnum,
-            ),
+            specifiedType:
+                const FullType(LearnerMembershipTransferOpenDtoDirectionEnum),
           ) as LearnerMembershipTransferOpenDtoDirectionEnum;
           result.direction = valueDes;
           break;
@@ -191,10 +185,11 @@ class LearnerMembershipTransferOpenDtoDirectionEnum extends EnumClass {
       _$learnerMembershipTransferOpenDtoDirectionEnum_in_;
 
   static Serializer<LearnerMembershipTransferOpenDtoDirectionEnum>
-  get serializer => _$learnerMembershipTransferOpenDtoDirectionEnumSerializer;
+      get serializer =>
+          _$learnerMembershipTransferOpenDtoDirectionEnumSerializer;
 
   const LearnerMembershipTransferOpenDtoDirectionEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<LearnerMembershipTransferOpenDtoDirectionEnum> get values =>
       _$learnerMembershipTransferOpenDtoDirectionEnumValues;

@@ -18,10 +18,8 @@ part 'alumni_onboard_issue_invitation_dto.g.dart';
 @BuiltValue()
 abstract class AlumniOnboardIssueInvitationDto
     implements
-        Built<
-          AlumniOnboardIssueInvitationDto,
-          AlumniOnboardIssueInvitationDtoBuilder
-        > {
+        Built<AlumniOnboardIssueInvitationDto,
+            AlumniOnboardIssueInvitationDtoBuilder> {
   /// Client-generated logical mutation id; a replay returns the committed result
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
@@ -40,9 +38,9 @@ abstract class AlumniOnboardIssueInvitationDto
 
   AlumniOnboardIssueInvitationDto._();
 
-  factory AlumniOnboardIssueInvitationDto([
-    void updates(AlumniOnboardIssueInvitationDtoBuilder b),
-  ]) = _$AlumniOnboardIssueInvitationDto;
+  factory AlumniOnboardIssueInvitationDto(
+          [void updates(AlumniOnboardIssueInvitationDtoBuilder b)]) =
+      _$AlumniOnboardIssueInvitationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniOnboardIssueInvitationDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$AlumniOnboardIssueInvitationDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniOnboardIssueInvitationDto,
-    _$AlumniOnboardIssueInvitationDto,
+    _$AlumniOnboardIssueInvitationDto
   ];
 
   @override
@@ -96,11 +94,9 @@ class _$AlumniOnboardIssueInvitationDtoSerializer
     AlumniOnboardIssueInvitationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

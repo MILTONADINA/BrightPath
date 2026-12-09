@@ -20,10 +20,8 @@ part 'auth_username_controller_check_username_exists200_response.g.dart';
 @BuiltValue()
 abstract class AuthUsernameControllerCheckUsernameExists200Response
     implements
-        Built<
-          AuthUsernameControllerCheckUsernameExists200Response,
-          AuthUsernameControllerCheckUsernameExists200ResponseBuilder
-        > {
+        Built<AuthUsernameControllerCheckUsernameExists200Response,
+            AuthUsernameControllerCheckUsernameExists200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class AuthUsernameControllerCheckUsernameExists200Response
 
   AuthUsernameControllerCheckUsernameExists200Response._();
 
-  factory AuthUsernameControllerCheckUsernameExists200Response([
-    void updates(AuthUsernameControllerCheckUsernameExists200ResponseBuilder b),
-  ]) = _$AuthUsernameControllerCheckUsernameExists200Response;
+  factory AuthUsernameControllerCheckUsernameExists200Response(
+          [void updates(
+              AuthUsernameControllerCheckUsernameExists200ResponseBuilder b)]) =
+      _$AuthUsernameControllerCheckUsernameExists200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AuthUsernameControllerCheckUsernameExists200ResponseBuilder b,
-  ) => b;
+          AuthUsernameControllerCheckUsernameExists200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AuthUsernameControllerCheckUsernameExists200Response>
-  get serializer =>
-      _$AuthUsernameControllerCheckUsernameExists200ResponseSerializer();
+      get serializer =>
+          _$AuthUsernameControllerCheckUsernameExists200ResponseSerializer();
 }
 
 class _$AuthUsernameControllerCheckUsernameExists200ResponseSerializer
     implements
         PrimitiveSerializer<
-          AuthUsernameControllerCheckUsernameExists200Response
-        > {
+            AuthUsernameControllerCheckUsernameExists200Response> {
   @override
   final Iterable<Type> types = const [
     AuthUsernameControllerCheckUsernameExists200Response,
-    _$AuthUsernameControllerCheckUsernameExists200Response,
+    _$AuthUsernameControllerCheckUsernameExists200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$AuthUsernameControllerCheckUsernameExists200ResponseSerializer
     AuthUsernameControllerCheckUsernameExists200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,9 +130,8 @@ class _$AuthUsernameControllerCheckUsernameExists200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ApiDtoErrorsUsernameExistsResponseDto,
-            ),
+            specifiedType:
+                const FullType(ApiDtoErrorsUsernameExistsResponseDto),
           ) as ApiDtoErrorsUsernameExistsResponseDto;
           result.data.replace(valueDes);
           break;

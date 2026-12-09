@@ -19,10 +19,8 @@ part 'academic_publication_published_page_dto.g.dart';
 @BuiltValue()
 abstract class AcademicPublicationPublishedPageDto
     implements
-        Built<
-          AcademicPublicationPublishedPageDto,
-          AcademicPublicationPublishedPageDtoBuilder
-        > {
+        Built<AcademicPublicationPublishedPageDto,
+            AcademicPublicationPublishedPageDtoBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<AcademicPublicationPublishedItemDto> get items;
 
@@ -36,9 +34,9 @@ abstract class AcademicPublicationPublishedPageDto
 
   AcademicPublicationPublishedPageDto._();
 
-  factory AcademicPublicationPublishedPageDto([
-    void updates(AcademicPublicationPublishedPageDtoBuilder b),
-  ]) = _$AcademicPublicationPublishedPageDto;
+  factory AcademicPublicationPublishedPageDto(
+          [void updates(AcademicPublicationPublishedPageDtoBuilder b)]) =
+      _$AcademicPublicationPublishedPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AcademicPublicationPublishedPageDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$AcademicPublicationPublishedPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     AcademicPublicationPublishedPageDto,
-    _$AcademicPublicationPublishedPageDto,
+    _$AcademicPublicationPublishedPageDto
   ];
 
   @override
@@ -67,16 +65,14 @@ class _$AcademicPublicationPublishedPageDtoSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AcademicPublicationPublishedItemDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(AcademicPublicationPublishedItemDto)]),
     );
     yield r'pagination';
     yield serializers.serialize(
       object.pagination,
-      specifiedType: const FullType(
-        AcademicPublicationPublishedPageDtoPaginationEnum,
-      ),
+      specifiedType:
+          const FullType(AcademicPublicationPublishedPageDtoPaginationEnum),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -93,11 +89,9 @@ class _$AcademicPublicationPublishedPageDtoSerializer
     AcademicPublicationPublishedPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -115,9 +109,8 @@ class _$AcademicPublicationPublishedPageDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AcademicPublicationPublishedItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AcademicPublicationPublishedItemDto)]),
           ) as BuiltList<AcademicPublicationPublishedItemDto>;
           result.items.replace(valueDes);
           break;
@@ -125,8 +118,7 @@ class _$AcademicPublicationPublishedPageDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AcademicPublicationPublishedPageDtoPaginationEnum,
-            ),
+                AcademicPublicationPublishedPageDtoPaginationEnum),
           ) as AcademicPublicationPublishedPageDtoPaginationEnum;
           result.pagination = valueDes;
           break;
@@ -173,15 +165,15 @@ class AcademicPublicationPublishedPageDtoPaginationEnum extends EnumClass {
       _$academicPublicationPublishedPageDtoPaginationEnum_LIVE_KEYSET;
 
   static Serializer<AcademicPublicationPublishedPageDtoPaginationEnum>
-  get serializer =>
-      _$academicPublicationPublishedPageDtoPaginationEnumSerializer;
+      get serializer =>
+          _$academicPublicationPublishedPageDtoPaginationEnumSerializer;
 
   const AcademicPublicationPublishedPageDtoPaginationEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AcademicPublicationPublishedPageDtoPaginationEnum>
-  get values => _$academicPublicationPublishedPageDtoPaginationEnumValues;
+      get values => _$academicPublicationPublishedPageDtoPaginationEnumValues;
   static AcademicPublicationPublishedPageDtoPaginationEnum valueOf(
-    String name,
-  ) => _$academicPublicationPublishedPageDtoPaginationEnumValueOf(name);
+          String name) =>
+      _$academicPublicationPublishedPageDtoPaginationEnumValueOf(name);
 }

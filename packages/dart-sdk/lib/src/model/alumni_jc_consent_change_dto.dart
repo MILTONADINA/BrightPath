@@ -31,9 +31,9 @@ abstract class AlumniJcConsentChangeDto
 
   AlumniJcConsentChangeDto._();
 
-  factory AlumniJcConsentChangeDto([
-    void updates(AlumniJcConsentChangeDtoBuilder b),
-  ]) = _$AlumniJcConsentChangeDto;
+  factory AlumniJcConsentChangeDto(
+          [void updates(AlumniJcConsentChangeDtoBuilder b)]) =
+      _$AlumniJcConsentChangeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniJcConsentChangeDtoBuilder b) => b;
@@ -48,7 +48,7 @@ class _$AlumniJcConsentChangeDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniJcConsentChangeDto,
-    _$AlumniJcConsentChangeDto,
+    _$AlumniJcConsentChangeDto
   ];
 
   @override
@@ -82,11 +82,9 @@ class _$AlumniJcConsentChangeDtoSerializer
     AlumniJcConsentChangeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

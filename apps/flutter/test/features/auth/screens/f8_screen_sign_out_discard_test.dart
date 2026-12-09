@@ -8,7 +8,7 @@ import 'package:brightpath/core/auth/unsynced_intent_count.dart';
 import 'package:brightpath/features/auth/screens/identity_unavailable_screen.dart';
 import 'package:brightpath/features/auth/screens/mfa_required_screen.dart';
 import 'package:brightpath/features/auth/screens/password_change_required_screen.dart';
-import 'package:brightpath/l10n/app_localizations.dart';
+import 'package:brightpath/l10n/app_localizations_generated/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

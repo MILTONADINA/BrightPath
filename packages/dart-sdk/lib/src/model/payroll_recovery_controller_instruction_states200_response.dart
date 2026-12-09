@@ -20,10 +20,8 @@ part 'payroll_recovery_controller_instruction_states200_response.g.dart';
 @BuiltValue()
 abstract class PayrollRecoveryControllerInstructionStates200Response
     implements
-        Built<
-          PayrollRecoveryControllerInstructionStates200Response,
-          PayrollRecoveryControllerInstructionStates200ResponseBuilder
-        > {
+        Built<PayrollRecoveryControllerInstructionStates200Response,
+            PayrollRecoveryControllerInstructionStates200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class PayrollRecoveryControllerInstructionStates200Response
 
   PayrollRecoveryControllerInstructionStates200Response._();
 
-  factory PayrollRecoveryControllerInstructionStates200Response([
-    void updates(
-      PayrollRecoveryControllerInstructionStates200ResponseBuilder b,
-    ),
-  ]) = _$PayrollRecoveryControllerInstructionStates200Response;
+  factory PayrollRecoveryControllerInstructionStates200Response(
+      [void updates(
+          PayrollRecoveryControllerInstructionStates200ResponseBuilder
+              b)]) = _$PayrollRecoveryControllerInstructionStates200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    PayrollRecoveryControllerInstructionStates200ResponseBuilder b,
-  ) => b;
+          PayrollRecoveryControllerInstructionStates200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<PayrollRecoveryControllerInstructionStates200Response>
-  get serializer =>
-      _$PayrollRecoveryControllerInstructionStates200ResponseSerializer();
+      get serializer =>
+          _$PayrollRecoveryControllerInstructionStates200ResponseSerializer();
 }
 
 class _$PayrollRecoveryControllerInstructionStates200ResponseSerializer
     implements
         PrimitiveSerializer<
-          PayrollRecoveryControllerInstructionStates200Response
-        > {
+            PayrollRecoveryControllerInstructionStates200Response> {
   @override
   final Iterable<Type> types = const [
     PayrollRecoveryControllerInstructionStates200Response,
-    _$PayrollRecoveryControllerInstructionStates200Response,
+    _$PayrollRecoveryControllerInstructionStates200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$PayrollRecoveryControllerInstructionStates200ResponseSerializer
     PayrollRecoveryControllerInstructionStates200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$PayrollRecoveryControllerInstructionStates200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required PayrollRecoveryControllerInstructionStates200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

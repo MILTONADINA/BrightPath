@@ -22,10 +22,8 @@ part 'saas_lifecycle_reactivation_eligibility_dto.g.dart';
 @BuiltValue()
 abstract class SaasLifecycleReactivationEligibilityDto
     implements
-        Built<
-          SaasLifecycleReactivationEligibilityDto,
-          SaasLifecycleReactivationEligibilityDtoBuilder
-        > {
+        Built<SaasLifecycleReactivationEligibilityDto,
+            SaasLifecycleReactivationEligibilityDtoBuilder> {
   @BuiltValueField(wireName: r'subscription_id')
   String get subscriptionId;
 
@@ -51,9 +49,9 @@ abstract class SaasLifecycleReactivationEligibilityDto
 
   SaasLifecycleReactivationEligibilityDto._();
 
-  factory SaasLifecycleReactivationEligibilityDto([
-    void updates(SaasLifecycleReactivationEligibilityDtoBuilder b),
-  ]) = _$SaasLifecycleReactivationEligibilityDto;
+  factory SaasLifecycleReactivationEligibilityDto(
+          [void updates(SaasLifecycleReactivationEligibilityDtoBuilder b)]) =
+      _$SaasLifecycleReactivationEligibilityDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SaasLifecycleReactivationEligibilityDtoBuilder b) => b;
@@ -68,7 +66,7 @@ class _$SaasLifecycleReactivationEligibilityDtoSerializer
   @override
   final Iterable<Type> types = const [
     SaasLifecycleReactivationEligibilityDto,
-    _$SaasLifecycleReactivationEligibilityDto,
+    _$SaasLifecycleReactivationEligibilityDto
   ];
 
   @override
@@ -107,9 +105,8 @@ class _$SaasLifecycleReactivationEligibilityDtoSerializer
     yield r'blockers';
     yield serializers.serialize(
       object.blockers,
-      specifiedType: const FullType(BuiltList, [
-        FullType(SaasLifecycleReactivationEligibilityDtoBlockersEnum),
-      ]),
+      specifiedType: const FullType(BuiltList,
+          [FullType(SaasLifecycleReactivationEligibilityDtoBlockersEnum)]),
     );
     yield r'evaluated_at';
     yield object.evaluatedAt == null
@@ -126,11 +123,9 @@ class _$SaasLifecycleReactivationEligibilityDtoSerializer
     SaasLifecycleReactivationEligibilityDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -184,7 +179,7 @@ class _$SaasLifecycleReactivationEligibilityDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(BuiltList, [
-              FullType(SaasLifecycleReactivationEligibilityDtoBlockersEnum),
+              FullType(SaasLifecycleReactivationEligibilityDtoBlockersEnum)
             ]),
           ) as BuiltList<SaasLifecycleReactivationEligibilityDtoBlockersEnum>;
           result.blockers.replace(valueDes);
@@ -229,35 +224,35 @@ class _$SaasLifecycleReactivationEligibilityDtoSerializer
 class SaasLifecycleReactivationEligibilityDtoBlockersEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'PROFILE_STALE')
   static const SaasLifecycleReactivationEligibilityDtoBlockersEnum
-  PROFILE_STALE =
+      PROFILE_STALE =
       _$saasLifecycleReactivationEligibilityDtoBlockersEnum_PROFILE_STALE;
   @BuiltValueEnumConst(wireName: r'INDETERMINATE_EFFECT')
   static const SaasLifecycleReactivationEligibilityDtoBlockersEnum
-  INDETERMINATE_EFFECT =
+      INDETERMINATE_EFFECT =
       _$saasLifecycleReactivationEligibilityDtoBlockersEnum_INDETERMINATE_EFFECT;
   @BuiltValueEnumConst(wireName: r'EVIDENCE_EXPIRED')
   static const SaasLifecycleReactivationEligibilityDtoBlockersEnum
-  EVIDENCE_EXPIRED =
+      EVIDENCE_EXPIRED =
       _$saasLifecycleReactivationEligibilityDtoBlockersEnum_EVIDENCE_EXPIRED;
   @BuiltValueEnumConst(wireName: r'QUOTA_EXCEEDED')
   static const SaasLifecycleReactivationEligibilityDtoBlockersEnum
-  QUOTA_EXCEEDED =
+      QUOTA_EXCEEDED =
       _$saasLifecycleReactivationEligibilityDtoBlockersEnum_QUOTA_EXCEEDED;
   @BuiltValueEnumConst(wireName: r'ARTIFACT_INCOMPATIBLE')
   static const SaasLifecycleReactivationEligibilityDtoBlockersEnum
-  ARTIFACT_INCOMPATIBLE =
+      ARTIFACT_INCOMPATIBLE =
       _$saasLifecycleReactivationEligibilityDtoBlockersEnum_ARTIFACT_INCOMPATIBLE;
 
   static Serializer<SaasLifecycleReactivationEligibilityDtoBlockersEnum>
-  get serializer =>
-      _$saasLifecycleReactivationEligibilityDtoBlockersEnumSerializer;
+      get serializer =>
+          _$saasLifecycleReactivationEligibilityDtoBlockersEnumSerializer;
 
   const SaasLifecycleReactivationEligibilityDtoBlockersEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<SaasLifecycleReactivationEligibilityDtoBlockersEnum>
-  get values => _$saasLifecycleReactivationEligibilityDtoBlockersEnumValues;
+      get values => _$saasLifecycleReactivationEligibilityDtoBlockersEnumValues;
   static SaasLifecycleReactivationEligibilityDtoBlockersEnum valueOf(
-    String name,
-  ) => _$saasLifecycleReactivationEligibilityDtoBlockersEnumValueOf(name);
+          String name) =>
+      _$saasLifecycleReactivationEligibilityDtoBlockersEnumValueOf(name);
 }

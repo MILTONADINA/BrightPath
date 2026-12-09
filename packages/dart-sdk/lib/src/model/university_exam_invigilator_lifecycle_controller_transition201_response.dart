@@ -20,10 +20,8 @@ part 'university_exam_invigilator_lifecycle_controller_transition201_response.g.
 @BuiltValue()
 abstract class UniversityExamInvigilatorLifecycleControllerTransition201Response
     implements
-        Built<
-          UniversityExamInvigilatorLifecycleControllerTransition201Response,
-          UniversityExamInvigilatorLifecycleControllerTransition201ResponseBuilder
-        > {
+        Built<UniversityExamInvigilatorLifecycleControllerTransition201Response,
+            UniversityExamInvigilatorLifecycleControllerTransition201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,35 +36,33 @@ abstract class UniversityExamInvigilatorLifecycleControllerTransition201Response
 
   UniversityExamInvigilatorLifecycleControllerTransition201Response._();
 
-  factory UniversityExamInvigilatorLifecycleControllerTransition201Response([
-    void updates(
-      UniversityExamInvigilatorLifecycleControllerTransition201ResponseBuilder
-      b,
-    ),
-  ]) = _$UniversityExamInvigilatorLifecycleControllerTransition201Response;
+  factory UniversityExamInvigilatorLifecycleControllerTransition201Response(
+          [void updates(
+              UniversityExamInvigilatorLifecycleControllerTransition201ResponseBuilder
+                  b)]) =
+      _$UniversityExamInvigilatorLifecycleControllerTransition201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityExamInvigilatorLifecycleControllerTransition201ResponseBuilder b,
-  ) => b;
+          UniversityExamInvigilatorLifecycleControllerTransition201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    UniversityExamInvigilatorLifecycleControllerTransition201Response
-  >
-  get serializer =>
-      _$UniversityExamInvigilatorLifecycleControllerTransition201ResponseSerializer();
+          UniversityExamInvigilatorLifecycleControllerTransition201Response>
+      get serializer =>
+          _$UniversityExamInvigilatorLifecycleControllerTransition201ResponseSerializer();
 }
 
 class _$UniversityExamInvigilatorLifecycleControllerTransition201ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityExamInvigilatorLifecycleControllerTransition201Response
-        > {
+            UniversityExamInvigilatorLifecycleControllerTransition201Response> {
   @override
   final Iterable<Type> types = const [
     UniversityExamInvigilatorLifecycleControllerTransition201Response,
-    _$UniversityExamInvigilatorLifecycleControllerTransition201Response,
+    _$UniversityExamInvigilatorLifecycleControllerTransition201Response
   ];
 
   @override
@@ -110,11 +106,9 @@ class _$UniversityExamInvigilatorLifecycleControllerTransition201ResponseSeriali
     UniversityExamInvigilatorLifecycleControllerTransition201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,7 +117,7 @@ class _$UniversityExamInvigilatorLifecycleControllerTransition201ResponseSeriali
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityExamInvigilatorLifecycleControllerTransition201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -140,9 +134,8 @@ class _$UniversityExamInvigilatorLifecycleControllerTransition201ResponseSeriali
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              UniversityExamInvigilatorTransitionView,
-            ),
+            specifiedType:
+                const FullType(UniversityExamInvigilatorTransitionView),
           ) as UniversityExamInvigilatorTransitionView;
           result.data.replace(valueDes);
           break;

@@ -3,6 +3,7 @@
 // INV-CONTRACT-002: the complete runtime surface must reach byte comparison,
 // even when its individual formatter arguments exceed the host's ARG_MAX.
 import assert from 'node:assert/strict';
+import { Buffer } from 'node:buffer';
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
   cpSync,
@@ -14,17 +15,19 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
+import process from 'node:process';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const toolRoot = dirname(fileURLToPath(import.meta.url));
 const sdkRoot = join(toolRoot, '..');
 const script = readFileSync(join(toolRoot, 'regenerate_contract_apis.sh'), 'utf8');
-const formatLine = script.match(/^dart format .+$/m)?.[0];
+const formatLine = script.match(/^[ \t]*dart format .+$/m)?.[0];
 assert.ok(formatLine, 'the canonical script must invoke the Dart formatter');
 
 function fixture(t) {
-  const root = mkdtempSync(join(toolRoot, '.formatter-regression-'));
+  const root = mkdtempSync(join(tmpdir(), 'brightpath-formatter-regression-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   return root;
 }
@@ -121,5 +124,77 @@ test('directory formatting is byte-identical to formatting each runtime source',
     const formatted = readFileSync(join(directory, path), 'utf8');
     assert.notEqual(formatted, before, `fixture must exercise formatting: ${path}`);
     assert.equal(formatted, readFileSync(join(individual, path), 'utf8'), path);
+  }
+});
+
+test('a fresh generated package is formatted using its resolved language version', (t) => {
+  const root = fixture(t);
+  const generated = join(root, 'generated');
+  mkdirSync(join(generated, 'lib'), { recursive: true });
+  writeFileSync(
+    join(generated, 'pubspec.yaml'),
+    "name: formatter_probe\nenvironment:\n  sdk: '>=2.18.0 <4.0.0'\n"
+  );
+  const source = join(generated, 'lib/probe.dart');
+  writeFileSync(source, "class Probe{final Map<String,List<int>> values={'ids':[1,2,3]};}\n");
+  const pubLine = script.match(/^[ \t]*dart pub get .+$/m)?.[0];
+  assert.ok(pubLine, 'the canonical generator must resolve its package');
+  const preparation = [pubLine, formatLine]
+    .sort((a, b) => script.indexOf(a) - script.indexOf(b))
+    .join('\n');
+  const result = spawnSync(
+    'bash',
+    [
+      '-euc',
+      `generated_dir="$1"\nwork_dir="$2"\ncd "$generated_dir"\n${preparation}`,
+      'language-probe',
+      generated,
+      root,
+    ],
+    { encoding: 'utf8' }
+  );
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const firstFormat = readFileSync(source, 'utf8');
+  const config = JSON.parse(
+    readFileSync(join(generated, '.dart_tool/package_config.json'), 'utf8')
+  );
+  assert.equal(
+    config.packages.find((pkg) => pkg.name === 'formatter_probe').languageVersion,
+    '2.18'
+  );
+  execFileSync('dart', ['format', source], { cwd: generated });
+  assert.equal(
+    firstFormat,
+    readFileSync(source, 'utf8'),
+    'resolved package formatting must already be byte-stable'
+  );
+});
+
+test('both generators reject a Dart formatter from another Flutter release', (t) => {
+  const root = fixture(t);
+  const bin = join(root, 'bin');
+  mkdirSync(bin);
+  writeFileSync(join(bin, 'dart'), '#!/bin/bash\nprintf "Dart SDK version: 3.12.2 (stable)\\n"\n', {
+    mode: 0o755,
+  });
+  const repo = join(sdkRoot, '../..');
+  assert.equal(
+    JSON.parse(readFileSync(join(repo, 'apps/flutter/.fvmrc'), 'utf8')).flutter,
+    '3.50.1'
+  );
+  for (const generator of [
+    'packages/dart-sdk/tool/regenerate_contract_apis.sh',
+    'scripts/mobile-dart-sdk.sh',
+  ]) {
+    const result = spawnSync('bash', [generator, '--check'], {
+      cwd: repo,
+      encoding: 'utf8',
+      env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+    });
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(
+      result.stderr,
+      /FAIL: expected Dart 3\.14\.0 \(Flutter 3\.50\.1\), got Dart SDK version: 3\.12\.2/
+    );
   }
 });

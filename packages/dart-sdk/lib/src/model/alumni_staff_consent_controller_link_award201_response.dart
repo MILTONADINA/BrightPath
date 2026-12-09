@@ -20,10 +20,8 @@ part 'alumni_staff_consent_controller_link_award201_response.g.dart';
 @BuiltValue()
 abstract class AlumniStaffConsentControllerLinkAward201Response
     implements
-        Built<
-          AlumniStaffConsentControllerLinkAward201Response,
-          AlumniStaffConsentControllerLinkAward201ResponseBuilder
-        > {
+        Built<AlumniStaffConsentControllerLinkAward201Response,
+            AlumniStaffConsentControllerLinkAward201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AlumniStaffConsentControllerLinkAward201Response
 
   AlumniStaffConsentControllerLinkAward201Response._();
 
-  factory AlumniStaffConsentControllerLinkAward201Response([
-    void updates(AlumniStaffConsentControllerLinkAward201ResponseBuilder b),
-  ]) = _$AlumniStaffConsentControllerLinkAward201Response;
+  factory AlumniStaffConsentControllerLinkAward201Response(
+          [void updates(
+              AlumniStaffConsentControllerLinkAward201ResponseBuilder b)]) =
+      _$AlumniStaffConsentControllerLinkAward201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniStaffConsentControllerLinkAward201ResponseBuilder b,
-  ) => b;
+          AlumniStaffConsentControllerLinkAward201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniStaffConsentControllerLinkAward201Response>
-  get serializer =>
-      _$AlumniStaffConsentControllerLinkAward201ResponseSerializer();
+      get serializer =>
+          _$AlumniStaffConsentControllerLinkAward201ResponseSerializer();
 }
 
 class _$AlumniStaffConsentControllerLinkAward201ResponseSerializer
@@ -59,7 +58,7 @@ class _$AlumniStaffConsentControllerLinkAward201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AlumniStaffConsentControllerLinkAward201Response,
-    _$AlumniStaffConsentControllerLinkAward201Response,
+    _$AlumniStaffConsentControllerLinkAward201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AlumniStaffConsentControllerLinkAward201ResponseSerializer
     AlumniStaffConsentControllerLinkAward201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -131,9 +128,8 @@ class _$AlumniStaffConsentControllerLinkAward201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniProfileConsentAwardLinkResponseDto,
-            ),
+            specifiedType:
+                const FullType(AlumniProfileConsentAwardLinkResponseDto),
           ) as AlumniProfileConsentAwardLinkResponseDto;
           result.data.replace(valueDes);
           break;

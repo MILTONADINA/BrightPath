@@ -9,7 +9,6 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'dart:typed_data';
-
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/audit_access_grants_controller_request201_response.dart';
 import 'package:brightpath_api/src/model/audit_controller_create201_response.dart';
@@ -50,7 +49,7 @@ class AuditApi {
   /// Returns a [Future] containing a [Response] with a [AuditAccessGrantsControllerRequest201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AuditAccessGrantsControllerRequest201Response>>
-  auditAccessGrantsControllerApprove({
+      auditAccessGrantsControllerApprove({
     required String id,
     required SecurityAuditApproveGrantDto securityAuditApproveGrantDto,
     CancelToken? cancelToken,
@@ -61,17 +60,21 @@ class AuditApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/audit-logs/access-grants/{id}/approve'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -83,13 +86,14 @@ class AuditApi {
 
     try {
       const _type = FullType(SecurityAuditApproveGrantDto);
-      _bodyData = _serializers.serialize(
-        securityAuditApproveGrantDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(securityAuditApproveGrantDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -113,9 +117,8 @@ class AuditApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                AuditAccessGrantsControllerRequest201Response,
-              ),
+              specifiedType:
+                  const FullType(AuditAccessGrantsControllerRequest201Response),
             ) as AuditAccessGrantsControllerRequest201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -154,7 +157,7 @@ class AuditApi {
   /// Returns a [Future] containing a [Response] with a [AuditAccessGrantsControllerRequest201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AuditAccessGrantsControllerRequest201Response>>
-  auditAccessGrantsControllerRequest({
+      auditAccessGrantsControllerRequest({
     required SecurityAuditRequestGrantDto securityAuditRequestGrantDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -166,10 +169,16 @@ class AuditApi {
     final _path = r'/api/v1/audit-logs/access-grants';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -181,13 +190,14 @@ class AuditApi {
 
     try {
       const _type = FullType(SecurityAuditRequestGrantDto);
-      _bodyData = _serializers.serialize(
-        securityAuditRequestGrantDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(securityAuditRequestGrantDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -211,9 +221,8 @@ class AuditApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                AuditAccessGrantsControllerRequest201Response,
-              ),
+              specifiedType:
+                  const FullType(AuditAccessGrantsControllerRequest201Response),
             ) as AuditAccessGrantsControllerRequest201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -253,7 +262,7 @@ class AuditApi {
   /// Returns a [Future] containing a [Response] with a [AuditAccessGrantsControllerRequest201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AuditAccessGrantsControllerRequest201Response>>
-  auditAccessGrantsControllerRevoke({
+      auditAccessGrantsControllerRevoke({
     required String id,
     required SecurityAuditApproveGrantDto securityAuditApproveGrantDto,
     CancelToken? cancelToken,
@@ -264,17 +273,21 @@ class AuditApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/audit-logs/access-grants/{id}/revoke'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -286,13 +299,14 @@ class AuditApi {
 
     try {
       const _type = FullType(SecurityAuditApproveGrantDto);
-      _bodyData = _serializers.serialize(
-        securityAuditApproveGrantDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(securityAuditApproveGrantDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -316,9 +330,8 @@ class AuditApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                AuditAccessGrantsControllerRequest201Response,
-              ),
+              specifiedType:
+                  const FullType(AuditAccessGrantsControllerRequest201Response),
             ) as AuditAccessGrantsControllerRequest201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -368,10 +381,16 @@ class AuditApi {
     final _path = r'/api/v1/audit-logs';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -383,13 +402,14 @@ class AuditApi {
 
     try {
       const _type = FullType(CreateAuditLogDto);
-      _bodyData = _serializers.serialize(
-        createAuditLogDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(createAuditLogDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -481,10 +501,16 @@ class AuditApi {
     final _path = r'/api/v1/audit-logs';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -493,65 +519,35 @@ class AuditApi {
 
     final _queryParameters = <String, dynamic>{
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (after != null)
-        r'after': encodeQueryParameter(
-          _serializers,
-          after,
-          const FullType(String),
-        ),
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
       if (createdFrom != null)
         r'created_from': encodeQueryParameter(
-          _serializers,
-          createdFrom,
-          const FullType(String),
-        ),
+            _serializers, createdFrom, const FullType(String)),
       if (createdTo != null)
         r'created_to': encodeQueryParameter(
-          _serializers,
-          createdTo,
-          const FullType(String),
-        ),
+            _serializers, createdTo, const FullType(String)),
       if (actorId != null)
-        r'actor_id': encodeQueryParameter(
-          _serializers,
-          actorId,
-          const FullType(String),
-        ),
+        r'actor_id':
+            encodeQueryParameter(_serializers, actorId, const FullType(String)),
       if (action != null)
-        r'action': encodeQueryParameter(
-          _serializers,
-          action,
-          const FullType(String),
-        ),
+        r'action':
+            encodeQueryParameter(_serializers, action, const FullType(String)),
       if (entityType != null)
         r'entity_type': encodeQueryParameter(
-          _serializers,
-          entityType,
-          const FullType(String),
-        ),
+            _serializers, entityType, const FullType(String)),
       if (entityId != null)
         r'entity_id': encodeQueryParameter(
-          _serializers,
-          entityId,
-          const FullType(String),
-        ),
+            _serializers, entityId, const FullType(String)),
       if (schoolId != null)
         r'school_id': encodeQueryParameter(
-          _serializers,
-          schoolId,
-          const FullType(String),
-        ),
+            _serializers, schoolId, const FullType(String)),
       if (tenantId != null)
         r'tenant_id': encodeQueryParameter(
-          _serializers,
-          tenantId,
-          const FullType(String),
-        ),
+            _serializers, tenantId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -617,7 +613,7 @@ class AuditApi {
   /// Returns a [Future] containing a [Response] with a [AuditIntegrityControllerSearch200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AuditIntegrityControllerSearch200Response>>
-  auditIntegrityControllerSearch({
+      auditIntegrityControllerSearch({
     String? tenantId,
     String? organizationId,
     String? from,
@@ -636,10 +632,16 @@ class AuditApi {
     final _path = r'/api/v1/audit/events';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -649,48 +651,27 @@ class AuditApi {
     final _queryParameters = <String, dynamic>{
       if (tenantId != null)
         r'tenant_id': encodeQueryParameter(
-          _serializers,
-          tenantId,
-          const FullType(String),
-        ),
+            _serializers, tenantId, const FullType(String)),
       if (organizationId != null)
         r'organization_id': encodeQueryParameter(
-          _serializers,
-          organizationId,
-          const FullType(String),
-        ),
+            _serializers, organizationId, const FullType(String)),
       if (from != null)
-        r'from': encodeQueryParameter(
-          _serializers,
-          from,
-          const FullType(String),
-        ),
+        r'from':
+            encodeQueryParameter(_serializers, from, const FullType(String)),
       if (to != null)
         r'to': encodeQueryParameter(_serializers, to, const FullType(String)),
       if (catalogueOperationId != null)
         r'catalogue_operation_id': encodeQueryParameter(
-          _serializers,
-          catalogueOperationId,
-          const FullType(String),
-        ),
+            _serializers, catalogueOperationId, const FullType(String)),
       if (principalId != null)
         r'principal_id': encodeQueryParameter(
-          _serializers,
-          principalId,
-          const FullType(String),
-        ),
+            _serializers, principalId, const FullType(String)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
     };
 
     final _response = await _dio.request<Object>(
@@ -710,9 +691,8 @@ class AuditApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                AuditIntegrityControllerSearch200Response,
-              ),
+              specifiedType:
+                  const FullType(AuditIntegrityControllerSearch200Response),
             ) as AuditIntegrityControllerSearch200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -755,7 +735,7 @@ class AuditApi {
   /// Returns a [Future] containing a [Response] with a [AuditIntegrityControllerVerify200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AuditIntegrityControllerVerify200Response>>
-  auditIntegrityControllerVerify({
+      auditIntegrityControllerVerify({
     required String tenantId,
     required String fromSequence,
     required String toSequence,
@@ -771,10 +751,16 @@ class AuditApi {
     final _path = r'/api/v1/platform/audit/integrity';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -782,33 +768,18 @@ class AuditApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'tenant_id': encodeQueryParameter(
-        _serializers,
-        tenantId,
-        const FullType(String),
-      ),
+      r'tenant_id':
+          encodeQueryParameter(_serializers, tenantId, const FullType(String)),
       r'from_sequence': encodeQueryParameter(
-        _serializers,
-        fromSequence,
-        const FullType(String),
-      ),
+          _serializers, fromSequence, const FullType(String)),
       r'to_sequence': encodeQueryParameter(
-        _serializers,
-        toSequence,
-        const FullType(String),
-      ),
+          _serializers, toSequence, const FullType(String)),
       if (checkpointSequence != null)
         r'checkpoint_sequence': encodeQueryParameter(
-          _serializers,
-          checkpointSequence,
-          const FullType(String),
-        ),
+            _serializers, checkpointSequence, const FullType(String)),
       if (checkpointHash != null)
         r'checkpoint_hash': encodeQueryParameter(
-          _serializers,
-          checkpointHash,
-          const FullType(String),
-        ),
+            _serializers, checkpointHash, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -828,9 +799,8 @@ class AuditApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                AuditIntegrityControllerVerify200Response,
-              ),
+              specifiedType:
+                  const FullType(AuditIntegrityControllerVerify200Response),
             ) as AuditIntegrityControllerVerify200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -869,9 +839,9 @@ class AuditApi {
   /// Returns a [Future] containing a [Response] with a [AuditSearchSnapshotControllerCreateSnapshot201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AuditSearchSnapshotControllerCreateSnapshot201Response>>
-  auditSearchSnapshotControllerCreateSnapshot({
+      auditSearchSnapshotControllerCreateSnapshot({
     required TenantIsolationAuditSnapshotCreateDto
-    tenantIsolationAuditSnapshotCreateDto,
+        tenantIsolationAuditSnapshotCreateDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -882,10 +852,16 @@ class AuditApi {
     final _path = r'/api/v1/audit/search/snapshots';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -897,13 +873,14 @@ class AuditApi {
 
     try {
       const _type = FullType(TenantIsolationAuditSnapshotCreateDto);
-      _bodyData = _serializers.serialize(
-        tenantIsolationAuditSnapshotCreateDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(tenantIsolationAuditSnapshotCreateDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -928,8 +905,7 @@ class AuditApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AuditSearchSnapshotControllerCreateSnapshot201Response,
-              ),
+                  AuditSearchSnapshotControllerCreateSnapshot201Response),
             ) as AuditSearchSnapshotControllerCreateSnapshot201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -978,7 +954,7 @@ class AuditApi {
   /// Returns a [Future] containing a [Response] with a [AuditSearchSnapshotControllerSearch200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AuditSearchSnapshotControllerSearch200Response>>
-  auditSearchSnapshotControllerSearch({
+      auditSearchSnapshotControllerSearch({
     String? createdFrom,
     String? createdTo,
     String? actorId,
@@ -1000,10 +976,16 @@ class AuditApi {
     final _path = r'/api/v1/audit/search';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1013,70 +995,37 @@ class AuditApi {
     final _queryParameters = <String, dynamic>{
       if (createdFrom != null)
         r'created_from': encodeQueryParameter(
-          _serializers,
-          createdFrom,
-          const FullType(String),
-        ),
+            _serializers, createdFrom, const FullType(String)),
       if (createdTo != null)
         r'created_to': encodeQueryParameter(
-          _serializers,
-          createdTo,
-          const FullType(String),
-        ),
+            _serializers, createdTo, const FullType(String)),
       if (actorId != null)
-        r'actor_id': encodeQueryParameter(
-          _serializers,
-          actorId,
-          const FullType(String),
-        ),
+        r'actor_id':
+            encodeQueryParameter(_serializers, actorId, const FullType(String)),
       if (action != null)
-        r'action': encodeQueryParameter(
-          _serializers,
-          action,
-          const FullType(String),
-        ),
+        r'action':
+            encodeQueryParameter(_serializers, action, const FullType(String)),
       if (entityType != null)
         r'entity_type': encodeQueryParameter(
-          _serializers,
-          entityType,
-          const FullType(String),
-        ),
+            _serializers, entityType, const FullType(String)),
       if (entityId != null)
         r'entity_id': encodeQueryParameter(
-          _serializers,
-          entityId,
-          const FullType(String),
-        ),
+            _serializers, entityId, const FullType(String)),
       if (schoolId != null)
         r'school_id': encodeQueryParameter(
-          _serializers,
-          schoolId,
-          const FullType(String),
-        ),
+            _serializers, schoolId, const FullType(String)),
       if (tenantId != null)
         r'tenant_id': encodeQueryParameter(
-          _serializers,
-          tenantId,
-          const FullType(String),
-        ),
+            _serializers, tenantId, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(int),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(int)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (snapshotId != null)
         r'snapshot_id': encodeQueryParameter(
-          _serializers,
-          snapshotId,
-          const FullType(String),
-        ),
+            _serializers, snapshotId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1097,8 +1046,7 @@ class AuditApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AuditSearchSnapshotControllerSearch200Response,
-              ),
+                  AuditSearchSnapshotControllerSearch200Response),
             ) as AuditSearchSnapshotControllerSearch200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1137,7 +1085,7 @@ class AuditApi {
   /// Returns a [Future] containing a [Response] with a [AuditVerifyControllerVerify200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AuditVerifyControllerVerify200Response>>
-  auditVerifyControllerVerify({
+      auditVerifyControllerVerify({
     required SecurityAuditVerifyDto securityAuditVerifyDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1149,10 +1097,16 @@ class AuditApi {
     final _path = r'/api/v1/audit-logs/verify';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1164,13 +1118,14 @@ class AuditApi {
 
     try {
       const _type = FullType(SecurityAuditVerifyDto);
-      _bodyData = _serializers.serialize(
-        securityAuditVerifyDto,
-        specifiedType: _type,
-      );
+      _bodyData =
+          _serializers.serialize(securityAuditVerifyDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1194,9 +1149,8 @@ class AuditApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                AuditVerifyControllerVerify200Response,
-              ),
+              specifiedType:
+                  const FullType(AuditVerifyControllerVerify200Response),
             ) as AuditVerifyControllerVerify200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1235,7 +1189,7 @@ class AuditApi {
   /// Returns a [Future] containing a [Response] with a [SecurityAuditControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SecurityAuditControllerCreate201Response>>
-  securityAuditControllerCreate({
+      securityAuditControllerCreate({
     required SecurityAuditCreateExportDto securityAuditCreateExportDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1247,10 +1201,16 @@ class AuditApi {
     final _path = r'/api/v1/audit-logs/exports';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1262,13 +1222,14 @@ class AuditApi {
 
     try {
       const _type = FullType(SecurityAuditCreateExportDto);
-      _bodyData = _serializers.serialize(
-        securityAuditCreateExportDto,
-        specifiedType: _type,
-      );
+      _bodyData = _serializers.serialize(securityAuditCreateExportDto,
+          specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -1292,9 +1253,8 @@ class AuditApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                SecurityAuditControllerCreate201Response,
-              ),
+              specifiedType:
+                  const FullType(SecurityAuditControllerCreate201Response),
             ) as SecurityAuditControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -1344,18 +1304,22 @@ class AuditApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/audit-logs/exports/{id}/download'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
       responseType: ResponseType.bytes,
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1365,10 +1329,7 @@ class AuditApi {
     final _queryParameters = <String, dynamic>{
       if (tenantId != null)
         r'tenant_id': encodeQueryParameter(
-          _serializers,
-          tenantId,
-          const FullType(String),
-        ),
+            _serializers, tenantId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1423,7 +1384,7 @@ class AuditApi {
   /// Returns a [Future] containing a [Response] with a [SecurityAuditControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SecurityAuditControllerCreate201Response>>
-  securityAuditControllerGet({
+      securityAuditControllerGet({
     required String id,
     String? tenantId,
     CancelToken? cancelToken,
@@ -1434,17 +1395,21 @@ class AuditApi {
     ProgressCallback? onReceiveProgress,
   }) async {
     final _path = r'/api/v1/audit-logs/exports/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -1454,10 +1419,7 @@ class AuditApi {
     final _queryParameters = <String, dynamic>{
       if (tenantId != null)
         r'tenant_id': encodeQueryParameter(
-          _serializers,
-          tenantId,
-          const FullType(String),
-        ),
+            _serializers, tenantId, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -1477,9 +1439,8 @@ class AuditApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                SecurityAuditControllerCreate201Response,
-              ),
+              specifiedType:
+                  const FullType(SecurityAuditControllerCreate201Response),
             ) as SecurityAuditControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(

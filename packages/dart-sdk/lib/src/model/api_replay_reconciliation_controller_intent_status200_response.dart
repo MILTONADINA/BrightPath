@@ -20,10 +20,8 @@ part 'api_replay_reconciliation_controller_intent_status200_response.g.dart';
 @BuiltValue()
 abstract class ApiReplayReconciliationControllerIntentStatus200Response
     implements
-        Built<
-          ApiReplayReconciliationControllerIntentStatus200Response,
-          ApiReplayReconciliationControllerIntentStatus200ResponseBuilder
-        > {
+        Built<ApiReplayReconciliationControllerIntentStatus200Response,
+            ApiReplayReconciliationControllerIntentStatus200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class ApiReplayReconciliationControllerIntentStatus200Response
 
   ApiReplayReconciliationControllerIntentStatus200Response._();
 
-  factory ApiReplayReconciliationControllerIntentStatus200Response([
-    void updates(
-      ApiReplayReconciliationControllerIntentStatus200ResponseBuilder b,
-    ),
-  ]) = _$ApiReplayReconciliationControllerIntentStatus200Response;
+  factory ApiReplayReconciliationControllerIntentStatus200Response(
+      [void updates(
+          ApiReplayReconciliationControllerIntentStatus200ResponseBuilder
+              b)]) = _$ApiReplayReconciliationControllerIntentStatus200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ApiReplayReconciliationControllerIntentStatus200ResponseBuilder b,
-  ) => b;
+          ApiReplayReconciliationControllerIntentStatus200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ApiReplayReconciliationControllerIntentStatus200Response>
-  get serializer =>
-      _$ApiReplayReconciliationControllerIntentStatus200ResponseSerializer();
+      get serializer =>
+          _$ApiReplayReconciliationControllerIntentStatus200ResponseSerializer();
 }
 
 class _$ApiReplayReconciliationControllerIntentStatus200ResponseSerializer
     implements
         PrimitiveSerializer<
-          ApiReplayReconciliationControllerIntentStatus200Response
-        > {
+            ApiReplayReconciliationControllerIntentStatus200Response> {
   @override
   final Iterable<Type> types = const [
     ApiReplayReconciliationControllerIntentStatus200Response,
-    _$ApiReplayReconciliationControllerIntentStatus200Response,
+    _$ApiReplayReconciliationControllerIntentStatus200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$ApiReplayReconciliationControllerIntentStatus200ResponseSerializer
     ApiReplayReconciliationControllerIntentStatus200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$ApiReplayReconciliationControllerIntentStatus200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required ApiReplayReconciliationControllerIntentStatus200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

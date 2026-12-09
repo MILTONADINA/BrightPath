@@ -20,10 +20,8 @@ part 'tertiary_progression_controller_clearance201_response.g.dart';
 @BuiltValue()
 abstract class TertiaryProgressionControllerClearance201Response
     implements
-        Built<
-          TertiaryProgressionControllerClearance201Response,
-          TertiaryProgressionControllerClearance201ResponseBuilder
-        > {
+        Built<TertiaryProgressionControllerClearance201Response,
+            TertiaryProgressionControllerClearance201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class TertiaryProgressionControllerClearance201Response
 
   TertiaryProgressionControllerClearance201Response._();
 
-  factory TertiaryProgressionControllerClearance201Response([
-    void updates(TertiaryProgressionControllerClearance201ResponseBuilder b),
-  ]) = _$TertiaryProgressionControllerClearance201Response;
+  factory TertiaryProgressionControllerClearance201Response(
+          [void updates(
+              TertiaryProgressionControllerClearance201ResponseBuilder b)]) =
+      _$TertiaryProgressionControllerClearance201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryProgressionControllerClearance201ResponseBuilder b,
-  ) => b;
+          TertiaryProgressionControllerClearance201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryProgressionControllerClearance201Response>
-  get serializer =>
-      _$TertiaryProgressionControllerClearance201ResponseSerializer();
+      get serializer =>
+          _$TertiaryProgressionControllerClearance201ResponseSerializer();
 }
 
 class _$TertiaryProgressionControllerClearance201ResponseSerializer
@@ -59,7 +58,7 @@ class _$TertiaryProgressionControllerClearance201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryProgressionControllerClearance201Response,
-    _$TertiaryProgressionControllerClearance201Response,
+    _$TertiaryProgressionControllerClearance201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$TertiaryProgressionControllerClearance201ResponseSerializer
     TertiaryProgressionControllerClearance201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

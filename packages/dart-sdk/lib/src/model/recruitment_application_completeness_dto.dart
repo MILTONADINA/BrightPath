@@ -21,10 +21,8 @@ part 'recruitment_application_completeness_dto.g.dart';
 @BuiltValue()
 abstract class RecruitmentApplicationCompletenessDto
     implements
-        Built<
-          RecruitmentApplicationCompletenessDto,
-          RecruitmentApplicationCompletenessDtoBuilder
-        > {
+        Built<RecruitmentApplicationCompletenessDto,
+            RecruitmentApplicationCompletenessDtoBuilder> {
   @BuiltValueField(wireName: r'application_id')
   String get applicationId;
 
@@ -45,9 +43,9 @@ abstract class RecruitmentApplicationCompletenessDto
 
   RecruitmentApplicationCompletenessDto._();
 
-  factory RecruitmentApplicationCompletenessDto([
-    void updates(RecruitmentApplicationCompletenessDtoBuilder b),
-  ]) = _$RecruitmentApplicationCompletenessDto;
+  factory RecruitmentApplicationCompletenessDto(
+          [void updates(RecruitmentApplicationCompletenessDtoBuilder b)]) =
+      _$RecruitmentApplicationCompletenessDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecruitmentApplicationCompletenessDtoBuilder b) => b;
@@ -62,7 +60,7 @@ class _$RecruitmentApplicationCompletenessDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecruitmentApplicationCompletenessDto,
-    _$RecruitmentApplicationCompletenessDto,
+    _$RecruitmentApplicationCompletenessDto
   ];
 
   @override
@@ -111,11 +109,9 @@ class _$RecruitmentApplicationCompletenessDtoSerializer
     RecruitmentApplicationCompletenessDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

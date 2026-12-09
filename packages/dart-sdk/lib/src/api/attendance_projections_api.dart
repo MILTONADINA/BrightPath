@@ -37,11 +37,9 @@ class AttendanceProjectionsApi {
   /// Returns a [Future] containing a [Response] with a [RecordBoundariesAttendanceProjectionsControllerLearnerCourses200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<
-      RecordBoundariesAttendanceProjectionsControllerLearnerCourses200Response
-    >
-  >
-  recordBoundariesAttendanceProjectionsControllerLearnerCourses({
+          Response<
+              RecordBoundariesAttendanceProjectionsControllerLearnerCourses200Response>>
+      recordBoundariesAttendanceProjectionsControllerLearnerCourses({
     required String studentId,
     required String from,
     required String to,
@@ -56,21 +54,22 @@ class AttendanceProjectionsApi {
   }) async {
     final _path = r'/api/v1/attendance/projections/learners/{studentId}/courses'
         .replaceAll(
-          '{'
-          r'studentId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            studentId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'studentId' '}',
+            encodeQueryParameter(
+                    _serializers, studentId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -81,17 +80,11 @@ class AttendanceProjectionsApi {
       r'from': encodeQueryParameter(_serializers, from, const FullType(String)),
       r'to': encodeQueryParameter(_serializers, to, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -104,7 +97,7 @@ class AttendanceProjectionsApi {
     );
 
     RecordBoundariesAttendanceProjectionsControllerLearnerCourses200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -113,8 +106,7 @@ class AttendanceProjectionsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                RecordBoundariesAttendanceProjectionsControllerLearnerCourses200Response,
-              ),
+                  RecordBoundariesAttendanceProjectionsControllerLearnerCourses200Response),
             ) as RecordBoundariesAttendanceProjectionsControllerLearnerCourses200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -127,8 +119,7 @@ class AttendanceProjectionsApi {
     }
 
     return Response<
-      RecordBoundariesAttendanceProjectionsControllerLearnerCourses200Response
-    >(
+        RecordBoundariesAttendanceProjectionsControllerLearnerCourses200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -159,11 +150,9 @@ class AttendanceProjectionsApi {
   /// Returns a [Future] containing a [Response] with a [RecordBoundariesAttendanceProjectionsControllerLearnerCourses200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<
-    Response<
-      RecordBoundariesAttendanceProjectionsControllerLearnerCourses200Response
-    >
-  >
-  recordBoundariesAttendanceProjectionsControllerRosterLearners({
+          Response<
+              RecordBoundariesAttendanceProjectionsControllerLearnerCourses200Response>>
+      recordBoundariesAttendanceProjectionsControllerRosterLearners({
     required String cohortId,
     required String from,
     required String to,
@@ -178,21 +167,21 @@ class AttendanceProjectionsApi {
   }) async {
     final _path = r'/api/v1/attendance/projections/cohorts/{cohortId}/learners'
         .replaceAll(
-          '{'
-          r'cohortId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            cohortId,
-            const FullType(String),
-          ).toString(),
-        );
+            '{' r'cohortId' '}',
+            encodeQueryParameter(_serializers, cohortId, const FullType(String))
+                .toString());
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
         ],
         ...?extra,
       },
@@ -203,17 +192,11 @@ class AttendanceProjectionsApi {
       r'from': encodeQueryParameter(_serializers, from, const FullType(String)),
       r'to': encodeQueryParameter(_serializers, to, const FullType(String)),
       if (limit != null)
-        r'limit': encodeQueryParameter(
-          _serializers,
-          limit,
-          const FullType(num),
-        ),
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (cursor != null)
-        r'cursor': encodeQueryParameter(
-          _serializers,
-          cursor,
-          const FullType(String),
-        ),
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -226,7 +209,7 @@ class AttendanceProjectionsApi {
     );
 
     RecordBoundariesAttendanceProjectionsControllerLearnerCourses200Response?
-    _responseData;
+        _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -235,8 +218,7 @@ class AttendanceProjectionsApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                RecordBoundariesAttendanceProjectionsControllerLearnerCourses200Response,
-              ),
+                  RecordBoundariesAttendanceProjectionsControllerLearnerCourses200Response),
             ) as RecordBoundariesAttendanceProjectionsControllerLearnerCourses200Response;
     } catch (error, stackTrace) {
       throw DioException(
@@ -249,8 +231,7 @@ class AttendanceProjectionsApi {
     }
 
     return Response<
-      RecordBoundariesAttendanceProjectionsControllerLearnerCourses200Response
-    >(
+        RecordBoundariesAttendanceProjectionsControllerLearnerCourses200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

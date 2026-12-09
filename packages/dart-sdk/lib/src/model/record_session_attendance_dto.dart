@@ -24,9 +24,9 @@ abstract class RecordSessionAttendanceDto
 
   RecordSessionAttendanceDto._();
 
-  factory RecordSessionAttendanceDto([
-    void updates(RecordSessionAttendanceDtoBuilder b),
-  ]) = _$RecordSessionAttendanceDto;
+  factory RecordSessionAttendanceDto(
+          [void updates(RecordSessionAttendanceDtoBuilder b)]) =
+      _$RecordSessionAttendanceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordSessionAttendanceDtoBuilder b) => b;
@@ -41,7 +41,7 @@ class _$RecordSessionAttendanceDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordSessionAttendanceDto,
-    _$RecordSessionAttendanceDto,
+    _$RecordSessionAttendanceDto
   ];
 
   @override
@@ -65,11 +65,9 @@ class _$RecordSessionAttendanceDtoSerializer
     RecordSessionAttendanceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -87,9 +85,8 @@ class _$RecordSessionAttendanceDtoSerializer
         case r'attendees':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SessionAttendeeDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(SessionAttendeeDto)]),
           ) as BuiltList<SessionAttendeeDto>;
           result.attendees.replace(valueDes);
           break;

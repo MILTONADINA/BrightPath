@@ -20,10 +20,8 @@ part 'library_licences_controller_list_licences200_response.g.dart';
 @BuiltValue()
 abstract class LibraryLicencesControllerListLicences200Response
     implements
-        Built<
-          LibraryLicencesControllerListLicences200Response,
-          LibraryLicencesControllerListLicences200ResponseBuilder
-        > {
+        Built<LibraryLicencesControllerListLicences200Response,
+            LibraryLicencesControllerListLicences200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class LibraryLicencesControllerListLicences200Response
 
   LibraryLicencesControllerListLicences200Response._();
 
-  factory LibraryLicencesControllerListLicences200Response([
-    void updates(LibraryLicencesControllerListLicences200ResponseBuilder b),
-  ]) = _$LibraryLicencesControllerListLicences200Response;
+  factory LibraryLicencesControllerListLicences200Response(
+          [void updates(
+              LibraryLicencesControllerListLicences200ResponseBuilder b)]) =
+      _$LibraryLicencesControllerListLicences200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LibraryLicencesControllerListLicences200ResponseBuilder b,
-  ) => b;
+          LibraryLicencesControllerListLicences200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LibraryLicencesControllerListLicences200Response>
-  get serializer =>
-      _$LibraryLicencesControllerListLicences200ResponseSerializer();
+      get serializer =>
+          _$LibraryLicencesControllerListLicences200ResponseSerializer();
 }
 
 class _$LibraryLicencesControllerListLicences200ResponseSerializer
@@ -59,7 +58,7 @@ class _$LibraryLicencesControllerListLicences200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LibraryLicencesControllerListLicences200Response,
-    _$LibraryLicencesControllerListLicences200Response,
+    _$LibraryLicencesControllerListLicences200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$LibraryLicencesControllerListLicences200ResponseSerializer
     LibraryLicencesControllerListLicences200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

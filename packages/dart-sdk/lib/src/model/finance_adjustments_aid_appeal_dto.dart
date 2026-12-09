@@ -19,10 +19,8 @@ part 'finance_adjustments_aid_appeal_dto.g.dart';
 @BuiltValue()
 abstract class FinanceAdjustmentsAidAppealDto
     implements
-        Built<
-          FinanceAdjustmentsAidAppealDto,
-          FinanceAdjustmentsAidAppealDtoBuilder
-        > {
+        Built<FinanceAdjustmentsAidAppealDto,
+            FinanceAdjustmentsAidAppealDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -37,9 +35,9 @@ abstract class FinanceAdjustmentsAidAppealDto
 
   FinanceAdjustmentsAidAppealDto._();
 
-  factory FinanceAdjustmentsAidAppealDto([
-    void updates(FinanceAdjustmentsAidAppealDtoBuilder b),
-  ]) = _$FinanceAdjustmentsAidAppealDto;
+  factory FinanceAdjustmentsAidAppealDto(
+          [void updates(FinanceAdjustmentsAidAppealDtoBuilder b)]) =
+      _$FinanceAdjustmentsAidAppealDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceAdjustmentsAidAppealDtoBuilder b) => b;
@@ -54,7 +52,7 @@ class _$FinanceAdjustmentsAidAppealDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceAdjustmentsAidAppealDto,
-    _$FinanceAdjustmentsAidAppealDto,
+    _$FinanceAdjustmentsAidAppealDto
   ];
 
   @override
@@ -93,11 +91,9 @@ class _$FinanceAdjustmentsAidAppealDtoSerializer
     FinanceAdjustmentsAidAppealDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -20,10 +20,8 @@ part 'asset_stock_counts_controller_correct_variance201_response.g.dart';
 @BuiltValue()
 abstract class AssetStockCountsControllerCorrectVariance201Response
     implements
-        Built<
-          AssetStockCountsControllerCorrectVariance201Response,
-          AssetStockCountsControllerCorrectVariance201ResponseBuilder
-        > {
+        Built<AssetStockCountsControllerCorrectVariance201Response,
+            AssetStockCountsControllerCorrectVariance201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class AssetStockCountsControllerCorrectVariance201Response
 
   AssetStockCountsControllerCorrectVariance201Response._();
 
-  factory AssetStockCountsControllerCorrectVariance201Response([
-    void updates(AssetStockCountsControllerCorrectVariance201ResponseBuilder b),
-  ]) = _$AssetStockCountsControllerCorrectVariance201Response;
+  factory AssetStockCountsControllerCorrectVariance201Response(
+          [void updates(
+              AssetStockCountsControllerCorrectVariance201ResponseBuilder b)]) =
+      _$AssetStockCountsControllerCorrectVariance201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AssetStockCountsControllerCorrectVariance201ResponseBuilder b,
-  ) => b;
+          AssetStockCountsControllerCorrectVariance201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AssetStockCountsControllerCorrectVariance201Response>
-  get serializer =>
-      _$AssetStockCountsControllerCorrectVariance201ResponseSerializer();
+      get serializer =>
+          _$AssetStockCountsControllerCorrectVariance201ResponseSerializer();
 }
 
 class _$AssetStockCountsControllerCorrectVariance201ResponseSerializer
     implements
         PrimitiveSerializer<
-          AssetStockCountsControllerCorrectVariance201Response
-        > {
+            AssetStockCountsControllerCorrectVariance201Response> {
   @override
   final Iterable<Type> types = const [
     AssetStockCountsControllerCorrectVariance201Response,
-    _$AssetStockCountsControllerCorrectVariance201Response,
+    _$AssetStockCountsControllerCorrectVariance201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$AssetStockCountsControllerCorrectVariance201ResponseSerializer
     AssetStockCountsControllerCorrectVariance201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

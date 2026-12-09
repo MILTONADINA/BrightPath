@@ -9,7 +9,7 @@ import 'package:brightpath/features/attendance/screens/attendance_models.dart';
 import 'package:brightpath/features/attendance/screens/attendance_save_bar.dart';
 import 'package:brightpath/features/attendance/screens/attendance_save_service.dart';
 import 'package:brightpath/features/attendance/screens/attendance_student_row.dart';
-import 'package:brightpath/l10n/app_localizations.dart';
+import 'package:brightpath/l10n/app_localizations_generated/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 

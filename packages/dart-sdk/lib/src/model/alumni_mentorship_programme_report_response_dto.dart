@@ -19,10 +19,8 @@ part 'alumni_mentorship_programme_report_response_dto.g.dart';
 @BuiltValue()
 abstract class AlumniMentorshipProgrammeReportResponseDto
     implements
-        Built<
-          AlumniMentorshipProgrammeReportResponseDto,
-          AlumniMentorshipProgrammeReportResponseDtoBuilder
-        > {
+        Built<AlumniMentorshipProgrammeReportResponseDto,
+            AlumniMentorshipProgrammeReportResponseDtoBuilder> {
   @BuiltValueField(wireName: r'inventoryId')
   String? get inventoryId;
 
@@ -34,9 +32,9 @@ abstract class AlumniMentorshipProgrammeReportResponseDto
 
   AlumniMentorshipProgrammeReportResponseDto._();
 
-  factory AlumniMentorshipProgrammeReportResponseDto([
-    void updates(AlumniMentorshipProgrammeReportResponseDtoBuilder b),
-  ]) = _$AlumniMentorshipProgrammeReportResponseDto;
+  factory AlumniMentorshipProgrammeReportResponseDto(
+          [void updates(AlumniMentorshipProgrammeReportResponseDtoBuilder b)]) =
+      _$AlumniMentorshipProgrammeReportResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniMentorshipProgrammeReportResponseDtoBuilder b) =>
@@ -44,7 +42,8 @@ abstract class AlumniMentorshipProgrammeReportResponseDto
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniMentorshipProgrammeReportResponseDto>
-  get serializer => _$AlumniMentorshipProgrammeReportResponseDtoSerializer();
+      get serializer =>
+          _$AlumniMentorshipProgrammeReportResponseDtoSerializer();
 }
 
 class _$AlumniMentorshipProgrammeReportResponseDtoSerializer
@@ -52,7 +51,7 @@ class _$AlumniMentorshipProgrammeReportResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniMentorshipProgrammeReportResponseDto,
-    _$AlumniMentorshipProgrammeReportResponseDto,
+    _$AlumniMentorshipProgrammeReportResponseDto
   ];
 
   @override
@@ -78,9 +77,8 @@ class _$AlumniMentorshipProgrammeReportResponseDtoSerializer
     yield r'measures';
     yield serializers.serialize(
       object.measures,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AlumniMentorshipReportMeasureResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(AlumniMentorshipReportMeasureResponseDto)]),
     );
   }
 
@@ -90,11 +88,9 @@ class _$AlumniMentorshipProgrammeReportResponseDtoSerializer
     AlumniMentorshipProgrammeReportResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -127,9 +123,8 @@ class _$AlumniMentorshipProgrammeReportResponseDtoSerializer
         case r'measures':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AlumniMentorshipReportMeasureResponseDto),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(AlumniMentorshipReportMeasureResponseDto)]),
           ) as BuiltList<AlumniMentorshipReportMeasureResponseDto>;
           result.measures.replace(valueDes);
           break;

@@ -20,10 +20,8 @@ part 'transport_routes_controller_find_all_routes200_response.g.dart';
 @BuiltValue()
 abstract class TransportRoutesControllerFindAllRoutes200Response
     implements
-        Built<
-          TransportRoutesControllerFindAllRoutes200Response,
-          TransportRoutesControllerFindAllRoutes200ResponseBuilder
-        > {
+        Built<TransportRoutesControllerFindAllRoutes200Response,
+            TransportRoutesControllerFindAllRoutes200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class TransportRoutesControllerFindAllRoutes200Response
 
   TransportRoutesControllerFindAllRoutes200Response._();
 
-  factory TransportRoutesControllerFindAllRoutes200Response([
-    void updates(TransportRoutesControllerFindAllRoutes200ResponseBuilder b),
-  ]) = _$TransportRoutesControllerFindAllRoutes200Response;
+  factory TransportRoutesControllerFindAllRoutes200Response(
+          [void updates(
+              TransportRoutesControllerFindAllRoutes200ResponseBuilder b)]) =
+      _$TransportRoutesControllerFindAllRoutes200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TransportRoutesControllerFindAllRoutes200ResponseBuilder b,
-  ) => b;
+          TransportRoutesControllerFindAllRoutes200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TransportRoutesControllerFindAllRoutes200Response>
-  get serializer =>
-      _$TransportRoutesControllerFindAllRoutes200ResponseSerializer();
+      get serializer =>
+          _$TransportRoutesControllerFindAllRoutes200ResponseSerializer();
 }
 
 class _$TransportRoutesControllerFindAllRoutes200ResponseSerializer
@@ -59,7 +58,7 @@ class _$TransportRoutesControllerFindAllRoutes200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TransportRoutesControllerFindAllRoutes200Response,
-    _$TransportRoutesControllerFindAllRoutes200Response,
+    _$TransportRoutesControllerFindAllRoutes200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$TransportRoutesControllerFindAllRoutes200ResponseSerializer
     TransportRoutesControllerFindAllRoutes200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

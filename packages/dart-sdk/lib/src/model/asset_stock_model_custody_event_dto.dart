@@ -22,10 +22,8 @@ part 'asset_stock_model_custody_event_dto.g.dart';
 @BuiltValue()
 abstract class AssetStockModelCustodyEventDto
     implements
-        Built<
-          AssetStockModelCustodyEventDto,
-          AssetStockModelCustodyEventDtoBuilder
-        > {
+        Built<AssetStockModelCustodyEventDto,
+            AssetStockModelCustodyEventDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -50,9 +48,9 @@ abstract class AssetStockModelCustodyEventDto
 
   AssetStockModelCustodyEventDto._();
 
-  factory AssetStockModelCustodyEventDto([
-    void updates(AssetStockModelCustodyEventDtoBuilder b),
-  ]) = _$AssetStockModelCustodyEventDto;
+  factory AssetStockModelCustodyEventDto(
+          [void updates(AssetStockModelCustodyEventDtoBuilder b)]) =
+      _$AssetStockModelCustodyEventDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetStockModelCustodyEventDtoBuilder b) => b;
@@ -67,7 +65,7 @@ class _$AssetStockModelCustodyEventDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetStockModelCustodyEventDto,
-    _$AssetStockModelCustodyEventDto,
+    _$AssetStockModelCustodyEventDto
   ];
 
   @override
@@ -91,9 +89,8 @@ class _$AssetStockModelCustodyEventDtoSerializer
     yield r'event_type';
     yield serializers.serialize(
       object.eventType,
-      specifiedType: const FullType(
-        AssetStockModelCustodyEventDtoEventTypeEnum,
-      ),
+      specifiedType:
+          const FullType(AssetStockModelCustodyEventDtoEventTypeEnum),
     );
     yield r'handover_id';
     yield serializers.serialize(
@@ -123,11 +120,9 @@ class _$AssetStockModelCustodyEventDtoSerializer
     AssetStockModelCustodyEventDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -159,9 +154,8 @@ class _$AssetStockModelCustodyEventDtoSerializer
         case r'event_type':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AssetStockModelCustodyEventDtoEventTypeEnum,
-            ),
+            specifiedType:
+                const FullType(AssetStockModelCustodyEventDtoEventTypeEnum),
           ) as AssetStockModelCustodyEventDtoEventTypeEnum;
           result.eventType = valueDes;
           break;
@@ -231,10 +225,10 @@ class AssetStockModelCustodyEventDtoEventTypeEnum extends EnumClass {
       _$assetStockModelCustodyEventDtoEventTypeEnum_RECEIVED;
 
   static Serializer<AssetStockModelCustodyEventDtoEventTypeEnum>
-  get serializer => _$assetStockModelCustodyEventDtoEventTypeEnumSerializer;
+      get serializer => _$assetStockModelCustodyEventDtoEventTypeEnumSerializer;
 
   const AssetStockModelCustodyEventDtoEventTypeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AssetStockModelCustodyEventDtoEventTypeEnum> get values =>
       _$assetStockModelCustodyEventDtoEventTypeEnumValues;

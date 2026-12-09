@@ -19,10 +19,8 @@ part 'recruitment_application_inbox_completeness_dto.g.dart';
 @BuiltValue()
 abstract class RecruitmentApplicationInboxCompletenessDto
     implements
-        Built<
-          RecruitmentApplicationInboxCompletenessDto,
-          RecruitmentApplicationInboxCompletenessDtoBuilder
-        > {
+        Built<RecruitmentApplicationInboxCompletenessDto,
+            RecruitmentApplicationInboxCompletenessDtoBuilder> {
   @BuiltValueField(wireName: r'policy_version_no')
   num get policyVersionNo;
 
@@ -38,9 +36,9 @@ abstract class RecruitmentApplicationInboxCompletenessDto
 
   RecruitmentApplicationInboxCompletenessDto._();
 
-  factory RecruitmentApplicationInboxCompletenessDto([
-    void updates(RecruitmentApplicationInboxCompletenessDtoBuilder b),
-  ]) = _$RecruitmentApplicationInboxCompletenessDto;
+  factory RecruitmentApplicationInboxCompletenessDto(
+          [void updates(RecruitmentApplicationInboxCompletenessDtoBuilder b)]) =
+      _$RecruitmentApplicationInboxCompletenessDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecruitmentApplicationInboxCompletenessDtoBuilder b) =>
@@ -48,7 +46,8 @@ abstract class RecruitmentApplicationInboxCompletenessDto
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RecruitmentApplicationInboxCompletenessDto>
-  get serializer => _$RecruitmentApplicationInboxCompletenessDtoSerializer();
+      get serializer =>
+          _$RecruitmentApplicationInboxCompletenessDtoSerializer();
 }
 
 class _$RecruitmentApplicationInboxCompletenessDtoSerializer
@@ -56,7 +55,7 @@ class _$RecruitmentApplicationInboxCompletenessDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecruitmentApplicationInboxCompletenessDto,
-    _$RecruitmentApplicationInboxCompletenessDto,
+    _$RecruitmentApplicationInboxCompletenessDto
   ];
 
   @override
@@ -95,11 +94,9 @@ class _$RecruitmentApplicationInboxCompletenessDtoSerializer
     RecruitmentApplicationInboxCompletenessDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

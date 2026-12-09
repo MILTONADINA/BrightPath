@@ -41,10 +41,8 @@ part 'financial_invoice_page_item_response_dto.g.dart';
 @BuiltValue()
 abstract class FinancialInvoicePageItemResponseDto
     implements
-        Built<
-          FinancialInvoicePageItemResponseDto,
-          FinancialInvoicePageItemResponseDtoBuilder
-        > {
+        Built<FinancialInvoicePageItemResponseDto,
+            FinancialInvoicePageItemResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -120,9 +118,9 @@ abstract class FinancialInvoicePageItemResponseDto
 
   FinancialInvoicePageItemResponseDto._();
 
-  factory FinancialInvoicePageItemResponseDto([
-    void updates(FinancialInvoicePageItemResponseDtoBuilder b),
-  ]) = _$FinancialInvoicePageItemResponseDto;
+  factory FinancialInvoicePageItemResponseDto(
+          [void updates(FinancialInvoicePageItemResponseDtoBuilder b)]) =
+      _$FinancialInvoicePageItemResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinancialInvoicePageItemResponseDtoBuilder b) => b;
@@ -137,7 +135,7 @@ class _$FinancialInvoicePageItemResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinancialInvoicePageItemResponseDto,
-    _$FinancialInvoicePageItemResponseDto,
+    _$FinancialInvoicePageItemResponseDto
   ];
 
   @override
@@ -224,9 +222,8 @@ class _$FinancialInvoicePageItemResponseDtoSerializer
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        FinancialInvoicePageItemResponseDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(FinancialInvoicePageItemResponseDtoStatusEnum),
     );
     yield r'notes';
     yield object.notes == null
@@ -286,9 +283,8 @@ class _$FinancialInvoicePageItemResponseDtoSerializer
     yield r'invoiceItems';
     yield serializers.serialize(
       object.invoiceItems,
-      specifiedType: const FullType(BuiltList, [
-        FullType(FinancialInvoiceItemResponseDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(FinancialInvoiceItemResponseDto)]),
     );
   }
 
@@ -298,11 +294,9 @@ class _$FinancialInvoicePageItemResponseDtoSerializer
     FinancialInvoicePageItemResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -415,9 +409,8 @@ class _$FinancialInvoicePageItemResponseDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinancialInvoicePageItemResponseDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(FinancialInvoicePageItemResponseDtoStatusEnum),
           ) as FinancialInvoicePageItemResponseDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -492,9 +485,8 @@ class _$FinancialInvoicePageItemResponseDtoSerializer
         case r'invoiceItems':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(FinancialInvoiceItemResponseDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(FinancialInvoiceItemResponseDto)]),
           ) as BuiltList<FinancialInvoiceItemResponseDto>;
           result.invoiceItems.replace(valueDes);
           break;
@@ -551,10 +543,11 @@ class FinancialInvoicePageItemResponseDtoStatusEnum extends EnumClass {
       _$financialInvoicePageItemResponseDtoStatusEnum_refunded;
 
   static Serializer<FinancialInvoicePageItemResponseDtoStatusEnum>
-  get serializer => _$financialInvoicePageItemResponseDtoStatusEnumSerializer;
+      get serializer =>
+          _$financialInvoicePageItemResponseDtoStatusEnumSerializer;
 
   const FinancialInvoicePageItemResponseDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<FinancialInvoicePageItemResponseDtoStatusEnum> get values =>
       _$financialInvoicePageItemResponseDtoStatusEnumValues;

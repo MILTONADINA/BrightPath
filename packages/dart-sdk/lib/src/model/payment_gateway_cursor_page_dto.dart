@@ -28,9 +28,9 @@ abstract class PaymentGatewayCursorPageDto
 
   PaymentGatewayCursorPageDto._();
 
-  factory PaymentGatewayCursorPageDto([
-    void updates(PaymentGatewayCursorPageDtoBuilder b),
-  ]) = _$PaymentGatewayCursorPageDto;
+  factory PaymentGatewayCursorPageDto(
+          [void updates(PaymentGatewayCursorPageDtoBuilder b)]) =
+      _$PaymentGatewayCursorPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PaymentGatewayCursorPageDtoBuilder b) => b;
@@ -45,7 +45,7 @@ class _$PaymentGatewayCursorPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     PaymentGatewayCursorPageDto,
-    _$PaymentGatewayCursorPageDto,
+    _$PaymentGatewayCursorPageDto
   ];
 
   @override
@@ -59,9 +59,8 @@ class _$PaymentGatewayCursorPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PaymentGatewayCursorItemDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(PaymentGatewayCursorItemDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -76,11 +75,9 @@ class _$PaymentGatewayCursorPageDtoSerializer
     PaymentGatewayCursorPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -98,9 +95,8 @@ class _$PaymentGatewayCursorPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PaymentGatewayCursorItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(PaymentGatewayCursorItemDto)]),
           ) as BuiltList<PaymentGatewayCursorItemDto>;
           result.data.replace(valueDes);
           break;

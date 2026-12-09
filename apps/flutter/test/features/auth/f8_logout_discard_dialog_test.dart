@@ -2,7 +2,7 @@
 // and only an explicit "Log out" returns true.
 import 'package:brightpath/core/auth/unsynced_intent_count.dart';
 import 'package:brightpath/features/auth/widgets/logout_discard_dialog.dart';
-import 'package:brightpath/l10n/app_localizations.dart';
+import 'package:brightpath/l10n/app_localizations_generated/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 

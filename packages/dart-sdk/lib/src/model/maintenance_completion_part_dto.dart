@@ -18,10 +18,8 @@ part 'maintenance_completion_part_dto.g.dart';
 @BuiltValue()
 abstract class MaintenanceCompletionPartDto
     implements
-        Built<
-          MaintenanceCompletionPartDto,
-          MaintenanceCompletionPartDtoBuilder
-        > {
+        Built<MaintenanceCompletionPartDto,
+            MaintenanceCompletionPartDtoBuilder> {
   @BuiltValueField(wireName: r'part')
   String get part_;
 
@@ -37,9 +35,9 @@ abstract class MaintenanceCompletionPartDto
 
   MaintenanceCompletionPartDto._();
 
-  factory MaintenanceCompletionPartDto([
-    void updates(MaintenanceCompletionPartDtoBuilder b),
-  ]) = _$MaintenanceCompletionPartDto;
+  factory MaintenanceCompletionPartDto(
+          [void updates(MaintenanceCompletionPartDtoBuilder b)]) =
+      _$MaintenanceCompletionPartDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(MaintenanceCompletionPartDtoBuilder b) => b;
@@ -54,7 +52,7 @@ class _$MaintenanceCompletionPartDtoSerializer
   @override
   final Iterable<Type> types = const [
     MaintenanceCompletionPartDto,
-    _$MaintenanceCompletionPartDto,
+    _$MaintenanceCompletionPartDto
   ];
 
   @override
@@ -95,11 +93,9 @@ class _$MaintenanceCompletionPartDtoSerializer
     MaintenanceCompletionPartDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

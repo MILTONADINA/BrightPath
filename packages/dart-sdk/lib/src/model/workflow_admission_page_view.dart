@@ -28,9 +28,9 @@ abstract class WorkflowAdmissionPageView
 
   WorkflowAdmissionPageView._();
 
-  factory WorkflowAdmissionPageView([
-    void updates(WorkflowAdmissionPageViewBuilder b),
-  ]) = _$WorkflowAdmissionPageView;
+  factory WorkflowAdmissionPageView(
+          [void updates(WorkflowAdmissionPageViewBuilder b)]) =
+      _$WorkflowAdmissionPageView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WorkflowAdmissionPageViewBuilder b) => b;
@@ -45,7 +45,7 @@ class _$WorkflowAdmissionPageViewSerializer
   @override
   final Iterable<Type> types = const [
     WorkflowAdmissionPageView,
-    _$WorkflowAdmissionPageView,
+    _$WorkflowAdmissionPageView
   ];
 
   @override
@@ -59,9 +59,8 @@ class _$WorkflowAdmissionPageViewSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(WorkflowAdmissionViewDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(WorkflowAdmissionViewDto)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -76,11 +75,9 @@ class _$WorkflowAdmissionPageViewSerializer
     WorkflowAdmissionPageView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -98,9 +95,8 @@ class _$WorkflowAdmissionPageViewSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(WorkflowAdmissionViewDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(WorkflowAdmissionViewDto)]),
           ) as BuiltList<WorkflowAdmissionViewDto>;
           result.data.replace(valueDes);
           break;

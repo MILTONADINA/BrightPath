@@ -21,10 +21,8 @@ part 'tertiary_academic_period_controller_list_versions200_response.g.dart';
 @BuiltValue()
 abstract class TertiaryAcademicPeriodControllerListVersions200Response
     implements
-        Built<
-          TertiaryAcademicPeriodControllerListVersions200Response,
-          TertiaryAcademicPeriodControllerListVersions200ResponseBuilder
-        > {
+        Built<TertiaryAcademicPeriodControllerListVersions200Response,
+            TertiaryAcademicPeriodControllerListVersions200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,32 +37,30 @@ abstract class TertiaryAcademicPeriodControllerListVersions200Response
 
   TertiaryAcademicPeriodControllerListVersions200Response._();
 
-  factory TertiaryAcademicPeriodControllerListVersions200Response([
-    void updates(
-      TertiaryAcademicPeriodControllerListVersions200ResponseBuilder b,
-    ),
-  ]) = _$TertiaryAcademicPeriodControllerListVersions200Response;
+  factory TertiaryAcademicPeriodControllerListVersions200Response(
+      [void updates(
+          TertiaryAcademicPeriodControllerListVersions200ResponseBuilder
+              b)]) = _$TertiaryAcademicPeriodControllerListVersions200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryAcademicPeriodControllerListVersions200ResponseBuilder b,
-  ) => b;
+          TertiaryAcademicPeriodControllerListVersions200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryAcademicPeriodControllerListVersions200Response>
-  get serializer =>
-      _$TertiaryAcademicPeriodControllerListVersions200ResponseSerializer();
+      get serializer =>
+          _$TertiaryAcademicPeriodControllerListVersions200ResponseSerializer();
 }
 
 class _$TertiaryAcademicPeriodControllerListVersions200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TertiaryAcademicPeriodControllerListVersions200Response
-        > {
+            TertiaryAcademicPeriodControllerListVersions200Response> {
   @override
   final Iterable<Type> types = const [
     TertiaryAcademicPeriodControllerListVersions200Response,
-    _$TertiaryAcademicPeriodControllerListVersions200Response,
+    _$TertiaryAcademicPeriodControllerListVersions200Response
   ];
 
   @override
@@ -84,9 +80,8 @@ class _$TertiaryAcademicPeriodControllerListVersions200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(UniversityTertiaryAcademicPeriodVersionView),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(UniversityTertiaryAcademicPeriodVersionView)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -110,11 +105,9 @@ class _$TertiaryAcademicPeriodControllerListVersions200ResponseSerializer
     TertiaryAcademicPeriodControllerListVersions200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,7 +116,7 @@ class _$TertiaryAcademicPeriodControllerListVersions200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TertiaryAcademicPeriodControllerListVersions200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -140,9 +133,8 @@ class _$TertiaryAcademicPeriodControllerListVersions200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(UniversityTertiaryAcademicPeriodVersionView),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(UniversityTertiaryAcademicPeriodVersionView)]),
           ) as BuiltList<UniversityTertiaryAcademicPeriodVersionView>;
           result.data.replace(valueDes);
           break;

@@ -23,10 +23,8 @@ part 'admissions_application_queue_item_dto.g.dart';
 @BuiltValue()
 abstract class AdmissionsApplicationQueueItemDto
     implements
-        Built<
-          AdmissionsApplicationQueueItemDto,
-          AdmissionsApplicationQueueItemDtoBuilder
-        > {
+        Built<AdmissionsApplicationQueueItemDto,
+            AdmissionsApplicationQueueItemDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -57,9 +55,9 @@ abstract class AdmissionsApplicationQueueItemDto
 
   AdmissionsApplicationQueueItemDto._();
 
-  factory AdmissionsApplicationQueueItemDto([
-    void updates(AdmissionsApplicationQueueItemDtoBuilder b),
-  ]) = _$AdmissionsApplicationQueueItemDto;
+  factory AdmissionsApplicationQueueItemDto(
+          [void updates(AdmissionsApplicationQueueItemDtoBuilder b)]) =
+      _$AdmissionsApplicationQueueItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsApplicationQueueItemDtoBuilder b) => b;
@@ -74,7 +72,7 @@ class _$AdmissionsApplicationQueueItemDtoSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsApplicationQueueItemDto,
-    _$AdmissionsApplicationQueueItemDto,
+    _$AdmissionsApplicationQueueItemDto
   ];
 
   @override
@@ -108,9 +106,8 @@ class _$AdmissionsApplicationQueueItemDtoSerializer
     yield r'display_state';
     yield serializers.serialize(
       object.displayState,
-      specifiedType: const FullType(
-        AdmissionsApplicationQueueItemDtoDisplayStateEnum,
-      ),
+      specifiedType:
+          const FullType(AdmissionsApplicationQueueItemDtoDisplayStateEnum),
     );
     yield r'evidence_changed_since_review';
     yield object.evidenceChangedSinceReview == null
@@ -137,11 +134,9 @@ class _$AdmissionsApplicationQueueItemDtoSerializer
     AdmissionsApplicationQueueItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -173,9 +168,8 @@ class _$AdmissionsApplicationQueueItemDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AdmissionsApplicationQueueItemDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(AdmissionsApplicationQueueItemDtoStateEnum),
           ) as AdmissionsApplicationQueueItemDtoStateEnum;
           result.state = valueDes;
           break;
@@ -190,8 +184,7 @@ class _$AdmissionsApplicationQueueItemDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AdmissionsApplicationQueueItemDtoDisplayStateEnum,
-            ),
+                AdmissionsApplicationQueueItemDtoDisplayStateEnum),
           ) as AdmissionsApplicationQueueItemDtoDisplayStateEnum;
           result.displayState = valueDes;
           break;
@@ -273,7 +266,7 @@ class AdmissionsApplicationQueueItemDtoStateEnum extends EnumClass {
       _$admissionsApplicationQueueItemDtoStateEnum_WITHDRAWN;
 
   static Serializer<AdmissionsApplicationQueueItemDtoStateEnum>
-  get serializer => _$admissionsApplicationQueueItemDtoStateEnumSerializer;
+      get serializer => _$admissionsApplicationQueueItemDtoStateEnumSerializer;
 
   const AdmissionsApplicationQueueItemDtoStateEnum._(String name) : super(name);
 
@@ -289,18 +282,18 @@ class AdmissionsApplicationQueueItemDtoDisplayStateEnum extends EnumClass {
       _$admissionsApplicationQueueItemDtoDisplayStateEnum_NOT_DECIDED;
   @BuiltValueEnumConst(wireName: r'DECIDED_NO_OFFER')
   static const AdmissionsApplicationQueueItemDtoDisplayStateEnum
-  DECIDED_NO_OFFER =
+      DECIDED_NO_OFFER =
       _$admissionsApplicationQueueItemDtoDisplayStateEnum_DECIDED_NO_OFFER;
   @BuiltValueEnumConst(wireName: r'PENDING_NOT_ADMITTED')
   static const AdmissionsApplicationQueueItemDtoDisplayStateEnum
-  PENDING_NOT_ADMITTED =
+      PENDING_NOT_ADMITTED =
       _$admissionsApplicationQueueItemDtoDisplayStateEnum_PENDING_NOT_ADMITTED;
   @BuiltValueEnumConst(wireName: r'OFFER_EXPIRED')
   static const AdmissionsApplicationQueueItemDtoDisplayStateEnum OFFER_EXPIRED =
       _$admissionsApplicationQueueItemDtoDisplayStateEnum_OFFER_EXPIRED;
   @BuiltValueEnumConst(wireName: r'OFFER_ACCEPTED_NOT_ENROLLED')
   static const AdmissionsApplicationQueueItemDtoDisplayStateEnum
-  OFFER_ACCEPTED_NOT_ENROLLED =
+      OFFER_ACCEPTED_NOT_ENROLLED =
       _$admissionsApplicationQueueItemDtoDisplayStateEnum_OFFER_ACCEPTED_NOT_ENROLLED;
   @BuiltValueEnumConst(wireName: r'DECLINED')
   static const AdmissionsApplicationQueueItemDtoDisplayStateEnum DECLINED =
@@ -310,15 +303,15 @@ class AdmissionsApplicationQueueItemDtoDisplayStateEnum extends EnumClass {
       _$admissionsApplicationQueueItemDtoDisplayStateEnum_WITHDRAWN;
 
   static Serializer<AdmissionsApplicationQueueItemDtoDisplayStateEnum>
-  get serializer =>
-      _$admissionsApplicationQueueItemDtoDisplayStateEnumSerializer;
+      get serializer =>
+          _$admissionsApplicationQueueItemDtoDisplayStateEnumSerializer;
 
   const AdmissionsApplicationQueueItemDtoDisplayStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AdmissionsApplicationQueueItemDtoDisplayStateEnum>
-  get values => _$admissionsApplicationQueueItemDtoDisplayStateEnumValues;
+      get values => _$admissionsApplicationQueueItemDtoDisplayStateEnumValues;
   static AdmissionsApplicationQueueItemDtoDisplayStateEnum valueOf(
-    String name,
-  ) => _$admissionsApplicationQueueItemDtoDisplayStateEnumValueOf(name);
+          String name) =>
+      _$admissionsApplicationQueueItemDtoDisplayStateEnumValueOf(name);
 }

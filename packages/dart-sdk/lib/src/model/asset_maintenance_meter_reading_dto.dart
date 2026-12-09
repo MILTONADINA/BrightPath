@@ -17,10 +17,8 @@ part 'asset_maintenance_meter_reading_dto.g.dart';
 @BuiltValue()
 abstract class AssetMaintenanceMeterReadingDto
     implements
-        Built<
-          AssetMaintenanceMeterReadingDto,
-          AssetMaintenanceMeterReadingDtoBuilder
-        > {
+        Built<AssetMaintenanceMeterReadingDto,
+            AssetMaintenanceMeterReadingDtoBuilder> {
   @BuiltValueField(wireName: r'meter')
   String get meter;
 
@@ -32,9 +30,9 @@ abstract class AssetMaintenanceMeterReadingDto
 
   AssetMaintenanceMeterReadingDto._();
 
-  factory AssetMaintenanceMeterReadingDto([
-    void updates(AssetMaintenanceMeterReadingDtoBuilder b),
-  ]) = _$AssetMaintenanceMeterReadingDto;
+  factory AssetMaintenanceMeterReadingDto(
+          [void updates(AssetMaintenanceMeterReadingDtoBuilder b)]) =
+      _$AssetMaintenanceMeterReadingDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetMaintenanceMeterReadingDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$AssetMaintenanceMeterReadingDtoSerializer
   @override
   final Iterable<Type> types = const [
     AssetMaintenanceMeterReadingDto,
-    _$AssetMaintenanceMeterReadingDto,
+    _$AssetMaintenanceMeterReadingDto
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$AssetMaintenanceMeterReadingDtoSerializer
     AssetMaintenanceMeterReadingDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

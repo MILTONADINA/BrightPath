@@ -72,7 +72,7 @@ class _$CreateExamSessionDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateExamSessionDto,
-    _$CreateExamSessionDto,
+    _$CreateExamSessionDto
   ];
 
   @override
@@ -139,11 +139,9 @@ class _$CreateExamSessionDtoSerializer
     CreateExamSessionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

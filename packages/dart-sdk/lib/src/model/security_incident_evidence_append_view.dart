@@ -16,10 +16,8 @@ part 'security_incident_evidence_append_view.g.dart';
 @BuiltValue()
 abstract class SecurityIncidentEvidenceAppendView
     implements
-        Built<
-          SecurityIncidentEvidenceAppendView,
-          SecurityIncidentEvidenceAppendViewBuilder
-        > {
+        Built<SecurityIncidentEvidenceAppendView,
+            SecurityIncidentEvidenceAppendViewBuilder> {
   @BuiltValueField(wireName: r'incident_id')
   String get incidentId;
 
@@ -28,9 +26,9 @@ abstract class SecurityIncidentEvidenceAppendView
 
   SecurityIncidentEvidenceAppendView._();
 
-  factory SecurityIncidentEvidenceAppendView([
-    void updates(SecurityIncidentEvidenceAppendViewBuilder b),
-  ]) = _$SecurityIncidentEvidenceAppendView;
+  factory SecurityIncidentEvidenceAppendView(
+          [void updates(SecurityIncidentEvidenceAppendViewBuilder b)]) =
+      _$SecurityIncidentEvidenceAppendView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SecurityIncidentEvidenceAppendViewBuilder b) => b;
@@ -45,7 +43,7 @@ class _$SecurityIncidentEvidenceAppendViewSerializer
   @override
   final Iterable<Type> types = const [
     SecurityIncidentEvidenceAppendView,
-    _$SecurityIncidentEvidenceAppendView,
+    _$SecurityIncidentEvidenceAppendView
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$SecurityIncidentEvidenceAppendViewSerializer
     SecurityIncidentEvidenceAppendView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

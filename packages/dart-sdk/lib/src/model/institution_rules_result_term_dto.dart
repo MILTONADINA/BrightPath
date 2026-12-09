@@ -16,10 +16,8 @@ part 'institution_rules_result_term_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionRulesResultTermDto
     implements
-        Built<
-          InstitutionRulesResultTermDto,
-          InstitutionRulesResultTermDtoBuilder
-        > {
+        Built<InstitutionRulesResultTermDto,
+            InstitutionRulesResultTermDtoBuilder> {
   @BuiltValueField(wireName: r'term')
   String get term;
 
@@ -28,9 +26,9 @@ abstract class InstitutionRulesResultTermDto
 
   InstitutionRulesResultTermDto._();
 
-  factory InstitutionRulesResultTermDto([
-    void updates(InstitutionRulesResultTermDtoBuilder b),
-  ]) = _$InstitutionRulesResultTermDto;
+  factory InstitutionRulesResultTermDto(
+          [void updates(InstitutionRulesResultTermDtoBuilder b)]) =
+      _$InstitutionRulesResultTermDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionRulesResultTermDtoBuilder b) => b;
@@ -45,7 +43,7 @@ class _$InstitutionRulesResultTermDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionRulesResultTermDto,
-    _$InstitutionRulesResultTermDto,
+    _$InstitutionRulesResultTermDto
   ];
 
   @override
@@ -74,11 +72,9 @@ class _$InstitutionRulesResultTermDtoSerializer
     InstitutionRulesResultTermDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

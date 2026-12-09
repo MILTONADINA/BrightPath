@@ -21,10 +21,8 @@ part 'security_controller_get_my_session_details200_response.g.dart';
 @BuiltValue()
 abstract class SecurityControllerGetMySessionDetails200Response
     implements
-        Built<
-          SecurityControllerGetMySessionDetails200Response,
-          SecurityControllerGetMySessionDetails200ResponseBuilder
-        > {
+        Built<SecurityControllerGetMySessionDetails200Response,
+            SecurityControllerGetMySessionDetails200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,19 +37,20 @@ abstract class SecurityControllerGetMySessionDetails200Response
 
   SecurityControllerGetMySessionDetails200Response._();
 
-  factory SecurityControllerGetMySessionDetails200Response([
-    void updates(SecurityControllerGetMySessionDetails200ResponseBuilder b),
-  ]) = _$SecurityControllerGetMySessionDetails200Response;
+  factory SecurityControllerGetMySessionDetails200Response(
+          [void updates(
+              SecurityControllerGetMySessionDetails200ResponseBuilder b)]) =
+      _$SecurityControllerGetMySessionDetails200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    SecurityControllerGetMySessionDetails200ResponseBuilder b,
-  ) => b;
+          SecurityControllerGetMySessionDetails200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SecurityControllerGetMySessionDetails200Response>
-  get serializer =>
-      _$SecurityControllerGetMySessionDetails200ResponseSerializer();
+      get serializer =>
+          _$SecurityControllerGetMySessionDetails200ResponseSerializer();
 }
 
 class _$SecurityControllerGetMySessionDetails200ResponseSerializer
@@ -60,7 +59,7 @@ class _$SecurityControllerGetMySessionDetails200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     SecurityControllerGetMySessionDetails200Response,
-    _$SecurityControllerGetMySessionDetails200Response,
+    _$SecurityControllerGetMySessionDetails200Response
   ];
 
   @override
@@ -79,9 +78,8 @@ class _$SecurityControllerGetMySessionDetails200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(SessionWithDetailsDto),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(SessionWithDetailsDto)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -105,11 +103,9 @@ class _$SecurityControllerGetMySessionDetails200ResponseSerializer
     SecurityControllerGetMySessionDetails200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,9 +130,8 @@ class _$SecurityControllerGetMySessionDetails200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SessionWithDetailsDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(SessionWithDetailsDto)]),
           ) as BuiltList<SessionWithDetailsDto>;
           result.data.replace(valueDes);
           break;

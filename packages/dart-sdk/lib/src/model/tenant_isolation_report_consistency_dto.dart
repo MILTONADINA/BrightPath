@@ -20,10 +20,8 @@ part 'tenant_isolation_report_consistency_dto.g.dart';
 @BuiltValue()
 abstract class TenantIsolationReportConsistencyDto
     implements
-        Built<
-          TenantIsolationReportConsistencyDto,
-          TenantIsolationReportConsistencyDtoBuilder
-        > {
+        Built<TenantIsolationReportConsistencyDto,
+            TenantIsolationReportConsistencyDtoBuilder> {
   @BuiltValueField(wireName: r'label')
   TenantIsolationReportConsistencyDtoLabelEnum get label;
   // enum labelEnum {  EMPTY,  LIVE,  SNAPSHOT,  CAPPED,  SOURCE_CHANGED,  SCOPE_CHANGED,  TIMED_OUT,  ESTIMATE,  };
@@ -42,9 +40,9 @@ abstract class TenantIsolationReportConsistencyDto
 
   TenantIsolationReportConsistencyDto._();
 
-  factory TenantIsolationReportConsistencyDto([
-    void updates(TenantIsolationReportConsistencyDtoBuilder b),
-  ]) = _$TenantIsolationReportConsistencyDto;
+  factory TenantIsolationReportConsistencyDto(
+          [void updates(TenantIsolationReportConsistencyDtoBuilder b)]) =
+      _$TenantIsolationReportConsistencyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TenantIsolationReportConsistencyDtoBuilder b) => b;
@@ -59,7 +57,7 @@ class _$TenantIsolationReportConsistencyDtoSerializer
   @override
   final Iterable<Type> types = const [
     TenantIsolationReportConsistencyDto,
-    _$TenantIsolationReportConsistencyDto,
+    _$TenantIsolationReportConsistencyDto
   ];
 
   @override
@@ -73,9 +71,8 @@ class _$TenantIsolationReportConsistencyDtoSerializer
     yield r'label';
     yield serializers.serialize(
       object.label,
-      specifiedType: const FullType(
-        TenantIsolationReportConsistencyDtoLabelEnum,
-      ),
+      specifiedType:
+          const FullType(TenantIsolationReportConsistencyDtoLabelEnum),
     );
     yield r'labels';
     yield serializers.serialize(
@@ -105,11 +102,9 @@ class _$TenantIsolationReportConsistencyDtoSerializer
     TenantIsolationReportConsistencyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -127,9 +122,8 @@ class _$TenantIsolationReportConsistencyDtoSerializer
         case r'label':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TenantIsolationReportConsistencyDtoLabelEnum,
-            ),
+            specifiedType:
+                const FullType(TenantIsolationReportConsistencyDtoLabelEnum),
           ) as TenantIsolationReportConsistencyDtoLabelEnum;
           result.label = valueDes;
           break;
@@ -217,10 +211,11 @@ class TenantIsolationReportConsistencyDtoLabelEnum extends EnumClass {
       _$tenantIsolationReportConsistencyDtoLabelEnum_ESTIMATE;
 
   static Serializer<TenantIsolationReportConsistencyDtoLabelEnum>
-  get serializer => _$tenantIsolationReportConsistencyDtoLabelEnumSerializer;
+      get serializer =>
+          _$tenantIsolationReportConsistencyDtoLabelEnumSerializer;
 
   const TenantIsolationReportConsistencyDtoLabelEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TenantIsolationReportConsistencyDtoLabelEnum> get values =>
       _$tenantIsolationReportConsistencyDtoLabelEnumValues;

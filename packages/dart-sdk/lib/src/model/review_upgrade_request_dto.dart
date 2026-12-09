@@ -22,9 +22,9 @@ abstract class ReviewUpgradeRequestDto
 
   ReviewUpgradeRequestDto._();
 
-  factory ReviewUpgradeRequestDto([
-    void updates(ReviewUpgradeRequestDtoBuilder b),
-  ]) = _$ReviewUpgradeRequestDto;
+  factory ReviewUpgradeRequestDto(
+          [void updates(ReviewUpgradeRequestDtoBuilder b)]) =
+      _$ReviewUpgradeRequestDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ReviewUpgradeRequestDtoBuilder b) => b;
@@ -39,7 +39,7 @@ class _$ReviewUpgradeRequestDtoSerializer
   @override
   final Iterable<Type> types = const [
     ReviewUpgradeRequestDto,
-    _$ReviewUpgradeRequestDto,
+    _$ReviewUpgradeRequestDto
   ];
 
   @override
@@ -63,11 +63,9 @@ class _$ReviewUpgradeRequestDtoSerializer
     ReviewUpgradeRequestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

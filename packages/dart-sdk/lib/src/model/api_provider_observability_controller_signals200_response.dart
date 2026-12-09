@@ -20,10 +20,8 @@ part 'api_provider_observability_controller_signals200_response.g.dart';
 @BuiltValue()
 abstract class ApiProviderObservabilityControllerSignals200Response
     implements
-        Built<
-          ApiProviderObservabilityControllerSignals200Response,
-          ApiProviderObservabilityControllerSignals200ResponseBuilder
-        > {
+        Built<ApiProviderObservabilityControllerSignals200Response,
+            ApiProviderObservabilityControllerSignals200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class ApiProviderObservabilityControllerSignals200Response
 
   ApiProviderObservabilityControllerSignals200Response._();
 
-  factory ApiProviderObservabilityControllerSignals200Response([
-    void updates(ApiProviderObservabilityControllerSignals200ResponseBuilder b),
-  ]) = _$ApiProviderObservabilityControllerSignals200Response;
+  factory ApiProviderObservabilityControllerSignals200Response(
+          [void updates(
+              ApiProviderObservabilityControllerSignals200ResponseBuilder b)]) =
+      _$ApiProviderObservabilityControllerSignals200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ApiProviderObservabilityControllerSignals200ResponseBuilder b,
-  ) => b;
+          ApiProviderObservabilityControllerSignals200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ApiProviderObservabilityControllerSignals200Response>
-  get serializer =>
-      _$ApiProviderObservabilityControllerSignals200ResponseSerializer();
+      get serializer =>
+          _$ApiProviderObservabilityControllerSignals200ResponseSerializer();
 }
 
 class _$ApiProviderObservabilityControllerSignals200ResponseSerializer
     implements
         PrimitiveSerializer<
-          ApiProviderObservabilityControllerSignals200Response
-        > {
+            ApiProviderObservabilityControllerSignals200Response> {
   @override
   final Iterable<Type> types = const [
     ApiProviderObservabilityControllerSignals200Response,
-    _$ApiProviderObservabilityControllerSignals200Response,
+    _$ApiProviderObservabilityControllerSignals200Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$ApiProviderObservabilityControllerSignals200ResponseSerializer
     ApiProviderObservabilityControllerSignals200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,9 +130,8 @@ class _$ApiProviderObservabilityControllerSignals200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ApiProviderObservabilitySignalSnapshotDto,
-            ),
+            specifiedType:
+                const FullType(ApiProviderObservabilitySignalSnapshotDto),
           ) as ApiProviderObservabilitySignalSnapshotDto;
           result.data.replace(valueDes);
           break;

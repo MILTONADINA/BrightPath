@@ -21,10 +21,8 @@ part 'university_exam_modes_controller_list_modes200_response.g.dart';
 @BuiltValue()
 abstract class UniversityExamModesControllerListModes200Response
     implements
-        Built<
-          UniversityExamModesControllerListModes200Response,
-          UniversityExamModesControllerListModes200ResponseBuilder
-        > {
+        Built<UniversityExamModesControllerListModes200Response,
+            UniversityExamModesControllerListModes200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -39,19 +37,20 @@ abstract class UniversityExamModesControllerListModes200Response
 
   UniversityExamModesControllerListModes200Response._();
 
-  factory UniversityExamModesControllerListModes200Response([
-    void updates(UniversityExamModesControllerListModes200ResponseBuilder b),
-  ]) = _$UniversityExamModesControllerListModes200Response;
+  factory UniversityExamModesControllerListModes200Response(
+          [void updates(
+              UniversityExamModesControllerListModes200ResponseBuilder b)]) =
+      _$UniversityExamModesControllerListModes200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityExamModesControllerListModes200ResponseBuilder b,
-  ) => b;
+          UniversityExamModesControllerListModes200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<UniversityExamModesControllerListModes200Response>
-  get serializer =>
-      _$UniversityExamModesControllerListModes200ResponseSerializer();
+      get serializer =>
+          _$UniversityExamModesControllerListModes200ResponseSerializer();
 }
 
 class _$UniversityExamModesControllerListModes200ResponseSerializer
@@ -60,7 +59,7 @@ class _$UniversityExamModesControllerListModes200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     UniversityExamModesControllerListModes200Response,
-    _$UniversityExamModesControllerListModes200Response,
+    _$UniversityExamModesControllerListModes200Response
   ];
 
   @override
@@ -79,9 +78,8 @@ class _$UniversityExamModesControllerListModes200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(UniversityExamModeActivationView),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(UniversityExamModeActivationView)]),
     );
     if (object.message != null) {
       yield r'message';
@@ -105,11 +103,9 @@ class _$UniversityExamModesControllerListModes200ResponseSerializer
     UniversityExamModesControllerListModes200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -134,9 +130,8 @@ class _$UniversityExamModesControllerListModes200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(UniversityExamModeActivationView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(UniversityExamModeActivationView)]),
           ) as BuiltList<UniversityExamModeActivationView>;
           result.data.replace(valueDes);
           break;

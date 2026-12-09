@@ -16,18 +16,16 @@ part 'finance_due_policy_current_response_dto.g.dart';
 @BuiltValue()
 abstract class FinanceDuePolicyCurrentResponseDto
     implements
-        Built<
-          FinanceDuePolicyCurrentResponseDto,
-          FinanceDuePolicyCurrentResponseDtoBuilder
-        > {
+        Built<FinanceDuePolicyCurrentResponseDto,
+            FinanceDuePolicyCurrentResponseDtoBuilder> {
   @BuiltValueField(wireName: r'policy')
   FinanceDuePolicyResponseDto? get policy;
 
   FinanceDuePolicyCurrentResponseDto._();
 
-  factory FinanceDuePolicyCurrentResponseDto([
-    void updates(FinanceDuePolicyCurrentResponseDtoBuilder b),
-  ]) = _$FinanceDuePolicyCurrentResponseDto;
+  factory FinanceDuePolicyCurrentResponseDto(
+          [void updates(FinanceDuePolicyCurrentResponseDtoBuilder b)]) =
+      _$FinanceDuePolicyCurrentResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceDuePolicyCurrentResponseDtoBuilder b) => b;
@@ -42,7 +40,7 @@ class _$FinanceDuePolicyCurrentResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceDuePolicyCurrentResponseDto,
-    _$FinanceDuePolicyCurrentResponseDto,
+    _$FinanceDuePolicyCurrentResponseDto
   ];
 
   @override
@@ -68,11 +66,9 @@ class _$FinanceDuePolicyCurrentResponseDtoSerializer
     FinanceDuePolicyCurrentResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -20,10 +20,8 @@ part 'tertiary_configure_late_policy_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryConfigureLatePolicyDto
     implements
-        Built<
-          TertiaryConfigureLatePolicyDto,
-          TertiaryConfigureLatePolicyDtoBuilder
-        > {
+        Built<TertiaryConfigureLatePolicyDto,
+            TertiaryConfigureLatePolicyDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -49,9 +47,9 @@ abstract class TertiaryConfigureLatePolicyDto
 
   TertiaryConfigureLatePolicyDto._();
 
-  factory TertiaryConfigureLatePolicyDto([
-    void updates(TertiaryConfigureLatePolicyDtoBuilder b),
-  ]) = _$TertiaryConfigureLatePolicyDto;
+  factory TertiaryConfigureLatePolicyDto(
+          [void updates(TertiaryConfigureLatePolicyDtoBuilder b)]) =
+      _$TertiaryConfigureLatePolicyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryConfigureLatePolicyDtoBuilder b) => b;
@@ -66,7 +64,7 @@ class _$TertiaryConfigureLatePolicyDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryConfigureLatePolicyDto,
-    _$TertiaryConfigureLatePolicyDto,
+    _$TertiaryConfigureLatePolicyDto
   ];
 
   @override
@@ -121,11 +119,9 @@ class _$TertiaryConfigureLatePolicyDtoSerializer
     TertiaryConfigureLatePolicyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

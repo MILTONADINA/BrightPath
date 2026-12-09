@@ -20,10 +20,8 @@ part 'alumni_event_operations_controller_check_in201_response.g.dart';
 @BuiltValue()
 abstract class AlumniEventOperationsControllerCheckIn201Response
     implements
-        Built<
-          AlumniEventOperationsControllerCheckIn201Response,
-          AlumniEventOperationsControllerCheckIn201ResponseBuilder
-        > {
+        Built<AlumniEventOperationsControllerCheckIn201Response,
+            AlumniEventOperationsControllerCheckIn201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class AlumniEventOperationsControllerCheckIn201Response
 
   AlumniEventOperationsControllerCheckIn201Response._();
 
-  factory AlumniEventOperationsControllerCheckIn201Response([
-    void updates(AlumniEventOperationsControllerCheckIn201ResponseBuilder b),
-  ]) = _$AlumniEventOperationsControllerCheckIn201Response;
+  factory AlumniEventOperationsControllerCheckIn201Response(
+          [void updates(
+              AlumniEventOperationsControllerCheckIn201ResponseBuilder b)]) =
+      _$AlumniEventOperationsControllerCheckIn201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniEventOperationsControllerCheckIn201ResponseBuilder b,
-  ) => b;
+          AlumniEventOperationsControllerCheckIn201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniEventOperationsControllerCheckIn201Response>
-  get serializer =>
-      _$AlumniEventOperationsControllerCheckIn201ResponseSerializer();
+      get serializer =>
+          _$AlumniEventOperationsControllerCheckIn201ResponseSerializer();
 }
 
 class _$AlumniEventOperationsControllerCheckIn201ResponseSerializer
@@ -59,7 +58,7 @@ class _$AlumniEventOperationsControllerCheckIn201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     AlumniEventOperationsControllerCheckIn201Response,
-    _$AlumniEventOperationsControllerCheckIn201Response,
+    _$AlumniEventOperationsControllerCheckIn201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$AlumniEventOperationsControllerCheckIn201ResponseSerializer
     AlumniEventOperationsControllerCheckIn201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -45,9 +45,8 @@ abstract class TertiaryEnrolmentView
 
   TertiaryEnrolmentView._();
 
-  factory TertiaryEnrolmentView([
-    void updates(TertiaryEnrolmentViewBuilder b),
-  ]) = _$TertiaryEnrolmentView;
+  factory TertiaryEnrolmentView(
+      [void updates(TertiaryEnrolmentViewBuilder b)]) = _$TertiaryEnrolmentView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryEnrolmentViewBuilder b) => b;
@@ -62,7 +61,7 @@ class _$TertiaryEnrolmentViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryEnrolmentView,
-    _$TertiaryEnrolmentView,
+    _$TertiaryEnrolmentView
   ];
 
   @override
@@ -118,11 +117,9 @@ class _$TertiaryEnrolmentViewSerializer
     TertiaryEnrolmentView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

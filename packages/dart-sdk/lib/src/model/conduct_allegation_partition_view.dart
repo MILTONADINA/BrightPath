@@ -24,10 +24,8 @@ part 'conduct_allegation_partition_view.g.dart';
 @BuiltValue()
 abstract class ConductAllegationPartitionView
     implements
-        Built<
-          ConductAllegationPartitionView,
-          ConductAllegationPartitionViewBuilder
-        > {
+        Built<ConductAllegationPartitionView,
+            ConductAllegationPartitionViewBuilder> {
   @BuiltValueField(wireName: r'allegationId')
   String get allegationId;
 
@@ -57,9 +55,9 @@ abstract class ConductAllegationPartitionView
 
   ConductAllegationPartitionView._();
 
-  factory ConductAllegationPartitionView([
-    void updates(ConductAllegationPartitionViewBuilder b),
-  ]) = _$ConductAllegationPartitionView;
+  factory ConductAllegationPartitionView(
+          [void updates(ConductAllegationPartitionViewBuilder b)]) =
+      _$ConductAllegationPartitionView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConductAllegationPartitionViewBuilder b) => b;
@@ -74,7 +72,7 @@ class _$ConductAllegationPartitionViewSerializer
   @override
   final Iterable<Type> types = const [
     ConductAllegationPartitionView,
-    _$ConductAllegationPartitionView,
+    _$ConductAllegationPartitionView
   ];
 
   @override
@@ -152,11 +150,9 @@ class _$ConductAllegationPartitionViewSerializer
     ConductAllegationPartitionView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

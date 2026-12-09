@@ -29,10 +29,8 @@ part 'finance_adjustments_settlement_response_dto.g.dart';
 @BuiltValue()
 abstract class FinanceAdjustmentsSettlementResponseDto
     implements
-        Built<
-          FinanceAdjustmentsSettlementResponseDto,
-          FinanceAdjustmentsSettlementResponseDtoBuilder
-        > {
+        Built<FinanceAdjustmentsSettlementResponseDto,
+            FinanceAdjustmentsSettlementResponseDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -76,9 +74,9 @@ abstract class FinanceAdjustmentsSettlementResponseDto
 
   FinanceAdjustmentsSettlementResponseDto._();
 
-  factory FinanceAdjustmentsSettlementResponseDto([
-    void updates(FinanceAdjustmentsSettlementResponseDtoBuilder b),
-  ]) = _$FinanceAdjustmentsSettlementResponseDto;
+  factory FinanceAdjustmentsSettlementResponseDto(
+          [void updates(FinanceAdjustmentsSettlementResponseDtoBuilder b)]) =
+      _$FinanceAdjustmentsSettlementResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceAdjustmentsSettlementResponseDtoBuilder b) => b;
@@ -93,7 +91,7 @@ class _$FinanceAdjustmentsSettlementResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceAdjustmentsSettlementResponseDto,
-    _$FinanceAdjustmentsSettlementResponseDto,
+    _$FinanceAdjustmentsSettlementResponseDto
   ];
 
   @override
@@ -112,9 +110,8 @@ class _$FinanceAdjustmentsSettlementResponseDtoSerializer
     yield r'kind';
     yield serializers.serialize(
       object.kind,
-      specifiedType: const FullType(
-        FinanceAdjustmentsSettlementResponseDtoKindEnum,
-      ),
+      specifiedType:
+          const FullType(FinanceAdjustmentsSettlementResponseDtoKindEnum),
     );
     yield r'reference_namespace';
     yield serializers.serialize(
@@ -181,11 +178,9 @@ class _$FinanceAdjustmentsSettlementResponseDtoSerializer
     FinanceAdjustmentsSettlementResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -210,9 +205,8 @@ class _$FinanceAdjustmentsSettlementResponseDtoSerializer
         case r'kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              FinanceAdjustmentsSettlementResponseDtoKindEnum,
-            ),
+            specifiedType:
+                const FullType(FinanceAdjustmentsSettlementResponseDtoKindEnum),
           ) as FinanceAdjustmentsSettlementResponseDtoKindEnum;
           result.kind = valueDes;
           break;
@@ -332,10 +326,11 @@ class FinanceAdjustmentsSettlementResponseDtoKindEnum extends EnumClass {
       _$financeAdjustmentsSettlementResponseDtoKindEnum_bank;
 
   static Serializer<FinanceAdjustmentsSettlementResponseDtoKindEnum>
-  get serializer => _$financeAdjustmentsSettlementResponseDtoKindEnumSerializer;
+      get serializer =>
+          _$financeAdjustmentsSettlementResponseDtoKindEnumSerializer;
 
   const FinanceAdjustmentsSettlementResponseDtoKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<FinanceAdjustmentsSettlementResponseDtoKindEnum> get values =>
       _$financeAdjustmentsSettlementResponseDtoKindEnumValues;

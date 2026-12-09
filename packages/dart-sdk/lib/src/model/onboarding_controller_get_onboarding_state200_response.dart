@@ -20,10 +20,8 @@ part 'onboarding_controller_get_onboarding_state200_response.g.dart';
 @BuiltValue()
 abstract class OnboardingControllerGetOnboardingState200Response
     implements
-        Built<
-          OnboardingControllerGetOnboardingState200Response,
-          OnboardingControllerGetOnboardingState200ResponseBuilder
-        > {
+        Built<OnboardingControllerGetOnboardingState200Response,
+            OnboardingControllerGetOnboardingState200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class OnboardingControllerGetOnboardingState200Response
 
   OnboardingControllerGetOnboardingState200Response._();
 
-  factory OnboardingControllerGetOnboardingState200Response([
-    void updates(OnboardingControllerGetOnboardingState200ResponseBuilder b),
-  ]) = _$OnboardingControllerGetOnboardingState200Response;
+  factory OnboardingControllerGetOnboardingState200Response(
+          [void updates(
+              OnboardingControllerGetOnboardingState200ResponseBuilder b)]) =
+      _$OnboardingControllerGetOnboardingState200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    OnboardingControllerGetOnboardingState200ResponseBuilder b,
-  ) => b;
+          OnboardingControllerGetOnboardingState200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<OnboardingControllerGetOnboardingState200Response>
-  get serializer =>
-      _$OnboardingControllerGetOnboardingState200ResponseSerializer();
+      get serializer =>
+          _$OnboardingControllerGetOnboardingState200ResponseSerializer();
 }
 
 class _$OnboardingControllerGetOnboardingState200ResponseSerializer
@@ -59,7 +58,7 @@ class _$OnboardingControllerGetOnboardingState200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     OnboardingControllerGetOnboardingState200Response,
-    _$OnboardingControllerGetOnboardingState200Response,
+    _$OnboardingControllerGetOnboardingState200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$OnboardingControllerGetOnboardingState200ResponseSerializer
     OnboardingControllerGetOnboardingState200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

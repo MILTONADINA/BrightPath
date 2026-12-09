@@ -23,10 +23,8 @@ part 'principal_capabilities_narrow_grant_dto.g.dart';
 @BuiltValue()
 abstract class PrincipalCapabilitiesNarrowGrantDto
     implements
-        Built<
-          PrincipalCapabilitiesNarrowGrantDto,
-          PrincipalCapabilitiesNarrowGrantDtoBuilder
-        > {
+        Built<PrincipalCapabilitiesNarrowGrantDto,
+            PrincipalCapabilitiesNarrowGrantDtoBuilder> {
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -55,9 +53,9 @@ abstract class PrincipalCapabilitiesNarrowGrantDto
 
   PrincipalCapabilitiesNarrowGrantDto._();
 
-  factory PrincipalCapabilitiesNarrowGrantDto([
-    void updates(PrincipalCapabilitiesNarrowGrantDtoBuilder b),
-  ]) = _$PrincipalCapabilitiesNarrowGrantDto;
+  factory PrincipalCapabilitiesNarrowGrantDto(
+          [void updates(PrincipalCapabilitiesNarrowGrantDtoBuilder b)]) =
+      _$PrincipalCapabilitiesNarrowGrantDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrincipalCapabilitiesNarrowGrantDtoBuilder b) => b;
@@ -72,7 +70,7 @@ class _$PrincipalCapabilitiesNarrowGrantDtoSerializer
   @override
   final Iterable<Type> types = const [
     PrincipalCapabilitiesNarrowGrantDto,
-    _$PrincipalCapabilitiesNarrowGrantDto,
+    _$PrincipalCapabilitiesNarrowGrantDto
   ];
 
   @override
@@ -143,11 +141,9 @@ class _$PrincipalCapabilitiesNarrowGrantDtoSerializer
     PrincipalCapabilitiesNarrowGrantDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -20,10 +20,8 @@ part 'employment_complaint_controller_submit201_response.g.dart';
 @BuiltValue()
 abstract class EmploymentComplaintControllerSubmit201Response
     implements
-        Built<
-          EmploymentComplaintControllerSubmit201Response,
-          EmploymentComplaintControllerSubmit201ResponseBuilder
-        > {
+        Built<EmploymentComplaintControllerSubmit201Response,
+            EmploymentComplaintControllerSubmit201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class EmploymentComplaintControllerSubmit201Response
 
   EmploymentComplaintControllerSubmit201Response._();
 
-  factory EmploymentComplaintControllerSubmit201Response([
-    void updates(EmploymentComplaintControllerSubmit201ResponseBuilder b),
-  ]) = _$EmploymentComplaintControllerSubmit201Response;
+  factory EmploymentComplaintControllerSubmit201Response(
+          [void updates(
+              EmploymentComplaintControllerSubmit201ResponseBuilder b)]) =
+      _$EmploymentComplaintControllerSubmit201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    EmploymentComplaintControllerSubmit201ResponseBuilder b,
-  ) => b;
+          EmploymentComplaintControllerSubmit201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<EmploymentComplaintControllerSubmit201Response>
-  get serializer =>
-      _$EmploymentComplaintControllerSubmit201ResponseSerializer();
+      get serializer =>
+          _$EmploymentComplaintControllerSubmit201ResponseSerializer();
 }
 
 class _$EmploymentComplaintControllerSubmit201ResponseSerializer
@@ -59,7 +58,7 @@ class _$EmploymentComplaintControllerSubmit201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentComplaintControllerSubmit201Response,
-    _$EmploymentComplaintControllerSubmit201Response,
+    _$EmploymentComplaintControllerSubmit201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$EmploymentComplaintControllerSubmit201ResponseSerializer
     EmploymentComplaintControllerSubmit201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

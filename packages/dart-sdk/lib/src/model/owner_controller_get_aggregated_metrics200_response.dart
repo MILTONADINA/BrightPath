@@ -20,10 +20,8 @@ part 'owner_controller_get_aggregated_metrics200_response.g.dart';
 @BuiltValue()
 abstract class OwnerControllerGetAggregatedMetrics200Response
     implements
-        Built<
-          OwnerControllerGetAggregatedMetrics200Response,
-          OwnerControllerGetAggregatedMetrics200ResponseBuilder
-        > {
+        Built<OwnerControllerGetAggregatedMetrics200Response,
+            OwnerControllerGetAggregatedMetrics200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class OwnerControllerGetAggregatedMetrics200Response
 
   OwnerControllerGetAggregatedMetrics200Response._();
 
-  factory OwnerControllerGetAggregatedMetrics200Response([
-    void updates(OwnerControllerGetAggregatedMetrics200ResponseBuilder b),
-  ]) = _$OwnerControllerGetAggregatedMetrics200Response;
+  factory OwnerControllerGetAggregatedMetrics200Response(
+          [void updates(
+              OwnerControllerGetAggregatedMetrics200ResponseBuilder b)]) =
+      _$OwnerControllerGetAggregatedMetrics200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    OwnerControllerGetAggregatedMetrics200ResponseBuilder b,
-  ) => b;
+          OwnerControllerGetAggregatedMetrics200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<OwnerControllerGetAggregatedMetrics200Response>
-  get serializer =>
-      _$OwnerControllerGetAggregatedMetrics200ResponseSerializer();
+      get serializer =>
+          _$OwnerControllerGetAggregatedMetrics200ResponseSerializer();
 }
 
 class _$OwnerControllerGetAggregatedMetrics200ResponseSerializer
@@ -59,7 +58,7 @@ class _$OwnerControllerGetAggregatedMetrics200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     OwnerControllerGetAggregatedMetrics200Response,
-    _$OwnerControllerGetAggregatedMetrics200Response,
+    _$OwnerControllerGetAggregatedMetrics200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$OwnerControllerGetAggregatedMetrics200ResponseSerializer
     OwnerControllerGetAggregatedMetrics200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

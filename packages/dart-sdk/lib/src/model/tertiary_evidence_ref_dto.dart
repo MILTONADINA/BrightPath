@@ -35,9 +35,9 @@ abstract class TertiaryEvidenceRefDto
 
   TertiaryEvidenceRefDto._();
 
-  factory TertiaryEvidenceRefDto([
-    void updates(TertiaryEvidenceRefDtoBuilder b),
-  ]) = _$TertiaryEvidenceRefDto;
+  factory TertiaryEvidenceRefDto(
+          [void updates(TertiaryEvidenceRefDtoBuilder b)]) =
+      _$TertiaryEvidenceRefDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryEvidenceRefDtoBuilder b) => b;
@@ -52,7 +52,7 @@ class _$TertiaryEvidenceRefDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryEvidenceRefDto,
-    _$TertiaryEvidenceRefDto,
+    _$TertiaryEvidenceRefDto
   ];
 
   @override
@@ -81,10 +81,8 @@ class _$TertiaryEvidenceRefDtoSerializer
     yield r'fields';
     yield serializers.serialize(
       object.fields,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType.nullable(JsonObject),
-      ]),
+      specifiedType: const FullType(
+          BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
     );
   }
 
@@ -94,11 +92,9 @@ class _$TertiaryEvidenceRefDtoSerializer
     TertiaryEvidenceRefDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -137,10 +133,8 @@ class _$TertiaryEvidenceRefDtoSerializer
         case r'fields':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
+            specifiedType: const FullType(
+                BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
           ) as BuiltMap<String, JsonObject?>;
           result.fields.replace(valueDes);
           break;

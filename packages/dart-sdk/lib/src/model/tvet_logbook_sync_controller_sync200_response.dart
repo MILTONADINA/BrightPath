@@ -20,10 +20,8 @@ part 'tvet_logbook_sync_controller_sync200_response.g.dart';
 @BuiltValue()
 abstract class TvetLogbookSyncControllerSync200Response
     implements
-        Built<
-          TvetLogbookSyncControllerSync200Response,
-          TvetLogbookSyncControllerSync200ResponseBuilder
-        > {
+        Built<TvetLogbookSyncControllerSync200Response,
+            TvetLogbookSyncControllerSync200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,9 +36,9 @@ abstract class TvetLogbookSyncControllerSync200Response
 
   TvetLogbookSyncControllerSync200Response._();
 
-  factory TvetLogbookSyncControllerSync200Response([
-    void updates(TvetLogbookSyncControllerSync200ResponseBuilder b),
-  ]) = _$TvetLogbookSyncControllerSync200Response;
+  factory TvetLogbookSyncControllerSync200Response(
+          [void updates(TvetLogbookSyncControllerSync200ResponseBuilder b)]) =
+      _$TvetLogbookSyncControllerSync200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TvetLogbookSyncControllerSync200ResponseBuilder b) => b;
@@ -55,7 +53,7 @@ class _$TvetLogbookSyncControllerSync200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TvetLogbookSyncControllerSync200Response,
-    _$TvetLogbookSyncControllerSync200Response,
+    _$TvetLogbookSyncControllerSync200Response
   ];
 
   @override
@@ -98,11 +96,9 @@ class _$TvetLogbookSyncControllerSync200ResponseSerializer
     TvetLogbookSyncControllerSync200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

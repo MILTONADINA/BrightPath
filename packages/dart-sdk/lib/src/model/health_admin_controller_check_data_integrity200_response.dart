@@ -20,10 +20,8 @@ part 'health_admin_controller_check_data_integrity200_response.g.dart';
 @BuiltValue()
 abstract class HealthAdminControllerCheckDataIntegrity200Response
     implements
-        Built<
-          HealthAdminControllerCheckDataIntegrity200Response,
-          HealthAdminControllerCheckDataIntegrity200ResponseBuilder
-        > {
+        Built<HealthAdminControllerCheckDataIntegrity200Response,
+            HealthAdminControllerCheckDataIntegrity200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class HealthAdminControllerCheckDataIntegrity200Response
 
   HealthAdminControllerCheckDataIntegrity200Response._();
 
-  factory HealthAdminControllerCheckDataIntegrity200Response([
-    void updates(HealthAdminControllerCheckDataIntegrity200ResponseBuilder b),
-  ]) = _$HealthAdminControllerCheckDataIntegrity200Response;
+  factory HealthAdminControllerCheckDataIntegrity200Response(
+          [void updates(
+              HealthAdminControllerCheckDataIntegrity200ResponseBuilder b)]) =
+      _$HealthAdminControllerCheckDataIntegrity200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    HealthAdminControllerCheckDataIntegrity200ResponseBuilder b,
-  ) => b;
+          HealthAdminControllerCheckDataIntegrity200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<HealthAdminControllerCheckDataIntegrity200Response>
-  get serializer =>
-      _$HealthAdminControllerCheckDataIntegrity200ResponseSerializer();
+      get serializer =>
+          _$HealthAdminControllerCheckDataIntegrity200ResponseSerializer();
 }
 
 class _$HealthAdminControllerCheckDataIntegrity200ResponseSerializer
     implements
         PrimitiveSerializer<
-          HealthAdminControllerCheckDataIntegrity200Response
-        > {
+            HealthAdminControllerCheckDataIntegrity200Response> {
   @override
   final Iterable<Type> types = const [
     HealthAdminControllerCheckDataIntegrity200Response,
-    _$HealthAdminControllerCheckDataIntegrity200Response,
+    _$HealthAdminControllerCheckDataIntegrity200Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$HealthAdminControllerCheckDataIntegrity200ResponseSerializer
     HealthAdminControllerCheckDataIntegrity200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

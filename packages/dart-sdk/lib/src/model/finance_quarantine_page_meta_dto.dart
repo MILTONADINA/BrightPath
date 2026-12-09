@@ -19,10 +19,8 @@ part 'finance_quarantine_page_meta_dto.g.dart';
 @BuiltValue()
 abstract class FinanceQuarantinePageMetaDto
     implements
-        Built<
-          FinanceQuarantinePageMetaDto,
-          FinanceQuarantinePageMetaDtoBuilder
-        > {
+        Built<FinanceQuarantinePageMetaDto,
+            FinanceQuarantinePageMetaDtoBuilder> {
   @BuiltValueField(wireName: r'total')
   num get total;
 
@@ -40,9 +38,9 @@ abstract class FinanceQuarantinePageMetaDto
 
   FinanceQuarantinePageMetaDto._();
 
-  factory FinanceQuarantinePageMetaDto([
-    void updates(FinanceQuarantinePageMetaDtoBuilder b),
-  ]) = _$FinanceQuarantinePageMetaDto;
+  factory FinanceQuarantinePageMetaDto(
+          [void updates(FinanceQuarantinePageMetaDtoBuilder b)]) =
+      _$FinanceQuarantinePageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceQuarantinePageMetaDtoBuilder b) => b;
@@ -57,7 +55,7 @@ class _$FinanceQuarantinePageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceQuarantinePageMetaDto,
-    _$FinanceQuarantinePageMetaDto,
+    _$FinanceQuarantinePageMetaDto
   ];
 
   @override
@@ -103,11 +101,9 @@ class _$FinanceQuarantinePageMetaDtoSerializer
     FinanceQuarantinePageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

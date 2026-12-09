@@ -20,10 +20,8 @@ part 'boarding_return_discrepancy_list_item_view.g.dart';
 @BuiltValue()
 abstract class BoardingReturnDiscrepancyListItemView
     implements
-        Built<
-          BoardingReturnDiscrepancyListItemView,
-          BoardingReturnDiscrepancyListItemViewBuilder
-        > {
+        Built<BoardingReturnDiscrepancyListItemView,
+            BoardingReturnDiscrepancyListItemViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -44,9 +42,9 @@ abstract class BoardingReturnDiscrepancyListItemView
 
   BoardingReturnDiscrepancyListItemView._();
 
-  factory BoardingReturnDiscrepancyListItemView([
-    void updates(BoardingReturnDiscrepancyListItemViewBuilder b),
-  ]) = _$BoardingReturnDiscrepancyListItemView;
+  factory BoardingReturnDiscrepancyListItemView(
+          [void updates(BoardingReturnDiscrepancyListItemViewBuilder b)]) =
+      _$BoardingReturnDiscrepancyListItemView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BoardingReturnDiscrepancyListItemViewBuilder b) => b;
@@ -61,7 +59,7 @@ class _$BoardingReturnDiscrepancyListItemViewSerializer
   @override
   final Iterable<Type> types = const [
     BoardingReturnDiscrepancyListItemView,
-    _$BoardingReturnDiscrepancyListItemView,
+    _$BoardingReturnDiscrepancyListItemView
   ];
 
   @override
@@ -110,11 +108,9 @@ class _$BoardingReturnDiscrepancyListItemViewSerializer
     BoardingReturnDiscrepancyListItemView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

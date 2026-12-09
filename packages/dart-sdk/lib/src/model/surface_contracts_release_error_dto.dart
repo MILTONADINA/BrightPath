@@ -19,10 +19,8 @@ part 'surface_contracts_release_error_dto.g.dart';
 @BuiltValue()
 abstract class SurfaceContractsReleaseErrorDto
     implements
-        Built<
-          SurfaceContractsReleaseErrorDto,
-          SurfaceContractsReleaseErrorDtoBuilder
-        > {
+        Built<SurfaceContractsReleaseErrorDto,
+            SurfaceContractsReleaseErrorDtoBuilder> {
   @BuiltValueField(wireName: r'reason')
   String get reason;
 
@@ -34,9 +32,9 @@ abstract class SurfaceContractsReleaseErrorDto
 
   SurfaceContractsReleaseErrorDto._();
 
-  factory SurfaceContractsReleaseErrorDto([
-    void updates(SurfaceContractsReleaseErrorDtoBuilder b),
-  ]) = _$SurfaceContractsReleaseErrorDto;
+  factory SurfaceContractsReleaseErrorDto(
+          [void updates(SurfaceContractsReleaseErrorDtoBuilder b)]) =
+      _$SurfaceContractsReleaseErrorDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SurfaceContractsReleaseErrorDtoBuilder b) => b;
@@ -51,7 +49,7 @@ class _$SurfaceContractsReleaseErrorDtoSerializer
   @override
   final Iterable<Type> types = const [
     SurfaceContractsReleaseErrorDto,
-    _$SurfaceContractsReleaseErrorDto,
+    _$SurfaceContractsReleaseErrorDto
   ];
 
   @override
@@ -75,9 +73,8 @@ class _$SurfaceContractsReleaseErrorDtoSerializer
     yield r'findings';
     yield serializers.serialize(
       object.findings,
-      specifiedType: const FullType(BuiltList, [
-        FullType(SurfaceContractsReleaseFindingDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(SurfaceContractsReleaseFindingDto)]),
     );
   }
 
@@ -87,11 +84,9 @@ class _$SurfaceContractsReleaseErrorDtoSerializer
     SurfaceContractsReleaseErrorDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,9 +118,8 @@ class _$SurfaceContractsReleaseErrorDtoSerializer
         case r'findings':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SurfaceContractsReleaseFindingDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(SurfaceContractsReleaseFindingDto)]),
           ) as BuiltList<SurfaceContractsReleaseFindingDto>;
           result.findings.replace(valueDes);
           break;

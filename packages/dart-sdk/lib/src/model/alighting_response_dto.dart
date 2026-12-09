@@ -53,7 +53,7 @@ class _$AlightingResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlightingResponseDto,
-    _$AlightingResponseDto,
+    _$AlightingResponseDto
   ];
 
   @override
@@ -94,11 +94,9 @@ class _$AlightingResponseDtoSerializer
     AlightingResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

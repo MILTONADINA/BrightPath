@@ -20,10 +20,8 @@ part 'release_activation_controller_transition200_response.g.dart';
 @BuiltValue()
 abstract class ReleaseActivationControllerTransition200Response
     implements
-        Built<
-          ReleaseActivationControllerTransition200Response,
-          ReleaseActivationControllerTransition200ResponseBuilder
-        > {
+        Built<ReleaseActivationControllerTransition200Response,
+            ReleaseActivationControllerTransition200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class ReleaseActivationControllerTransition200Response
 
   ReleaseActivationControllerTransition200Response._();
 
-  factory ReleaseActivationControllerTransition200Response([
-    void updates(ReleaseActivationControllerTransition200ResponseBuilder b),
-  ]) = _$ReleaseActivationControllerTransition200Response;
+  factory ReleaseActivationControllerTransition200Response(
+          [void updates(
+              ReleaseActivationControllerTransition200ResponseBuilder b)]) =
+      _$ReleaseActivationControllerTransition200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ReleaseActivationControllerTransition200ResponseBuilder b,
-  ) => b;
+          ReleaseActivationControllerTransition200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ReleaseActivationControllerTransition200Response>
-  get serializer =>
-      _$ReleaseActivationControllerTransition200ResponseSerializer();
+      get serializer =>
+          _$ReleaseActivationControllerTransition200ResponseSerializer();
 }
 
 class _$ReleaseActivationControllerTransition200ResponseSerializer
@@ -59,7 +58,7 @@ class _$ReleaseActivationControllerTransition200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ReleaseActivationControllerTransition200Response,
-    _$ReleaseActivationControllerTransition200Response,
+    _$ReleaseActivationControllerTransition200Response
   ];
 
   @override
@@ -78,9 +77,8 @@ class _$ReleaseActivationControllerTransition200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(
-        DurableProcessActivationTransitionResponseDto,
-      ),
+      specifiedType:
+          const FullType(DurableProcessActivationTransitionResponseDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -104,11 +102,9 @@ class _$ReleaseActivationControllerTransition200ResponseSerializer
     ReleaseActivationControllerTransition200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -133,9 +129,8 @@ class _$ReleaseActivationControllerTransition200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              DurableProcessActivationTransitionResponseDto,
-            ),
+            specifiedType:
+                const FullType(DurableProcessActivationTransitionResponseDto),
           ) as DurableProcessActivationTransitionResponseDto;
           result.data.replace(valueDes);
           break;

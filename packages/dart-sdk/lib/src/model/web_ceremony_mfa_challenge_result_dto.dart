@@ -16,19 +16,17 @@ part 'web_ceremony_mfa_challenge_result_dto.g.dart';
 @BuiltValue()
 abstract class WebCeremonyMfaChallengeResultDto
     implements
-        Built<
-          WebCeremonyMfaChallengeResultDto,
-          WebCeremonyMfaChallengeResultDtoBuilder
-        > {
+        Built<WebCeremonyMfaChallengeResultDto,
+            WebCeremonyMfaChallengeResultDtoBuilder> {
   @BuiltValueField(wireName: r'status')
   WebCeremonyMfaChallengeResultDtoStatusEnum get status;
   // enum statusEnum {  VERIFIED,  };
 
   WebCeremonyMfaChallengeResultDto._();
 
-  factory WebCeremonyMfaChallengeResultDto([
-    void updates(WebCeremonyMfaChallengeResultDtoBuilder b),
-  ]) = _$WebCeremonyMfaChallengeResultDto;
+  factory WebCeremonyMfaChallengeResultDto(
+          [void updates(WebCeremonyMfaChallengeResultDtoBuilder b)]) =
+      _$WebCeremonyMfaChallengeResultDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WebCeremonyMfaChallengeResultDtoBuilder b) => b;
@@ -43,7 +41,7 @@ class _$WebCeremonyMfaChallengeResultDtoSerializer
   @override
   final Iterable<Type> types = const [
     WebCeremonyMfaChallengeResultDto,
-    _$WebCeremonyMfaChallengeResultDto,
+    _$WebCeremonyMfaChallengeResultDto
   ];
 
   @override
@@ -67,11 +65,9 @@ class _$WebCeremonyMfaChallengeResultDtoSerializer
     WebCeremonyMfaChallengeResultDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -89,9 +85,8 @@ class _$WebCeremonyMfaChallengeResultDtoSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              WebCeremonyMfaChallengeResultDtoStatusEnum,
-            ),
+            specifiedType:
+                const FullType(WebCeremonyMfaChallengeResultDtoStatusEnum),
           ) as WebCeremonyMfaChallengeResultDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -130,7 +125,7 @@ class WebCeremonyMfaChallengeResultDtoStatusEnum extends EnumClass {
       _$webCeremonyMfaChallengeResultDtoStatusEnum_VERIFIED;
 
   static Serializer<WebCeremonyMfaChallengeResultDtoStatusEnum>
-  get serializer => _$webCeremonyMfaChallengeResultDtoStatusEnumSerializer;
+      get serializer => _$webCeremonyMfaChallengeResultDtoStatusEnumSerializer;
 
   const WebCeremonyMfaChallengeResultDtoStatusEnum._(String name) : super(name);
 

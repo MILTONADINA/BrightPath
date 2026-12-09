@@ -28,9 +28,9 @@ abstract class PrivacyRestrictionPageView
 
   PrivacyRestrictionPageView._();
 
-  factory PrivacyRestrictionPageView([
-    void updates(PrivacyRestrictionPageViewBuilder b),
-  ]) = _$PrivacyRestrictionPageView;
+  factory PrivacyRestrictionPageView(
+          [void updates(PrivacyRestrictionPageViewBuilder b)]) =
+      _$PrivacyRestrictionPageView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyRestrictionPageViewBuilder b) => b;
@@ -45,7 +45,7 @@ class _$PrivacyRestrictionPageViewSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyRestrictionPageView,
-    _$PrivacyRestrictionPageView,
+    _$PrivacyRestrictionPageView
   ];
 
   @override
@@ -59,9 +59,8 @@ class _$PrivacyRestrictionPageViewSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PrivacyRestrictionView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(PrivacyRestrictionView)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -76,11 +75,9 @@ class _$PrivacyRestrictionPageViewSerializer
     PrivacyRestrictionPageView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -98,9 +95,8 @@ class _$PrivacyRestrictionPageViewSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PrivacyRestrictionView),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(PrivacyRestrictionView)]),
           ) as BuiltList<PrivacyRestrictionView>;
           result.data.replace(valueDes);
           break;

@@ -18,10 +18,8 @@ part 'boarding_placement_list_meta_dto.g.dart';
 @BuiltValue()
 abstract class BoardingPlacementListMetaDto
     implements
-        Built<
-          BoardingPlacementListMetaDto,
-          BoardingPlacementListMetaDtoBuilder
-        > {
+        Built<BoardingPlacementListMetaDto,
+            BoardingPlacementListMetaDtoBuilder> {
   @BuiltValueField(wireName: r'total')
   num get total;
 
@@ -36,9 +34,9 @@ abstract class BoardingPlacementListMetaDto
 
   BoardingPlacementListMetaDto._();
 
-  factory BoardingPlacementListMetaDto([
-    void updates(BoardingPlacementListMetaDtoBuilder b),
-  ]) = _$BoardingPlacementListMetaDto;
+  factory BoardingPlacementListMetaDto(
+          [void updates(BoardingPlacementListMetaDtoBuilder b)]) =
+      _$BoardingPlacementListMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BoardingPlacementListMetaDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$BoardingPlacementListMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     BoardingPlacementListMetaDto,
-    _$BoardingPlacementListMetaDto,
+    _$BoardingPlacementListMetaDto
   ];
 
   @override
@@ -94,11 +92,9 @@ class _$BoardingPlacementListMetaDtoSerializer
     BoardingPlacementListMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

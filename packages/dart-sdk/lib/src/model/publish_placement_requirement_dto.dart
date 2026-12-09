@@ -17,10 +17,8 @@ part 'publish_placement_requirement_dto.g.dart';
 @BuiltValue()
 abstract class PublishPlacementRequirementDto
     implements
-        Built<
-          PublishPlacementRequirementDto,
-          PublishPlacementRequirementDtoBuilder
-        > {
+        Built<PublishPlacementRequirementDto,
+            PublishPlacementRequirementDtoBuilder> {
   /// Programme whose version this governs
   @BuiltValueField(wireName: r'program_id')
   String get programId;
@@ -35,9 +33,9 @@ abstract class PublishPlacementRequirementDto
 
   PublishPlacementRequirementDto._();
 
-  factory PublishPlacementRequirementDto([
-    void updates(PublishPlacementRequirementDtoBuilder b),
-  ]) = _$PublishPlacementRequirementDto;
+  factory PublishPlacementRequirementDto(
+          [void updates(PublishPlacementRequirementDtoBuilder b)]) =
+      _$PublishPlacementRequirementDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PublishPlacementRequirementDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$PublishPlacementRequirementDtoSerializer
   @override
   final Iterable<Type> types = const [
     PublishPlacementRequirementDto,
-    _$PublishPlacementRequirementDto,
+    _$PublishPlacementRequirementDto
   ];
 
   @override
@@ -86,11 +84,9 @@ class _$PublishPlacementRequirementDtoSerializer
     PublishPlacementRequirementDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

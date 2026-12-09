@@ -19,10 +19,8 @@ part 'university_research_review_correction_page_view.g.dart';
 @BuiltValue()
 abstract class UniversityResearchReviewCorrectionPageView
     implements
-        Built<
-          UniversityResearchReviewCorrectionPageView,
-          UniversityResearchReviewCorrectionPageViewBuilder
-        > {
+        Built<UniversityResearchReviewCorrectionPageView,
+            UniversityResearchReviewCorrectionPageViewBuilder> {
   @BuiltValueField(wireName: r'items')
   BuiltList<UniversityResearchReviewCorrectionView> get items;
 
@@ -34,9 +32,9 @@ abstract class UniversityResearchReviewCorrectionPageView
 
   UniversityResearchReviewCorrectionPageView._();
 
-  factory UniversityResearchReviewCorrectionPageView([
-    void updates(UniversityResearchReviewCorrectionPageViewBuilder b),
-  ]) = _$UniversityResearchReviewCorrectionPageView;
+  factory UniversityResearchReviewCorrectionPageView(
+          [void updates(UniversityResearchReviewCorrectionPageViewBuilder b)]) =
+      _$UniversityResearchReviewCorrectionPageView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UniversityResearchReviewCorrectionPageViewBuilder b) =>
@@ -44,7 +42,8 @@ abstract class UniversityResearchReviewCorrectionPageView
 
   @BuiltValueSerializer(custom: true)
   static Serializer<UniversityResearchReviewCorrectionPageView>
-  get serializer => _$UniversityResearchReviewCorrectionPageViewSerializer();
+      get serializer =>
+          _$UniversityResearchReviewCorrectionPageViewSerializer();
 }
 
 class _$UniversityResearchReviewCorrectionPageViewSerializer
@@ -52,7 +51,7 @@ class _$UniversityResearchReviewCorrectionPageViewSerializer
   @override
   final Iterable<Type> types = const [
     UniversityResearchReviewCorrectionPageView,
-    _$UniversityResearchReviewCorrectionPageView,
+    _$UniversityResearchReviewCorrectionPageView
   ];
 
   @override
@@ -66,9 +65,8 @@ class _$UniversityResearchReviewCorrectionPageViewSerializer
     yield r'items';
     yield serializers.serialize(
       object.items,
-      specifiedType: const FullType(BuiltList, [
-        FullType(UniversityResearchReviewCorrectionView),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(UniversityResearchReviewCorrectionView)]),
     );
     yield r'limit';
     yield serializers.serialize(
@@ -88,11 +86,9 @@ class _$UniversityResearchReviewCorrectionPageViewSerializer
     UniversityResearchReviewCorrectionPageView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -110,9 +106,8 @@ class _$UniversityResearchReviewCorrectionPageViewSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(UniversityResearchReviewCorrectionView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(UniversityResearchReviewCorrectionView)]),
           ) as BuiltList<UniversityResearchReviewCorrectionView>;
           result.items.replace(valueDes);
           break;

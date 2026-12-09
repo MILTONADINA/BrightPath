@@ -20,10 +20,8 @@ part 'it_support_controller_get_capabilities200_response.g.dart';
 @BuiltValue()
 abstract class ItSupportControllerGetCapabilities200Response
     implements
-        Built<
-          ItSupportControllerGetCapabilities200Response,
-          ItSupportControllerGetCapabilities200ResponseBuilder
-        > {
+        Built<ItSupportControllerGetCapabilities200Response,
+            ItSupportControllerGetCapabilities200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class ItSupportControllerGetCapabilities200Response
 
   ItSupportControllerGetCapabilities200Response._();
 
-  factory ItSupportControllerGetCapabilities200Response([
-    void updates(ItSupportControllerGetCapabilities200ResponseBuilder b),
-  ]) = _$ItSupportControllerGetCapabilities200Response;
+  factory ItSupportControllerGetCapabilities200Response(
+          [void updates(
+              ItSupportControllerGetCapabilities200ResponseBuilder b)]) =
+      _$ItSupportControllerGetCapabilities200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ItSupportControllerGetCapabilities200ResponseBuilder b,
-  ) => b;
+          ItSupportControllerGetCapabilities200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ItSupportControllerGetCapabilities200Response>
-  get serializer => _$ItSupportControllerGetCapabilities200ResponseSerializer();
+      get serializer =>
+          _$ItSupportControllerGetCapabilities200ResponseSerializer();
 }
 
 class _$ItSupportControllerGetCapabilities200ResponseSerializer
@@ -58,7 +58,7 @@ class _$ItSupportControllerGetCapabilities200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ItSupportControllerGetCapabilities200Response,
-    _$ItSupportControllerGetCapabilities200Response,
+    _$ItSupportControllerGetCapabilities200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$ItSupportControllerGetCapabilities200ResponseSerializer
     ItSupportControllerGetCapabilities200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

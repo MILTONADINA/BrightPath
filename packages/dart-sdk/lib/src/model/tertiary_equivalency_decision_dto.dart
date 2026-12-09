@@ -24,10 +24,8 @@ part 'tertiary_equivalency_decision_dto.g.dart';
 @BuiltValue()
 abstract class TertiaryEquivalencyDecisionDto
     implements
-        Built<
-          TertiaryEquivalencyDecisionDto,
-          TertiaryEquivalencyDecisionDtoBuilder
-        > {
+        Built<TertiaryEquivalencyDecisionDto,
+            TertiaryEquivalencyDecisionDtoBuilder> {
   /// School (organization) leaf
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
@@ -65,9 +63,9 @@ abstract class TertiaryEquivalencyDecisionDto
 
   TertiaryEquivalencyDecisionDto._();
 
-  factory TertiaryEquivalencyDecisionDto([
-    void updates(TertiaryEquivalencyDecisionDtoBuilder b),
-  ]) = _$TertiaryEquivalencyDecisionDto;
+  factory TertiaryEquivalencyDecisionDto(
+          [void updates(TertiaryEquivalencyDecisionDtoBuilder b)]) =
+      _$TertiaryEquivalencyDecisionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryEquivalencyDecisionDtoBuilder b) => b;
@@ -82,7 +80,7 @@ class _$TertiaryEquivalencyDecisionDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryEquivalencyDecisionDto,
-    _$TertiaryEquivalencyDecisionDto,
+    _$TertiaryEquivalencyDecisionDto
   ];
 
   @override
@@ -116,9 +114,8 @@ class _$TertiaryEquivalencyDecisionDtoSerializer
     yield r'credential_state';
     yield serializers.serialize(
       object.credentialState,
-      specifiedType: const FullType(
-        TertiaryEquivalencyDecisionDtoCredentialStateEnum,
-      ),
+      specifiedType:
+          const FullType(TertiaryEquivalencyDecisionDtoCredentialStateEnum),
     );
     yield r'criteria_version_id';
     yield serializers.serialize(
@@ -150,11 +147,9 @@ class _$TertiaryEquivalencyDecisionDtoSerializer
     TertiaryEquivalencyDecisionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -201,8 +196,7 @@ class _$TertiaryEquivalencyDecisionDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              TertiaryEquivalencyDecisionDtoCredentialStateEnum,
-            ),
+                TertiaryEquivalencyDecisionDtoCredentialStateEnum),
           ) as TertiaryEquivalencyDecisionDtoCredentialStateEnum;
           result.credentialState = valueDes;
           break;
@@ -216,9 +210,8 @@ class _$TertiaryEquivalencyDecisionDtoSerializer
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryEquivalencyDecisionDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryEquivalencyDecisionDtoOutcomeEnum),
           ) as TertiaryEquivalencyDecisionDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
@@ -280,17 +273,17 @@ class TertiaryEquivalencyDecisionDtoCredentialStateEnum extends EnumClass {
       _$tertiaryEquivalencyDecisionDtoCredentialStateEnum_SUBSTITUTED;
 
   static Serializer<TertiaryEquivalencyDecisionDtoCredentialStateEnum>
-  get serializer =>
-      _$tertiaryEquivalencyDecisionDtoCredentialStateEnumSerializer;
+      get serializer =>
+          _$tertiaryEquivalencyDecisionDtoCredentialStateEnumSerializer;
 
   const TertiaryEquivalencyDecisionDtoCredentialStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TertiaryEquivalencyDecisionDtoCredentialStateEnum>
-  get values => _$tertiaryEquivalencyDecisionDtoCredentialStateEnumValues;
+      get values => _$tertiaryEquivalencyDecisionDtoCredentialStateEnumValues;
   static TertiaryEquivalencyDecisionDtoCredentialStateEnum valueOf(
-    String name,
-  ) => _$tertiaryEquivalencyDecisionDtoCredentialStateEnumValueOf(name);
+          String name) =>
+      _$tertiaryEquivalencyDecisionDtoCredentialStateEnumValueOf(name);
 }
 
 class TertiaryEquivalencyDecisionDtoOutcomeEnum extends EnumClass {

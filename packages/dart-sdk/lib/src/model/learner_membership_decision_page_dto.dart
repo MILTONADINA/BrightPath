@@ -19,10 +19,8 @@ part 'learner_membership_decision_page_dto.g.dart';
 @BuiltValue()
 abstract class LearnerMembershipDecisionPageDto
     implements
-        Built<
-          LearnerMembershipDecisionPageDto,
-          LearnerMembershipDecisionPageDtoBuilder
-        > {
+        Built<LearnerMembershipDecisionPageDto,
+            LearnerMembershipDecisionPageDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<LearnerMembershipDecisionViewDto> get data;
 
@@ -35,9 +33,9 @@ abstract class LearnerMembershipDecisionPageDto
 
   LearnerMembershipDecisionPageDto._();
 
-  factory LearnerMembershipDecisionPageDto([
-    void updates(LearnerMembershipDecisionPageDtoBuilder b),
-  ]) = _$LearnerMembershipDecisionPageDto;
+  factory LearnerMembershipDecisionPageDto(
+          [void updates(LearnerMembershipDecisionPageDtoBuilder b)]) =
+      _$LearnerMembershipDecisionPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LearnerMembershipDecisionPageDtoBuilder b) => b;
@@ -52,7 +50,7 @@ class _$LearnerMembershipDecisionPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     LearnerMembershipDecisionPageDto,
-    _$LearnerMembershipDecisionPageDto,
+    _$LearnerMembershipDecisionPageDto
   ];
 
   @override
@@ -66,9 +64,8 @@ class _$LearnerMembershipDecisionPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(LearnerMembershipDecisionViewDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(LearnerMembershipDecisionViewDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -90,11 +87,9 @@ class _$LearnerMembershipDecisionPageDtoSerializer
     LearnerMembershipDecisionPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -112,9 +107,8 @@ class _$LearnerMembershipDecisionPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LearnerMembershipDecisionViewDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(LearnerMembershipDecisionViewDto)]),
           ) as BuiltList<LearnerMembershipDecisionViewDto>;
           result.data.replace(valueDes);
           break;

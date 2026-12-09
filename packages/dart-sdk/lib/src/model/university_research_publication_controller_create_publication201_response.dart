@@ -21,9 +21,8 @@ part 'university_research_publication_controller_create_publication201_response.
 abstract class UniversityResearchPublicationControllerCreatePublication201Response
     implements
         Built<
-          UniversityResearchPublicationControllerCreatePublication201Response,
-          UniversityResearchPublicationControllerCreatePublication201ResponseBuilder
-        > {
+            UniversityResearchPublicationControllerCreatePublication201Response,
+            UniversityResearchPublicationControllerCreatePublication201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,36 +37,33 @@ abstract class UniversityResearchPublicationControllerCreatePublication201Respon
 
   UniversityResearchPublicationControllerCreatePublication201Response._();
 
-  factory UniversityResearchPublicationControllerCreatePublication201Response([
-    void updates(
-      UniversityResearchPublicationControllerCreatePublication201ResponseBuilder
-      b,
-    ),
-  ]) = _$UniversityResearchPublicationControllerCreatePublication201Response;
+  factory UniversityResearchPublicationControllerCreatePublication201Response(
+          [void updates(
+              UniversityResearchPublicationControllerCreatePublication201ResponseBuilder
+                  b)]) =
+      _$UniversityResearchPublicationControllerCreatePublication201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    UniversityResearchPublicationControllerCreatePublication201ResponseBuilder
-    b,
-  ) => b;
+          UniversityResearchPublicationControllerCreatePublication201ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<
-    UniversityResearchPublicationControllerCreatePublication201Response
-  >
-  get serializer =>
-      _$UniversityResearchPublicationControllerCreatePublication201ResponseSerializer();
+          UniversityResearchPublicationControllerCreatePublication201Response>
+      get serializer =>
+          _$UniversityResearchPublicationControllerCreatePublication201ResponseSerializer();
 }
 
 class _$UniversityResearchPublicationControllerCreatePublication201ResponseSerializer
     implements
         PrimitiveSerializer<
-          UniversityResearchPublicationControllerCreatePublication201Response
-        > {
+            UniversityResearchPublicationControllerCreatePublication201Response> {
   @override
   final Iterable<Type> types = const [
     UniversityResearchPublicationControllerCreatePublication201Response,
-    _$UniversityResearchPublicationControllerCreatePublication201Response,
+    _$UniversityResearchPublicationControllerCreatePublication201Response
   ];
 
   @override
@@ -77,7 +73,7 @@ class _$UniversityResearchPublicationControllerCreatePublication201ResponseSeria
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
     UniversityResearchPublicationControllerCreatePublication201Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -110,14 +106,12 @@ class _$UniversityResearchPublicationControllerCreatePublication201ResponseSeria
   Object serialize(
     Serializers serializers,
     UniversityResearchPublicationControllerCreatePublication201Response
-    object, {
+        object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -126,7 +120,7 @@ class _$UniversityResearchPublicationControllerCreatePublication201ResponseSeria
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required UniversityResearchPublicationControllerCreatePublication201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -171,7 +165,7 @@ class _$UniversityResearchPublicationControllerCreatePublication201ResponseSeria
 
   @override
   UniversityResearchPublicationControllerCreatePublication201Response
-  deserialize(
+      deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,

@@ -17,10 +17,8 @@ part 'alumni_service_contribution_scheduled_response_dto.g.dart';
 @BuiltValue()
 abstract class AlumniServiceContributionScheduledResponseDto
     implements
-        Built<
-          AlumniServiceContributionScheduledResponseDto,
-          AlumniServiceContributionScheduledResponseDtoBuilder
-        > {
+        Built<AlumniServiceContributionScheduledResponseDto,
+            AlumniServiceContributionScheduledResponseDtoBuilder> {
   /// Schedule id
   @BuiltValueField(wireName: r'id')
   String get id;
@@ -31,18 +29,20 @@ abstract class AlumniServiceContributionScheduledResponseDto
 
   AlumniServiceContributionScheduledResponseDto._();
 
-  factory AlumniServiceContributionScheduledResponseDto([
-    void updates(AlumniServiceContributionScheduledResponseDtoBuilder b),
-  ]) = _$AlumniServiceContributionScheduledResponseDto;
+  factory AlumniServiceContributionScheduledResponseDto(
+          [void updates(
+              AlumniServiceContributionScheduledResponseDtoBuilder b)]) =
+      _$AlumniServiceContributionScheduledResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AlumniServiceContributionScheduledResponseDtoBuilder b,
-  ) => b;
+          AlumniServiceContributionScheduledResponseDtoBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AlumniServiceContributionScheduledResponseDto>
-  get serializer => _$AlumniServiceContributionScheduledResponseDtoSerializer();
+      get serializer =>
+          _$AlumniServiceContributionScheduledResponseDtoSerializer();
 }
 
 class _$AlumniServiceContributionScheduledResponseDtoSerializer
@@ -51,7 +51,7 @@ class _$AlumniServiceContributionScheduledResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniServiceContributionScheduledResponseDto,
-    _$AlumniServiceContributionScheduledResponseDto,
+    _$AlumniServiceContributionScheduledResponseDto
   ];
 
   @override
@@ -71,8 +71,7 @@ class _$AlumniServiceContributionScheduledResponseDtoSerializer
     yield serializers.serialize(
       object.state,
       specifiedType: const FullType(
-        AlumniServiceContributionScheduledResponseDtoStateEnum,
-      ),
+          AlumniServiceContributionScheduledResponseDtoStateEnum),
     );
   }
 
@@ -82,11 +81,9 @@ class _$AlumniServiceContributionScheduledResponseDtoSerializer
     AlumniServiceContributionScheduledResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -112,8 +109,7 @@ class _$AlumniServiceContributionScheduledResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AlumniServiceContributionScheduledResponseDtoStateEnum,
-            ),
+                AlumniServiceContributionScheduledResponseDtoStateEnum),
           ) as AlumniServiceContributionScheduledResponseDtoStateEnum;
           result.state = valueDes;
           break;
@@ -149,19 +145,20 @@ class _$AlumniServiceContributionScheduledResponseDtoSerializer
 class AlumniServiceContributionScheduledResponseDtoStateEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'SCHEDULED')
   static const AlumniServiceContributionScheduledResponseDtoStateEnum
-  SCHEDULED =
+      SCHEDULED =
       _$alumniServiceContributionScheduledResponseDtoStateEnum_SCHEDULED;
 
   static Serializer<AlumniServiceContributionScheduledResponseDtoStateEnum>
-  get serializer =>
-      _$alumniServiceContributionScheduledResponseDtoStateEnumSerializer;
+      get serializer =>
+          _$alumniServiceContributionScheduledResponseDtoStateEnumSerializer;
 
   const AlumniServiceContributionScheduledResponseDtoStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniServiceContributionScheduledResponseDtoStateEnum>
-  get values => _$alumniServiceContributionScheduledResponseDtoStateEnumValues;
+      get values =>
+          _$alumniServiceContributionScheduledResponseDtoStateEnumValues;
   static AlumniServiceContributionScheduledResponseDtoStateEnum valueOf(
-    String name,
-  ) => _$alumniServiceContributionScheduledResponseDtoStateEnumValueOf(name);
+          String name) =>
+      _$alumniServiceContributionScheduledResponseDtoStateEnumValueOf(name);
 }

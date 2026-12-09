@@ -20,10 +20,8 @@ part 'counseling_support_plan_controller_share201_response.g.dart';
 @BuiltValue()
 abstract class CounselingSupportPlanControllerShare201Response
     implements
-        Built<
-          CounselingSupportPlanControllerShare201Response,
-          CounselingSupportPlanControllerShare201ResponseBuilder
-        > {
+        Built<CounselingSupportPlanControllerShare201Response,
+            CounselingSupportPlanControllerShare201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class CounselingSupportPlanControllerShare201Response
 
   CounselingSupportPlanControllerShare201Response._();
 
-  factory CounselingSupportPlanControllerShare201Response([
-    void updates(CounselingSupportPlanControllerShare201ResponseBuilder b),
-  ]) = _$CounselingSupportPlanControllerShare201Response;
+  factory CounselingSupportPlanControllerShare201Response(
+          [void updates(
+              CounselingSupportPlanControllerShare201ResponseBuilder b)]) =
+      _$CounselingSupportPlanControllerShare201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    CounselingSupportPlanControllerShare201ResponseBuilder b,
-  ) => b;
+          CounselingSupportPlanControllerShare201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<CounselingSupportPlanControllerShare201Response>
-  get serializer =>
-      _$CounselingSupportPlanControllerShare201ResponseSerializer();
+      get serializer =>
+          _$CounselingSupportPlanControllerShare201ResponseSerializer();
 }
 
 class _$CounselingSupportPlanControllerShare201ResponseSerializer
@@ -59,7 +58,7 @@ class _$CounselingSupportPlanControllerShare201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     CounselingSupportPlanControllerShare201Response,
-    _$CounselingSupportPlanControllerShare201Response,
+    _$CounselingSupportPlanControllerShare201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$CounselingSupportPlanControllerShare201ResponseSerializer
     CounselingSupportPlanControllerShare201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

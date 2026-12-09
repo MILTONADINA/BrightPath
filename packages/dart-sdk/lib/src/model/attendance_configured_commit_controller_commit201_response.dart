@@ -20,10 +20,8 @@ part 'attendance_configured_commit_controller_commit201_response.g.dart';
 @BuiltValue()
 abstract class AttendanceConfiguredCommitControllerCommit201Response
     implements
-        Built<
-          AttendanceConfiguredCommitControllerCommit201Response,
-          AttendanceConfiguredCommitControllerCommit201ResponseBuilder
-        > {
+        Built<AttendanceConfiguredCommitControllerCommit201Response,
+            AttendanceConfiguredCommitControllerCommit201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class AttendanceConfiguredCommitControllerCommit201Response
 
   AttendanceConfiguredCommitControllerCommit201Response._();
 
-  factory AttendanceConfiguredCommitControllerCommit201Response([
-    void updates(
-      AttendanceConfiguredCommitControllerCommit201ResponseBuilder b,
-    ),
-  ]) = _$AttendanceConfiguredCommitControllerCommit201Response;
+  factory AttendanceConfiguredCommitControllerCommit201Response(
+      [void updates(
+          AttendanceConfiguredCommitControllerCommit201ResponseBuilder
+              b)]) = _$AttendanceConfiguredCommitControllerCommit201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AttendanceConfiguredCommitControllerCommit201ResponseBuilder b,
-  ) => b;
+          AttendanceConfiguredCommitControllerCommit201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AttendanceConfiguredCommitControllerCommit201Response>
-  get serializer =>
-      _$AttendanceConfiguredCommitControllerCommit201ResponseSerializer();
+      get serializer =>
+          _$AttendanceConfiguredCommitControllerCommit201ResponseSerializer();
 }
 
 class _$AttendanceConfiguredCommitControllerCommit201ResponseSerializer
     implements
         PrimitiveSerializer<
-          AttendanceConfiguredCommitControllerCommit201Response
-        > {
+            AttendanceConfiguredCommitControllerCommit201Response> {
   @override
   final Iterable<Type> types = const [
     AttendanceConfiguredCommitControllerCommit201Response,
-    _$AttendanceConfiguredCommitControllerCommit201Response,
+    _$AttendanceConfiguredCommitControllerCommit201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$AttendanceConfiguredCommitControllerCommit201ResponseSerializer
     AttendanceConfiguredCommitControllerCommit201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$AttendanceConfiguredCommitControllerCommit201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required AttendanceConfiguredCommitControllerCommit201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

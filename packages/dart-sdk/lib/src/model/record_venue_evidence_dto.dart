@@ -43,9 +43,9 @@ abstract class RecordVenueEvidenceDto
 
   RecordVenueEvidenceDto._();
 
-  factory RecordVenueEvidenceDto([
-    void updates(RecordVenueEvidenceDtoBuilder b),
-  ]) = _$RecordVenueEvidenceDto;
+  factory RecordVenueEvidenceDto(
+          [void updates(RecordVenueEvidenceDtoBuilder b)]) =
+      _$RecordVenueEvidenceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordVenueEvidenceDtoBuilder b) => b;
@@ -60,7 +60,7 @@ class _$RecordVenueEvidenceDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordVenueEvidenceDto,
-    _$RecordVenueEvidenceDto,
+    _$RecordVenueEvidenceDto
   ];
 
   @override
@@ -104,11 +104,9 @@ class _$RecordVenueEvidenceDtoSerializer
     RecordVenueEvidenceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -126,9 +124,8 @@ class _$RecordVenueEvidenceDtoSerializer
         case r'evidence_kind':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecordVenueEvidenceDtoEvidenceKindEnum,
-            ),
+            specifiedType:
+                const FullType(RecordVenueEvidenceDtoEvidenceKindEnum),
           ) as RecordVenueEvidenceDtoEvidenceKindEnum;
           result.evidenceKind = valueDes;
           break;

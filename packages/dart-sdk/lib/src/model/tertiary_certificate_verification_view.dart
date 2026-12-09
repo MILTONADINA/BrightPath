@@ -19,10 +19,8 @@ part 'tertiary_certificate_verification_view.g.dart';
 @BuiltValue()
 abstract class TertiaryCertificateVerificationView
     implements
-        Built<
-          TertiaryCertificateVerificationView,
-          TertiaryCertificateVerificationViewBuilder
-        > {
+        Built<TertiaryCertificateVerificationView,
+            TertiaryCertificateVerificationViewBuilder> {
   @BuiltValueField(wireName: r'result')
   TertiaryCertificateVerificationViewResultEnum get result;
   // enum resultEnum {  valid,  superseded,  revoked,  issuer_revoked,  invalid,  unavailable,  not_found,  };
@@ -39,9 +37,9 @@ abstract class TertiaryCertificateVerificationView
 
   TertiaryCertificateVerificationView._();
 
-  factory TertiaryCertificateVerificationView([
-    void updates(TertiaryCertificateVerificationViewBuilder b),
-  ]) = _$TertiaryCertificateVerificationView;
+  factory TertiaryCertificateVerificationView(
+          [void updates(TertiaryCertificateVerificationViewBuilder b)]) =
+      _$TertiaryCertificateVerificationView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryCertificateVerificationViewBuilder b) => b;
@@ -56,7 +54,7 @@ class _$TertiaryCertificateVerificationViewSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryCertificateVerificationView,
-    _$TertiaryCertificateVerificationView,
+    _$TertiaryCertificateVerificationView
   ];
 
   @override
@@ -70,9 +68,8 @@ class _$TertiaryCertificateVerificationViewSerializer
     yield r'result';
     yield serializers.serialize(
       object.result,
-      specifiedType: const FullType(
-        TertiaryCertificateVerificationViewResultEnum,
-      ),
+      specifiedType:
+          const FullType(TertiaryCertificateVerificationViewResultEnum),
     );
     yield r'issuer_ref';
     yield object.issuerRef == null
@@ -103,11 +100,9 @@ class _$TertiaryCertificateVerificationViewSerializer
     TertiaryCertificateVerificationView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -125,9 +120,8 @@ class _$TertiaryCertificateVerificationViewSerializer
         case r'result':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryCertificateVerificationViewResultEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryCertificateVerificationViewResultEnum),
           ) as TertiaryCertificateVerificationViewResultEnum;
           result.result = valueDes;
           break;
@@ -208,10 +202,11 @@ class TertiaryCertificateVerificationViewResultEnum extends EnumClass {
       _$tertiaryCertificateVerificationViewResultEnum_notFound;
 
   static Serializer<TertiaryCertificateVerificationViewResultEnum>
-  get serializer => _$tertiaryCertificateVerificationViewResultEnumSerializer;
+      get serializer =>
+          _$tertiaryCertificateVerificationViewResultEnumSerializer;
 
   const TertiaryCertificateVerificationViewResultEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<TertiaryCertificateVerificationViewResultEnum> get values =>
       _$tertiaryCertificateVerificationViewResultEnumValues;

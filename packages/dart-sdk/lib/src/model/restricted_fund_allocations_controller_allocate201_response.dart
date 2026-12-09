@@ -20,10 +20,8 @@ part 'restricted_fund_allocations_controller_allocate201_response.g.dart';
 @BuiltValue()
 abstract class RestrictedFundAllocationsControllerAllocate201Response
     implements
-        Built<
-          RestrictedFundAllocationsControllerAllocate201Response,
-          RestrictedFundAllocationsControllerAllocate201ResponseBuilder
-        > {
+        Built<RestrictedFundAllocationsControllerAllocate201Response,
+            RestrictedFundAllocationsControllerAllocate201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class RestrictedFundAllocationsControllerAllocate201Response
 
   RestrictedFundAllocationsControllerAllocate201Response._();
 
-  factory RestrictedFundAllocationsControllerAllocate201Response([
-    void updates(
-      RestrictedFundAllocationsControllerAllocate201ResponseBuilder b,
-    ),
-  ]) = _$RestrictedFundAllocationsControllerAllocate201Response;
+  factory RestrictedFundAllocationsControllerAllocate201Response(
+      [void updates(
+          RestrictedFundAllocationsControllerAllocate201ResponseBuilder
+              b)]) = _$RestrictedFundAllocationsControllerAllocate201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RestrictedFundAllocationsControllerAllocate201ResponseBuilder b,
-  ) => b;
+          RestrictedFundAllocationsControllerAllocate201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<RestrictedFundAllocationsControllerAllocate201Response>
-  get serializer =>
-      _$RestrictedFundAllocationsControllerAllocate201ResponseSerializer();
+      get serializer =>
+          _$RestrictedFundAllocationsControllerAllocate201ResponseSerializer();
 }
 
 class _$RestrictedFundAllocationsControllerAllocate201ResponseSerializer
     implements
         PrimitiveSerializer<
-          RestrictedFundAllocationsControllerAllocate201Response
-        > {
+            RestrictedFundAllocationsControllerAllocate201Response> {
   @override
   final Iterable<Type> types = const [
     RestrictedFundAllocationsControllerAllocate201Response,
-    _$RestrictedFundAllocationsControllerAllocate201Response,
+    _$RestrictedFundAllocationsControllerAllocate201Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$RestrictedFundAllocationsControllerAllocate201ResponseSerializer
     RestrictedFundAllocationsControllerAllocate201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$RestrictedFundAllocationsControllerAllocate201ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required RestrictedFundAllocationsControllerAllocate201ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

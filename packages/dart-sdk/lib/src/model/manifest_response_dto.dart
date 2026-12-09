@@ -70,7 +70,7 @@ class _$ManifestResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     ManifestResponseDto,
-    _$ManifestResponseDto,
+    _$ManifestResponseDto
   ];
 
   @override
@@ -129,11 +129,9 @@ class _$ManifestResponseDtoSerializer
     ManifestResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -165,9 +163,8 @@ class _$ManifestResponseDtoSerializer
         case r'learners':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ManifestLearnerDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(ManifestLearnerDto)]),
           ) as BuiltList<ManifestLearnerDto>;
           result.learners.replace(valueDes);
           break;

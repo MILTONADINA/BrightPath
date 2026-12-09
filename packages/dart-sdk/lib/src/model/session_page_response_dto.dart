@@ -27,9 +27,9 @@ abstract class SessionPageResponseDto
 
   SessionPageResponseDto._();
 
-  factory SessionPageResponseDto([
-    void updates(SessionPageResponseDtoBuilder b),
-  ]) = _$SessionPageResponseDto;
+  factory SessionPageResponseDto(
+          [void updates(SessionPageResponseDtoBuilder b)]) =
+      _$SessionPageResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SessionPageResponseDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$SessionPageResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     SessionPageResponseDto,
-    _$SessionPageResponseDto,
+    _$SessionPageResponseDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$SessionPageResponseDtoSerializer
     SessionPageResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -95,9 +93,8 @@ class _$SessionPageResponseDtoSerializer
         case r'items':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SessionListItemDto),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(SessionListItemDto)]),
           ) as BuiltList<SessionListItemDto>;
           result.items.replace(valueDes);
           break;

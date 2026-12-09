@@ -20,10 +20,8 @@ part 'participation_contests_controller_raise201_response.g.dart';
 @BuiltValue()
 abstract class ParticipationContestsControllerRaise201Response
     implements
-        Built<
-          ParticipationContestsControllerRaise201Response,
-          ParticipationContestsControllerRaise201ResponseBuilder
-        > {
+        Built<ParticipationContestsControllerRaise201Response,
+            ParticipationContestsControllerRaise201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class ParticipationContestsControllerRaise201Response
 
   ParticipationContestsControllerRaise201Response._();
 
-  factory ParticipationContestsControllerRaise201Response([
-    void updates(ParticipationContestsControllerRaise201ResponseBuilder b),
-  ]) = _$ParticipationContestsControllerRaise201Response;
+  factory ParticipationContestsControllerRaise201Response(
+          [void updates(
+              ParticipationContestsControllerRaise201ResponseBuilder b)]) =
+      _$ParticipationContestsControllerRaise201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ParticipationContestsControllerRaise201ResponseBuilder b,
-  ) => b;
+          ParticipationContestsControllerRaise201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ParticipationContestsControllerRaise201Response>
-  get serializer =>
-      _$ParticipationContestsControllerRaise201ResponseSerializer();
+      get serializer =>
+          _$ParticipationContestsControllerRaise201ResponseSerializer();
 }
 
 class _$ParticipationContestsControllerRaise201ResponseSerializer
@@ -59,7 +58,7 @@ class _$ParticipationContestsControllerRaise201ResponseSerializer
   @override
   final Iterable<Type> types = const [
     ParticipationContestsControllerRaise201Response,
-    _$ParticipationContestsControllerRaise201Response,
+    _$ParticipationContestsControllerRaise201Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$ParticipationContestsControllerRaise201ResponseSerializer
     ParticipationContestsControllerRaise201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

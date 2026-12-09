@@ -21,10 +21,8 @@ part 'placement_case_catalogue_entry_dto.g.dart';
 @BuiltValue()
 abstract class PlacementCaseCatalogueEntryDto
     implements
-        Built<
-          PlacementCaseCatalogueEntryDto,
-          PlacementCaseCatalogueEntryDtoBuilder
-        > {
+        Built<PlacementCaseCatalogueEntryDto,
+            PlacementCaseCatalogueEntryDtoBuilder> {
   @BuiltValueField(wireName: r'kind')
   String get kind;
 
@@ -42,14 +40,14 @@ abstract class PlacementCaseCatalogueEntryDto
 
   @BuiltValueField(wireName: r'recoveryRoutes')
   BuiltList<PlacementCaseCatalogueEntryDtoRecoveryRoutesEnum>
-  get recoveryRoutes;
+      get recoveryRoutes;
   // enum recoveryRoutesEnum {  emergency,  transfer,  review,  explicit_incomplete,  truthful_loss,  };
 
   PlacementCaseCatalogueEntryDto._();
 
-  factory PlacementCaseCatalogueEntryDto([
-    void updates(PlacementCaseCatalogueEntryDtoBuilder b),
-  ]) = _$PlacementCaseCatalogueEntryDto;
+  factory PlacementCaseCatalogueEntryDto(
+          [void updates(PlacementCaseCatalogueEntryDtoBuilder b)]) =
+      _$PlacementCaseCatalogueEntryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PlacementCaseCatalogueEntryDtoBuilder b) => b;
@@ -64,7 +62,7 @@ class _$PlacementCaseCatalogueEntryDtoSerializer
   @override
   final Iterable<Type> types = const [
     PlacementCaseCatalogueEntryDto,
-    _$PlacementCaseCatalogueEntryDto,
+    _$PlacementCaseCatalogueEntryDto
   ];
 
   @override
@@ -105,9 +103,8 @@ class _$PlacementCaseCatalogueEntryDtoSerializer
     yield r'recoveryRoutes';
     yield serializers.serialize(
       object.recoveryRoutes,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PlacementCaseCatalogueEntryDtoRecoveryRoutesEnum),
-      ]),
+      specifiedType: const FullType(BuiltList,
+          [FullType(PlacementCaseCatalogueEntryDtoRecoveryRoutesEnum)]),
     );
   }
 
@@ -117,11 +114,9 @@ class _$PlacementCaseCatalogueEntryDtoSerializer
     PlacementCaseCatalogueEntryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -175,9 +170,8 @@ class _$PlacementCaseCatalogueEntryDtoSerializer
         case r'recoveryRoutes':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PlacementCaseCatalogueEntryDtoRecoveryRoutesEnum),
-            ]),
+            specifiedType: const FullType(BuiltList,
+                [FullType(PlacementCaseCatalogueEntryDtoRecoveryRoutesEnum)]),
           ) as BuiltList<PlacementCaseCatalogueEntryDtoRecoveryRoutesEnum>;
           result.recoveryRoutes.replace(valueDes);
           break;
@@ -222,22 +216,22 @@ class PlacementCaseCatalogueEntryDtoRecoveryRoutesEnum extends EnumClass {
       _$placementCaseCatalogueEntryDtoRecoveryRoutesEnum_review;
   @BuiltValueEnumConst(wireName: r'explicit_incomplete')
   static const PlacementCaseCatalogueEntryDtoRecoveryRoutesEnum
-  explicitIncomplete =
+      explicitIncomplete =
       _$placementCaseCatalogueEntryDtoRecoveryRoutesEnum_explicitIncomplete;
   @BuiltValueEnumConst(wireName: r'truthful_loss')
   static const PlacementCaseCatalogueEntryDtoRecoveryRoutesEnum truthfulLoss =
       _$placementCaseCatalogueEntryDtoRecoveryRoutesEnum_truthfulLoss;
 
   static Serializer<PlacementCaseCatalogueEntryDtoRecoveryRoutesEnum>
-  get serializer =>
-      _$placementCaseCatalogueEntryDtoRecoveryRoutesEnumSerializer;
+      get serializer =>
+          _$placementCaseCatalogueEntryDtoRecoveryRoutesEnumSerializer;
 
   const PlacementCaseCatalogueEntryDtoRecoveryRoutesEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<PlacementCaseCatalogueEntryDtoRecoveryRoutesEnum>
-  get values => _$placementCaseCatalogueEntryDtoRecoveryRoutesEnumValues;
+      get values => _$placementCaseCatalogueEntryDtoRecoveryRoutesEnumValues;
   static PlacementCaseCatalogueEntryDtoRecoveryRoutesEnum valueOf(
-    String name,
-  ) => _$placementCaseCatalogueEntryDtoRecoveryRoutesEnumValueOf(name);
+          String name) =>
+      _$placementCaseCatalogueEntryDtoRecoveryRoutesEnumValueOf(name);
 }

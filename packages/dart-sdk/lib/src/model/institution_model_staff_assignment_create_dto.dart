@@ -21,10 +21,8 @@ part 'institution_model_staff_assignment_create_dto.g.dart';
 @BuiltValue()
 abstract class InstitutionModelStaffAssignmentCreateDto
     implements
-        Built<
-          InstitutionModelStaffAssignmentCreateDto,
-          InstitutionModelStaffAssignmentCreateDtoBuilder
-        > {
+        Built<InstitutionModelStaffAssignmentCreateDto,
+            InstitutionModelStaffAssignmentCreateDtoBuilder> {
   /// Leaf school organization (ADR-006); never the group root.
   @BuiltValueField(wireName: r'organization_id')
   String get organizationId;
@@ -51,9 +49,9 @@ abstract class InstitutionModelStaffAssignmentCreateDto
 
   InstitutionModelStaffAssignmentCreateDto._();
 
-  factory InstitutionModelStaffAssignmentCreateDto([
-    void updates(InstitutionModelStaffAssignmentCreateDtoBuilder b),
-  ]) = _$InstitutionModelStaffAssignmentCreateDto;
+  factory InstitutionModelStaffAssignmentCreateDto(
+          [void updates(InstitutionModelStaffAssignmentCreateDtoBuilder b)]) =
+      _$InstitutionModelStaffAssignmentCreateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InstitutionModelStaffAssignmentCreateDtoBuilder b) => b;
@@ -68,7 +66,7 @@ class _$InstitutionModelStaffAssignmentCreateDtoSerializer
   @override
   final Iterable<Type> types = const [
     InstitutionModelStaffAssignmentCreateDto,
-    _$InstitutionModelStaffAssignmentCreateDto,
+    _$InstitutionModelStaffAssignmentCreateDto
   ];
 
   @override
@@ -98,8 +96,7 @@ class _$InstitutionModelStaffAssignmentCreateDtoSerializer
     yield serializers.serialize(
       object.operationId,
       specifiedType: const FullType(
-        InstitutionModelStaffAssignmentCreateDtoOperationIdEnum,
-      ),
+          InstitutionModelStaffAssignmentCreateDtoOperationIdEnum),
     );
     yield r'effective_from';
     yield serializers.serialize(
@@ -121,11 +118,9 @@ class _$InstitutionModelStaffAssignmentCreateDtoSerializer
     InstitutionModelStaffAssignmentCreateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -165,8 +160,7 @@ class _$InstitutionModelStaffAssignmentCreateDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              InstitutionModelStaffAssignmentCreateDtoOperationIdEnum,
-            ),
+                InstitutionModelStaffAssignmentCreateDtoOperationIdEnum),
           ) as InstitutionModelStaffAssignmentCreateDtoOperationIdEnum;
           result.operationId = valueDes;
           break;
@@ -219,25 +213,26 @@ class InstitutionModelStaffAssignmentCreateDtoOperationIdEnum
   /// The exact operation this assignment permits.
   @BuiltValueEnumConst(wireName: r'institution-model.communication.compose')
   static const InstitutionModelStaffAssignmentCreateDtoOperationIdEnum
-  institutionModelPeriodCommunicationPeriodCompose =
+      institutionModelPeriodCommunicationPeriodCompose =
       _$institutionModelStaffAssignmentCreateDtoOperationIdEnum_institutionModelPeriodCommunicationPeriodCompose;
 
   /// The exact operation this assignment permits.
   @BuiltValueEnumConst(wireName: r'institution-model.communication.dispatch')
   static const InstitutionModelStaffAssignmentCreateDtoOperationIdEnum
-  institutionModelPeriodCommunicationPeriodDispatch =
+      institutionModelPeriodCommunicationPeriodDispatch =
       _$institutionModelStaffAssignmentCreateDtoOperationIdEnum_institutionModelPeriodCommunicationPeriodDispatch;
 
   static Serializer<InstitutionModelStaffAssignmentCreateDtoOperationIdEnum>
-  get serializer =>
-      _$institutionModelStaffAssignmentCreateDtoOperationIdEnumSerializer;
+      get serializer =>
+          _$institutionModelStaffAssignmentCreateDtoOperationIdEnumSerializer;
 
   const InstitutionModelStaffAssignmentCreateDtoOperationIdEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<InstitutionModelStaffAssignmentCreateDtoOperationIdEnum>
-  get values => _$institutionModelStaffAssignmentCreateDtoOperationIdEnumValues;
+      get values =>
+          _$institutionModelStaffAssignmentCreateDtoOperationIdEnumValues;
   static InstitutionModelStaffAssignmentCreateDtoOperationIdEnum valueOf(
-    String name,
-  ) => _$institutionModelStaffAssignmentCreateDtoOperationIdEnumValueOf(name);
+          String name) =>
+      _$institutionModelStaffAssignmentCreateDtoOperationIdEnumValueOf(name);
 }

@@ -20,10 +20,8 @@ part 'tertiary_certificate_controller_revoke200_response.g.dart';
 @BuiltValue()
 abstract class TertiaryCertificateControllerRevoke200Response
     implements
-        Built<
-          TertiaryCertificateControllerRevoke200Response,
-          TertiaryCertificateControllerRevoke200ResponseBuilder
-        > {
+        Built<TertiaryCertificateControllerRevoke200Response,
+            TertiaryCertificateControllerRevoke200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,19 +36,20 @@ abstract class TertiaryCertificateControllerRevoke200Response
 
   TertiaryCertificateControllerRevoke200Response._();
 
-  factory TertiaryCertificateControllerRevoke200Response([
-    void updates(TertiaryCertificateControllerRevoke200ResponseBuilder b),
-  ]) = _$TertiaryCertificateControllerRevoke200Response;
+  factory TertiaryCertificateControllerRevoke200Response(
+          [void updates(
+              TertiaryCertificateControllerRevoke200ResponseBuilder b)]) =
+      _$TertiaryCertificateControllerRevoke200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryCertificateControllerRevoke200ResponseBuilder b,
-  ) => b;
+          TertiaryCertificateControllerRevoke200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryCertificateControllerRevoke200Response>
-  get serializer =>
-      _$TertiaryCertificateControllerRevoke200ResponseSerializer();
+      get serializer =>
+          _$TertiaryCertificateControllerRevoke200ResponseSerializer();
 }
 
 class _$TertiaryCertificateControllerRevoke200ResponseSerializer
@@ -59,7 +58,7 @@ class _$TertiaryCertificateControllerRevoke200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryCertificateControllerRevoke200Response,
-    _$TertiaryCertificateControllerRevoke200Response,
+    _$TertiaryCertificateControllerRevoke200Response
   ];
 
   @override
@@ -102,11 +101,9 @@ class _$TertiaryCertificateControllerRevoke200ResponseSerializer
     TertiaryCertificateControllerRevoke200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

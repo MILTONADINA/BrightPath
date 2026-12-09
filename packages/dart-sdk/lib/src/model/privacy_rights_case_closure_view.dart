@@ -20,10 +20,8 @@ part 'privacy_rights_case_closure_view.g.dart';
 @BuiltValue()
 abstract class PrivacyRightsCaseClosureView
     implements
-        Built<
-          PrivacyRightsCaseClosureView,
-          PrivacyRightsCaseClosureViewBuilder
-        > {
+        Built<PrivacyRightsCaseClosureView,
+            PrivacyRightsCaseClosureViewBuilder> {
   @BuiltValueField(wireName: r'case_id')
   String get caseId;
 
@@ -39,9 +37,9 @@ abstract class PrivacyRightsCaseClosureView
 
   PrivacyRightsCaseClosureView._();
 
-  factory PrivacyRightsCaseClosureView([
-    void updates(PrivacyRightsCaseClosureViewBuilder b),
-  ]) = _$PrivacyRightsCaseClosureView;
+  factory PrivacyRightsCaseClosureView(
+          [void updates(PrivacyRightsCaseClosureViewBuilder b)]) =
+      _$PrivacyRightsCaseClosureView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(PrivacyRightsCaseClosureViewBuilder b) => b;
@@ -56,7 +54,7 @@ class _$PrivacyRightsCaseClosureViewSerializer
   @override
   final Iterable<Type> types = const [
     PrivacyRightsCaseClosureView,
-    _$PrivacyRightsCaseClosureView,
+    _$PrivacyRightsCaseClosureView
   ];
 
   @override
@@ -85,9 +83,8 @@ class _$PrivacyRightsCaseClosureViewSerializer
     yield r'copies';
     yield serializers.serialize(
       object.copies,
-      specifiedType: const FullType(BuiltList, [
-        FullType(PrivacyClosureCopyView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(PrivacyClosureCopyView)]),
     );
   }
 
@@ -97,11 +94,9 @@ class _$PrivacyRightsCaseClosureViewSerializer
     PrivacyRightsCaseClosureView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -126,9 +121,8 @@ class _$PrivacyRightsCaseClosureViewSerializer
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PrivacyRightsCaseClosureViewStatusEnum,
-            ),
+            specifiedType:
+                const FullType(PrivacyRightsCaseClosureViewStatusEnum),
           ) as PrivacyRightsCaseClosureViewStatusEnum;
           result.status = valueDes;
           break;
@@ -142,9 +136,8 @@ class _$PrivacyRightsCaseClosureViewSerializer
         case r'copies':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PrivacyClosureCopyView),
-            ]),
+            specifiedType:
+                const FullType(BuiltList, [FullType(PrivacyClosureCopyView)]),
           ) as BuiltList<PrivacyClosureCopyView>;
           result.copies.replace(valueDes);
           break;

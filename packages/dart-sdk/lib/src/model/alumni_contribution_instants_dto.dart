@@ -20,10 +20,8 @@ part 'alumni_contribution_instants_dto.g.dart';
 @BuiltValue()
 abstract class AlumniContributionInstantsDto
     implements
-        Built<
-          AlumniContributionInstantsDto,
-          AlumniContributionInstantsDtoBuilder
-        > {
+        Built<AlumniContributionInstantsDto,
+            AlumniContributionInstantsDtoBuilder> {
   @BuiltValueField(wireName: r'offer_at')
   AlumniContributionInstantDto? get offerAt;
 
@@ -41,9 +39,9 @@ abstract class AlumniContributionInstantsDto
 
   AlumniContributionInstantsDto._();
 
-  factory AlumniContributionInstantsDto([
-    void updates(AlumniContributionInstantsDtoBuilder b),
-  ]) = _$AlumniContributionInstantsDto;
+  factory AlumniContributionInstantsDto(
+          [void updates(AlumniContributionInstantsDtoBuilder b)]) =
+      _$AlumniContributionInstantsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniContributionInstantsDtoBuilder b) => b;
@@ -58,7 +56,7 @@ class _$AlumniContributionInstantsDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniContributionInstantsDto,
-    _$AlumniContributionInstantsDto,
+    _$AlumniContributionInstantsDto
   ];
 
   @override
@@ -74,45 +72,40 @@ class _$AlumniContributionInstantsDtoSerializer
         ? null
         : serializers.serialize(
             object.offerAt,
-            specifiedType: const FullType.nullable(
-              AlumniContributionInstantDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AlumniContributionInstantDto),
           );
     yield r'receipt_at';
     yield object.receiptAt == null
         ? null
         : serializers.serialize(
             object.receiptAt,
-            specifiedType: const FullType.nullable(
-              AlumniContributionInstantDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AlumniContributionInstantDto),
           );
     yield r'acceptance_at';
     yield object.acceptanceAt == null
         ? null
         : serializers.serialize(
             object.acceptanceAt,
-            specifiedType: const FullType.nullable(
-              AlumniContributionInstantDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AlumniContributionInstantDto),
           );
     yield r'allocation_at';
     yield object.allocationAt == null
         ? null
         : serializers.serialize(
             object.allocationAt,
-            specifiedType: const FullType.nullable(
-              AlumniContributionInstantDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AlumniContributionInstantDto),
           );
     yield r'service_completed_at';
     yield object.serviceCompletedAt == null
         ? null
         : serializers.serialize(
             object.serviceCompletedAt,
-            specifiedType: const FullType.nullable(
-              AlumniContributionInstantDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AlumniContributionInstantDto),
           );
   }
 
@@ -122,11 +115,9 @@ class _$AlumniContributionInstantsDtoSerializer
     AlumniContributionInstantsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -144,9 +135,8 @@ class _$AlumniContributionInstantsDtoSerializer
         case r'offer_at':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              AlumniContributionInstantDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AlumniContributionInstantDto),
           ) as AlumniContributionInstantDto?;
           if (valueDes == null) continue;
           result.offerAt.replace(valueDes);
@@ -154,9 +144,8 @@ class _$AlumniContributionInstantsDtoSerializer
         case r'receipt_at':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              AlumniContributionInstantDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AlumniContributionInstantDto),
           ) as AlumniContributionInstantDto?;
           if (valueDes == null) continue;
           result.receiptAt.replace(valueDes);
@@ -164,9 +153,8 @@ class _$AlumniContributionInstantsDtoSerializer
         case r'acceptance_at':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              AlumniContributionInstantDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AlumniContributionInstantDto),
           ) as AlumniContributionInstantDto?;
           if (valueDes == null) continue;
           result.acceptanceAt.replace(valueDes);
@@ -174,9 +162,8 @@ class _$AlumniContributionInstantsDtoSerializer
         case r'allocation_at':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              AlumniContributionInstantDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AlumniContributionInstantDto),
           ) as AlumniContributionInstantDto?;
           if (valueDes == null) continue;
           result.allocationAt.replace(valueDes);
@@ -184,9 +171,8 @@ class _$AlumniContributionInstantsDtoSerializer
         case r'service_completed_at':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(
-              AlumniContributionInstantDto,
-            ),
+            specifiedType:
+                const FullType.nullable(AlumniContributionInstantDto),
           ) as AlumniContributionInstantDto?;
           if (valueDes == null) continue;
           result.serviceCompletedAt.replace(valueDes);

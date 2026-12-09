@@ -20,10 +20,8 @@ part 'lms_controller_get_materials_detailed200_response.g.dart';
 @BuiltValue()
 abstract class LmsControllerGetMaterialsDetailed200Response
     implements
-        Built<
-          LmsControllerGetMaterialsDetailed200Response,
-          LmsControllerGetMaterialsDetailed200ResponseBuilder
-        > {
+        Built<LmsControllerGetMaterialsDetailed200Response,
+            LmsControllerGetMaterialsDetailed200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,18 +36,20 @@ abstract class LmsControllerGetMaterialsDetailed200Response
 
   LmsControllerGetMaterialsDetailed200Response._();
 
-  factory LmsControllerGetMaterialsDetailed200Response([
-    void updates(LmsControllerGetMaterialsDetailed200ResponseBuilder b),
-  ]) = _$LmsControllerGetMaterialsDetailed200Response;
+  factory LmsControllerGetMaterialsDetailed200Response(
+          [void updates(
+              LmsControllerGetMaterialsDetailed200ResponseBuilder b)]) =
+      _$LmsControllerGetMaterialsDetailed200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LmsControllerGetMaterialsDetailed200ResponseBuilder b,
-  ) => b;
+          LmsControllerGetMaterialsDetailed200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<LmsControllerGetMaterialsDetailed200Response>
-  get serializer => _$LmsControllerGetMaterialsDetailed200ResponseSerializer();
+      get serializer =>
+          _$LmsControllerGetMaterialsDetailed200ResponseSerializer();
 }
 
 class _$LmsControllerGetMaterialsDetailed200ResponseSerializer
@@ -58,7 +58,7 @@ class _$LmsControllerGetMaterialsDetailed200ResponseSerializer
   @override
   final Iterable<Type> types = const [
     LmsControllerGetMaterialsDetailed200Response,
-    _$LmsControllerGetMaterialsDetailed200Response,
+    _$LmsControllerGetMaterialsDetailed200Response
   ];
 
   @override
@@ -101,11 +101,9 @@ class _$LmsControllerGetMaterialsDetailed200ResponseSerializer
     LmsControllerGetMaterialsDetailed200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

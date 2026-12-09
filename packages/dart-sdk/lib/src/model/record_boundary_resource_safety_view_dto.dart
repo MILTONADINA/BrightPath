@@ -20,10 +20,8 @@ part 'record_boundary_resource_safety_view_dto.g.dart';
 @BuiltValue()
 abstract class RecordBoundaryResourceSafetyViewDto
     implements
-        Built<
-          RecordBoundaryResourceSafetyViewDto,
-          RecordBoundaryResourceSafetyViewDtoBuilder
-        > {
+        Built<RecordBoundaryResourceSafetyViewDto,
+            RecordBoundaryResourceSafetyViewDtoBuilder> {
   @BuiltValueField(wireName: r'kind')
   String get kind;
 
@@ -43,9 +41,9 @@ abstract class RecordBoundaryResourceSafetyViewDto
 
   RecordBoundaryResourceSafetyViewDto._();
 
-  factory RecordBoundaryResourceSafetyViewDto([
-    void updates(RecordBoundaryResourceSafetyViewDtoBuilder b),
-  ]) = _$RecordBoundaryResourceSafetyViewDto;
+  factory RecordBoundaryResourceSafetyViewDto(
+          [void updates(RecordBoundaryResourceSafetyViewDtoBuilder b)]) =
+      _$RecordBoundaryResourceSafetyViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordBoundaryResourceSafetyViewDtoBuilder b) => b;
@@ -60,7 +58,7 @@ class _$RecordBoundaryResourceSafetyViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     RecordBoundaryResourceSafetyViewDto,
-    _$RecordBoundaryResourceSafetyViewDto,
+    _$RecordBoundaryResourceSafetyViewDto
   ];
 
   @override
@@ -93,9 +91,8 @@ class _$RecordBoundaryResourceSafetyViewDtoSerializer
     yield r'label';
     yield serializers.serialize(
       object.label,
-      specifiedType: const FullType(
-        RecordBoundaryResourceSafetyViewDtoLabelEnum,
-      ),
+      specifiedType:
+          const FullType(RecordBoundaryResourceSafetyViewDtoLabelEnum),
     );
     yield r'satisfies_safety_gate';
     yield serializers.serialize(
@@ -110,11 +107,9 @@ class _$RecordBoundaryResourceSafetyViewDtoSerializer
     RecordBoundaryResourceSafetyViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -155,9 +150,8 @@ class _$RecordBoundaryResourceSafetyViewDtoSerializer
         case r'label':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              RecordBoundaryResourceSafetyViewDtoLabelEnum,
-            ),
+            specifiedType:
+                const FullType(RecordBoundaryResourceSafetyViewDtoLabelEnum),
           ) as RecordBoundaryResourceSafetyViewDtoLabelEnum;
           result.label = valueDes;
           break;
@@ -206,10 +200,11 @@ class RecordBoundaryResourceSafetyViewDtoLabelEnum extends EnumClass {
       _$recordBoundaryResourceSafetyViewDtoLabelEnum_EXPIRED;
 
   static Serializer<RecordBoundaryResourceSafetyViewDtoLabelEnum>
-  get serializer => _$recordBoundaryResourceSafetyViewDtoLabelEnumSerializer;
+      get serializer =>
+          _$recordBoundaryResourceSafetyViewDtoLabelEnumSerializer;
 
   const RecordBoundaryResourceSafetyViewDtoLabelEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<RecordBoundaryResourceSafetyViewDtoLabelEnum> get values =>
       _$recordBoundaryResourceSafetyViewDtoLabelEnumValues;

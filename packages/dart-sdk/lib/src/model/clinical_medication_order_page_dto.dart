@@ -20,10 +20,8 @@ part 'clinical_medication_order_page_dto.g.dart';
 @BuiltValue()
 abstract class ClinicalMedicationOrderPageDto
     implements
-        Built<
-          ClinicalMedicationOrderPageDto,
-          ClinicalMedicationOrderPageDtoBuilder
-        > {
+        Built<ClinicalMedicationOrderPageDto,
+            ClinicalMedicationOrderPageDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<ClinicalMedicationOrderListItemDto> get data;
 
@@ -39,9 +37,9 @@ abstract class ClinicalMedicationOrderPageDto
 
   ClinicalMedicationOrderPageDto._();
 
-  factory ClinicalMedicationOrderPageDto([
-    void updates(ClinicalMedicationOrderPageDtoBuilder b),
-  ]) = _$ClinicalMedicationOrderPageDto;
+  factory ClinicalMedicationOrderPageDto(
+          [void updates(ClinicalMedicationOrderPageDtoBuilder b)]) =
+      _$ClinicalMedicationOrderPageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ClinicalMedicationOrderPageDtoBuilder b) => b;
@@ -56,7 +54,7 @@ class _$ClinicalMedicationOrderPageDtoSerializer
   @override
   final Iterable<Type> types = const [
     ClinicalMedicationOrderPageDto,
-    _$ClinicalMedicationOrderPageDto,
+    _$ClinicalMedicationOrderPageDto
   ];
 
   @override
@@ -70,9 +68,8 @@ class _$ClinicalMedicationOrderPageDtoSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(ClinicalMedicationOrderListItemDto),
-      ]),
+      specifiedType: const FullType(
+          BuiltList, [FullType(ClinicalMedicationOrderListItemDto)]),
     );
     yield r'next_cursor';
     yield object.nextCursor == null
@@ -89,9 +86,8 @@ class _$ClinicalMedicationOrderPageDtoSerializer
     yield r'projection';
     yield serializers.serialize(
       object.projection,
-      specifiedType: const FullType(
-        ClinicalMedicationOrderPageDtoProjectionEnum,
-      ),
+      specifiedType:
+          const FullType(ClinicalMedicationOrderPageDtoProjectionEnum),
     );
   }
 
@@ -101,11 +97,9 @@ class _$ClinicalMedicationOrderPageDtoSerializer
     ClinicalMedicationOrderPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -123,9 +117,8 @@ class _$ClinicalMedicationOrderPageDtoSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ClinicalMedicationOrderListItemDto),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(ClinicalMedicationOrderListItemDto)]),
           ) as BuiltList<ClinicalMedicationOrderListItemDto>;
           result.data.replace(valueDes);
           break;
@@ -147,9 +140,8 @@ class _$ClinicalMedicationOrderPageDtoSerializer
         case r'projection':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ClinicalMedicationOrderPageDtoProjectionEnum,
-            ),
+            specifiedType:
+                const FullType(ClinicalMedicationOrderPageDtoProjectionEnum),
           ) as ClinicalMedicationOrderPageDtoProjectionEnum;
           result.projection = valueDes;
           break;
@@ -191,10 +183,11 @@ class ClinicalMedicationOrderPageDtoProjectionEnum extends EnumClass {
       _$clinicalMedicationOrderPageDtoProjectionEnum_general;
 
   static Serializer<ClinicalMedicationOrderPageDtoProjectionEnum>
-  get serializer => _$clinicalMedicationOrderPageDtoProjectionEnumSerializer;
+      get serializer =>
+          _$clinicalMedicationOrderPageDtoProjectionEnumSerializer;
 
   const ClinicalMedicationOrderPageDtoProjectionEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ClinicalMedicationOrderPageDtoProjectionEnum> get values =>
       _$clinicalMedicationOrderPageDtoProjectionEnumValues;

@@ -20,10 +20,8 @@ part 'academic_resource_version_controller_publish201_response.g.dart';
 @BuiltValue()
 abstract class AcademicResourceVersionControllerPublish201Response
     implements
-        Built<
-          AcademicResourceVersionControllerPublish201Response,
-          AcademicResourceVersionControllerPublish201ResponseBuilder
-        > {
+        Built<AcademicResourceVersionControllerPublish201Response,
+            AcademicResourceVersionControllerPublish201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class AcademicResourceVersionControllerPublish201Response
 
   AcademicResourceVersionControllerPublish201Response._();
 
-  factory AcademicResourceVersionControllerPublish201Response([
-    void updates(AcademicResourceVersionControllerPublish201ResponseBuilder b),
-  ]) = _$AcademicResourceVersionControllerPublish201Response;
+  factory AcademicResourceVersionControllerPublish201Response(
+          [void updates(
+              AcademicResourceVersionControllerPublish201ResponseBuilder b)]) =
+      _$AcademicResourceVersionControllerPublish201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    AcademicResourceVersionControllerPublish201ResponseBuilder b,
-  ) => b;
+          AcademicResourceVersionControllerPublish201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AcademicResourceVersionControllerPublish201Response>
-  get serializer =>
-      _$AcademicResourceVersionControllerPublish201ResponseSerializer();
+      get serializer =>
+          _$AcademicResourceVersionControllerPublish201ResponseSerializer();
 }
 
 class _$AcademicResourceVersionControllerPublish201ResponseSerializer
     implements
         PrimitiveSerializer<
-          AcademicResourceVersionControllerPublish201Response
-        > {
+            AcademicResourceVersionControllerPublish201Response> {
   @override
   final Iterable<Type> types = const [
     AcademicResourceVersionControllerPublish201Response,
-    _$AcademicResourceVersionControllerPublish201Response,
+    _$AcademicResourceVersionControllerPublish201Response
   ];
 
   @override
@@ -105,11 +103,9 @@ class _$AcademicResourceVersionControllerPublish201ResponseSerializer
     AcademicResourceVersionControllerPublish201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

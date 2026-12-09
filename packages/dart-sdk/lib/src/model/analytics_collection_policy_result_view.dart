@@ -20,10 +20,8 @@ part 'analytics_collection_policy_result_view.g.dart';
 @BuiltValue()
 abstract class AnalyticsCollectionPolicyResultView
     implements
-        Built<
-          AnalyticsCollectionPolicyResultView,
-          AnalyticsCollectionPolicyResultViewBuilder
-        > {
+        Built<AnalyticsCollectionPolicyResultView,
+            AnalyticsCollectionPolicyResultViewBuilder> {
   @BuiltValueField(wireName: r'collectionCode')
   String get collectionCode;
 
@@ -43,9 +41,9 @@ abstract class AnalyticsCollectionPolicyResultView
 
   AnalyticsCollectionPolicyResultView._();
 
-  factory AnalyticsCollectionPolicyResultView([
-    void updates(AnalyticsCollectionPolicyResultViewBuilder b),
-  ]) = _$AnalyticsCollectionPolicyResultView;
+  factory AnalyticsCollectionPolicyResultView(
+          [void updates(AnalyticsCollectionPolicyResultViewBuilder b)]) =
+      _$AnalyticsCollectionPolicyResultView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AnalyticsCollectionPolicyResultViewBuilder b) => b;
@@ -60,7 +58,7 @@ class _$AnalyticsCollectionPolicyResultViewSerializer
   @override
   final Iterable<Type> types = const [
     AnalyticsCollectionPolicyResultView,
-    _$AnalyticsCollectionPolicyResultView,
+    _$AnalyticsCollectionPolicyResultView
   ];
 
   @override
@@ -84,9 +82,8 @@ class _$AnalyticsCollectionPolicyResultViewSerializer
     yield r'state';
     yield serializers.serialize(
       object.state,
-      specifiedType: const FullType(
-        AnalyticsCollectionPolicyResultViewStateEnum,
-      ),
+      specifiedType:
+          const FullType(AnalyticsCollectionPolicyResultViewStateEnum),
     );
     yield r'replayed';
     yield serializers.serialize(
@@ -96,10 +93,8 @@ class _$AnalyticsCollectionPolicyResultViewSerializer
     yield r'purged';
     yield serializers.serialize(
       object.purged,
-      specifiedType: const FullType(BuiltMap, [
-        FullType(String),
-        FullType(int),
-      ]),
+      specifiedType:
+          const FullType(BuiltMap, [FullType(String), FullType(int)]),
     );
   }
 
@@ -109,11 +104,9 @@ class _$AnalyticsCollectionPolicyResultViewSerializer
     AnalyticsCollectionPolicyResultView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -145,9 +138,8 @@ class _$AnalyticsCollectionPolicyResultViewSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AnalyticsCollectionPolicyResultViewStateEnum,
-            ),
+            specifiedType:
+                const FullType(AnalyticsCollectionPolicyResultViewStateEnum),
           ) as AnalyticsCollectionPolicyResultViewStateEnum;
           result.state = valueDes;
           break;
@@ -161,10 +153,8 @@ class _$AnalyticsCollectionPolicyResultViewSerializer
         case r'purged':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType(int),
-            ]),
+            specifiedType:
+                const FullType(BuiltMap, [FullType(String), FullType(int)]),
           ) as BuiltMap<String, int>;
           result.purged.replace(valueDes);
           break;
@@ -206,10 +196,11 @@ class AnalyticsCollectionPolicyResultViewStateEnum extends EnumClass {
       _$analyticsCollectionPolicyResultViewStateEnum_WITHDRAWN;
 
   static Serializer<AnalyticsCollectionPolicyResultViewStateEnum>
-  get serializer => _$analyticsCollectionPolicyResultViewStateEnumSerializer;
+      get serializer =>
+          _$analyticsCollectionPolicyResultViewStateEnumSerializer;
 
   const AnalyticsCollectionPolicyResultViewStateEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AnalyticsCollectionPolicyResultViewStateEnum> get values =>
       _$analyticsCollectionPolicyResultViewStateEnumValues;

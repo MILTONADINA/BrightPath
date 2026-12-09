@@ -74,9 +74,9 @@ abstract class TertiaryDeferralDecisionDto
 
   TertiaryDeferralDecisionDto._();
 
-  factory TertiaryDeferralDecisionDto([
-    void updates(TertiaryDeferralDecisionDtoBuilder b),
-  ]) = _$TertiaryDeferralDecisionDto;
+  factory TertiaryDeferralDecisionDto(
+          [void updates(TertiaryDeferralDecisionDtoBuilder b)]) =
+      _$TertiaryDeferralDecisionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(TertiaryDeferralDecisionDtoBuilder b) => b;
@@ -91,7 +91,7 @@ class _$TertiaryDeferralDecisionDtoSerializer
   @override
   final Iterable<Type> types = const [
     TertiaryDeferralDecisionDto,
-    _$TertiaryDeferralDecisionDto,
+    _$TertiaryDeferralDecisionDto
   ];
 
   @override
@@ -174,11 +174,9 @@ class _$TertiaryDeferralDecisionDtoSerializer
     TertiaryDeferralDecisionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -238,9 +236,8 @@ class _$TertiaryDeferralDecisionDtoSerializer
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              TertiaryDeferralDecisionDtoOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(TertiaryDeferralDecisionDtoOutcomeEnum),
           ) as TertiaryDeferralDecisionDtoOutcomeEnum;
           result.outcome = valueDes;
           break;

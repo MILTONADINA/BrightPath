@@ -17,10 +17,8 @@ part 'api_dto_errors_session_settings_response_dto.g.dart';
 @BuiltValue()
 abstract class ApiDtoErrorsSessionSettingsResponseDto
     implements
-        Built<
-          ApiDtoErrorsSessionSettingsResponseDto,
-          ApiDtoErrorsSessionSettingsResponseDtoBuilder
-        > {
+        Built<ApiDtoErrorsSessionSettingsResponseDto,
+            ApiDtoErrorsSessionSettingsResponseDtoBuilder> {
   /// Always true on a 2xx response
   @BuiltValueField(wireName: r'success')
   bool get success;
@@ -31,9 +29,9 @@ abstract class ApiDtoErrorsSessionSettingsResponseDto
 
   ApiDtoErrorsSessionSettingsResponseDto._();
 
-  factory ApiDtoErrorsSessionSettingsResponseDto([
-    void updates(ApiDtoErrorsSessionSettingsResponseDtoBuilder b),
-  ]) = _$ApiDtoErrorsSessionSettingsResponseDto;
+  factory ApiDtoErrorsSessionSettingsResponseDto(
+          [void updates(ApiDtoErrorsSessionSettingsResponseDtoBuilder b)]) =
+      _$ApiDtoErrorsSessionSettingsResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApiDtoErrorsSessionSettingsResponseDtoBuilder b) => b;
@@ -48,7 +46,7 @@ class _$ApiDtoErrorsSessionSettingsResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     ApiDtoErrorsSessionSettingsResponseDto,
-    _$ApiDtoErrorsSessionSettingsResponseDto,
+    _$ApiDtoErrorsSessionSettingsResponseDto
   ];
 
   @override
@@ -77,11 +75,9 @@ class _$ApiDtoErrorsSessionSettingsResponseDtoSerializer
     ApiDtoErrorsSessionSettingsResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

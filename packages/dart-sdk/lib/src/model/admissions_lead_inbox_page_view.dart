@@ -28,9 +28,9 @@ abstract class AdmissionsLeadInboxPageView
 
   AdmissionsLeadInboxPageView._();
 
-  factory AdmissionsLeadInboxPageView([
-    void updates(AdmissionsLeadInboxPageViewBuilder b),
-  ]) = _$AdmissionsLeadInboxPageView;
+  factory AdmissionsLeadInboxPageView(
+          [void updates(AdmissionsLeadInboxPageViewBuilder b)]) =
+      _$AdmissionsLeadInboxPageView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AdmissionsLeadInboxPageViewBuilder b) => b;
@@ -45,7 +45,7 @@ class _$AdmissionsLeadInboxPageViewSerializer
   @override
   final Iterable<Type> types = const [
     AdmissionsLeadInboxPageView,
-    _$AdmissionsLeadInboxPageView,
+    _$AdmissionsLeadInboxPageView
   ];
 
   @override
@@ -59,9 +59,8 @@ class _$AdmissionsLeadInboxPageViewSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(BuiltList, [
-        FullType(AdmissionsLeadInboxItemView),
-      ]),
+      specifiedType:
+          const FullType(BuiltList, [FullType(AdmissionsLeadInboxItemView)]),
     );
     yield r'meta';
     yield serializers.serialize(
@@ -76,11 +75,9 @@ class _$AdmissionsLeadInboxPageViewSerializer
     AdmissionsLeadInboxPageView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -98,9 +95,8 @@ class _$AdmissionsLeadInboxPageViewSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AdmissionsLeadInboxItemView),
-            ]),
+            specifiedType: const FullType(
+                BuiltList, [FullType(AdmissionsLeadInboxItemView)]),
           ) as BuiltList<AdmissionsLeadInboxItemView>;
           result.data.replace(valueDes);
           break;

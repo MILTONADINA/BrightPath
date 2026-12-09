@@ -21,10 +21,8 @@ part 'alumni_mentorship_report_measure_response_dto.g.dart';
 @BuiltValue()
 abstract class AlumniMentorshipReportMeasureResponseDto
     implements
-        Built<
-          AlumniMentorshipReportMeasureResponseDto,
-          AlumniMentorshipReportMeasureResponseDtoBuilder
-        > {
+        Built<AlumniMentorshipReportMeasureResponseDto,
+            AlumniMentorshipReportMeasureResponseDtoBuilder> {
   @BuiltValueField(wireName: r'kind')
   AlumniMentorshipReportMeasureResponseDtoKindEnum get kind;
   // enum kindEnum {  CONNECTION,  MEETING,  FEEDBACK,  OUTCOME,  };
@@ -48,9 +46,9 @@ abstract class AlumniMentorshipReportMeasureResponseDto
 
   AlumniMentorshipReportMeasureResponseDto._();
 
-  factory AlumniMentorshipReportMeasureResponseDto([
-    void updates(AlumniMentorshipReportMeasureResponseDtoBuilder b),
-  ]) = _$AlumniMentorshipReportMeasureResponseDto;
+  factory AlumniMentorshipReportMeasureResponseDto(
+          [void updates(AlumniMentorshipReportMeasureResponseDtoBuilder b)]) =
+      _$AlumniMentorshipReportMeasureResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniMentorshipReportMeasureResponseDtoBuilder b) => b;
@@ -65,7 +63,7 @@ class _$AlumniMentorshipReportMeasureResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniMentorshipReportMeasureResponseDto,
-    _$AlumniMentorshipReportMeasureResponseDto,
+    _$AlumniMentorshipReportMeasureResponseDto
   ];
 
   @override
@@ -79,16 +77,14 @@ class _$AlumniMentorshipReportMeasureResponseDtoSerializer
     yield r'kind';
     yield serializers.serialize(
       object.kind,
-      specifiedType: const FullType(
-        AlumniMentorshipReportMeasureResponseDtoKindEnum,
-      ),
+      specifiedType:
+          const FullType(AlumniMentorshipReportMeasureResponseDtoKindEnum),
     );
     yield r'status';
     yield serializers.serialize(
       object.status,
-      specifiedType: const FullType(
-        AlumniMentorshipReportMeasureResponseDtoStatusEnum,
-      ),
+      specifiedType:
+          const FullType(AlumniMentorshipReportMeasureResponseDtoStatusEnum),
     );
     if (object.observed != null) {
       yield r'observed';
@@ -126,11 +122,9 @@ class _$AlumniMentorshipReportMeasureResponseDtoSerializer
     AlumniMentorshipReportMeasureResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -149,8 +143,7 @@ class _$AlumniMentorshipReportMeasureResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AlumniMentorshipReportMeasureResponseDtoKindEnum,
-            ),
+                AlumniMentorshipReportMeasureResponseDtoKindEnum),
           ) as AlumniMentorshipReportMeasureResponseDtoKindEnum;
           result.kind = valueDes;
           break;
@@ -158,8 +151,7 @@ class _$AlumniMentorshipReportMeasureResponseDtoSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              AlumniMentorshipReportMeasureResponseDtoStatusEnum,
-            ),
+                AlumniMentorshipReportMeasureResponseDtoStatusEnum),
           ) as AlumniMentorshipReportMeasureResponseDtoStatusEnum;
           result.status = valueDes;
           break;
@@ -235,23 +227,23 @@ class AlumniMentorshipReportMeasureResponseDtoKindEnum extends EnumClass {
       _$alumniMentorshipReportMeasureResponseDtoKindEnum_OUTCOME;
 
   static Serializer<AlumniMentorshipReportMeasureResponseDtoKindEnum>
-  get serializer =>
-      _$alumniMentorshipReportMeasureResponseDtoKindEnumSerializer;
+      get serializer =>
+          _$alumniMentorshipReportMeasureResponseDtoKindEnumSerializer;
 
   const AlumniMentorshipReportMeasureResponseDtoKindEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniMentorshipReportMeasureResponseDtoKindEnum>
-  get values => _$alumniMentorshipReportMeasureResponseDtoKindEnumValues;
+      get values => _$alumniMentorshipReportMeasureResponseDtoKindEnumValues;
   static AlumniMentorshipReportMeasureResponseDtoKindEnum valueOf(
-    String name,
-  ) => _$alumniMentorshipReportMeasureResponseDtoKindEnumValueOf(name);
+          String name) =>
+      _$alumniMentorshipReportMeasureResponseDtoKindEnumValueOf(name);
 }
 
 class AlumniMentorshipReportMeasureResponseDtoStatusEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'NOT_COLLECTED')
   static const AlumniMentorshipReportMeasureResponseDtoStatusEnum
-  NOT_COLLECTED =
+      NOT_COLLECTED =
       _$alumniMentorshipReportMeasureResponseDtoStatusEnum_NOT_COLLECTED;
   @BuiltValueEnumConst(wireName: r'SUPPRESSED')
   static const AlumniMentorshipReportMeasureResponseDtoStatusEnum SUPPRESSED =
@@ -261,15 +253,15 @@ class AlumniMentorshipReportMeasureResponseDtoStatusEnum extends EnumClass {
       _$alumniMentorshipReportMeasureResponseDtoStatusEnum_COLLECTED;
 
   static Serializer<AlumniMentorshipReportMeasureResponseDtoStatusEnum>
-  get serializer =>
-      _$alumniMentorshipReportMeasureResponseDtoStatusEnumSerializer;
+      get serializer =>
+          _$alumniMentorshipReportMeasureResponseDtoStatusEnumSerializer;
 
   const AlumniMentorshipReportMeasureResponseDtoStatusEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<AlumniMentorshipReportMeasureResponseDtoStatusEnum>
-  get values => _$alumniMentorshipReportMeasureResponseDtoStatusEnumValues;
+      get values => _$alumniMentorshipReportMeasureResponseDtoStatusEnumValues;
   static AlumniMentorshipReportMeasureResponseDtoStatusEnum valueOf(
-    String name,
-  ) => _$alumniMentorshipReportMeasureResponseDtoStatusEnumValueOf(name);
+          String name) =>
+      _$alumniMentorshipReportMeasureResponseDtoStatusEnumValueOf(name);
 }

@@ -45,8 +45,13 @@ class AppApi {
     final _path = r'/api/v1';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       validateStatus: validateStatus,
     );
 
@@ -87,8 +92,13 @@ class AppApi {
     final _path = r'/api/v1/contact';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -100,7 +110,10 @@ class AppApi {
       _bodyData = _serializers.serialize(contactDto, specifiedType: _type);
     } catch (error, stackTrace) {
       throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
         type: DioExceptionType.unknown,
         error: error,
         stackTrace: stackTrace,
@@ -135,7 +148,7 @@ class AppApi {
   /// Returns a [Future] containing a [Response] with a [AppVersionControllerVersionCheck200Response] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AppVersionControllerVersionCheck200Response>>
-  appVersionControllerVersionCheck({
+      appVersionControllerVersionCheck({
     required String platform,
     required String currentVersion,
     CancelToken? cancelToken,
@@ -148,22 +161,21 @@ class AppApi {
     final _path = r'/api/v1/app/version-check';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[],
+        ...?extra,
+      },
       validateStatus: validateStatus,
     );
 
     final _queryParameters = <String, dynamic>{
-      r'platform': encodeQueryParameter(
-        _serializers,
-        platform,
-        const FullType(String),
-      ),
+      r'platform':
+          encodeQueryParameter(_serializers, platform, const FullType(String)),
       r'currentVersion': encodeQueryParameter(
-        _serializers,
-        currentVersion,
-        const FullType(String),
-      ),
+          _serializers, currentVersion, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(
@@ -183,9 +195,8 @@ class AppApi {
           ? null
           : _serializers.deserialize(
               rawResponse,
-              specifiedType: const FullType(
-                AppVersionControllerVersionCheck200Response,
-              ),
+              specifiedType:
+                  const FullType(AppVersionControllerVersionCheck200Response),
             ) as AppVersionControllerVersionCheck200Response;
     } catch (error, stackTrace) {
       throw DioException(

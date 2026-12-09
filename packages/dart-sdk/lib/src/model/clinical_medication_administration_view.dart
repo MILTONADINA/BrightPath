@@ -18,10 +18,8 @@ part 'clinical_medication_administration_view.g.dart';
 @BuiltValue()
 abstract class ClinicalMedicationAdministrationView
     implements
-        Built<
-          ClinicalMedicationAdministrationView,
-          ClinicalMedicationAdministrationViewBuilder
-        > {
+        Built<ClinicalMedicationAdministrationView,
+            ClinicalMedicationAdministrationViewBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -34,9 +32,9 @@ abstract class ClinicalMedicationAdministrationView
 
   ClinicalMedicationAdministrationView._();
 
-  factory ClinicalMedicationAdministrationView([
-    void updates(ClinicalMedicationAdministrationViewBuilder b),
-  ]) = _$ClinicalMedicationAdministrationView;
+  factory ClinicalMedicationAdministrationView(
+          [void updates(ClinicalMedicationAdministrationViewBuilder b)]) =
+      _$ClinicalMedicationAdministrationView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ClinicalMedicationAdministrationViewBuilder b) => b;
@@ -51,7 +49,7 @@ class _$ClinicalMedicationAdministrationViewSerializer
   @override
   final Iterable<Type> types = const [
     ClinicalMedicationAdministrationView,
-    _$ClinicalMedicationAdministrationView,
+    _$ClinicalMedicationAdministrationView
   ];
 
   @override
@@ -70,9 +68,8 @@ class _$ClinicalMedicationAdministrationViewSerializer
     yield r'outcome';
     yield serializers.serialize(
       object.outcome,
-      specifiedType: const FullType(
-        ClinicalMedicationAdministrationViewOutcomeEnum,
-      ),
+      specifiedType:
+          const FullType(ClinicalMedicationAdministrationViewOutcomeEnum),
     );
     yield r'replayed';
     yield serializers.serialize(
@@ -87,11 +84,9 @@ class _$ClinicalMedicationAdministrationViewSerializer
     ClinicalMedicationAdministrationView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -116,9 +111,8 @@ class _$ClinicalMedicationAdministrationViewSerializer
         case r'outcome':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ClinicalMedicationAdministrationViewOutcomeEnum,
-            ),
+            specifiedType:
+                const FullType(ClinicalMedicationAdministrationViewOutcomeEnum),
           ) as ClinicalMedicationAdministrationViewOutcomeEnum;
           result.outcome = valueDes;
           break;
@@ -164,10 +158,11 @@ class ClinicalMedicationAdministrationViewOutcomeEnum extends EnumClass {
       _$clinicalMedicationAdministrationViewOutcomeEnum_administered;
 
   static Serializer<ClinicalMedicationAdministrationViewOutcomeEnum>
-  get serializer => _$clinicalMedicationAdministrationViewOutcomeEnumSerializer;
+      get serializer =>
+          _$clinicalMedicationAdministrationViewOutcomeEnumSerializer;
 
   const ClinicalMedicationAdministrationViewOutcomeEnum._(String name)
-    : super(name);
+      : super(name);
 
   static BuiltSet<ClinicalMedicationAdministrationViewOutcomeEnum> get values =>
       _$clinicalMedicationAdministrationViewOutcomeEnumValues;

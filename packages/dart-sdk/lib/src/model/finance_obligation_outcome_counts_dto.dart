@@ -17,10 +17,8 @@ part 'finance_obligation_outcome_counts_dto.g.dart';
 @BuiltValue()
 abstract class FinanceObligationOutcomeCountsDto
     implements
-        Built<
-          FinanceObligationOutcomeCountsDto,
-          FinanceObligationOutcomeCountsDtoBuilder
-        > {
+        Built<FinanceObligationOutcomeCountsDto,
+            FinanceObligationOutcomeCountsDtoBuilder> {
   @BuiltValueField(wireName: r'pending')
   num get pending;
 
@@ -32,9 +30,9 @@ abstract class FinanceObligationOutcomeCountsDto
 
   FinanceObligationOutcomeCountsDto._();
 
-  factory FinanceObligationOutcomeCountsDto([
-    void updates(FinanceObligationOutcomeCountsDtoBuilder b),
-  ]) = _$FinanceObligationOutcomeCountsDto;
+  factory FinanceObligationOutcomeCountsDto(
+          [void updates(FinanceObligationOutcomeCountsDtoBuilder b)]) =
+      _$FinanceObligationOutcomeCountsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(FinanceObligationOutcomeCountsDtoBuilder b) => b;
@@ -49,7 +47,7 @@ class _$FinanceObligationOutcomeCountsDtoSerializer
   @override
   final Iterable<Type> types = const [
     FinanceObligationOutcomeCountsDto,
-    _$FinanceObligationOutcomeCountsDto,
+    _$FinanceObligationOutcomeCountsDto
   ];
 
   @override
@@ -83,11 +81,9 @@ class _$FinanceObligationOutcomeCountsDtoSerializer
     FinanceObligationOutcomeCountsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

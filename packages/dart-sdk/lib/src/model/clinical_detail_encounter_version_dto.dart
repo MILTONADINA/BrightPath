@@ -19,10 +19,8 @@ part 'clinical_detail_encounter_version_dto.g.dart';
 @BuiltValue()
 abstract class ClinicalDetailEncounterVersionDto
     implements
-        Built<
-          ClinicalDetailEncounterVersionDto,
-          ClinicalDetailEncounterVersionDtoBuilder
-        > {
+        Built<ClinicalDetailEncounterVersionDto,
+            ClinicalDetailEncounterVersionDtoBuilder> {
   @BuiltValueField(wireName: r'version_no')
   num get versionNo;
 
@@ -43,9 +41,9 @@ abstract class ClinicalDetailEncounterVersionDto
 
   ClinicalDetailEncounterVersionDto._();
 
-  factory ClinicalDetailEncounterVersionDto([
-    void updates(ClinicalDetailEncounterVersionDtoBuilder b),
-  ]) = _$ClinicalDetailEncounterVersionDto;
+  factory ClinicalDetailEncounterVersionDto(
+          [void updates(ClinicalDetailEncounterVersionDtoBuilder b)]) =
+      _$ClinicalDetailEncounterVersionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ClinicalDetailEncounterVersionDtoBuilder b) => b;
@@ -60,7 +58,7 @@ class _$ClinicalDetailEncounterVersionDtoSerializer
   @override
   final Iterable<Type> types = const [
     ClinicalDetailEncounterVersionDto,
-    _$ClinicalDetailEncounterVersionDto,
+    _$ClinicalDetailEncounterVersionDto
   ];
 
   @override
@@ -106,11 +104,9 @@ class _$ClinicalDetailEncounterVersionDtoSerializer
     ClinicalDetailEncounterVersionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

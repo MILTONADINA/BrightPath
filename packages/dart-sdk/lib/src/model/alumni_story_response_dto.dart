@@ -64,9 +64,9 @@ abstract class AlumniStoryResponseDto
 
   AlumniStoryResponseDto._();
 
-  factory AlumniStoryResponseDto([
-    void updates(AlumniStoryResponseDtoBuilder b),
-  ]) = _$AlumniStoryResponseDto;
+  factory AlumniStoryResponseDto(
+          [void updates(AlumniStoryResponseDtoBuilder b)]) =
+      _$AlumniStoryResponseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AlumniStoryResponseDtoBuilder b) => b;
@@ -81,7 +81,7 @@ class _$AlumniStoryResponseDtoSerializer
   @override
   final Iterable<Type> types = const [
     AlumniStoryResponseDto,
-    _$AlumniStoryResponseDto,
+    _$AlumniStoryResponseDto
   ];
 
   @override
@@ -160,11 +160,9 @@ class _$AlumniStoryResponseDtoSerializer
     AlumniStoryResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

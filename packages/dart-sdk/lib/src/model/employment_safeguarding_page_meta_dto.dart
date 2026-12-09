@@ -18,10 +18,8 @@ part 'employment_safeguarding_page_meta_dto.g.dart';
 @BuiltValue()
 abstract class EmploymentSafeguardingPageMetaDto
     implements
-        Built<
-          EmploymentSafeguardingPageMetaDto,
-          EmploymentSafeguardingPageMetaDtoBuilder
-        > {
+        Built<EmploymentSafeguardingPageMetaDto,
+            EmploymentSafeguardingPageMetaDtoBuilder> {
   @BuiltValueField(wireName: r'total')
   num get total;
 
@@ -36,9 +34,9 @@ abstract class EmploymentSafeguardingPageMetaDto
 
   EmploymentSafeguardingPageMetaDto._();
 
-  factory EmploymentSafeguardingPageMetaDto([
-    void updates(EmploymentSafeguardingPageMetaDtoBuilder b),
-  ]) = _$EmploymentSafeguardingPageMetaDto;
+  factory EmploymentSafeguardingPageMetaDto(
+          [void updates(EmploymentSafeguardingPageMetaDtoBuilder b)]) =
+      _$EmploymentSafeguardingPageMetaDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EmploymentSafeguardingPageMetaDtoBuilder b) => b;
@@ -53,7 +51,7 @@ class _$EmploymentSafeguardingPageMetaDtoSerializer
   @override
   final Iterable<Type> types = const [
     EmploymentSafeguardingPageMetaDto,
-    _$EmploymentSafeguardingPageMetaDto,
+    _$EmploymentSafeguardingPageMetaDto
   ];
 
   @override
@@ -94,11 +92,9 @@ class _$EmploymentSafeguardingPageMetaDtoSerializer
     EmploymentSafeguardingPageMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

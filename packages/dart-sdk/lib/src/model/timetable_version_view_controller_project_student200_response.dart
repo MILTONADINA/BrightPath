@@ -20,10 +20,8 @@ part 'timetable_version_view_controller_project_student200_response.g.dart';
 @BuiltValue()
 abstract class TimetableVersionViewControllerProjectStudent200Response
     implements
-        Built<
-          TimetableVersionViewControllerProjectStudent200Response,
-          TimetableVersionViewControllerProjectStudent200ResponseBuilder
-        > {
+        Built<TimetableVersionViewControllerProjectStudent200Response,
+            TimetableVersionViewControllerProjectStudent200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,30 @@ abstract class TimetableVersionViewControllerProjectStudent200Response
 
   TimetableVersionViewControllerProjectStudent200Response._();
 
-  factory TimetableVersionViewControllerProjectStudent200Response([
-    void updates(
-      TimetableVersionViewControllerProjectStudent200ResponseBuilder b,
-    ),
-  ]) = _$TimetableVersionViewControllerProjectStudent200Response;
+  factory TimetableVersionViewControllerProjectStudent200Response(
+      [void updates(
+          TimetableVersionViewControllerProjectStudent200ResponseBuilder
+              b)]) = _$TimetableVersionViewControllerProjectStudent200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TimetableVersionViewControllerProjectStudent200ResponseBuilder b,
-  ) => b;
+          TimetableVersionViewControllerProjectStudent200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TimetableVersionViewControllerProjectStudent200Response>
-  get serializer =>
-      _$TimetableVersionViewControllerProjectStudent200ResponseSerializer();
+      get serializer =>
+          _$TimetableVersionViewControllerProjectStudent200ResponseSerializer();
 }
 
 class _$TimetableVersionViewControllerProjectStudent200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TimetableVersionViewControllerProjectStudent200Response
-        > {
+            TimetableVersionViewControllerProjectStudent200Response> {
   @override
   final Iterable<Type> types = const [
     TimetableVersionViewControllerProjectStudent200Response,
-    _$TimetableVersionViewControllerProjectStudent200Response,
+    _$TimetableVersionViewControllerProjectStudent200Response
   ];
 
   @override
@@ -107,11 +103,9 @@ class _$TimetableVersionViewControllerProjectStudent200ResponseSerializer
     TimetableVersionViewControllerProjectStudent200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +114,7 @@ class _$TimetableVersionViewControllerProjectStudent200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TimetableVersionViewControllerProjectStudent200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

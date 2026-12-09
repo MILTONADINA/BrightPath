@@ -20,10 +20,8 @@ part 'tertiary_attendance_decisions_controller_projection200_response.g.dart';
 @BuiltValue()
 abstract class TertiaryAttendanceDecisionsControllerProjection200Response
     implements
-        Built<
-          TertiaryAttendanceDecisionsControllerProjection200Response,
-          TertiaryAttendanceDecisionsControllerProjection200ResponseBuilder
-        > {
+        Built<TertiaryAttendanceDecisionsControllerProjection200Response,
+            TertiaryAttendanceDecisionsControllerProjection200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,32 +36,32 @@ abstract class TertiaryAttendanceDecisionsControllerProjection200Response
 
   TertiaryAttendanceDecisionsControllerProjection200Response._();
 
-  factory TertiaryAttendanceDecisionsControllerProjection200Response([
-    void updates(
-      TertiaryAttendanceDecisionsControllerProjection200ResponseBuilder b,
-    ),
-  ]) = _$TertiaryAttendanceDecisionsControllerProjection200Response;
+  factory TertiaryAttendanceDecisionsControllerProjection200Response(
+          [void updates(
+              TertiaryAttendanceDecisionsControllerProjection200ResponseBuilder
+                  b)]) =
+      _$TertiaryAttendanceDecisionsControllerProjection200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    TertiaryAttendanceDecisionsControllerProjection200ResponseBuilder b,
-  ) => b;
+          TertiaryAttendanceDecisionsControllerProjection200ResponseBuilder
+              b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<TertiaryAttendanceDecisionsControllerProjection200Response>
-  get serializer =>
-      _$TertiaryAttendanceDecisionsControllerProjection200ResponseSerializer();
+      get serializer =>
+          _$TertiaryAttendanceDecisionsControllerProjection200ResponseSerializer();
 }
 
 class _$TertiaryAttendanceDecisionsControllerProjection200ResponseSerializer
     implements
         PrimitiveSerializer<
-          TertiaryAttendanceDecisionsControllerProjection200Response
-        > {
+            TertiaryAttendanceDecisionsControllerProjection200Response> {
   @override
   final Iterable<Type> types = const [
     TertiaryAttendanceDecisionsControllerProjection200Response,
-    _$TertiaryAttendanceDecisionsControllerProjection200Response,
+    _$TertiaryAttendanceDecisionsControllerProjection200Response
   ];
 
   @override
@@ -107,11 +105,9 @@ class _$TertiaryAttendanceDecisionsControllerProjection200ResponseSerializer
     TertiaryAttendanceDecisionsControllerProjection200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -120,7 +116,7 @@ class _$TertiaryAttendanceDecisionsControllerProjection200ResponseSerializer
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
     required TertiaryAttendanceDecisionsControllerProjection200ResponseBuilder
-    result,
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {

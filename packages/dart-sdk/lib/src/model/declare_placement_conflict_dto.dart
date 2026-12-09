@@ -32,9 +32,9 @@ abstract class DeclarePlacementConflictDto
 
   DeclarePlacementConflictDto._();
 
-  factory DeclarePlacementConflictDto([
-    void updates(DeclarePlacementConflictDtoBuilder b),
-  ]) = _$DeclarePlacementConflictDto;
+  factory DeclarePlacementConflictDto(
+          [void updates(DeclarePlacementConflictDtoBuilder b)]) =
+      _$DeclarePlacementConflictDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(DeclarePlacementConflictDtoBuilder b) => b;
@@ -49,7 +49,7 @@ class _$DeclarePlacementConflictDtoSerializer
   @override
   final Iterable<Type> types = const [
     DeclarePlacementConflictDto,
-    _$DeclarePlacementConflictDto,
+    _$DeclarePlacementConflictDto
   ];
 
   @override
@@ -83,11 +83,9 @@ class _$DeclarePlacementConflictDtoSerializer
     DeclarePlacementConflictDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

@@ -49,9 +49,9 @@ abstract class ClinicalObligationView
 
   ClinicalObligationView._();
 
-  factory ClinicalObligationView([
-    void updates(ClinicalObligationViewBuilder b),
-  ]) = _$ClinicalObligationView;
+  factory ClinicalObligationView(
+          [void updates(ClinicalObligationViewBuilder b)]) =
+      _$ClinicalObligationView;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ClinicalObligationViewBuilder b) => b;
@@ -66,7 +66,7 @@ class _$ClinicalObligationViewSerializer
   @override
   final Iterable<Type> types = const [
     ClinicalObligationView,
-    _$ClinicalObligationView,
+    _$ClinicalObligationView
   ];
 
   @override
@@ -125,11 +125,9 @@ class _$ClinicalObligationViewSerializer
     ClinicalObligationView object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

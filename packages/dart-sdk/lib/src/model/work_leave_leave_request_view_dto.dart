@@ -25,10 +25,8 @@ part 'work_leave_leave_request_view_dto.g.dart';
 @BuiltValue()
 abstract class WorkLeaveLeaveRequestViewDto
     implements
-        Built<
-          WorkLeaveLeaveRequestViewDto,
-          WorkLeaveLeaveRequestViewDtoBuilder
-        > {
+        Built<WorkLeaveLeaveRequestViewDto,
+            WorkLeaveLeaveRequestViewDtoBuilder> {
   @BuiltValueField(wireName: r'id')
   String get id;
 
@@ -63,9 +61,9 @@ abstract class WorkLeaveLeaveRequestViewDto
 
   WorkLeaveLeaveRequestViewDto._();
 
-  factory WorkLeaveLeaveRequestViewDto([
-    void updates(WorkLeaveLeaveRequestViewDtoBuilder b),
-  ]) = _$WorkLeaveLeaveRequestViewDto;
+  factory WorkLeaveLeaveRequestViewDto(
+          [void updates(WorkLeaveLeaveRequestViewDtoBuilder b)]) =
+      _$WorkLeaveLeaveRequestViewDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WorkLeaveLeaveRequestViewDtoBuilder b) => b;
@@ -80,7 +78,7 @@ class _$WorkLeaveLeaveRequestViewDtoSerializer
   @override
   final Iterable<Type> types = const [
     WorkLeaveLeaveRequestViewDto,
-    _$WorkLeaveLeaveRequestViewDto,
+    _$WorkLeaveLeaveRequestViewDto
   ];
 
   @override
@@ -148,11 +146,9 @@ class _$WorkLeaveLeaveRequestViewDtoSerializer
     WorkLeaveLeaveRequestViewDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(
@@ -205,9 +201,8 @@ class _$WorkLeaveLeaveRequestViewDtoSerializer
         case r'state':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              WorkLeaveLeaveRequestViewDtoStateEnum,
-            ),
+            specifiedType:
+                const FullType(WorkLeaveLeaveRequestViewDtoStateEnum),
           ) as WorkLeaveLeaveRequestViewDtoStateEnum;
           result.state = valueDes;
           break;

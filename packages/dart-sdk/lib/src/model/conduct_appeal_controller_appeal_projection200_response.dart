@@ -20,10 +20,8 @@ part 'conduct_appeal_controller_appeal_projection200_response.g.dart';
 @BuiltValue()
 abstract class ConductAppealControllerAppealProjection200Response
     implements
-        Built<
-          ConductAppealControllerAppealProjection200Response,
-          ConductAppealControllerAppealProjection200ResponseBuilder
-        > {
+        Built<ConductAppealControllerAppealProjection200Response,
+            ConductAppealControllerAppealProjection200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
@@ -38,30 +36,30 @@ abstract class ConductAppealControllerAppealProjection200Response
 
   ConductAppealControllerAppealProjection200Response._();
 
-  factory ConductAppealControllerAppealProjection200Response([
-    void updates(ConductAppealControllerAppealProjection200ResponseBuilder b),
-  ]) = _$ConductAppealControllerAppealProjection200Response;
+  factory ConductAppealControllerAppealProjection200Response(
+          [void updates(
+              ConductAppealControllerAppealProjection200ResponseBuilder b)]) =
+      _$ConductAppealControllerAppealProjection200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ConductAppealControllerAppealProjection200ResponseBuilder b,
-  ) => b;
+          ConductAppealControllerAppealProjection200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<ConductAppealControllerAppealProjection200Response>
-  get serializer =>
-      _$ConductAppealControllerAppealProjection200ResponseSerializer();
+      get serializer =>
+          _$ConductAppealControllerAppealProjection200ResponseSerializer();
 }
 
 class _$ConductAppealControllerAppealProjection200ResponseSerializer
     implements
         PrimitiveSerializer<
-          ConductAppealControllerAppealProjection200Response
-        > {
+            ConductAppealControllerAppealProjection200Response> {
   @override
   final Iterable<Type> types = const [
     ConductAppealControllerAppealProjection200Response,
-    _$ConductAppealControllerAppealProjection200Response,
+    _$ConductAppealControllerAppealProjection200Response
   ];
 
   @override
@@ -104,11 +102,9 @@ class _$ConductAppealControllerAppealProjection200ResponseSerializer
     ConductAppealControllerAppealProjection200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

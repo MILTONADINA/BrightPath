@@ -27,9 +27,9 @@ abstract class CreateEmploymentAppealDto
 
   CreateEmploymentAppealDto._();
 
-  factory CreateEmploymentAppealDto([
-    void updates(CreateEmploymentAppealDtoBuilder b),
-  ]) = _$CreateEmploymentAppealDto;
+  factory CreateEmploymentAppealDto(
+          [void updates(CreateEmploymentAppealDtoBuilder b)]) =
+      _$CreateEmploymentAppealDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateEmploymentAppealDtoBuilder b) => b;
@@ -44,7 +44,7 @@ class _$CreateEmploymentAppealDtoSerializer
   @override
   final Iterable<Type> types = const [
     CreateEmploymentAppealDto,
-    _$CreateEmploymentAppealDto,
+    _$CreateEmploymentAppealDto
   ];
 
   @override
@@ -73,11 +73,9 @@ class _$CreateEmploymentAppealDtoSerializer
     CreateEmploymentAppealDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

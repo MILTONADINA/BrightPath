@@ -44,9 +44,9 @@ abstract class UpdateOnboardingStateDto
 
   UpdateOnboardingStateDto._();
 
-  factory UpdateOnboardingStateDto([
-    void updates(UpdateOnboardingStateDtoBuilder b),
-  ]) = _$UpdateOnboardingStateDto;
+  factory UpdateOnboardingStateDto(
+          [void updates(UpdateOnboardingStateDtoBuilder b)]) =
+      _$UpdateOnboardingStateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateOnboardingStateDtoBuilder b) => b;
@@ -61,7 +61,7 @@ class _$UpdateOnboardingStateDtoSerializer
   @override
   final Iterable<Type> types = const [
     UpdateOnboardingStateDto,
-    _$UpdateOnboardingStateDto,
+    _$UpdateOnboardingStateDto
   ];
 
   @override
@@ -115,11 +115,9 @@ class _$UpdateOnboardingStateDtoSerializer
     UpdateOnboardingStateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(
-      serializers,
-      object,
-      specifiedType: specifiedType,
-    ).toList();
+    return _serializeProperties(serializers, object,
+            specifiedType: specifiedType)
+        .toList();
   }
 
   void _deserializeProperties(

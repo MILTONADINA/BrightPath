@@ -33,6 +33,7 @@ import {
   withoutSubmittedValues,
 } from '../ux/ux-error-recovery.helper';
 import { fallbackCodeForStatus } from './side-state-code.helper';
+import { logRefusal } from './refusal-log.helper';
 import { isExplicitDevelopmentOrTest } from '../runtime-environment';
 import { requestMachineClass } from '../machine-route.helper';
 import { answerMachineRefusal } from '../machine-refusal.helper';
@@ -238,6 +239,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
       message = 'An unexpected error occurred. Please try again later.';
       details = null;
     }
+
+    // AE-U2: guard-stage refusals never reach an interceptor; log them here.
+    logRefusal(this.logger, request, status, code);
 
     // Forward 5xx (unexpected) errors to Sentry for alerting.
     // `status` is narrowed to an HttpStatus enum value by the assignments

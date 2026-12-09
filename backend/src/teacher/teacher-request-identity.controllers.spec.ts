@@ -8,6 +8,7 @@ import {
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { TeacherActivityController } from './teacher-activity.controller';
 import { TeacherAnalyticsController } from './teacher-analytics.controller';
+import { TeacherParentsController } from './teacher-parents.controller';
 import { TeacherAssessmentReadsController } from './teacher-assessment-reads.controller';
 import { TeacherAssessmentsController } from './teacher-assessments.controller';
 import { TeacherClassCountsController } from './teacher-class-counts.controller';
@@ -31,7 +32,6 @@ const CASES: ReadonlyArray<
       'getAnalyticsClasses',
       'getAnalyticsPerformance',
       'getAssignmentStats',
-      'getAllParents',
       'getParentsByIds',
       'getTeacherStudents',
       'getLMSStats',
@@ -40,13 +40,15 @@ const CASES: ReadonlyArray<
       'getAnalyticsClasses',
       'getAnalyticsPerformance',
       'getAssignmentStats',
-      'getAllParents',
       'getParentsByIds',
       'getTeacherStudents',
       'getLMSStats',
       'getTeacherMaterials',
     ],
   ],
+  // AE-03: `GET /teacher/parents` moved here from TeacherAnalyticsController
+  // (at its line cap); the same tenant and actor refusals apply to it.
+  [TeacherParentsController, ['getAllParents'], ['getAllParents']],
   [
     TeacherAssessmentReadsController,
     ['getAssessments', 'getAssessmentDetail', 'getTermAssessments'],

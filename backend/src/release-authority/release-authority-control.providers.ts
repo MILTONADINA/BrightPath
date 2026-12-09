@@ -12,16 +12,28 @@ import {
   type OperatorSessionSource,
 } from './release-authority-operator-session.adapter';
 import { ReleaseAuthorityStore } from './release-authority-store.service';
+import { bootControlContextSource } from './release-authority-control-context.helper';
+import {
+  RELEASE_AUTHORITY_BOOT,
+  type ReleaseAuthorityBootSource,
+} from './release-authority-gate.helper';
+import { releaseControlRuntimeRefusal } from './release-control-runtime-admission.helper';
 
 /**
  * D-CP-2/D-CP-6: where a live, server-owned operator session and the verified
  * boot context come from. Replacing the default is a boot-path change owned by
  * the release authority itself, never a request field or an environment
  * switch. The adapter (`OperatorSessionControlAuthority`) is installed only
- * when BOTH sources below are registered in this module. None is registered
- * today (the operator-session elevation purposes are a closed catalogue that
- * has no release-authority purpose yet), so the default answers "no session"
- * and nothing widens.
+ * when BOTH sources below are registered in this module AND the runtime is a
+ * verified practice runtime (release-control-runtime-admission.helper.ts;
+ * production refuses until the owner signs ADR-007 Amendment 4). Only the control
+ * context source is registered: it is derived from the verified boot
+ * installation (release-authority-control-context.helper.ts). The operator
+ * session source is NOT registered: the closed elevation-purpose catalogue has
+ * no release-authority purpose and no accepted source maps the owner to a
+ * session principal (owner decisions OD-RUNTIME-1/2 in
+ * docs/evidence/release-control-runtime-20261208.md), so the default answers
+ * "no session" and nothing widens.
  */
 export const RELEASE_AUTHORITY_OPERATOR_SESSION_SOURCE = Symbol(
   'RELEASE_AUTHORITY_OPERATOR_SESSION_SOURCE',
@@ -43,6 +55,24 @@ export function controlAuthorityFrom(
     : uninstalledControlAuthority();
 }
 
+/**
+ * CTO-RELEASE-CONTROL-PROPOSAL-001: even with both sources registered, the
+ * adapter is installed only where releaseControlRuntimeRefusal answers null:
+ * a verified practice runtime on a marked practice target, or (never today)
+ * the owner's signed acceptance of ADR-007 Amendment 4. A production boot, an
+ * unverified boot and a practice policy outside its target stay uninstalled.
+ */
+export function runtimeControlAuthority(
+  sessions: OperatorSessionSource | null | undefined,
+  contexts: ControlContextSource | null | undefined,
+  boot: ReleaseAuthorityBootSource,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): ControlAuthority {
+  return releaseControlRuntimeRefusal(boot, env) === null
+    ? controlAuthorityFrom(sessions, contexts)
+    : uninstalledControlAuthority();
+}
+
 /** Fail-closed default: no session and no boot context can be resolved. */
 export function uninstalledControlAuthority(): ControlAuthority {
   return {
@@ -59,6 +89,12 @@ export function uninstalledControlAuthority(): ControlAuthority {
 export function releaseAuthorityControlProviders(): Provider[] {
   return [
     {
+      provide: RELEASE_AUTHORITY_CONTROL_CONTEXT_SOURCE,
+      inject: [RELEASE_AUTHORITY_BOOT],
+      useFactory: (boot: ReleaseAuthorityBootSource) =>
+        bootControlContextSource(boot),
+    },
+    {
       provide: RELEASE_AUTHORITY_CONTROL_AUTHORITY,
       inject: [
         {
@@ -66,8 +102,13 @@ export function releaseAuthorityControlProviders(): Provider[] {
           optional: true,
         },
         { token: RELEASE_AUTHORITY_CONTROL_CONTEXT_SOURCE, optional: true },
+        RELEASE_AUTHORITY_BOOT,
       ],
-      useFactory: controlAuthorityFrom,
+      useFactory: (
+        sessions: OperatorSessionSource | null | undefined,
+        contexts: ControlContextSource | null | undefined,
+        boot: ReleaseAuthorityBootSource,
+      ) => runtimeControlAuthority(sessions, contexts, boot),
     },
     {
       provide: ReleaseAuthorityControlService,

@@ -4,6 +4,10 @@ import { TeacherClassesService } from './teacher-classes.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { assertCallerOwnsClass } from './teacher-class-ownership';
 import type { TeacherCaller } from './teacher-caller';
+import {
+  guardianPage,
+  type ParentsPageRequest,
+} from './teacher-parents-page.helper';
 import { loadTeacherAnalyticsPerformance } from './teacher-parent-analytics.helper';
 
 @Injectable()
@@ -121,10 +125,16 @@ export class TeacherParentsService {
     return this.guardiansForStudents(studentIds, tenantId);
   }
 
+  /**
+   * With `page` (the HTTP route always passes one) the answer is one bounded,
+   * id-ordered page of guardians (AE-03); without it, the complete set for
+   * internal callers (INV-TRUTH-004).
+   */
   async getAllParents(
     userId: string,
     tenantId: string,
     caller: TeacherCaller = { userId, roles: ['teacher'] },
+    page?: ParentsPageRequest,
   ) {
     const classIds = await this.classesService.getParentAudienceClassIds(
       userId,
@@ -132,6 +142,7 @@ export class TeacherParentsService {
       caller,
     );
     const studentIds = await this.enrolledStudentIds(classIds, tenantId);
+    if (page) return guardianPage(this.prisma, studentIds, tenantId, page);
     return this.guardiansForStudents(studentIds, tenantId);
   }
 

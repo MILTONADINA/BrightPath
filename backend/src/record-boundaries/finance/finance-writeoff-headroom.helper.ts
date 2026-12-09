@@ -4,6 +4,7 @@ import { ErrorCode } from '../../common/errors/error-codes';
 import type { ActorOrganizationScope } from '../../common/organization-scope.helper';
 import { requireExplicitCurrency } from '../../finance/currency-default';
 import { decimalFromUnknown } from '../../finance/exact-decimal.helper';
+import { computeObligationHeadroom } from '../../finance-collection/ledger/ledger-headroom.helper';
 import { lockAndAssertInvoiceRelations } from '../../finance/finance-exact-relation-guard.helper';
 import { invoiceOrganizationWhere } from '../../finance/finance-organization-scope.helper';
 import {
@@ -114,8 +115,10 @@ export async function approvedWriteoffTotal(
 
 /**
  * Remaining write-off headroom of a locked obligation, in its own currency:
- * total − settled (payments and applied credits, both carried in amount_paid)
- * − approved write-offs. Exact Decimal; never negative headroom is admitted.
+ * the ONE shared obligation headroom (total − recorded paid − net ledger
+ * allocations − credits − waivers − committed aid, INV-MONEY-043) − approved
+ * write-offs. A write-off can never spend value that aid, a credit or a waiver
+ * already consumed (B65-C2). Exact Decimal; never negative headroom is admitted.
  */
 export async function writeoffHeadroom(
   tx: RecordBoundaryDb,
@@ -129,7 +132,14 @@ export async function writeoffHeadroom(
     tenantId,
     excludeWriteoffId,
   );
-  return obligation.totalAmount.minus(obligation.amountPaid).minus(approved);
+  const shared = await computeObligationHeadroom(tx, {
+    tenantId,
+    organizationId: obligation.organizationId,
+    obligationId: obligation.invoiceId,
+    total: obligation.totalAmount,
+    amountPaid: obligation.amountPaid,
+  });
+  return shared.headroom.minus(approved);
 }
 
 /** Validate status, currency and amount of a decision against a locked obligation. */

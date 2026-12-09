@@ -283,8 +283,13 @@ describe('PostgresThrottlerStorage', () => {
     Object.assign(process.env, settings);
     jest.useFakeTimers().setSystemTime(new Date('2026-08-17T10:00:59.900Z'));
     const table = fakeRateLimitTable();
+    // Increments run on the table twin; the read-only statements of the
+    // familiar-address and rolling-ceiling reads find nothing (no marker, an
+    // empty previous bucket), which is what a first-time stranger sees.
     queryRaw.mockImplementation((sql: Prisma.Sql) =>
-      Promise.resolve(table.run(sql)),
+      Promise.resolve(
+        sql.strings.join('').includes('limiter_lock') ? table.run(sql) : [],
+      ),
     );
     const guard = new LoginBudgetGuard(storage);
     const setHeader = jest.fn();

@@ -122,7 +122,7 @@ function verifyBuildArtifact({
 function main() {
   const edgeGuard = spawnSync(
     process.execPath,
-    [resolve(__dirname, '../../scripts/check-first-release-no-edge.mjs')],
+    [resolve(__dirname, 'check-first-release-no-edge.mjs')],
     { stdio: 'inherit' },
   );
   if (edgeGuard.error || edgeGuard.status !== 0) {

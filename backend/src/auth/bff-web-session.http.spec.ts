@@ -1070,10 +1070,18 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
           if (!(sql?.sql ?? '').includes('auth_abuse_budgets')) {
             return [{ id: userId }];
           }
-          const key = `${String(sql.values?.[1])}|${String(sql.values?.[0])}`;
+          const key = String(sql.values?.[0]);
           const next = (counts.get(key) ?? 0) + 1;
           counts.set(key, next);
           return [{ count: next }];
+        },
+      );
+      // Give-back twin of AuthAbuseBudgetService.release: floor at zero.
+      (prisma as { $executeRaw?: jest.Mock }).$executeRaw = jest.fn(
+        async (sql: { values?: unknown[] }) => {
+          const key = String(sql.values?.[0]);
+          counts.set(key, Math.max(0, (counts.get(key) ?? 0) - 1));
+          return 1;
         },
       );
     }
@@ -1138,10 +1146,12 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
     it('the address ceiling is the configured source budget, not a hard-coded tier', async () => {
       bindEnv({ AUTH_PASSWORD_LOGIN_SOURCE_LIMIT: '3' });
       await build(liveRuntime(), [], [], true);
+      // CTO-LOGIN-BUDGET-001 (changed expectation): wrong passwords spend the
+      // address budget; successful sign-ins are handed back.
       for (const email of ['a', 'b', 'c']) {
-        await login(`${email}@school.example`, password).expect(200);
+        await login(`${email}@school.example`, 'wrong-password').expect(401);
       }
-      await login('d@school.example', password).expect(429);
+      await login('d@school.example', 'wrong-password').expect(429);
       expect(providerStub.password).toHaveBeenCalledTimes(3);
     });
 
@@ -1154,14 +1164,31 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
       expect(providerStub.password).toHaveBeenCalledTimes(5);
     });
 
-    it('the global login ceiling still applies across distinct identifiers', async () => {
-      bindEnv({ AUTH_PASSWORD_LOGIN_GLOBAL_LIMIT: '3' });
+    // INV-SEC-123 (changed expectation): this single-address harness cannot
+    // reach the global ceiling any more, because the per-address budget is
+    // enforced below it and successes never consume. The multi-source proofs
+    // are in login-budget-abuse.spec.ts and bp-identity-password-001-fr-002.spec.ts;
+    // here the invariant is that a source budget at or above the global one is
+    // unconfigured and refuses every attempt before the provider.
+    it('a source ceiling at or above the global ceiling fails closed before the provider', async () => {
+      bindEnv({
+        AUTH_PASSWORD_LOGIN_GLOBAL_LIMIT: '3',
+        AUTH_PASSWORD_LOGIN_SOURCE_LIMIT: '3',
+      });
       await build(liveRuntime(), [], [], true);
-      for (const email of ['a', 'b', 'c']) {
-        await login(`${email}@school.example`, password).expect(200);
+      await login('a@school.example', password).expect(429);
+      expect(providerStub.password).not.toHaveBeenCalled();
+    });
+
+    it('CTO-LOGIN-BUDGET-001: successful sign-ins never consume the strict budget', async () => {
+      await build(liveRuntime(), [], [], true);
+      const statuses: number[] = [];
+      for (let i = 0; i < 8; i += 1) {
+        const response = await login('teacher@school.example', password);
+        statuses.push(response.status);
       }
-      await login('d@school.example', password).expect(429);
-      expect(providerStub.password).toHaveBeenCalledTimes(3);
+      // Eight successes in a row from one address: none may be refused by the strict budget.
+      expect(statuses).toEqual([200, 200, 200, 200, 200, 200, 200, 200]);
     });
   });
   // ADR-007 §7 (TRUST-R4): "A response of any of the three carries nothing
@@ -1208,6 +1235,8 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
       'surrogate-control',
       'x-content-type-options',
       'x-request-id',
+      // CTO-LOGIN-BUDGET-001: a throttled answer carries the true time left.
+      'retry-after',
       'set-cookie',
       'content-type',
       'content-length',

@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:brightpath_api/src/model/date.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -13,7 +14,8 @@ part 'update_invoice_dto.g.dart';
 ///
 /// Properties:
 /// * [status]
-/// * [amountPaid]
+/// * [amountPaid] - This field is refused; collection is recorded through the payment and receipt operations.
+/// * [dueDate]
 /// * [notes]
 @BuiltValue()
 abstract class UpdateInvoiceDto
@@ -22,8 +24,13 @@ abstract class UpdateInvoiceDto
   UpdateInvoiceDtoStatusEnum? get status;
   // enum statusEnum {  draft,  pending,  overdue,  };
 
+  /// This field is refused; collection is recorded through the payment and receipt operations.
+  @Deprecated('amountPaid has been deprecated')
   @BuiltValueField(wireName: r'amount_paid')
   String? get amountPaid;
+
+  @BuiltValueField(wireName: r'due_date')
+  Date? get dueDate;
 
   @BuiltValueField(wireName: r'notes')
   String? get notes;
@@ -66,6 +73,13 @@ class _$UpdateInvoiceDtoSerializer
       yield serializers.serialize(
         object.amountPaid,
         specifiedType: const FullType(String),
+      );
+    }
+    if (object.dueDate != null) {
+      yield r'due_date';
+      yield serializers.serialize(
+        object.dueDate,
+        specifiedType: const FullType(Date),
       );
     }
     if (object.notes != null) {
@@ -115,6 +129,13 @@ class _$UpdateInvoiceDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.amountPaid = valueDes;
+          break;
+        case r'due_date':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(Date),
+          ) as Date;
+          result.dueDate = valueDes;
           break;
         case r'notes':
           final valueDes = serializers.deserialize(

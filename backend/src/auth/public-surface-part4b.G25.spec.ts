@@ -322,7 +322,7 @@ describe('G2.5 part 4b public surface boundary proofs', () => {
       ]);
     });
 
-    it('recovery request: an unknown mailbox writes only the three issuance budget counters', async () => {
+    it('recovery request: an unknown mailbox writes only the four issuance budget counters', async () => {
       const db = await boot({
         controllers: [RecoveryController],
         providers: recoveryProviders,
@@ -334,16 +334,18 @@ describe('G2.5 part 4b public surface boundary proofs', () => {
           .set('Origin', ORIGIN)
           .send({ email: 'unknown@example.org' })
           .expect(202);
-        // FR-002 / FR-012: per-account, per-source and global counters.
+        // FR-002 / FR-012: per-(account, source), per-source, per-account
+        // ceiling and global counters (CTO-LOGIN-BUDGET-001, narrow to wide).
         const scopes = db.writes.map((w) =>
           (w.values ?? []).find(
             (v) => typeof v === 'string' && v.startsWith('recovery:'),
           ),
         );
-        expect(db.writes).toHaveLength(3);
+        expect(db.writes).toHaveLength(4);
         expect(scopes).toEqual([
-          'recovery:account',
+          'recovery:pair',
           'recovery:source',
+          'recovery:account',
           'recovery:global',
         ]);
       } finally {

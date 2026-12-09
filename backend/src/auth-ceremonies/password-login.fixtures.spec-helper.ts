@@ -32,6 +32,12 @@ export function sharedBudgetTable() {
   const seen: unknown[][] = [];
   let failing = false;
   const db = {
+    // Give-back twin of AuthAbuseBudgetService.release (count floored, row kept).
+    $executeRaw: (sql: { values?: unknown[] }) => {
+      const k = String((sql.values ?? [])[0]);
+      rows.set(k, Math.max(0, (rows.get(k) ?? 0) - 1));
+      return Promise.resolve(1);
+    },
     $queryRaw: (sql: { values?: unknown[] }) => {
       if (failing) return Promise.reject(new Error('connection reset'));
       const values = sql.values ?? [];

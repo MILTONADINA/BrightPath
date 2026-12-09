@@ -8,6 +8,10 @@ import {
   stripeDuplicatePendingPaymentRef,
   waitForWinningPendingPayment,
 } from './pending-payment-idempotency.helper';
+import {
+  committedAidHeadroomTables,
+  emptyObligationHeadroomTables,
+} from '../common/testing/empty-obligation-headroom.spec-helper';
 
 jest.mock('./finance-exact-relation-guard.helper', () => ({
   lockAndAssertInvoiceRelations: jest.fn().mockResolvedValue(undefined),
@@ -33,11 +37,13 @@ describe('invoice payment-attempt reservation', () => {
               status: invoice.status ?? 'pending',
               total_amount: invoice.total_amount,
               amount_paid: invoice.amount_paid,
+              organization_id: 'school-1',
             },
           ]
         : [];
     });
     prisma.$transaction = jest.fn((work: (tx: any) => unknown) => work(prisma));
+    Object.assign(prisma, emptyObligationHeadroomTables());
     return prisma;
   }
 
@@ -47,6 +53,7 @@ describe('invoice payment-attempt reservation', () => {
         findFirst: jest.fn().mockResolvedValue({
           total_amount: '100.00',
           amount_paid: '0.00',
+          organization_id: 'school-1',
         }),
       },
       payments: { findFirst: jest.fn().mockResolvedValue(null) },
@@ -80,6 +87,7 @@ describe('invoice payment-attempt reservation', () => {
         findFirst: jest.fn().mockResolvedValue({
           total_amount: '100.00',
           amount_paid: '0.00',
+          organization_id: 'school-1',
         }),
       },
       payments: { findFirst: jest.fn().mockResolvedValue(null) },
@@ -116,6 +124,7 @@ describe('invoice payment-attempt reservation', () => {
         findFirst: jest.fn().mockResolvedValue({
           total_amount: '100.00',
           amount_paid: '0.00',
+          organization_id: 'school-1',
         }),
       },
       payments: {
@@ -238,6 +247,7 @@ describe('invoice payment-attempt reservation', () => {
         findFirst: jest.fn().mockResolvedValue({
           total_amount: '100.00',
           amount_paid: '0.00',
+          organization_id: 'school-1',
         }),
       },
       payments: { findFirst: jest.fn().mockResolvedValue(null) },
@@ -274,6 +284,7 @@ describe('invoice payment-attempt reservation', () => {
         findFirst: jest.fn().mockResolvedValue({
           total_amount: '100.00',
           amount_paid: '100.00',
+          organization_id: 'school-1',
         }),
       },
       payments: { findFirst: jest.fn().mockResolvedValue(null) },
@@ -329,6 +340,7 @@ describe('invoice payment-attempt reservation', () => {
           status: 'paid',
           total_amount: '100.00',
           amount_paid: '100.00',
+          organization_id: 'school-1',
         }),
       },
       payments: { findFirst: jest.fn().mockResolvedValue(null) },
@@ -389,6 +401,7 @@ describe('invoice payment-attempt reservation', () => {
 
   it('rejects a malformed ambiguous Stripe marker under the invoice lock', async () => {
     const tx = {
+      ...emptyObligationHeadroomTables(),
       $queryRaw: jest
         .fn()
         .mockResolvedValueOnce([
@@ -396,6 +409,7 @@ describe('invoice payment-attempt reservation', () => {
             status: 'pending',
             total_amount: '100.00',
             amount_paid: '0.00',
+            organization_id: 'school-1',
           },
         ])
         .mockResolvedValueOnce([
@@ -429,11 +443,13 @@ describe('invoice payment-attempt reservation', () => {
 
   it('does not resume an ambiguous Stripe marker while a live payment exists', async () => {
     const tx = {
+      ...emptyObligationHeadroomTables(),
       $queryRaw: jest.fn().mockResolvedValue([
         {
           status: 'pending',
           total_amount: '100.00',
           amount_paid: '0.00',
+          organization_id: 'school-1',
         },
       ]),
       payments: {
@@ -455,5 +471,49 @@ describe('invoice payment-attempt reservation', () => {
     ).resolves.toBeNull();
     expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
     expect(tx.idempotency_keys.updateMany).not.toHaveBeenCalled();
+  });
+
+  // B65 sweep (INV-MONEY-043): the authoritative gate under the tenant finance
+  // lock and the invoice row lock counts committed aid, so a stale pre-lock
+  // balance can never put a provider charge above what is still owed.
+  describe('aid-aware reservation headroom', () => {
+    const lockedDb = () =>
+      Object.assign(
+        wireReservationDb({
+          invoices: {
+            findFirst: jest.fn().mockResolvedValue({
+              total_amount: '100.00',
+              amount_paid: '0.00',
+            }),
+          },
+          payments: { findFirst: jest.fn().mockResolvedValue(null) },
+          idempotency_keys: {
+            create: jest.fn().mockResolvedValue({}),
+            updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+            deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+          },
+        }),
+        committedAidHeadroomTables('KES', 8000n),
+      );
+
+    it('refuses 100.00 after 80.00 aid and releases the key it created', async () => {
+      const prisma = lockedDb();
+      await expect(
+        reserveInvoicePaymentAttempt(prisma, args),
+      ).resolves.toBeNull();
+      expect(prisma.idempotency_keys.deleteMany).toHaveBeenCalledTimes(1);
+    });
+
+    it('reserves the remaining 20.00', async () => {
+      await expect(
+        reserveInvoicePaymentAttempt(lockedDb(), { ...args, amount: '20.00' }),
+      ).resolves.not.toBeNull();
+    });
+
+    it('also refuses an ambiguous Stripe resume above the remaining headroom', async () => {
+      await expect(
+        resumeIndeterminateStripePaymentAttempt(lockedDb(), args),
+      ).resolves.toBeNull();
+    });
   });
 });

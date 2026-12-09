@@ -12,6 +12,7 @@ import {
 } from './auth/jwks-validation-flag.helper';
 import { captureValidatedSecrets } from './config/validated-secrets';
 import { assertPreGateCoversLoginAddressBudget } from './common/guards/login-address-ceiling.helper';
+import { assertLoginBudgetOrdering } from './common/guards/login-budget-boot.helper';
 
 const schema = Joi.object<Record<string, unknown>>({
   DATABASE_URL: Joi.string().required(),
@@ -61,6 +62,9 @@ export function validateAppEnv(
   assertPreGateCoversLoginAddressBudget(
     env as Record<string, string | undefined>,
   );
+  // INV-SEC-123: an address/source rate at or above its global rate would
+  // refuse every sign-in; production refuses to boot, development warns.
+  assertLoginBudgetOrdering(env as Record<string, string | undefined>);
   // F4 / AUTH-006: dual-validation is never permitted in a release-restricted runtime.
   assertJwksValidationPermitted(env as Record<string, string | undefined>);
   // FR-020: helpers read secrets only through this validated capture.

@@ -143,8 +143,17 @@ export function createProviderOperationFakePrisma() {
         t.rows.map((r) => ({ ...r })),
       ]),
     );
+  // B65-C3: reservations read the shared obligation headroom; seeded invoices
+  // carry no aid, credit, waiver or ledger allocation.
+  const emptySum = {
+    aggregate: () => Promise.resolve({ _sum: { amount: null } }),
+  };
   const fake = {
     ...tables,
+    ledger_allocations: emptySum,
+    ledger_adjustments: emptySum,
+    finance_waivers: emptySum,
+    aid_credits: { groupBy: () => Promise.resolve([]) },
     $executeRaw: raw,
     rawStatements,
     $transaction: async <T>(fn: (tx: unknown) => Promise<T>): Promise<T> => {

@@ -49,8 +49,7 @@ import {
  * Metadata) before the handler. No route here issues a session or a cookie.
  *
  * SkipIdempotency: anonymous callers would share one interceptor namespace;
- * replay safety is the link's own single-use CAS plus intent_id
- * reconciliation (a replay of the completed intent returns the same 200).
+ * replay safety is the link's single-use CAS plus intent_id reconciliation.
  */
 @ApiTags('Auth')
 @SkipSubscription()
@@ -79,9 +78,10 @@ export class RecoveryCeremonyController {
   @WebCeremonyApiErrors(400, 403, 429, 503)
   async startRecovery(
     @Body() dto: WebCeremonyRecoveryStartDto,
+    @Req() req: Request,
   ): Promise<WebCeremonyAcceptedDto> {
-    await this.live().recovery.startRecovery(dto.email);
-    // Same status and body for existing, unknown, disabled and throttled accounts.
+    await this.live().recovery.startRecovery(dto.email, req);
+    // Same status and body whether or not the account exists or is throttled.
     return { message: IDENTITY_OPAQUE_MESSAGE };
   }
 

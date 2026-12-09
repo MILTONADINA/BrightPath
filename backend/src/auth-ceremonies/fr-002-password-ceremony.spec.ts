@@ -105,12 +105,24 @@ describe('FR-002 password ceremony', () => {
   });
 
   describe('durable budgets (BP-BLUEPRINT-0113-R02)', () => {
-    it('charges identifier, source and global budgets before the provider call', async () => {
+    // CTO-LOGIN-BUDGET-001 (changed expectation): charges run narrow to wide,
+    // the strict budget is per (identifier, source) pair and the identifier is
+    // only a looser ceiling.
+    it('charges pair, source, identifier-ceiling and global budgets, narrow to wide, before the provider call', async () => {
       const seenScopes: string[] = [];
       const budgets = {
-        charge: async (_c: unknown, charges: Array<{ scope: string }>) => {
+        release: async () => undefined,
+        chargeOrdered: async (
+          _c: unknown,
+          charges: Array<{ scope: string }>,
+        ) => {
           charges.forEach((c) => seenScopes.push(c.scope));
-          return true;
+          return {
+            allowed: true,
+            retryAfterSeconds: null,
+            refusedAt: null,
+            tickets: [],
+          };
         },
       };
       const cfg = loadPasswordLoginBudgetConfig(PASSWORD_BUDGET_ENV);
@@ -119,8 +131,9 @@ describe('FR-002 password ceremony', () => {
         '10.0.0.1',
       );
       expect(seenScopes).toEqual([
-        'password-login:identifier',
+        'password-login:pair',
         'password-login:source',
+        'password-login:identifier-ceiling',
         'password-login:global',
       ]);
     });
@@ -171,7 +184,7 @@ describe('FR-002 password ceremony', () => {
       await expect(
         guard.canActivate(httpCtx({ body, ip: '10.0.0.1' })),
       ).resolves.toBe(true);
-      expect(t.seen).toHaveLength(3);
+      expect(t.seen).toHaveLength(4);
     });
 
     it('is wired onto the BFF login route', () => {

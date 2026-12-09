@@ -10,6 +10,7 @@ import {
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { PasswordPolicy } from '../password-policy';
+import { clientAddressKey } from '../../common/guards/client-address-key.helper';
 import { linkPurpose, type LinkCeremony } from './ceremony-catalogue';
 import { isCeremonyToken } from './ceremony-digest.helper';
 import {
@@ -63,6 +64,12 @@ export interface RecoveryCeremonyDeps {
    */
   readonly reconcileProviderSessions: (userId: string) => Promise<unknown>;
   readonly signals: CeremonySignalSink;
+  /**
+   * Called once a PASSWORD recovery is completed (link consumed): lifts the
+   * account-wide sign-in ceiling for unfamiliar addresses (INV-SEC-123). Its
+   * failure never changes the recovery outcome.
+   */
+  readonly afterRecovery?: (userId: string) => Promise<unknown>;
   /** Exact allowed portal origin (BFF_PORTAL_ORIGIN). */
   readonly origin: string;
   readonly now?: () => number;
@@ -109,12 +116,19 @@ export class RecoveryCeremony {
     }
   }
 
-  async startRecovery(email: string): Promise<void> {
+  async startRecovery(
+    email: string,
+    req?: Parameters<typeof clientAddressKey>[0],
+  ): Promise<void> {
     const userId = await this.identity(email);
     if (userId === null) return;
     // Work after this point happens only for existing accounts; its outcome
     // and latency must not reach the response, so it is detached.
-    void this.issueAndDeliver(userId, 'PASSWORD_RECOVERY');
+    void this.issueAndDeliver(
+      userId,
+      'PASSWORD_RECOVERY',
+      req ? clientAddressKey(req) : undefined,
+    );
   }
 
   /** Invitation helper for the user-management feature (no route here). */
@@ -125,6 +139,7 @@ export class RecoveryCeremony {
   private async issueAndDeliver(
     userId: string,
     ceremony: LinkCeremony,
+    source?: string,
   ): Promise<void> {
     try {
       const issued = await this.deps.links.issue(
@@ -132,6 +147,7 @@ export class RecoveryCeremony {
         ceremony,
         this.deps.origin,
         this.now(),
+        source,
       );
       if (!issued) {
         this.deps.signals.emit({
@@ -274,6 +290,9 @@ export class RecoveryCeremony {
       // The winning call of this intent ends the provider sessions; this one
       // must not end a session opened after that completion.
       return;
+    }
+    if (ceremony === 'PASSWORD_RECOVERY') {
+      await this.deps.afterRecovery?.(claim.userId).catch(() => undefined);
     }
     await this.revokeProviderSessions(ceremony, claim.userId, claim.linkId);
   }

@@ -5,6 +5,10 @@
  * AbuseBudgetService with a fake HTTP request/response.
  */
 import { Reflector } from '@nestjs/core';
+import {
+  prismaSqlDouble,
+  mockPrismaTransaction,
+} from '../testing/prisma-sql.spec-helper';
 import type { ExecutionContext } from '@nestjs/common';
 import { ProductionSignalService } from '../../audit/production-signal.service';
 import { AbuseBudgetService } from './abuse-budget.service';
@@ -23,34 +27,42 @@ export const BUDGET_NOW = 1_800_000_000_000;
 /** Conditional-upsert double: `count + cost <= limit` or no row returned. */
 export function budgetCounterStore() {
   let counters = new Map<string, number>();
-  const prisma = {
-    $transaction: async (fn: (tx: unknown) => Promise<unknown>) => {
-      const snapshot = new Map(counters);
-      const tx = {
-        $queryRaw: (sql: { values: unknown[] }) => {
-          const [key, start, cost, , , limit] = sql.values as [
-            string,
-            Date,
-            number,
-            Date,
-            string | null,
-            number,
-          ];
-          const id = `${key}|${start.getTime()}`;
-          const next = (counters.get(id) ?? 0) + cost;
-          if (counters.has(id) && next > limit) return Promise.resolve([]);
-          counters.set(id, next);
-          return Promise.resolve([{ count: next }]);
-        },
-      };
-      try {
-        return await fn(tx);
-      } catch (error) {
-        counters = snapshot;
-        throw error;
+  const prisma = prismaSqlDouble(
+    () => [],
+    // Give-back twin of AbuseBudgetService.release (floored at zero).
+    (sql) => {
+      const [cost, key, start] = sql.values as [number, string, Date];
+      const id = `${key}|${start.getTime()}`;
+      if (counters.has(id)) {
+        counters.set(id, Math.max((counters.get(id) ?? 0) - cost, 0));
       }
+      return 1;
     },
-  };
+  );
+  const tx = prismaSqlDouble((sql) => {
+    const [key, start, cost, , , limit] = sql.values as [
+      string,
+      Date,
+      number,
+      Date,
+      string | null,
+      number,
+    ];
+    const id = `${key}|${start.getTime()}`;
+    const next = (counters.get(id) ?? 0) + cost;
+    if (counters.has(id) && next > limit) return [];
+    counters.set(id, next);
+    return [{ count: next }];
+  });
+  mockPrismaTransaction(prisma, async (fn) => {
+    const snapshot = new Map(counters);
+    try {
+      return await fn(tx);
+    } catch (error) {
+      counters = snapshot;
+      throw error;
+    }
+  });
   return { prisma, rows: () => counters };
 }
 
@@ -69,11 +81,7 @@ export function budgetGuardHarness(
 ) {
   const store = budgetCounterStore();
   const signals = new ProductionSignalService();
-  const service = new AbuseBudgetService(
-    store.prisma as never,
-    signals,
-    config,
-  );
+  const service = new AbuseBudgetService(store.prisma, signals, config);
   class FixedClockGuard extends AbuseBudgetGuard {
     protected now(): number {
       return nowMs;

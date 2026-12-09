@@ -17,6 +17,7 @@ import { lockAndAssertInvoiceRelations } from './finance-exact-relation-guard.he
 import { requireExplicitCurrency } from './currency-default';
 import { minorUnitsFromMoney } from './exact-decimal.helper';
 import { financeForbidden } from './finance-refusal';
+import { chargeableBalance } from './finance-chargeable-balance.helper';
 
 export interface ChargeContext {
   studentId: string;
@@ -25,6 +26,37 @@ export interface ChargeContext {
   currency: string;
   /** FR-021: the invoice being settled, for the per-item payer check. */
   invoiceId?: string;
+}
+
+const INVOICE_CHARGE_SELECT = {
+  student_id: true,
+  total_amount: true,
+  amount_paid: true,
+  currency: true,
+  status: true,
+  organization_id: true,
+  students: { select: { organization_id: true } },
+} as const;
+
+/** The chargeable balance: shared obligation headroom, aid included. */
+function balanceOf(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  invoiceId: string,
+  inv: {
+    total_amount: Prisma.Decimal.Value | null;
+    amount_paid: Prisma.Decimal.Value | null;
+    organization_id: string | null;
+    students?: { organization_id: string | null } | null;
+  },
+): Promise<Prisma.Decimal> {
+  return chargeableBalance(tx, {
+    tenantId,
+    invoiceId,
+    organizationId: inv.organization_id ?? inv.students?.organization_id,
+    totalAmount: inv.total_amount,
+    amountPaid: inv.amount_paid,
+  });
 }
 
 /**
@@ -48,35 +80,28 @@ export async function resolveChargeContext(
   tenantId: string,
   invoiceId: string,
 ): Promise<ChargeContext | null> {
-  const inv = await readFinanceCohortSnapshot(
+  const snapshot = await readFinanceCohortSnapshot(
     prisma,
     {
       tenantId,
       context: 'Gateway invoice charge lookup',
       invoiceFilter: Prisma.sql`AND integrity_base_invoice.id = ${invoiceId}::uuid`,
     },
-    (tx) =>
-      tx.invoices.findFirst({
+    async (tx) => {
+      const row = await tx.invoices.findFirst({
         where: { id: invoiceId, tenant_id: tenantId, deleted_at: null },
-        select: {
-          student_id: true,
-          total_amount: true,
-          amount_paid: true,
-          currency: true,
-          status: true,
-          organization_id: true,
-        },
-      }),
+        select: INVOICE_CHARGE_SELECT,
+      });
+      // Only a payable invoice needs its (aid-aware) balance computed.
+      return row &&
+        PAYABLE_INVOICE_STATUSES.has(normalizeInvoiceStatus(row.status))
+        ? { row, balance: await balanceOf(tx, tenantId, invoiceId, row) }
+        : null;
+    },
   );
-  if (!inv) return null;
   // Non-payable invoices are unresolvable to callers, including draft/unknown.
-  if (!PAYABLE_INVOICE_STATUSES.has(normalizeInvoiceStatus(inv.status))) {
-    return null;
-  }
-  const balance = Prisma.Decimal.max(
-    new Prisma.Decimal(inv.total_amount ?? 0).minus(inv.amount_paid ?? 0),
-    0,
-  );
+  if (!snapshot) return null;
+  const { row: inv, balance } = snapshot;
   return {
     studentId: inv.student_id,
     organizationId: inv.organization_id ?? null,
@@ -106,14 +131,7 @@ export async function resolveLockedChargeContext(
   });
   const inv = await tx.invoices.findFirst({
     where: { id: invoiceId, tenant_id: tenantId, deleted_at: null },
-    select: {
-      student_id: true,
-      total_amount: true,
-      amount_paid: true,
-      currency: true,
-      status: true,
-      organization_id: true,
-    },
+    select: INVOICE_CHARGE_SELECT,
   });
   if (
     !inv ||
@@ -124,10 +142,7 @@ export async function resolveLockedChargeContext(
   return {
     studentId: inv.student_id,
     organizationId: inv.organization_id ?? null,
-    balance: Prisma.Decimal.max(
-      new Prisma.Decimal(inv.total_amount ?? 0).minus(inv.amount_paid ?? 0),
-      0,
-    ),
+    balance: await balanceOf(tx, tenantId, invoiceId, inv),
     // FR-009: the charge is denominated in the invoice's own recorded
     // currency; a missing one is refused (422), never assumed to be KES.
     currency: requireExplicitCurrency(inv.currency, 'invoice').toLowerCase(),

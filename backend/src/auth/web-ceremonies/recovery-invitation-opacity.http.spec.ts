@@ -52,6 +52,7 @@ function linkRow(kind: InvalidClass | 'live', purpose: 'RECOVERY' | 'SETUP') {
         invalidated_at: kind === 'revoked' ? new Date(NOW - 1) : null,
         consumed_at: kind === 'used' ? new Date(NOW - 1) : null,
         completed_intent_id: null,
+        created_at: new Date(NOW - 1000),
         expires_at: new Date(kind === 'expired' ? NOW : NOW + 60_000),
         claim_attempts: kind === 'exhausted' ? 3 : 0,
         claim_intent_id: null,
@@ -64,6 +65,7 @@ async function recovery(
 ) {
   let clock = 0;
   const rows = {
+    findMany: jest.fn(async () => []),
     findUnique: jest.fn(async () => {
       clock += 5;
       return linkRow(kind, purpose);
@@ -81,7 +83,16 @@ async function recovery(
     providers: [
       {
         provide: PrismaService,
-        useValue: { bff_ceremony_links: rows, $queryRaw: query },
+        useValue: {
+          bff_ceremony_links: rows,
+          $queryRaw: query,
+          $transaction: async (
+            work: (tx: {
+              bff_ceremony_links: typeof rows;
+              $executeRaw: () => Promise<number>;
+            }) => Promise<unknown>,
+          ) => work({ bff_ceremony_links: rows, $executeRaw: async () => 0 }),
+        },
       },
     ],
   }).compile();
@@ -249,7 +260,9 @@ describe('Security-uniform recovery/invitation HTTP opacity (INV-SEC-020 INV-SEC
       expect(h.provider.setPassword).toHaveBeenCalledWith(USER, PASSWORD);
       expect(h.revokeAll).toHaveBeenCalledTimes(2);
       expect(h.revokeBearerSessions).toHaveBeenCalledTimes(2);
-      expect(h.elapsed()).toBe(75);
+      // 75 + 40: completing a link now also reads it (5) and retires the
+      // account's other live links (35); see CeremonyLinkStore.retireSiblings.
+      expect(h.elapsed()).toBe(115);
     } finally {
       await app.close();
     }

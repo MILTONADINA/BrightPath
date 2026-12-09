@@ -8985,7 +8985,7 @@ parity tests additionally enforce INV-SEC-078 and INV-SEC-048.
 
 **Applies to:** `POST /auth/web-session/login` (`backend/src/auth/bff-web-session.controller.ts`), the release pre-gate per-address budget `ReleasePreGateThrottlerGuard` (`backend/src/common/guards/release-pregate-throttler.guard.ts`, configured by `RELEASE_PREGATE_LIMIT` / `RELEASE_PREGATE_TTL_MS`), the generic throttler tiers registered in `backend/src/app.module.ts` (`AppThrottlerGuard`, `THROTTLE_SHORT` / `THROTTLE_MEDIUM` / `THROTTLE_LONG`, listed once in `backend/src/common/guards/throttler-tiers.helper.ts`), and the durable password-login budgets in `backend/src/auth-ceremonies/password-login-budget.helper.ts` and `backend/src/common/session-custody/login-budget.helper.ts`.
 
-**Normative:** The per-address ceiling on the BFF password-login operation MUST be the configured durable abuse budget. The login route MUST skip every module throttler tier by name (`@SkipThrottle({ short, medium, long })`); a cookie-only BFF call carries no bearer, so the generic tracker falls back to `req.ip`, and adding, renaming or re-limiting a tier that the skip list does not name re-throttles login and is a violation (the removed `@Throttle({ long: { ttl: 60000, limit: 10 } })` did exactly that). One per-address meter still runs in front of every route in a release-restricted runtime and is not a login tier: the `ReleasePreGateThrottlerGuard` pre-gate (INV-AUTHZ-043) increments one counter per `req.ip` for EVERY route in its own fixed `RELEASE_PREGATE_TTL_MS` window (documented default 120 per 60 s), exempts only `GET` health probes, and reads no `@SkipThrottle` metadata. It MUST NOT impose a tighter per-address ceiling than the login budget: the binding invariant is that the pre-gate per-address ceiling MUST be >= the configured login address budget, compared as a rate over the respective windows (`RELEASE_PREGATE_LIMIT / RELEASE_PREGATE_TTL_MS >= AUTH_PASSWORD_LOGIN_SOURCE_LIMIT / (AUTH_PASSWORD_LOGIN_SOURCE_WINDOW_SECONDS * 1000)`), and boot MUST fail closed (`validateAppEnv` -> `assertPreGateCoversLoginAddressBudget`) when it does not. Because the pre-gate counts the address's ordinary portal and sync traffic as well, an operator sizes it at or above the login budget; below that the shared-NAT 429 returns. The enforced ceiling is the source budget `AUTH_PASSWORD_LOGIN_SOURCE_LIMIT` per `AUTH_PASSWORD_LOGIN_SOURCE_WINDOW_SECONDS` (planning value 60 per 60 s, no compiled default); the session-custody ceiling `AUTH_LOGIN_ADDRESS_LIMIT_PER_MINUTE` (planning value 60/min) binds once `AUTH_BUDGET_ADDRESS_MEASUREMENT_ID` names the LB-34 measurement and is report-only before that. The address budget is a fixed calendar window (`floor(epoch/w)*w`, refusal only at `count > limit`), not a sliding window: the maximum cross-boundary burst is 2 x the limit, i.e. up to 120 provider-bound attempts from one address in the short interval spanning a window boundary at planning values (2 x 5 = 10 per identifier per 900 s; 2 x 300 = 600 globally per minute). The per-identifier budget (`AUTH_PASSWORD_LOGIN_IDENTIFIER_LIMIT`, 5 per 900 s), the global login ceiling (`AUTH_PASSWORD_LOGIN_GLOBAL_LIMIT`, 300/min) and the feature-55 `auth.login` origin/target budget (`ABUSE_BUDGET_CONFIG.operations['auth.login']`, bound on the handler by `@AbuseBudget(AUTH_LOGIN_BUDGET)`) MUST remain enforced, so removing the generic tiers never removes the credential-stuffing or global bounds.
+**Normative:** The per-address ceiling on the BFF password-login operation MUST be the configured durable abuse budget. The login route MUST skip every module throttler tier by name (`@SkipThrottle({ short, medium, long })`); a cookie-only BFF call carries no bearer, so the generic tracker falls back to `req.ip`, and adding, renaming or re-limiting a tier that the skip list does not name re-throttles login and is a violation (the removed `@Throttle({ long: { ttl: 60000, limit: 10 } })` did exactly that). One per-address meter still runs in front of every route in a release-restricted runtime and is not a login tier: the `ReleasePreGateThrottlerGuard` pre-gate (INV-AUTHZ-043) increments one counter per `req.ip` for EVERY route in its own fixed `RELEASE_PREGATE_TTL_MS` window (documented default 120 per 60 s), exempts only `GET` health probes, and reads no `@SkipThrottle` metadata. It MUST NOT impose a tighter per-address ceiling than the login budget: the binding invariant is that the pre-gate per-address ceiling MUST be >= the configured login address budget, compared as a rate over the respective windows (`RELEASE_PREGATE_LIMIT / RELEASE_PREGATE_TTL_MS >= AUTH_PASSWORD_LOGIN_SOURCE_LIMIT / (AUTH_PASSWORD_LOGIN_SOURCE_WINDOW_SECONDS * 1000)`), and boot MUST fail closed (`validateAppEnv` -> `assertPreGateCoversLoginAddressBudget`) when it does not. Because the pre-gate counts the address's ordinary portal and sync traffic as well, an operator sizes it at or above the login budget; below that the shared-NAT 429 returns. The enforced ceiling is the source budget `AUTH_PASSWORD_LOGIN_SOURCE_LIMIT` per `AUTH_PASSWORD_LOGIN_SOURCE_WINDOW_SECONDS` (planning value 60 per 60 s, no compiled default); the session-custody ceiling `AUTH_LOGIN_ADDRESS_LIMIT_PER_MINUTE` (planning value 60/min) binds in every runtime that is not an explicit development or test one (INV-SEC-123) and, in those, once `AUTH_BUDGET_ADDRESS_MEASUREMENT_ID` names the LB-34 measurement; it is report-only only in development and test without that id. The address budget is a fixed calendar window (`floor(epoch/w)*w`, refusal only at `count > limit`), not a sliding window: the maximum cross-boundary burst is 2 x the limit, i.e. up to 120 provider-bound attempts from one address in the short interval spanning a window boundary at planning values (2 x 5 = 10 per identifier per 900 s; 2 x 300 = 600 globally per minute). The per-(identifier, address) budget (`AUTH_PASSWORD_LOGIN_IDENTIFIER_LIMIT`, 5 per 900 s, INV-SEC-123), the global login ceiling (`AUTH_PASSWORD_LOGIN_GLOBAL_LIMIT`, 300/min) and the feature-55 `auth.login` origin/target budget (`ABUSE_BUDGET_CONFIG.operations['auth.login']`, bound on the handler by `@AbuseBudget(AUTH_LOGIN_BUDGET)`) MUST remain enforced, so removing the generic tiers never removes the credential-stuffing or global bounds.
 
 **Falsified by:** a configured `RELEASE_PREGATE_LIMIT` / `RELEASE_PREGATE_TTL_MS` whose per-address rate is below the configured login address budget while the service still boots; a generic throttle tier (decorator or module default) that 429s a shared address before the configured address budget is reached; a login burst of 15 distinct accounts from one address inside a minute where any attempt is refused; or the per-identifier/global budgets no longer refusing an over-limit attempt.
 
@@ -11019,6 +11019,62 @@ before provider authentication. Transport repair must not become release admissi
 (real AppModule guards/middleware, metadata-derived catalogue, signed positive
 controls and negative credentials), registered in gate `[28]`;
 `backend/src/finance-collection/provider/G3.6.provider-raw-bytes.spec.ts`.
+
+### INV-SEC-123 — A refused or successful sign-in or ceremony attempt MUST NOT spend a budget shared with unrelated callers
+
+**Applies to:** `backend/src/common/session-custody/login-budget*.ts`, `backend/src/auth-ceremonies/password-login-budget*.ts`, `backend/src/auth-ceremonies/auth-abuse-budget.service.ts`, `backend/src/auth-ceremonies/recovery.service.ts` and any budget keyed on an identifier the caller chooses
+
+**Normative:** The strict failure budget of a login or ceremony route MUST be keyed on the (submitted identifier, client address) pair (CTO-LOGIN-BUDGET-001: 5 failures per 900 s for sign-in), so a caller who only names an account can exhaust nothing but its own pair. Sign-in distinguishes familiar from unfamiliar addresses: an address from which the account signed in SUCCESSFULLY in the last 30 days (a keyed-hash marker of (account, address) with an absolute 30-day expiry, written only when the credentials were accepted, never the raw address, none when `AUTH_CEREMONY_HASH_KEY` is absent) is governed by its pair budget alone, and ALL unfamiliar addresses together share one account-wide ceiling of at most 50 failed attempts in any rolling 24 hours (`UNFAMILIAR_ACCOUNT_FAILURES_PER_DAY`; two aligned half-day buckets whose SUM is capped at 25, so no 24 hours hold more than 50), counted on admitted attempts only (a request the ceiling refuses gives its own charge back), lifted when the owner completes recovery, and never raised by the attacker's choice of identifiers; a successful sign-in from an unfamiliar address inside its pair budget is accepted and makes the address familiar. The recovery guard keeps a request-count ceiling of 4 x the per-address allowance across addresses, but the mails themselves are capped at the feature-42 issue limit (3 per 3600 s per account and purpose), the account-wide limit being exactly that limit with the (account, source) budget a sub-limit inside it. Charges MUST run narrow to wide (pair, address, account ceiling, global) and stop at the first exhausted budget; an attempt that a narrower budget refuses MUST hand back every wider counter an earlier guard already charged for it, and a successful sign-in MUST hand back all of them (successes never consume). The per-address ceiling MUST be enforced in every runtime that is not an explicit development or test one, an absent value failing closed to enforcement; an address ceiling at or above the global ceiling MUST be treated as unconfigured. The global ceiling is a circuit breaker only genuinely platform-wide volume of admitted failures can trip. The feature-55 `auth.login` origin/target budget MUST count failures only (a credential-bearing reservation is handed back when the handler accepts the credentials), so a school behind one address can sign in all day while failing attempts from that address are still refused at the documented threshold. A recovery or setup link request MUST NOT retire a live, unexpired link the owner was sent (at most the issue limit stay live, only the oldest beyond it is retired; completing one link ends the others), and the link issue budget MUST be keyed per (account, requesting source) as a sub-limit inside the account-wide issue limit of feature 42 (3 per 3600 s). A refusal that trips the pair, address, account ceiling or global budget MUST write one platform-level audit fact per (route class, ceiling, subject, window) carrying only keyed hashes of the identifier and the source address (`control_plane_audit_facts`, `auth.budget_ceiling_tripped`), where the subject is the address for the address and pair ceilings, so one address writes at most one fact per ceiling per window whatever identifiers it names, and the normalised account only for the account ceiling. An address ceiling at or above the global ceiling (or a durable source rate at or above the global rate) MUST refuse production boot naming both variables, never their values. A refusal MUST report the true time left on the counter that refused (`Retry-After`), never the window length, and MUST answer identically for a known and an unknown account.
+
+**Falsified by:** a sign-in from one address that is refused after a different address (or a flood of made-up accounts from one address) exhausted a shared budget; a wrong-password run from address A that refuses the owner at address B; an owner at a familiar address refused because strangers failed; more than 50 admitted guesses on one account in any 24 hours; 500 fresh identifiers from one address writing more than one address-ceiling fact; successful sign-ins that count toward a failure budget; `Retry-After` that exceeds the remaining block; an address ceiling that is report-only in a production-identified runtime.
+
+**Why:** Round 1b AE-01 / AE-U1 (2026-12-08): six anonymous requests naming an e-mail address refused that account's sign-in for 900 s from every client, refused attempts kept charging the address and global counters, and the address ceiling was report-only unless a measurement id was set, so one address could refuse every sign-in on the platform.
+
+**Enforced by:** `backend/src/common/session-custody/login-budget-abuse.spec.ts` (real guard chain), `backend/src/common/session-custody/login-budget-account-ceiling.spec.ts` (familiar and unfamiliar addresses, the 50-per-24-hours bound, fact bounds), `backend/src/common/guards/login-budget-boot.helper.spec.ts` (boot refusal), `backend/src/auth/web-ceremonies/recovery-lifts-login-ceiling.spec.ts`, `backend/src/cache/postgres-throttler-peek.spec.ts`, `backend/src/common/session-custody/login-budget.helper.spec.ts`, `backend/src/common/session-custody/login-budget-recovery.guard.spec.ts`, `backend/src/auth-ceremonies/bp-identity-password-001-fr-002.spec.ts`, `backend/src/auth-ceremonies/G3.5.shared-nat-ceremony-sources.spec.ts`, `backend/src/auth-ceremonies/auth-abuse-budget-release.pglite.spec.ts` (charge and give-back SQL on a real engine), `backend/src/auth-ceremonies/recovery-budget-abuse.spec.ts` (durable recovery through the real service), `backend/src/cache/postgres-throttler.release.spec.ts`, `backend/src/common/session-custody/budget-ledger.helper.spec.ts`, `backend/src/auth/web-ceremonies/ceremony-link.store.spec.ts` (live-link bound and keyed issue budget)
+
+### INV-SEC-124 — One principal's request budget MUST hold across routes, and refusals and enumeration MUST leave a trace in the product's own records
+
+**Applies to:** `backend/src/common/guards/app-throttler.guard.ts`, `backend/src/common/filters/refusal-log.helper.ts`, `backend/src/common/security-signals/`, `backend/src/teacher/teacher-parents.controller.ts`
+
+**Normative:** Besides the per-route tiers, a verified principal MUST spend one principal-wide bucket shared by every route (`THROTTLE_PRINCIPAL_AGGREGATE`, default 600 per 60 s); anonymous requests stay address-tracked and routes that skip the tiers (the login route) stay skipped. Every rate-limit or budget refusal (status 429) MUST be written to the backend's own log by the global exception filter, naming status, code, method, route template and request id and never a body field, credential, identifier or address. When one principal produces 30 not-found or forbidden answers on id-addressed reads (GET on a route template with a `:param`) within a ROLLING 60 s (two overlapping buckets, the previous weighted by its remaining overlap, so a burst split across a bucket boundary is still seen) across all routes, one server-authoritative `security_audit_events` row (`enumeration_suspected`, tenant and user scoped) MUST be written; detection never refuses a request. A list endpoint that returns personal data MUST answer one bounded page (at most 100, a unique-key order, the cut made in the query), optional paging parameters keeping existing callers working.
+
+**Falsified by:** 121 requests spread over three routes by one principal all admitted when the principal ceiling is lower; a 429 absent from the backend log; 100 random-id reads by one principal that leave no security event; 29 misses just before a bucket boundary and 29 just after it that raise no event; `GET /teacher/parents` answering more than the requested limit, more than 100 rows, or ignoring `limit`.
+
+**Why:** Round 1b AE-02, AE-03, AE-U2 (2026-12-08): the "per user" meter was per user and per handler (120 x N requests a minute), guard-stage refusals appeared only in the proxy log, a 100-id enumeration left no audit or security record, and `GET /teacher/parents` returned every guardian of the teacher's classes in one answer.
+
+**Enforced by:** `backend/src/common/guards/app-throttler-aggregate.spec.ts`, `backend/src/common/filters/refusal-log.spec.ts`, `backend/src/common/security-signals/enumeration-signal.spec.ts`, `backend/src/teacher/teacher-parents.controller.spec.ts`, `backend/src/teacher/teacher-parents-page.helper.spec.ts`
+
+
+### INV-SEC-165 — Credential-changing ceremony completion MUST be exclusive per account and purpose
+
+**Applies to:** recovery and account-setup link claims before credential-changing provider calls (Feature 42 FR-016)
+
+**Normative:** A credential-changing ceremony completion MUST reserve exclusivity
+per account and purpose before calling the provider. Under the same per-account
+and purpose lock used for issuance, a claim MUST refuse when another link holds
+an unexpired claim lease or was consumed at or after this link's issuance. The
+refusal MUST retain the existing typed concurrent-claim outcome, without spending
+an attempt or entering the provider. Completion MUST retire live siblings; a
+consumed sibling MUST block claims even if retirement has not finished or fails.
+A crashed claim MAY be retried after the existing 30-second claim lease expires;
+that lease exceeds the provider's 10-second timeout. Recovery and setup MUST use
+the same exclusion rule. Issuance budgets and live-link bounds MUST NOT change.
+
+**Falsified by:** two different live recovery links for one account concurrently
+entering the password provider; a claim admitted while a sibling lease is live;
+a sibling admitted after a completed recovery; or an expired lease permanently
+preventing an otherwise valid claim.
+
+**Why:** Several live links protect mailbox owners from outsider issuance, but
+leasing only one link allowed a second link to overwrite the first recovery's
+password before sibling retirement.
+
+**Enforced by:** `backend/src/auth/web-ceremonies/ceremony-link.store.spec.ts`
+(sibling lease, expiry and completed-sibling cases for recovery and setup) and
+`backend/src/auth/web-ceremonies/fr-016-recovery-revocation.pglite.repo-contract.test.ts`
+(`INV-SEC-165 concurrent sibling completions call setPassword exactly once`, real
+PostgreSQL execution through its PGlite runner), executed by the backend unit and
+repository-contract gates in `scripts/ci-local-gates.sh`.
 
 ## INV-VERIFY — the integrity of the checks themselves
 
@@ -15785,6 +15841,35 @@ absence check also reopened after the first operator became inactive.
 `scripts/hosted-operator-bootstrap.test.mjs`; backend Jest runs
 `backend/src/auth/role-grants/platform-operator-bootstrap.capped-read.spec.ts`.
 
+### INV-AUTHZ-110 — The release-control operator authority MUST install only in a verified practice runtime until the owner signs its amendment
+
+**Applies to:** `backend/src/release-authority/release-control-runtime-admission.helper.ts`,
+`backend/src/release-authority/release-authority-control.providers.ts` and
+`docs/architecture/ADR/ADR-007-AMENDMENT-4-RELEASE-CONTROL-RUNTIME.draft.md`.
+
+**Normative:** The ADR-007 control authority (operator session plus control
+context) MUST be installed only when the boot source is fully installed, its
+policy bytes re-verify against their external anchor and boot observation, and
+EITHER the runtime carries the exact practice-stack marker with a practice
+policy throughout on an observed practice target and no practice-stack finding,
+OR the owner's signed acceptance of ADR-007 Amendment 4 exists. A registered
+operator-session source MUST NOT install the authority by itself. Every other
+runtime, including a verified production boot, MUST keep the fail-closed
+authority, so each control operation refuses before the session source or any
+store is consulted. No environment value other than the existing practice
+marker, and no request input, may select installation.
+
+**Falsified by:** a verified production boot, an uninstalled or tampered boot,
+an unmarked runtime, a Vercel runtime or a production-identified target that
+installs the operator-session adapter while a session source is registered.
+
+**Why:** the release-control proposal (CTO-RELEASE-CONTROL-PROPOSAL-001) may be
+rehearsed only on disposable practice material; production stays refusing until
+the owner signs.
+
+**Enforced by:** backend Jest runs
+`backend/src/release-authority/release-control-runtime-admission.helper.spec.ts`.
+
 ### INV-VERIFY-118 — Hosted release-root shipping MUST bind deterministic built bytes without asking automation to sign
 
 **Applies to:** `backend/vercel.json`, `backend/api/index.js`,
@@ -15859,6 +15944,40 @@ turning a mail credential into authorization or blindly resending an unknown eff
 `scripts/check-first-release-no-edge.mjs` in gate `[6]` of
 `scripts/ci-local-gates.sh`; the backend build runs the same detector before
 artifact verification.
+
+### INV-VERIFY-138 — Backend build verifiers MUST resolve within the backend-only build context
+
+**Applies to:** `backend/package.json` build scripts, their verifier dependency
+closure, `backend/Dockerfile.selfhost` and repository build gates.
+
+**Normative:** Backend install, build and start MUST NOT require repository files
+outside `backend/`. Build-owned guards MUST live under `backend/scripts/` and
+resolve packages from the backend package; repository entry points may delegate
+inward. An absent guard MUST fail, never skip or pass. The cheap hermeticity gate
+MUST copy only the backend build context to an isolated temporary directory,
+honour `backend/.dockerignore`, reject escaping symlinks and never open credential
+files. It MUST statically resolve the build command's Node verifier entry points,
+their local literal require/import/export targets, statically evaluable
+createRequire anchors and spawned Node script targets against that copy. Package
+targets MUST be backend-declared and present in its lockfile. Unknown spawn
+targets, missing local targets and outside paths MUST fail closed. The verifier
+walk MUST assert at least two entry points and a nonempty copied context.
+Unsupported ignore syntax MUST fail, not silently widen the copy. This cheap
+proof does not install packages, compile TypeScript or execute the computed dist
+module graph: the real backend build and its artifact/catalogue verifiers own
+those checks. A backend-context Docker build is the integration proof.
+
+**Falsified by:** a build verifier spawning a repository-root guard, a dependency
+available only from the workspace, an ignored target rescued by the original
+checkout, or an outside-path mutation accepted by the cheap gate.
+
+**Why:** The first-release no-Edge build guard escaped the self-hosted Docker
+context, blocking image rebuilds despite passing in a complete checkout.
+
+**Enforced by:** `scripts/check-backend-build-hermetic.mjs` and its mutation suite
+`scripts/check-backend-build-hermetic.test.mjs`, registered with an eight-test
+floor in gate `[6]` of `scripts/ci-local-gates.sh`. The existing no-Edge guard
+suite retains its five-test floor and legacy-refusal mutations.
 
 Clauses marked `UNENFORCED` are found by detection agents each round rather than
 by a mechanical check. That is not a failure — some of these shapes are

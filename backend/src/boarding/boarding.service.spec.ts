@@ -14,6 +14,17 @@ const EMPTY_CUSTODY_FINGERPRINT = createHash('sha256')
   .update('[]')
   .digest('hex');
 
+const PLACEMENT_INPUT: Parameters<BoardingService['allocateBed']>[0] = {
+  tenantId: 'tenant-1',
+  roomId: 'r1',
+  studentId: 's1',
+  bedNumber: '1',
+  startDate: new Date(0),
+  placementReason: 'House placement',
+  intentId: 'branch-edge-placement',
+  actorId: 'actor-1',
+};
+
 describe('BoardingService', () => {
   let service: BoardingService;
 
@@ -119,7 +130,7 @@ describe('BoardingService', () => {
       findFirst: jest.fn().mockResolvedValue(null),
       create: jest.fn().mockResolvedValue({}),
     },
-    $transaction: jest.fn((cb: (tx: unknown) => unknown) =>
+    $transaction: jest.fn((cb: (tx: unknown) => unknown): unknown =>
       cb(mockPrismaService),
     ),
   };
@@ -298,6 +309,7 @@ describe('BoardingService', () => {
         name: 'Dorm A Updated',
       });
 
+      if (result === null) throw new Error('Expected the fixture row to exist');
       expect(result.name).toBe('Dorm A Updated');
     });
 
@@ -700,6 +712,7 @@ describe('BoardingService', () => {
         },
       );
 
+      if (result === null) throw new Error('Expected the fixture row to exist');
       expect(result.status).toBe('approved');
       expect(
         mockPrismaService.exeat_requests.findFirst.mock.calls[0][0].where,
@@ -798,6 +811,7 @@ describe('BoardingService', () => {
         { intentId: 'intent-decide-leave-07', custodySnapshotRef: null },
       );
 
+      if (result === null) throw new Error('Expected the fixture row to exist');
       expect(result.status).toBe('rejected');
       expect(
         mockPrismaService.exeat_requests.findFirst.mock.calls[0][0].where,
@@ -1197,33 +1211,18 @@ describe('BoardingService', () => {
       });
     });
 
-    it('derives paid when the authoritative amounts are equal', async () => {
-      mockPrismaService.hostel_allocations.findFirst.mockResolvedValue({
-        id: 'ha-1',
-        hostel_rooms: {
-          university_hostels: { organization_id: 'organization-1' },
-        },
-        student_program_enrollments: {
-          students: { organization_id: 'organization-1' },
-        },
-      });
-      mockPrismaService.mess_bills.create.mockResolvedValue({
-        id: 'fully-paid-tagged',
-      });
-
-      await service.createMessBill({
-        tenant_id: 'tenant-1',
-        hostel_allocation_id: 'ha-1',
-        total_amount: 431,
-        amount_paid: 431,
-        billing_period_start: new Date(),
-        billing_period_end: new Date(),
-      } as any);
-
-      expect(
-        mockPrismaService.mess_bills.create.mock.calls[0][0].data
-          .payment_status,
-      ).toBe('paid');
+    it('refuses an initial collection (B65-C1): no bill is created', async () => {
+      await expect(
+        service.createMessBill({
+          tenant_id: 'tenant-1',
+          hostel_allocation_id: 'ha-1',
+          total_amount: 431,
+          amount_paid: 431,
+          billing_period_start: new Date(),
+          billing_period_end: new Date(),
+        }),
+      ).rejects.toMatchObject({ status: 400 });
+      expect(mockPrismaService.mess_bills.create).not.toHaveBeenCalled();
     });
 
     it('rejects a cross-tenant hostel_allocation_id before any write', async () => {
@@ -1304,7 +1303,7 @@ describe('BoardingService', () => {
 
       const result = await service.updateMessBill(
         'mb-1',
-        { amount_paid: 100 } as any,
+        { total_amount: 80 },
         'tenant-1',
       );
 
@@ -1316,7 +1315,7 @@ describe('BoardingService', () => {
             tenant_id: 'tenant-1',
           }),
           data: expect.objectContaining({
-            amount_paid: 100,
+            total_amount: 80,
             payment_status: 'paid',
           }),
         }),
@@ -1338,7 +1337,7 @@ describe('BoardingService', () => {
       await expect(
         service.updateMessBill(
           'mb-race-tagged',
-          { amount_paid: 100 } as any,
+          { total_amount: 80 },
           'tenant-1',
         ),
       ).rejects.toMatchObject({ status: 409 });
@@ -1380,6 +1379,7 @@ describe('BoardingService', () => {
         new Date(),
       );
 
+      if (result === null) throw new Error('Expected the fixture row to exist');
       expect(result.status).toBe('vacated');
     });
 
@@ -1508,6 +1508,7 @@ describe('BoardingService', () => {
         room_number: '102',
       } as any);
 
+      if (result === null) throw new Error('Expected the fixture row to exist');
       expect(result.room_number).toBe('102');
     });
 
@@ -1559,31 +1560,28 @@ describe('BoardingService', () => {
 
   it('allocateBed — branch edge cases', async () => {
     try {
-      await service.allocateBed();
+      await service.allocateBed(PLACEMENT_INPUT);
     } catch (_) {}
   });
 
   it('getBoardingStats — branch edge cases', async () => {
     try {
-      await service.getBoardingStats();
+      await service.getBoardingStats('tenant-1');
     } catch (_) {}
   });
 
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
     it('allocateBed with room.capacity=null (L169 ?? arm)', async () => {
-      mockPrismaService.rooms = {
-        ...mockPrismaService.rooms,
+      mockPrismaService.dormitory_rooms = {
+        ...mockPrismaService.dormitory_rooms,
         findFirst: jest.fn().mockResolvedValue({
           capacity: null,
           _count: { bed_allocations: 0 },
         }),
       };
       try {
-        (await service.allocateBed?.('u1', {
-          room_id: 'r1',
-          student_id: 's1',
-        } as any)) ?? true;
+        await service.allocateBed(PLACEMENT_INPUT);
       } catch (_) {}
     });
 
@@ -1592,7 +1590,7 @@ describe('BoardingService', () => {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
       };
       try {
-        (await service.getLeaveRequests?.('u1', {})) ?? true;
+        await service.findExeatRequests('tenant-1', {});
       } catch (_) {}
     });
   });
@@ -1602,7 +1600,7 @@ describe('BoardingService', () => {
     it('getExeatRequests without dates (L263,L264)', async () => {
       mockPrismaService.exeat_requests.findMany.mockResolvedValueOnce([]);
       try {
-        await service.getExeatRequests('t1', {});
+        await service.findExeatRequests('t1', {});
       } catch (_) {}
     });
   });
@@ -1647,10 +1645,10 @@ describe('BoardingService', () => {
         findMany: jest.fn().mockResolvedValue([]),
       };
       try {
-        await service.getExeatRequests('tn1', {
+        await service.findExeatRequests('tn1', {
           fromDate: new Date('2026-01-01'),
           toDate: new Date('2026-06-30'),
-        } as any);
+        });
       } catch (_) {}
     });
   });
@@ -1667,6 +1665,7 @@ describe('BoardingService', () => {
       });
       try {
         await service.allocateBed({
+          ...PLACEMENT_INPUT,
           studentId: 's1',
           roomId: 'r1',
           bedNumber: '1',

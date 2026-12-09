@@ -1,5 +1,5 @@
 import { ConflictException } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import { prismaSqlDouble } from '../common/testing/prisma-sql.spec-helper';
 import {
   MobileMoneySettlementDto,
   MobileMoneySettlementKind,
@@ -12,6 +12,7 @@ import {
 import { persistCanonicalMobileMoneyReceipt } from './mobile-money-receipt.helper';
 import { lockAndAssertPaymentRelations } from './finance-exact-relation-guard.helper';
 import { FinanceRelationIntegrityException } from './finance-relation-integrity-preflight.helper';
+import { mockObligationHeadroom } from '../common/testing/empty-obligation-headroom.spec-helper';
 
 jest.mock('./mobile-money-receipt.helper', () => ({
   persistCanonicalMobileMoneyReceipt: jest.fn(),
@@ -92,11 +93,20 @@ function dto(kind: MobileMoneySettlementKind): MobileMoneySettlementDto {
 
 type RawQuery = { text: string; values: unknown[] };
 
+/** The obligation facts the aid-aware capture check reads (INV-MONEY-043). */
+const invoiceHeadroomFacts = {
+  total_amount: '1000.00',
+  amount_paid: '0.00',
+  organization_id: 'school-1',
+};
+
 function fakeTx(...results: unknown[][]) {
   const queue = [...results];
-  const query = jest.fn(async (_sql: RawQuery) => queue.shift() ?? []);
+  const tx = prismaSqlDouble(() => queue.shift() ?? []);
+  mockObligationHeadroom(tx);
+  const query = jest.mocked(tx.$queryRaw);
   return {
-    tx: { $queryRaw: query } as unknown as Prisma.TransactionClient,
+    tx,
     query,
   };
 }
@@ -160,6 +170,7 @@ describe('applied-schema mobile-money settlement queries', () => {
           status: 'pending',
           no_balance: false,
           exceeds_balance: false,
+          ...invoiceHeadroomFacts,
         },
       ],
       [{ id: INVOICE_ID }],
@@ -234,6 +245,7 @@ describe('applied-schema mobile-money settlement queries', () => {
           status: 'pending',
           no_balance: false,
           exceeds_balance: false,
+          ...invoiceHeadroomFacts,
         },
       ],
       [{ id: INVOICE_ID }],
@@ -258,6 +270,7 @@ describe('applied-schema mobile-money settlement queries', () => {
           status: 'pending',
           no_balance: false,
           exceeds_balance: false,
+          ...invoiceHeadroomFacts,
         },
       ],
       [{ id: INVOICE_ID }],
@@ -462,6 +475,7 @@ describe('applied-schema mobile-money settlement queries', () => {
           status: 'pending',
           no_balance: false,
           exceeds_balance: false,
+          ...invoiceHeadroomFacts,
           currency_mismatch: false,
         },
       ],
@@ -509,6 +523,7 @@ describe('applied-schema mobile-money settlement queries', () => {
           status: 'pending',
           no_balance: false,
           exceeds_balance: false,
+          ...invoiceHeadroomFacts,
           currency_mismatch: false,
           preexisting_payment_effect: true,
         },
@@ -571,6 +586,7 @@ describe('applied-schema mobile-money settlement queries', () => {
           status: 'pending',
           no_balance: false,
           exceeds_balance: false,
+          ...invoiceHeadroomFacts,
           currency_mismatch: true,
         },
       ],
@@ -603,6 +619,7 @@ describe('applied-schema mobile-money settlement queries', () => {
           status: 'pending',
           no_balance: false,
           exceeds_balance: false,
+          ...invoiceHeadroomFacts,
         },
       ],
       [{ id: INVOICE_ID }],
@@ -642,6 +659,41 @@ describe('applied-schema mobile-money settlement queries', () => {
     expect(write.text).toContain("COALESCE(payment.metadata, '{}'::jsonb)");
     expect(write.values).toContain('late_payment_for_terminal_invoice');
     expectScoped(write, PAYMENT_ID, INVOICE_ID);
+  });
+
+  // INV-MONEY-043: the aid-blind SQL balance says the 125.00 capture fits a
+  // 1000.00 invoice, but 900.00 of committed aid leaves only 100.00: the capture
+  // is kept as unlinked review cash, never credited (no COMMIT-time refusal).
+  it('quarantines a capture that exceeds the headroom left after committed aid', async () => {
+    const fake = fakeTx(
+      [pendingFee],
+      [
+        {
+          id: INVOICE_ID,
+          status: 'pending',
+          no_balance: false,
+          exceeds_balance: false,
+          ...invoiceHeadroomFacts,
+        },
+      ],
+      [emptyReversal],
+      [{ id: PAYMENT_ID }],
+    );
+    mockObligationHeadroom(fake.tx, 'KES', 90000n);
+    await expect(
+      settleFeePaymentInTransaction(
+        fake.tx,
+        dto(MobileMoneySettlementKind.FEE),
+      ),
+    ).resolves.toBe('quarantined');
+    const write = calls(fake.query)[3];
+    expect(write.text).toContain('invoice_id = NULL');
+    expect(write.values).toContain('late_payment_exceeds_invoice_balance');
+    expect(
+      calls(fake.query).some((q) =>
+        q.text.includes('INSERT INTO public.payment_allocations'),
+      ),
+    ).toBe(false);
   });
 
   it('quarantines an unlinked captured fee receipt instead of status-only settlement', async () => {
@@ -1088,6 +1140,7 @@ describe('applied-schema mobile-money settlement queries', () => {
           status: 'pending',
           no_balance: false,
           exceeds_balance: false,
+          ...invoiceHeadroomFacts,
           currency_mismatch: false,
           preexisting_payment_effect: false,
         },

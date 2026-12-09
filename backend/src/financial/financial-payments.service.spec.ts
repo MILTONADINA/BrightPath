@@ -1,3 +1,5 @@
+import { prismaSqlDouble } from '../common/testing/prisma-sql.spec-helper';
+import { invoiceRow, paymentRow } from '../finance/finance-rows.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   ValidationPipe,
@@ -9,6 +11,11 @@ import { RecordPaymentDto } from './financial.controller';
 import { PrismaService } from '../prisma/prisma.service';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { Prisma } from '@prisma/client';
+import { InvoiceOverCreditException } from '../finance/credit-invoice';
+import {
+  emptyObligationHeadroomTables,
+  mockObligationHeadroom,
+} from '../common/testing/empty-obligation-headroom.spec-helper';
 
 jest.mock('../finance/finance-exact-relation-guard.helper', () => ({
   lockAndAssertInvoiceRelations: jest
@@ -27,7 +34,10 @@ jest.mock('../finance/finance-exact-relation-guard.helper', () => ({
 describe('FinancialPaymentsService', () => {
   let service: FinancialPaymentsService;
 
+  const transaction: jest.MockedFunction<PrismaService['$transaction']> =
+    jest.fn();
   const mockPrismaService = {
+    $transaction: transaction,
     $queryRaw: jest.fn(),
     invoices: {
       findFirst: jest.fn(),
@@ -72,6 +82,11 @@ describe('FinancialPaymentsService', () => {
   ): T & { $executeRaw: jest.Mock; $queryRaw: jest.Mock } {
     if (!('students' in tx)) {
       Object.assign(tx, { students: mockPrismaService.students });
+    }
+    for (const [table, double] of Object.entries(
+      emptyObligationHeadroomTables(),
+    )) {
+      if (!(table in tx)) Object.assign(tx, { [table]: double });
     }
     if (!('$executeRaw' in tx)) {
       Object.assign(tx, { $executeRaw: jest.fn().mockResolvedValue(1) });
@@ -154,7 +169,7 @@ describe('FinancialPaymentsService', () => {
       await expect(
         service.recordPayment('t1', 'user-1', {
           student_id: 'stu-1',
-          amount: 120000,
+          amount: '120000.00',
           payment_method: 'cash',
           payment_date: '2099-08-15',
         }),
@@ -215,7 +230,11 @@ describe('FinancialPaymentsService', () => {
           findFirst: jest
             .fn()
             .mockResolvedValueOnce(invoice)
-            .mockResolvedValueOnce({ amount_paid: 50000, total_amount: 50000 }),
+            .mockResolvedValueOnce({
+              amount_paid: 50000,
+              total_amount: 50000,
+              students: { organization_id: 'school-1' },
+            }),
           updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         },
       };
@@ -267,7 +286,11 @@ describe('FinancialPaymentsService', () => {
               status: 'pending',
               currency: 'USD',
             })
-            .mockResolvedValueOnce({ amount_paid: 25, total_amount: 100 }),
+            .mockResolvedValueOnce({
+              amount_paid: 25,
+              total_amount: 100,
+              students: { organization_id: 'school-1' },
+            }),
           updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         },
       };
@@ -277,7 +300,7 @@ describe('FinancialPaymentsService', () => {
 
       await service.recordPayment('t1', 'user-1', {
         invoice_id: 'inv-usd',
-        amount: 25,
+        amount: '25.00',
         payment_method: 'cash',
         payment_date: '2026-04-01',
       });
@@ -304,12 +327,45 @@ describe('FinancialPaymentsService', () => {
 
       await service.recordPayment('t1', 'user-1', {
         student_id: 'stu-1',
-        amount: 25,
+        amount: '25.00',
         payment_method: 'cash',
         payment_date: '2026-04-01',
       });
 
       expect(create.mock.calls[0][0].data.currency).toBe('GHS');
+    });
+
+    // B65 sweep (INV-MONEY-043): 80.00 of committed aid on a 100.00 invoice
+    // leaves 20.00. A 100.00 manual payment passes the aid-blind CAS but is
+    // refused by the shared headroom with a typed 400 (rollback), not left to
+    // fail at COMMIT.
+    it('refuses a manual payment above the headroom left after committed aid', async () => {
+      const mockTx = prismaSqlDouble();
+      mockObligationHeadroom(mockTx, 'KES', 8000n);
+      jest
+        .spyOn(mockTx.payments, 'create')
+        .mockResolvedValue(paymentRow({ id: 'pay-aid' }));
+      jest.spyOn(mockTx.payments, 'findFirst').mockResolvedValue(null);
+      jest
+        .spyOn(mockTx.invoices, 'findFirst')
+        .mockResolvedValueOnce(invoiceRow())
+        .mockResolvedValueOnce(
+          invoiceRow({ amount_paid: new Prisma.Decimal(100) }),
+        );
+      jest.spyOn(mockTx.invoices, 'updateMany').mockResolvedValue({ count: 1 });
+      mockPrismaService.$transaction.mockImplementation(async (cb) =>
+        cb(mockTx),
+      );
+
+      await expect(
+        service.recordPayment('t1', 'user-1', {
+          student_id: 'stu-1',
+          amount: '100.00',
+          payment_method: 'cash',
+          payment_date: '2026-04-01',
+          invoice_id: 'inv-1',
+        }),
+      ).rejects.toBeInstanceOf(InvoiceOverCreditException);
     });
 
     it('should set invoice status to partial when not fully paid', async () => {
@@ -329,7 +385,11 @@ describe('FinancialPaymentsService', () => {
           findFirst: jest
             .fn()
             .mockResolvedValueOnce(invoice)
-            .mockResolvedValueOnce({ amount_paid: 10000, total_amount: 50000 }),
+            .mockResolvedValueOnce({
+              amount_paid: 10000,
+              total_amount: 50000,
+              students: { organization_id: 'school-1' },
+            }),
           updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         },
       };
@@ -339,7 +399,7 @@ describe('FinancialPaymentsService', () => {
 
       await service.recordPayment('t1', 'user-1', {
         student_id: 'stu-1',
-        amount: 10000,
+        amount: '10000.00',
         payment_method: 'cash',
         payment_date: '2026-04-01',
         invoice_id: 'inv-1',
@@ -355,7 +415,9 @@ describe('FinancialPaymentsService', () => {
     // the stale start-of-tx snapshot. This models a concurrent payment that
     // committed between the start read and the re-read: the start read shows
     // amount_paid=60 (this payment alone over a 100 total), but the fresh read
-    // shows 120 (both payments landed) -> status must be 'paid', not 'partial'.
+    // shows 100 (both payments landed: 60 + 40) -> status must be 'paid', not
+    // 'partial'. (Was 120/100: an over-credited total the record-payment path
+    // now refuses, see the aid and over-credit refusal tests below.)
     it('should recompute status from the fresh post-increment read, not the stale read', async () => {
       const paymentResult = { id: 'pay-race', amount: 60 };
       const mockTx = {
@@ -375,8 +437,12 @@ describe('FinancialPaymentsService', () => {
               currency: 'KES',
             })
             // Post-increment re-read: the concurrent payment has now landed too,
-            // so the true amount_paid is 120 -> fully paid.
-            .mockResolvedValueOnce({ amount_paid: 120, total_amount: 100 }),
+            // so the true amount_paid is 100 -> fully paid.
+            .mockResolvedValueOnce({
+              amount_paid: 100,
+              total_amount: 100,
+              students: { organization_id: 'school-1' },
+            }),
           updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         },
       };
@@ -386,13 +452,13 @@ describe('FinancialPaymentsService', () => {
 
       await service.recordPayment('t1', 'user-1', {
         student_id: 'stu-1',
-        amount: 60,
+        amount: '60.00',
         payment_method: 'mpesa',
         payment_date: '2026-04-01',
         invoice_id: 'inv-1',
       });
 
-      // Status derived from the fresh 120/100 -> 'paid'. A stale computation
+      // Status derived from the fresh 100/100 -> 'paid'. A stale computation
       // from 60/100 would have wrongly stamped 'partial'.
       expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(2, {
         where: { id: 'inv-1', tenant_id: 't1', deleted_at: null },
@@ -420,7 +486,7 @@ describe('FinancialPaymentsService', () => {
       await expect(
         service.recordPayment('t1', 'user-1', {
           student_id: 'stu-1',
-          amount: 10000,
+          amount: '10000.00',
           payment_method: 'cash',
           payment_date: '2026-04-01',
           invoice_id: 'inv-foreign',
@@ -501,7 +567,7 @@ describe('FinancialPaymentsService', () => {
 
       await expect(
         service.recordPayment('t1', 'user-1', {
-          amount: 50,
+          amount: '50.00',
           invoice_id: 'inv1',
           payment_method: 'cash',
           student_id: 's1',
@@ -539,7 +605,7 @@ describe('FinancialPaymentsService', () => {
 
       await expect(
         service.recordPayment('t1', 'user-1', {
-          amount: 50,
+          amount: '50.00',
           invoice_id: 'inv1',
           payment_method: 'cash',
           student_id: 's1',
@@ -610,7 +676,7 @@ describe('FinancialPaymentsService', () => {
     });
 
     it('records a payment from the whitelisted DTO body (student_id + payment_date survive -> NOT-NULL columns set)', async () => {
-      const validated = (await pipe.transform(
+      const validated: RecordPaymentDto = await pipe.transform(
         {
           amount: '500.00',
           payment_method: 'cash',
@@ -619,7 +685,7 @@ describe('FinancialPaymentsService', () => {
           transaction_reference: 'TX-2',
         },
         meta,
-      )) as Record<string, unknown>;
+      );
 
       const created = jest.fn().mockResolvedValue({ id: 'pay-dto' });
       const mockTx = {
@@ -655,7 +721,7 @@ describe('FinancialPaymentsService', () => {
 
       await expect(
         service.recordPayment('t1', 'user-1', {
-          amount: 500,
+          amount: '500.00',
           payment_method: 'cash',
           student_id: 's1',
           transaction_reference: 'DUP-1',
@@ -686,7 +752,7 @@ describe('FinancialPaymentsService', () => {
       );
 
       await service.recordPayment('t1', 'user-1', {
-        amount: 500,
+        amount: '500.00',
         payment_method: 'cash',
         student_id: 's1',
       });
@@ -717,7 +783,11 @@ describe('FinancialPaymentsService', () => {
               currency: 'KES',
               student_id: 'invoice-student',
             })
-            .mockResolvedValueOnce({ amount_paid: 500, total_amount: 1000 }),
+            .mockResolvedValueOnce({
+              amount_paid: 500,
+              total_amount: 1000,
+              students: { organization_id: 'school-1' },
+            }),
           updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         },
       };
@@ -726,7 +796,7 @@ describe('FinancialPaymentsService', () => {
       );
 
       await service.recordPayment('t1', 'user-1', {
-        amount: 500,
+        amount: '500.00',
         payment_method: 'cash',
         invoice_id: 'inv-1',
         student_id: 'attacker-supplied-other-student',
@@ -775,7 +845,7 @@ describe('FinancialPaymentsService', () => {
         );
         await expect(
           service.recordPayment('t1', 'user-1', {
-            amount: 1000,
+            amount: '1000.00',
             payment_method: 'cash',
             invoice_id: 'inv-1',
           }),
@@ -797,7 +867,7 @@ describe('FinancialPaymentsService', () => {
 
       await expect(
         service.recordPayment('t1', 'user-1', {
-          amount: 500,
+          amount: '500.00',
           payment_method: 'cash',
         }),
       ).rejects.toThrow(/student_id is required/);
@@ -817,7 +887,7 @@ describe('FinancialPaymentsService', () => {
 
       await expect(
         service.recordPayment('t1', 'user-1', {
-          amount: 500,
+          amount: '500.00',
           payment_method: 'cash',
           student_id: 'foreign-student',
         }),
@@ -860,7 +930,7 @@ describe('FinancialPaymentsService', () => {
       );
 
       const result = await service.recordPayment('t1', 'user-1', {
-        amount: 500,
+        amount: '500.00',
         payment_method: 'cash',
         invoice_id: 'inv-1',
         payment_date: '2026-04-01',
@@ -894,6 +964,7 @@ describe('FinancialPaymentsService', () => {
       function makeTx() {
         let release: (() => void) | undefined;
         return {
+          ...emptyObligationHeadroomTables(),
           $queryRaw: jest.fn().mockImplementation((query) =>
             query.strings.join(' ').includes('locked_invoice AS MATERIALIZED')
               ? [{ invoices: 1n }]
@@ -948,6 +1019,7 @@ describe('FinancialPaymentsService', () => {
               student_id: 'stu-1',
               status: 'pending',
               currency: 'KES',
+              students: { organization_id: 'school-1' },
             })),
             updateMany: jest.fn(
               async ({
@@ -1022,7 +1094,11 @@ describe('FinancialPaymentsService', () => {
               currency: 'KES',
               student_id: 'stu-1',
             })
-            .mockResolvedValueOnce({ amount_paid: 500, total_amount: 1000 }),
+            .mockResolvedValueOnce({
+              amount_paid: 500,
+              total_amount: 1000,
+              students: { organization_id: 'school-1' },
+            }),
           updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         },
       };

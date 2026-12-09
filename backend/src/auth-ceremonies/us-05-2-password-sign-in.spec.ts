@@ -39,16 +39,18 @@ describe('US-05.2 password sign-in through the provider and the BFF', () => {
     expect(bodies[0].status).toBe(401);
   });
 
-  it('credential stuffing against one victim stops inside the per-identifier budget across two instances', async () => {
+  // CTO-LOGIN-BUDGET-001 (changed expectation): the strict budget is per
+  // (identifier, source address), shared across instances.
+  it('credential stuffing against one victim from one address stops inside the strict budget across two instances', async () => {
     const h = passwordLoginHarness();
     const results: number[] = [];
     for (let i = 0; i < 20; i++) {
-      // Distributed: each guess from a different address, alternating instances.
+      // Alternating instances, one address.
       const r = await outcome(
         h.signIn(
           'staff@school.example',
           `guess-${i}`,
-          `203.0.113.${i + 1}`,
+          '203.0.113.1',
           (i % 2) as 0 | 1,
         ),
       );

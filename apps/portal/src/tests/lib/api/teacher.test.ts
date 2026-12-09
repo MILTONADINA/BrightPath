@@ -433,7 +433,11 @@ describe('Teacher API', () => {
 
       // One multipart POST to the ONLY served material-create route.
       expect(mockPost).toHaveBeenCalledTimes(1);
-      const [url, body, config] = mockPost.mock.calls[0] as [string, FormData, { headers: Record<string, string> }];
+      const [url, body, config] = mockPost.mock.calls[0] as [
+        string,
+        FormData,
+        { headers: Record<string, string> },
+      ];
       expect(url).toBe('/course-materials');
       expect(body).toBeInstanceOf(FormData);
       expect(body.get('title')).toBe('Test');
@@ -475,7 +479,9 @@ describe('Teacher API', () => {
     it('should get recent LMS assignments', async () => {
       mockGet.mockResolvedValue({ data: [] });
       await fetchLMSRecentAssignments('u1', 't1', 3);
-      expect(mockGet).toHaveBeenCalledWith('/teacher/lms/assignments/recent', { params: { limit: 3 } });
+      expect(mockGet).toHaveBeenCalledWith('/teacher/lms/assignments/recent', {
+        params: { limit: 3 },
+      });
     });
   });
 
@@ -706,27 +712,14 @@ describe('Teacher API', () => {
         .mockResolvedValueOnce({ data: { success: true } })
         .mockResolvedValueOnce({ data: { success: true } });
 
-      const result = await saveGrades(
-        't1',
-        'a1',
-        'c1',
-        's1',
-        'tm1',
-        'u1',
-        100,
-        grades
-      );
+      const result = await saveGrades('t1', 'a1', 'c1', 's1', 'tm1', 'u1', 100, grades);
 
-      expect(mockPost).toHaveBeenNthCalledWith(
-        1,
-        '/teacher/assessments/a1/grades',
-        { grades: grades.slice(0, 100) }
-      );
-      expect(mockPost).toHaveBeenNthCalledWith(
-        2,
-        '/teacher/assessments/a1/grades',
-        { grades: grades.slice(100) }
-      );
+      expect(mockPost).toHaveBeenNthCalledWith(1, '/teacher/assessments/a1/grades', {
+        grades: grades.slice(0, 100),
+      });
+      expect(mockPost).toHaveBeenNthCalledWith(2, '/teacher/assessments/a1/grades', {
+        grades: grades.slice(100),
+      });
       expect(result).toEqual({ success: true });
     });
 
@@ -768,7 +761,7 @@ describe('Teacher API', () => {
     it('should get all parents', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'p1' }] });
       const res = await fetchAllParents('s1');
-      expect(mockGet).toHaveBeenCalledWith('/teacher/parents');
+      expect(mockGet).toHaveBeenCalledWith('/teacher/parents', { params: { limit: 100 } });
       expect(res).toEqual([{ id: 'p1' }]);
     });
   });
@@ -838,7 +831,9 @@ describe('Teacher API', () => {
 
   describe('fetchClassPerformanceData', () => {
     it('should get class performance', async () => {
-      mockGet.mockResolvedValue({ data: [{ name: 'Class 1', students: 30, average: 72, trend: 'up' }] });
+      mockGet.mockResolvedValue({
+        data: [{ name: 'Class 1', students: 30, average: 72, trend: 'up' }],
+      });
       const res = await fetchClassPerformanceData();
       expect(mockGet).toHaveBeenCalledWith('/teacher/widgets/class-performance');
       expect(res[0].trend).toBe('up');
@@ -870,7 +865,13 @@ describe('Teacher API', () => {
   describe('fetchExamSlots', () => {
     it('should get exam slots by term and normalize @db.Time ISO to HH:mm', async () => {
       mockGet.mockResolvedValue({
-        data: [{ id: 'es1', start_time: '1970-01-01T09:00:00.000Z', end_time: '1970-01-01T11:30:00.000Z' }],
+        data: [
+          {
+            id: 'es1',
+            start_time: '1970-01-01T09:00:00.000Z',
+            end_time: '1970-01-01T11:30:00.000Z',
+          },
+        ],
       });
       const res = await fetchExamSlots('t1');
       expect(mockGet).toHaveBeenCalledWith('/exams/timetable/slots', {
@@ -894,8 +895,13 @@ describe('Teacher API', () => {
 
   describe('saveExamSlot', () => {
     const slot = {
-      course_id: 'co1', exam_date: '2026-05-01', start_time: '09:00',
-      end_time: '12:00', venue: 'Hall A', invigilator_id: 'inv1', term_id: 't1',
+      course_id: 'co1',
+      exam_date: '2026-05-01',
+      start_time: '09:00',
+      end_time: '12:00',
+      venue: 'Hall A',
+      invigilator_id: 'inv1',
+      term_id: 't1',
     };
 
     it('should create new slot', async () => {

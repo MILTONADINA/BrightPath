@@ -708,6 +708,17 @@ describe('G2.5 part 4a POST /auth/web-session/recovery/start', () => {
               /FROM auth\.users/,
               () => (email === KNOWN_EMAIL ? [{ id: USER }] : []),
             ],
+            // INV-SEC-123: the keyed (account, source) issue budget.
+            [
+              /auth_abuse_budgets/,
+              () => [
+                {
+                  count: 1,
+                  window_start: new Date(0),
+                  retry_after_seconds: 3600,
+                },
+              ],
+            ],
           ],
           {
             bff_ceremony_links: {
@@ -716,6 +727,7 @@ describe('G2.5 part 4a POST /auth/web-session/recovery/start', () => {
                 expires_at: new Date(Date.now() + 60000),
               },
               updateMany: { count: 0 },
+              findMany: [],
               findFirst: null,
               findUnique: null,
             },
@@ -764,9 +776,12 @@ describe('G2.5 part 4a POST /auth/web-session/recovery/start', () => {
     // address, lives in the pre-tenant ceremony table and answers the same body as
     // an unknown address, so it discloses nothing and has no tenant business effect.
     expect(outcomes[1].writes).toEqual([]);
+    // Changed expectation (INV-SEC-123): the pair and account budget counters
+    // are written first, and no live link is retired while under the bound.
     expect(outcomes[0].writes).toEqual([
+      '$queryRaw INTO public.auth_abuse_budgets',
+      '$queryRaw INTO public.auth_abuse_budgets',
       '$executeRaw.raw',
-      'bff_ceremony_links.updateMany',
       'bff_ceremony_links.create',
     ]);
   });

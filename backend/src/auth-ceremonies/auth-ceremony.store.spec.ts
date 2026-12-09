@@ -1,4 +1,4 @@
-import { AuthCeremonyStore } from './auth-ceremony.store';
+import { ceremonyStoreSqlDouble } from './auth-ceremonies.fixtures.spec-helper';
 
 const sqlText = (call: unknown[]) => (call[0] as { sql: string }).sql;
 const sqlValues = (call: unknown[]) =>
@@ -6,7 +6,7 @@ const sqlValues = (call: unknown[]) =>
 
 function build() {
   const q = jest.fn().mockResolvedValue([]);
-  const store = new AuthCeremonyStore({ $queryRaw: q } as never);
+  const store = ceremonyStoreSqlDouble(q);
   return { q, store };
 }
 const issueInput = {
@@ -106,23 +106,23 @@ describe('AuthCeremonyStore', () => {
     await expect(t.store.claim('c1', 'i1')).resolves.toBe(true);
     await expect(t.store.claim('c1', 'i2')).resolves.toBe(false);
     expect(sqlText(t.q.mock.calls[0])).toMatch(
-      /claimed_at IS NULL AND outcome = 'pending'/,
+      /outcome = 'pending'\s+AND \(claimed_at IS NULL OR claimed_at \+ interval '30 seconds' <= clock_timestamp\(\)\)/,
     );
   });
 
   it('release only frees a claim held by the same intent', async () => {
     const t = build();
-    await t.store.release('c1', 'i1');
+    await t.store.release('c1', 'i1', 1);
     expect(sqlText(t.q.mock.calls[0])).toMatch(/claim_intent_id = /);
-    expect(sqlValues(t.q.mock.calls[0])).toEqual(['c1', 'i1']);
+    expect(sqlValues(t.q.mock.calls[0])).toEqual(['c1', 'i1', 1]);
   });
 
   it('settle is restricted to the claiming intent and honours an explicit transaction client', async () => {
     const t = build();
     const tx = { $queryRaw: jest.fn().mockResolvedValue([{ id: 'c1' }]) };
-    await expect(
-      t.store.settle('c1', 'i1', 'completed', tx as never),
-    ).resolves.toBe(true);
+    await expect(t.store.settle('c1', 'i1', 'completed', tx, 1)).resolves.toBe(
+      true,
+    );
     expect(t.q).not.toHaveBeenCalled();
     expect(sqlText(tx.$queryRaw.mock.calls[0])).toMatch(
       /claim_intent_id = .* AND outcome IN \('pending', 'indeterminate'\)/s,
@@ -131,10 +131,11 @@ describe('AuthCeremonyStore', () => {
       'completed',
       'c1',
       'i1',
+      1,
     ]);
-    await expect(t.store.settle('c1', 'i2', 'indeterminate')).resolves.toBe(
-      false,
-    );
+    await expect(
+      t.store.settle('c1', 'i2', 'indeterminate', undefined, 1),
+    ).resolves.toBe(false);
   });
 
   it('event appends a redacted fact via the given client', async () => {

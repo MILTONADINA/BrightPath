@@ -1,0 +1,195 @@
+{
+  "ruling": "CTO-RECOVERY-CLAIM-FENCE-001",
+  "scope": "Local implementation/component verification; no canonical convergence, release or live-provider claim",
+  "source_inputs": {
+    "backend/src/app.module.ts": "sha256:0e80ace24e169afadbc0587f5ea90fc010c3b18ec654acdc801d1ad652c22504",
+    "backend/src/auth-ceremonies/auth-ceremonies.fixtures.spec-helper.ts": "sha256:34300fbe2d1ecaa7b79fc62b743197d83ad6c4dfe89ba58ad3107b2994a8b6e1",
+    "backend/src/auth-ceremonies/auth-ceremony.store.spec.ts": "sha256:f248fe99cd6af8dde8c785b6244835c6a4849973d4c1a78fb098100849cc1df3",
+    "backend/src/auth-ceremonies/auth-ceremony.store.ts": "sha256:62a08b5d43fbe03a4b39f99df56c9016c0f1f0e0c58eecfebfbbc43776a4925f",
+    "backend/src/auth-ceremonies/b68-review-legacy-sibling-completion.spec.ts": "sha256:80e96d84196e7c0a7a3436be2b19668143d5e51a715cb409d973de2ec8408ff3",
+    "backend/src/auth-ceremonies/ceremony-effect.row-proof-w15-feature-05.spec.ts": "sha256:11c6f267f80a102377a82d2d64366878ba0c1679072b67adbf23a96c3e43efdc",
+    "backend/src/auth-ceremonies/fr-013-ceremony-values-row.spec.ts": "sha256:3f58f148578da15716bdbc6177a9419cfcb4f82bc7b4dce383dc40e249301e87",
+    "backend/src/auth-ceremonies/identity-provider.adapter.ts": "sha256:296dd0efe18636836a9857a3a8b2c8cbeba5d583ca801576a1d122170b22b9ab",
+    "backend/src/auth-ceremonies/inv-conc-fr-015.spec.ts": "sha256:f4ed38a6f1441bf7957929fe1b5e7e9033af4ffaeb9504147187440f3d25b34b",
+    "backend/src/auth-ceremonies/recovery-completion.service.ts": "sha256:ee12329edd7a65184e8cb80b1a7f3fd4118d2fcd68868fd868b8c50fe7639a10",
+    "backend/src/auth-ceremonies/us-05-3-recovery-sequence.spec.ts": "sha256:8cef52e47b7af6dac94d12e39b1ab3607a3330fc4714aa6259132fd14f093989",
+    "backend/src/auth/public-surface-part4a.G25.spec.ts": "sha256:994c5553bdfa5f58366a4f84294113fbc536a542cef2590314a8987dd234e098",
+    "backend/src/auth/public-surface-part4b.G25.spec.ts": "sha256:a878ce14411d545dfadc6861c060d4eee3756ac151d4a139d6592fa0e99bb685",
+    "backend/src/auth/web-ceremonies/ceremony-link.store.spec.ts": "sha256:c2e6dad37cf4f635ce411b8790f42cba909f42a2f6fef162d1c4e28555a5484b",
+    "backend/src/auth/web-ceremonies/ceremony-link.store.ts": "sha256:be57dc7485571121843affeefa258be742645c9d86125c053807b7478c446f5c",
+    "backend/src/auth/web-ceremonies/fr-016-recovery-revocation.pglite-runner.cjs": "sha256:fa5069ef362e43bc73f55528970f939486885811edb678c604a7cb15073ac31a",
+    "backend/src/auth/web-ceremonies/fr-016-recovery-revocation.pglite.repo-contract.test.ts": "sha256:b60da198af358c48e9c11a2c57ef0a68f2eb195f5862398f52db4742b81f16c3",
+    "backend/src/auth/web-ceremonies/fr-016-recovery-revokes-every-session-store.spec.ts": "sha256:d068e9116118c1f0770673c48190565c931d265964977655fa3477f00736d382",
+    "backend/src/auth/web-ceremonies/gotrue-ceremony-provider.spec.ts": "sha256:41187e9829574f054f5a60384da54f908cde69e541efc6cd96403fa6f778f002",
+    "backend/src/auth/web-ceremonies/recovery-ceremony.helper.ts": "sha256:03e59868b4cebc5b813505752d706653d977e6f275df45adad323a4513410903",
+    "backend/src/auth/web-ceremonies/web-ceremonies.runtime.cov.spec.ts": "sha256:e7e26f6222d565f30fd6d4fc08299ff9b9619ffad46a9f12b030587378e90aff",
+    "backend/src/common/common.module.ts": "sha256:825c38c20984a37b84af9588c7b1d139097699bb9db2e2331b530e09375c37a6",
+    "backend/src/common/security-signals/enumeration-signal.interceptor.ts": "sha256:c8dd3559f9629232030461aa0429e18c285ddd927989300ebe5ed2cfebe83dc2",
+    "backend/src/common/security-signals/enumeration-signal.spec.ts": "sha256:4dc59ab680a138c1219825a0de49019a301039e2de0945986f239e5d9881c284",
+    "scripts/run-pg-effect-fences.mjs": "sha256:223e52e5bd4bada128570147fb403145abd8f2962e778f040939336f51b6d9eb",
+    "backend/src/auth-ceremonies/recovery-completion-outcomes.helper.ts": "sha256:3f88937f29fbe006cfce813a5413d4119fe33d2a9c085f3768263972f160ba29",
+    "backend/src/auth-ceremonies/recovery-provider-timeout.helper.ts": "sha256:26081c59834ab327c58d739b212de91f2c71d3cab837f8642a453d3613b458c8"
+  },
+  "decisions_taken": [
+    "Use the existing reservation counters as claim generations; no migration or new count query is needed.",
+    "Retain exact-intent-only reconciliation of indeterminate provider outcomes; expired pending work may be replaced.",
+    "Require abort-capable native provider credential I/O at 10000 ms under the 30000 ms lease, including pre-provider waiting in the deadline margin.",
+    "Preserve the requested current branch and make one finished implementation commit there. Supply the requested three-commit money/recovery/enumeration split as an additive feature branch from origin/dev, without rewriting existing history.",
+    "Reuse the existing Jest and repository-contract discovery; no new test file or gate floor was introduced."
+  ],
+  "red_before_fix": [
+    {
+      "command": "npx jest -c jest.repo-contract.config.js --runTestsByPath src/auth/web-ceremonies/fr-016-recovery-revocation.pglite.repo-contract.test.ts --maxWorkers=2",
+      "exit_code": 1,
+      "evidence_log_line": "Tests:       3 failed, 14 passed, 17 total"
+    },
+    {
+      "command": "npx jest --runTestsByPath src/auth-ceremonies/b68-review-legacy-sibling-completion.spec.ts --maxWorkers=2",
+      "exit_code": 1,
+      "evidence_log_line": "NATIVE_TIMEOUT_RED_EXIT=1"
+    },
+    {
+      "command": "npx jest --runTestsByPath src/auth/web-ceremonies/fr-016-recovery-revokes-every-session-store.spec.ts --maxWorkers=2",
+      "exit_code": 1,
+      "evidence_log_line": "WEB_SUPERSEDED_PROPAGATION_RED_EXIT=1"
+    }
+  ],
+  "green": [
+    {
+      "command": "npx jest --runTestsByPath src/auth/web-ceremonies/elevation-ceremony.controller.spec.ts src/auth/web-ceremonies/mfa-ceremony.controller.spec.ts src/auth/web-ceremonies/bff-mfa-challenge.controller.spec.ts src/auth/web-ceremonies/owner-identity-001-release-1-ceremonies.spec.ts src/auth/web-ceremonies/provider-attempt.policy.cov.spec.ts src/auth/web-ceremonies/fr-016-recovery-revokes-every-session-store.spec.ts src/auth/web-ceremonies/ceremony-link.store.spec.ts src/auth/web-ceremonies/gotrue-ceremony-provider.subject.spec.ts src/auth/web-ceremonies/gotrue-ceremony-provider.spec.ts src/auth/web-ceremonies/ceremony-limits.config.spec.ts src/auth/web-ceremonies/ceremony-budget.store.spec.ts src/auth/web-ceremonies/invitation-setup.attack.spec.ts src/auth/web-ceremonies/recovery-lifts-login-ceiling.spec.ts src/auth/web-ceremonies/fr-014-biometric-no-elevation-opaque-recovery.spec.ts src/auth/web-ceremonies/elevation-proof.helper.cov.spec.ts src/auth/web-ceremonies/bff-mfa-custody.helper.spec.ts src/auth/web-ceremonies/mfa-ceremony.helper.spec.ts src/auth/web-ceremonies/gotrue-mfa-provider.assure-refusals.spec.ts src/auth/web-ceremonies/provider-attempt.store.spec.ts src/auth/web-ceremonies/recovery-ceremony.timing.spec.ts src/auth/web-ceremonies/ceremony-link-mailer.helper.spec.ts src/auth/web-ceremonies/mfa-binding.store.spec.ts src/auth/web-ceremonies/ceremony-provider.port.spec.ts src/auth/web-ceremonies/invitation-setup.helper.spec.ts src/auth/web-ceremonies/recovery-invitation-opacity.http.spec.ts src/auth/web-ceremonies/recovery-ceremony.controller.spec.ts src/auth/web-ceremonies/bp-identity-recovery-001-no-mfa-bypass.spec.ts src/auth/web-ceremonies/gotrue-mfa-provider.assure.spec.ts src/auth/web-ceremonies/gotrue-mfa-provider.enrol.spec.ts src/auth/web-ceremonies/mfa-ceremony.helper.cov.spec.ts src/auth/web-ceremonies/web-ceremonies.runtime.cov.spec.ts src/auth/web-ceremonies/fr-006-session-creation-gate.spec.ts src/auth/web-ceremonies/ceremony-context.helper.spec.ts src/auth/web-ceremonies/ceremony-signals.helper.cov.spec.ts src/auth/web-ceremonies/fr-001-disabled-ceremony-no-session.spec.ts src/auth/web-ceremonies/us-42-1-ceremonies-stay-in-nestjs.spec.ts src/auth-ceremonies/ceremony-effect.row-proof-w15-feature-05.spec.ts src/auth-ceremonies/mfa-ceremony.controller.spec.ts src/auth-ceremonies/fr-003-setup-link-issuance.spec.ts src/auth-ceremonies/us-05-1-three-separate-checks.spec.ts src/auth-ceremonies/fr-016-impersonation-absent.spec.ts src/auth-ceremonies/bp-identity-recovery-001-factor-kept.spec.ts src/auth-ceremonies/fr-012-durable-abuse-budgets.spec.ts src/auth-ceremonies/bp-identity-password-001-fr-002.spec.ts src/auth-ceremonies/fr-015-effect-cardinality.spec.ts src/auth-ceremonies/fr-014-authorization-snapshot.spec.ts src/auth-ceremonies/fr-011-bff-mediation.spec.ts src/auth-ceremonies/auth-abuse-budget-release.pglite.spec.ts src/auth-ceremonies/bp-identity-recovery-001-fr-003.spec.ts src/auth-ceremonies/fr-001-authority-separation.spec.ts src/auth-ceremonies/mfa-ceremony.service.provider-failures.spec.ts src/auth-ceremonies/us-05-4-mfa-enrol-lose-remove.spec.ts src/auth-ceremonies/fr-005-bp-application-submit-001.spec.ts src/auth-ceremonies/auth-abuse-budget.pglite.spec.ts src/auth-ceremonies/bp-identity-mfa-001-fr-004.spec.ts src/auth-ceremonies/us-05-6-link-unlink-repair.spec.ts src/auth-ceremonies/fr-010-passkey-disabled.spec.ts src/auth-ceremonies/fr-006-bp-identity-link-001.spec.ts src/auth-ceremonies/fr-001-bp-blueprint-0100-001.spec.ts src/auth-ceremonies/bp-release-ac-001-fr-016.spec.ts src/auth-ceremonies/fr-007-bp-identity-unlink-001.spec.ts src/auth-ceremonies/identity-link.controller.spec.ts src/auth-ceremonies/inv-sec-015-fr-011.spec.ts src/auth-ceremonies/fr-013-ceremony-lifetimes.spec.ts src/auth-ceremonies/fr-006-identity-link.spec.ts src/auth-ceremonies/mfa-elevation.cov.spec.ts src/auth-ceremonies/application-intake.controller.spec.ts src/auth-ceremonies/G3.2.secret-authority-census.spec.ts src/auth-ceremonies/identity-provider.adapter.spec.ts src/auth-ceremonies/fr-004-mfa-elevation.spec.ts src/auth-ceremonies/fr-008-identity-repair-split.spec.ts src/auth-ceremonies/fr-013-ceremony-values-row.spec.ts src/auth-ceremonies/G3.5.shared-nat-ceremony-sources.spec.ts src/auth-ceremonies/fr-002-password-ceremony.spec.ts src/auth-ceremonies/fr-003-recovery-ceremony.spec.ts src/auth-ceremonies/us-05-7-disabled-ceremonies.spec.ts src/auth-ceremonies/bp-identity-oauth-001-fr-009.spec.ts src/auth-ceremonies/us-05-2-password-sign-in.spec.ts src/auth-ceremonies/identity-link.service.spec.ts src/auth-ceremonies/identity-repair.service.cov.spec.ts src/auth-ceremonies/auth-ceremony.store.spec.ts src/auth-ceremonies/inv-authz-022-fr-014.spec.ts src/auth-ceremonies/auth-abuse-budget.release.spec.ts src/auth-ceremonies/bp-identity-passkey-001-fr-010.spec.ts src/auth-ceremonies/us-05-3-recovery-sequence.spec.ts src/auth-ceremonies/inv-conc-fr-015.spec.ts src/auth-ceremonies/b68-review-legacy-sibling-completion.spec.ts src/auth-ceremonies/fr-016-ceremony-release-gate.spec.ts src/auth-ceremonies/fr-005-application-intake.spec.ts src/auth-ceremonies/fr-009-oauth-disabled.spec.ts src/auth-ceremonies/inv-sec-020-fr-012.spec.ts src/auth-ceremonies/recovery.controller.spec.ts src/auth-ceremonies/authorization-snapshot.helper.spec.ts src/auth-ceremonies/recovery-budget-abuse.spec.ts src/auth-ceremonies/us-05-5-application-sequence.spec.ts src/auth-ceremonies/fr-004-mfa-provider-owned.spec.ts src/auth-ceremonies/fr-007-identity-unlink.spec.ts src/auth-ceremonies/fr-008-bp-identity-repair-001.spec.ts src/auth-ceremonies/dto/auth-ceremonies-identity.dto.cov.spec.ts src/finance-collection/fee-policy/f19-row-proofs-us-19-1.spec.ts src/finance-collection/fee-policy/fee-policy-draft.fr-015.spec.ts src/finance-collection/fee-policy/fee-policy-publish.fr-016.spec.ts src/finance-collection/fee-policy/finance-fee-item.service.cov.spec.ts src/finance-collection/fee-policy/fee-item-scope.us-19-1.spec.ts src/finance-collection/fee-policy/frozen-version-invoicing.us-19-2.spec.ts src/finance-collection/fee-policy/fee-item-supersede.fr-014.spec.ts src/finance-collection/fee-policy/finance-fee-item-list.spec.ts src/finance-collection/finance-dispute.controller.response-shape.spec.ts src/finance-collection/obligations/finance-obligation-batch-write.helper.spec.ts src/finance-collection/obligations/obligation-batch-issue.fr-019.spec.ts src/finance-collection/obligations/finance-obligation-read.helper.cov.spec.ts src/finance-collection/obligations/finance-obligation-capture.helper.spec.ts src/finance-collection/obligations/obligation-batch-resume.us-19-3.spec.ts src/finance-collection/finance-audit-atomicity.fr-004.spec.ts src/finance-collection/finance-waiver.service.decide.spec.ts src/finance-collection/g42-finance-list-semantics.spec.ts src/finance-collection/due-policy/due-policy-evaluator.fr-017.spec.ts src/finance-collection/due-policy/f19-row-proofs-us-19-10.spec.ts src/finance-collection/due-policy/finance-due-policy-read.helper.spec.ts src/finance-collection/due-policy/finance-due-policy.service.spec.ts src/finance-collection/finance-collection-capability.fr-005.spec.ts src/finance-collection/finance-collection-activation.fr-030.spec.ts src/finance-collection/finance-waiver.separation-of-duty.spec.ts src/finance-collection/finance-controllers.delegation.spec.ts src/finance-collection/finance-dispute.fr-024.spec.ts src/finance-collection/provider/provider-callback.c24-forgery.spec.ts src/finance-collection/provider/provider-reconcile-evidence.spec.ts src/finance-collection/provider/G3.6.provider-raw-bytes.spec.ts src/finance-collection/provider/provider-reconcile.helper.cov.spec.ts src/finance-collection/provider/provider-intent.fr-025.spec.ts src/finance-collection/provider/provider-reconcile.fr-026.spec.ts src/finance-collection/provider/provider-settlement.fr-029.spec.ts src/finance-collection/provider/provider-callback-evidence.helper.cov.spec.ts src/finance-collection/provider/provider-callback.fr-023.spec.ts src/finance-collection/provider/provider-sensitive-data.helper.cov.spec.ts src/finance-collection/provider/provider-adapter.registry.cov.spec.ts src/finance-collection/provider/provider-callback.us-19.7.spec.ts src/finance-collection/provider/provider-sensitive-data.fr-012.spec.ts src/finance-collection/provider/f19-row-proofs-us-19-7.spec.ts src/finance-collection/provider/b68-review-provider-intent-aid-headroom.spec.ts src/finance-collection/provider/provider-intent-dispatch.branches.spec.ts src/finance-collection/provider/provider-refund.dispatch.spec.ts src/finance-collection/provider/provider-callback.ife-10-13.spec.ts src/finance-collection/provider/provider-sandbox.adapter.cov.spec.ts src/finance-collection/provider/provider-intent.us-19.6.spec.ts src/finance-collection/provider/provider-admission.fr-011.spec.ts src/finance-collection/finance-dispute.service.branches.spec.ts src/finance-collection/finance-collection-named-school.row-91a.spec.ts src/finance-collection/applicability/finance-collection-applicability.register.cov.spec.ts src/finance-collection/applicability/applicability-register.fr-008.spec.ts src/finance-collection/applicability/finance-collection-release-admission.spec.ts src/finance-collection/applicability/finance-collection-applicability.decision.spec.ts src/finance-collection/finance-collection-modules.spec.ts src/finance-collection/finance-waiver.controller.response-shape.spec.ts src/finance-collection/contracts/finance-collection-dto.fr-002.spec.ts src/finance-collection/contracts/finance-collection-operation-contract.guard.edges.spec.ts src/finance-collection/contracts/finance-collection-scope.fr-001.spec.ts src/finance-collection/contracts/finance-collection-operation.fr-003.spec.ts src/finance-collection/contracts/semantic-digest.encoding.spec.ts src/finance-collection/finance-waiver.fr-020.spec.ts src/finance-collection/finance-collection-capability.any-of.spec.ts src/finance-collection/finance-dto.transform.spec.ts src/finance-collection/proof/f19-scope-idempotency-online.proof.spec.ts src/finance-collection/proof/f19-provider-obligation.proof.spec.ts src/finance-collection/proof/feature-19-fr-002-endpoint-inputs.spec.ts src/finance-collection/proof/f19-money-ledger-fee.proof.spec.ts src/finance-collection/proof/feature-19-fr-007-screen-contract.spec.ts src/finance-collection/ledger/f19-row-proofs-us-19-5.spec.ts src/finance-collection/ledger/ledger-reversal.service.branches.spec.ts src/finance-collection/ledger/ledger-adjustment.helper.spec.ts src/finance-collection/ledger/ledger-allocation.us-19.4.spec.ts src/finance-collection/ledger/ledger-credit.fr-018.spec.ts src/finance-collection/ledger/ledger-credit.service.decide.spec.ts src/finance-collection/ledger/ledger-reversal.fr-028.spec.ts src/finance-collection/ledger/ledger-reversal.separation-of-duty.spec.ts src/finance-collection/ledger/ledger-read-model.fr-010.spec.ts src/finance-collection/ledger/ledger-headroom.helper.cov.spec.ts src/finance-collection/ledger/ledger-allocation.fr-022.spec.ts src/finance-collection/ledger/manual-settlement-ledger.fr-022.spec.ts src/finance-collection/ledger/ledger-provider-reversal.seam.cov.spec.ts src/finance-collection/ledger/ledger-settlement.helper.spec.ts src/finance-collection/ledger/f19-row-proofs-us-19-9.spec.ts src/finance-collection/ledger/credit-waiver-race.us-19.5.spec.ts src/finance-collection/ledger/ledger-reversal-list.conformance.spec.ts src/finance-collection/ledger/ledger-exact-money.g44.spec.ts src/finance-collection/ledger/refund-reversal-dispute-race.us-19.9.spec.ts src/finance-collection/ledger/ledger-requester.separation-of-duty.spec.ts src/finance-collection/ledger/ledger-read-model.helper.spec.ts src/auth/public-surface-part4a.G25.spec.ts src/common/security-signals/enumeration-signal.spec.ts src/finance/payment-plan-invoice-link.helper.spec.ts --maxWorkers=2 > test-results/recovery-fence-modules.log 2>&1; rc=$?; printf \"RECOVERY_MODULES_EXIT=%s\\n\" \"$rc\"; exit \"$rc\"",
+      "exit_code": 0,
+      "evidence_log_line": "RECOVERY_MODULES_EXIT=0",
+      "tests": "Tests:       1941 passed, 1941 total",
+      "suites": "Test Suites: 191 passed, 191 total"
+    },
+    {
+      "command": "npx jest -c jest.repo-contract.config.js --runTestsByPath src/auth/web-ceremonies/fr-016-recovery-revocation.pglite.repo-contract.test.ts src/auth/web-ceremonies/fr-016-recovery-followups.pglite.repo-contract.test.ts src/auth/web-ceremonies/ceremony-db-bounds.repo-contract.test.ts src/finance-collection/applicability/feature-19-fr-008-applicability.repo-contract.test.ts --maxWorkers=2 > test-results/recovery-fence-repo-contracts.log 2>&1; rc=$?; printf \"RECOVERY_REPO_CONTRACTS_EXIT=%s\\n\" \"$rc\"; exit \"$rc\"",
+      "exit_code": 0,
+      "evidence_log_line": "RECOVERY_REPO_CONTRACTS_EXIT=0",
+      "tests": "Tests:       42 passed, 42 total"
+    },
+    {
+      "command": "NODE_OPTIONS=--max-old-space-size=8192 nice -n 10 npx tsc -p tsconfig.build.json --noEmit",
+      "exit_code": 0,
+      "evidence_log_line": "RECOVERY_TSC_COMPLETE_EXIT=0"
+    }
+  ],
+  "mutations": [
+    {
+      "name": "RULE1_GENERATION",
+      "command": "npx jest -c jest.repo-contract.config.js --runTestsByPath src/auth/web-ceremonies/fr-016-recovery-revocation.pglite.repo-contract.test.ts --maxWorkers=2",
+      "output": "MUTATION_RULE1_GENERATION_EXIT=1",
+      "exit_code": 1
+    },
+    {
+      "name": "RULE2_LEASE_EXHAUSTION",
+      "command": "npx jest -c jest.repo-contract.config.js --runTestsByPath src/auth/web-ceremonies/fr-016-recovery-revocation.pglite.repo-contract.test.ts --maxWorkers=2",
+      "output": "MUTATION_RULE2_LEASE_EXHAUSTION_EXIT=1",
+      "exit_code": 1
+    },
+    {
+      "name": "RULE3_EXPIRED_PENDING_BLOCK",
+      "command": "npx jest -c jest.repo-contract.config.js --runTestsByPath src/auth/web-ceremonies/fr-016-recovery-revocation.pglite.repo-contract.test.ts --maxWorkers=2",
+      "output": "MUTATION_RULE3_EXPIRED_PENDING_BLOCK_EXIT=1",
+      "exit_code": 1
+    },
+    {
+      "name": "RULE3_NATIVE_DEADLINE",
+      "command": "npx jest --runTestsByPath src/auth-ceremonies/b68-review-legacy-sibling-completion.spec.ts --maxWorkers=2",
+      "output": "MUTATION_RULE3_NATIVE_DEADLINE_EXIT=1",
+      "exit_code": 1
+    },
+    {
+      "name": "RULE1_PROPAGATION",
+      "command": "npx jest --runTestsByPath src/auth/web-ceremonies/fr-016-recovery-revokes-every-session-store.spec.ts --maxWorkers=2",
+      "exit_code": 1,
+      "output": "MUTATION_RULE1_PROPAGATION_EXIT=1"
+    }
+  ],
+  "restored_checks": [
+    "RECOVERY_MUTATIONS_RESTORED_EXIT=0",
+    "TIMEOUT_ENUM_RESTORED_EXIT=0",
+    "WEB_PROPAGATION_RESTORED_EXIT=0"
+  ],
+  "governance_checks": [
+    {
+      "command": "node scripts/check-openapi-breaking.mjs",
+      "exit_code": 0,
+      "line": "CHECK_OPENAPI_BREAKING_EXIT=0",
+      "log": "backend/test-results/recovery-fence-check-openapi-breaking.log"
+    },
+    {
+      "command": "node scripts/check-openapi-freshness.mjs",
+      "exit_code": 0,
+      "line": "CHECK_OPENAPI_FRESHNESS_EXIT=0",
+      "log": "backend/test-results/recovery-fence-check-openapi-freshness.log"
+    },
+    {
+      "command": "node scripts/check-openapi-response-schemas.mjs",
+      "exit_code": 0,
+      "line": "CHECK_OPENAPI_RESPONSE_SCHEMAS_EXIT=0",
+      "log": "backend/test-results/recovery-fence-check-openapi-response-schemas.log"
+    },
+    {
+      "command": "node scripts/check-spec-traceability.mjs",
+      "exit_code": 0,
+      "line": "CHECK_SPEC_TRACEABILITY_EXIT=0",
+      "log": "backend/test-results/recovery-fence-check-spec-traceability.log"
+    },
+    {
+      "command": "node scripts/check-tenancy-invariants.mjs",
+      "exit_code": 0,
+      "line": "CHECK_TENANCY_INVARIANTS_EXIT=0",
+      "log": "backend/test-results/recovery-fence-check-tenancy-invariants.log"
+    },
+    {
+      "command": "node scripts/check-behavioural-proofs.mjs",
+      "exit_code": 0,
+      "line": "CHECK_BEHAVIOURAL_PROOFS_EXIT=0",
+      "log": "backend/test-results/recovery-fence-check-behavioural-proofs.log"
+    },
+    {
+      "command": "node scripts/check-ratchet-maintenance-policy.mjs",
+      "exit_code": 0,
+      "line": "CHECK_RATCHET_MAINTENANCE_POLICY_EXIT=0",
+      "log": "backend/test-results/recovery-fence-check-ratchet-maintenance-policy.log"
+    },
+    {
+      "command": "node scripts/check-gate-floors.mjs",
+      "exit_code": 0,
+      "line": "CHECK_GATE_FLOORS_EXIT=0",
+      "log": "backend/test-results/recovery-fence-check-gate-floors.log"
+    }
+  ],
+  "self_check": {
+    "evidence_log_line": "RECOVERY_SELF_CHECK_PASS scope=allowed added_literal_matches=0 service_lines_within_cap=true diff_check=clean exit=0",
+    "issue_path": "WEB_ISSUE_PATH_UNCHANGED count_queries=1 exit=0",
+    "format_lint": "BRANCH_TS_PRETTIER_EXIT=0 BRANCH_TS_ESLINT_EXIT=0",
+    "script_lint": "RUNNER_DETECTOR_JS_FINAL_LINT_EXIT=0",
+    "wiring": "R122_FINAL_EXIT=0"
+  },
+  "historical_payload": {
+    "representation": "Unicode-escape spaces in historical cast spellings; decoded JSON remains unchanged. Detector patterns use escaped separators and also catch the previously omitted bottom-type cast.",
+    "evidence_log_line": "HISTORICAL_JSON_DECODED_EQUAL exit=0",
+    "detector_probe": "HISTORICAL_DETECTOR_PROBE positive=8 negative=1 exit=0"
+  },
+  "assertion_updates": [
+    "ceremony-link.store.spec.ts: lost last-slot reservation previously exhausted and invalidated; now conflicts and performs only the reservation CAS.",
+    "Native store/row CAS assertions: unclaimed-only pending predicate becomes pending with an unclaimed-or-expired lease; single-winner assertions are retained.",
+    "fr-013-ceremony-values-row.spec.ts: query-shape extraction becomes behavioural reservation/exhaustion boundary proof with the same configured 3 and 2 limits.",
+    "public-surface-part4a.G25.spec.ts: ignore the transaction container when inspecting SQL; assert exactly the two verification-counter writes when the account lookup finds no artifact.",
+    "Cleanup/completion fixture assertions now include intent and generation, retaining existing effect and refusal assertions."
+  ],
+  "same_shape_sweep": [
+    "Web claim, failure cleanup and complete call paths are generation-fenced; completion alone owns sibling retirement.",
+    "Native attempt/claim, ambiguous resume, release and settle paths use reservation generations; expired pending sibling exclusion is bounded.",
+    "Direct native claim reservations also advance the counter; the memory twin retains the existing CAS-loss test seam.",
+    "No remaining production call to these claimant write APIs omits the generation. Existing money sweep is retained in b68-sibling-fixes-20261209.md."
+  ],
+  "not_run": [
+    "Full backend suite (orchestrator)",
+    "Full portal suite (orchestrator)",
+    "Full Flutter suite (orchestrator)",
+    "Canonical coverage/release/live-provider verification"
+  ]
+}

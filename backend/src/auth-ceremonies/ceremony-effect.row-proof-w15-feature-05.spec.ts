@@ -7,7 +7,7 @@ import {
   SandboxProvider,
   prismaDouble,
 } from './auth-ceremonies.fixtures.spec-helper';
-import { AuthCeremonyStore } from './auth-ceremony.store';
+import { ceremonyStoreSqlDouble } from './auth-ceremonies.fixtures.spec-helper';
 import {
   CEREMONY_EFFECT_CARDINALITY,
   claimEffect,
@@ -248,11 +248,11 @@ describe('feature 05 FR-015 row proof', () => {
       .fn()
       .mockResolvedValueOnce([{ id: 'c1' }])
       .mockResolvedValueOnce([]);
-    const store = new AuthCeremonyStore({ $queryRaw: q } as never);
+    const store = ceremonyStoreSqlDouble(q);
     await expect(store.claim('c1', 'i1')).resolves.toBe(true);
     await expect(store.claim('c1', 'i2')).resolves.toBe(false);
     expect((q.mock.calls[0][0] as { sql: string }).sql).toMatch(
-      /claimed_at IS NULL AND outcome = 'pending'/,
+      /outcome = 'pending'\s+AND \(claimed_at IS NULL OR claimed_at \+ interval '30 seconds' <= clock_timestamp\(\)\)/,
     );
 
     const t = recovery();
@@ -260,9 +260,13 @@ describe('feature 05 FR-015 row proof', () => {
     // artifact state the provider call observes; it must already be claimed.
     const setPassword = t.provider.setPassword.bind(t.provider);
     let claimSeenByProvider: string | null = null;
-    t.provider.setPassword = async (subject: string, password: string) => {
+    t.provider.setPassword = async (
+      subject: string,
+      password: string,
+      signal: AbortSignal,
+    ) => {
       claimSeenByProvider = t.store.rows[0].claim_intent_id ?? null;
-      return setPassword(subject, password);
+      return setPassword(subject, password, signal);
     };
     await t.request.request('staff@school.example', CTX);
     await flush();

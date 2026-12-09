@@ -10,15 +10,23 @@ import {
   Controller,
   Get,
   NotFoundException,
+  ForbiddenException,
+  Logger,
+  Module,
   Param,
   type INestApplication,
+  type Provider,
+  type Type,
 } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import type { Prisma, security_audit_events } from '@prisma/client';
-import type { ThrottlerStorage } from '@nestjs/throttler';
+import { getStorageToken, type ThrottlerStorage } from '@nestjs/throttler';
 import { PrismaService } from '../../prisma/prisma.service';
 import request = require('supertest');
 import { MemoryThrottlerStorage } from '../session-custody/login-chain.spec-helper';
+import { CommonModule } from '../common.module';
 import { EnumerationSignalInterceptor } from './enumeration-signal.interceptor';
 import {
   ENUMERATION_EVENT_TYPE,
@@ -27,6 +35,39 @@ import {
 
 const TENANT = '00000000-0000-4000-8000-0000000000a1';
 const TEACHER = '00000000-0000-4000-8000-0000000000b1';
+
+// Load the real registration metadata without reading .env or booting providers.
+const configForRoot = jest
+  .spyOn(ConfigModule, 'forRoot')
+  .mockReturnValue(Promise.resolve({ module: ConfigModule }));
+const { AppModule } =
+  jest.requireActual<typeof import('../../app.module')>('../../app.module');
+configForRoot.mockRestore();
+
+function boundaryProviders(module: Type<unknown>): Provider[] {
+  const providers = Reflect.getMetadata('providers', module) as Provider[];
+  return providers.filter(
+    (provider) =>
+      provider === EnumerationSignalInterceptor ||
+      (typeof provider === 'object' &&
+        (provider.provide === APP_FILTER ||
+          (provider.provide === APP_INTERCEPTOR &&
+            (('useExisting' in provider &&
+              provider.useExisting === EnumerationSignalInterceptor) ||
+              ('useClass' in provider &&
+                provider.useClass === EnumerationSignalInterceptor))))),
+  );
+}
+
+// Preserve the production root/imported-module topology and provider order;
+// unrelated business providers are omitted, not the exception boundaries.
+@Module({
+  providers: boundaryProviders(CommonModule),
+  exports: (Reflect.getMetadata('exports', CommonModule) as unknown[]).filter(
+    (provider) => provider === EnumerationSignalInterceptor,
+  ),
+})
+class ImportedBoundaryModule {}
 
 @Controller()
 class ReadsController {
@@ -43,11 +84,16 @@ class ReadsController {
   list() {
     return [];
   }
+  @Get('failures/:id')
+  failure() {
+    throw new Error('internal-read-failure');
+  }
 }
 
 describe('AE-02 enumeration leaves a trace (INV-SEC-124)', () => {
   let app: INestApplication;
   let events: Prisma.security_audit_eventsCreateArgs[];
+  let storage: MemoryThrottlerStorage;
 
   beforeEach(async () => {
     events = [];
@@ -86,9 +132,21 @@ describe('AE-02 enumeration leaves a trace (INV-SEC-124)', () => {
           },
         ),
       );
+    expect(Reflect.getMetadata('imports', AppModule)).toContain(CommonModule);
+    storage = new MemoryThrottlerStorage();
+    const signal = new EnumerationSignalInterceptor(storage, prisma);
     const ref = await Test.createTestingModule({
+      imports: [ImportedBoundaryModule],
       controllers: [ReadsController],
-    }).compile();
+      providers: [
+        ...boundaryProviders(AppModule),
+        { provide: getStorageToken(), useValue: storage },
+        { provide: PrismaService, useValue: prisma },
+      ],
+    })
+      .overrideProvider(EnumerationSignalInterceptor)
+      .useValue(signal)
+      .compile();
     app = ref.createNestApplication();
     app.use(
       (
@@ -102,9 +160,16 @@ describe('AE-02 enumeration leaves a trace (INV-SEC-124)', () => {
         next();
       },
     );
-    app.useGlobalInterceptors(
-      new EnumerationSignalInterceptor(new MemoryThrottlerStorage(), prisma),
-    );
+    app.useGlobalGuards({
+      canActivate(context) {
+        const req = context
+          .switchToHttp()
+          .getRequest<{ headers: Record<string, string> }>();
+        if (req.headers['x-test-guard'] === 'deny')
+          throw new ForbiddenException();
+        return true;
+      },
+    });
     await app.init();
   });
   afterEach(async () => {
@@ -115,6 +180,87 @@ describe('AE-02 enumeration leaves a trace (INV-SEC-124)', () => {
     const r = request(app.getHttpServer()).get(path);
     return user ? r.set('x-test-user', 'teacher') : r;
   };
+
+  it('a handler miss observed by both production boundaries charges exactly once', async () => {
+    const increment = jest.spyOn(storage, 'increment');
+    await get('/classes/single-miss').expect(404);
+    expect(increment).toHaveBeenCalledTimes(1);
+    expect(events).toHaveLength(0);
+  });
+
+  it('guard-origin forbidden reads count once alongside handler misses', async () => {
+    for (let i = 0; i < 15; i += 1) {
+      await get(`/classes/handler${i}`).expect(404);
+      expect(events).toHaveLength(0);
+      await get(`/students/guard${i}`).set('x-test-guard', 'deny').expect(403);
+      if (i < 14) expect(events).toHaveLength(0);
+    }
+    expect(events).toHaveLength(1);
+    expect(events[0].data.event_type).toBe(ENUMERATION_EVENT_TYPE);
+  });
+
+  it('production filter topology records 30 guard refusals before returning the canonical envelope', async () => {
+    for (let i = 0; i < ENUMERATION_MISS_THRESHOLD; i += 1) {
+      const response = await get(`/students/guard${i}`)
+        .set('x-test-guard', 'deny')
+        .expect(403);
+      expect(response.body).toMatchObject({
+        success: false,
+        data: null,
+        error: { code: 'FORBIDDEN', message: 'Forbidden' },
+      });
+      expect(response.headers['cache-control']).toContain('no-store');
+      if (i < ENUMERATION_MISS_THRESHOLD - 1) expect(events).toHaveLength(0);
+    }
+    console.log(
+      `VERIFIER_FILTER_TOPOLOGY guard_refusals=${ENUMERATION_MISS_THRESHOLD} events=${events.length}`,
+    );
+    expect(events).toHaveLength(1);
+    expect(events[0].data).toMatchObject({
+      tenant_id: TENANT,
+      user_id: TEACHER,
+      event_type: ENUMERATION_EVENT_TYPE,
+      assertion_class: 'SERVER_AUTHORITATIVE',
+      metadata: { last_route: '/students/:id' },
+    });
+    expect(JSON.stringify(events[0].data)).not.toContain('guard29');
+  });
+
+  it('the production catch-all still redacts non-HTTP failures without metering them', async () => {
+    const errorLog = jest.spyOn(Logger.prototype, 'error').mockImplementation();
+    const increment = jest.spyOn(storage, 'increment');
+    try {
+      const response = await get('/failures/one').expect(500);
+      expect(response.body).toMatchObject({
+        success: false,
+        data: null,
+        error: {
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'An unexpected error occurred. Please try again later.',
+        },
+      });
+      expect(JSON.stringify(response.body)).not.toContain(
+        'internal-read-failure',
+      );
+      expect(increment).not.toHaveBeenCalled();
+      expect(events).toHaveLength(0);
+    } finally {
+      errorLog.mockRestore();
+    }
+  });
+
+  it('a failed observer in the production filter leaves a guard refusal unchanged', async () => {
+    jest.spyOn(storage, 'increment').mockRejectedValue(new Error('store down'));
+    const response = await get('/students/refused')
+      .set('x-test-guard', 'deny')
+      .expect(403);
+    expect(response.body).toMatchObject({
+      success: false,
+      data: null,
+      error: { code: 'FORBIDDEN', message: 'Forbidden' },
+    });
+    expect(events).toHaveLength(0);
+  });
 
   it('100 random-id lookups (97 misses) across two routes write one server-authoritative security event for that principal and tenant', async () => {
     for (let i = 0; i < 100; i += 1) {

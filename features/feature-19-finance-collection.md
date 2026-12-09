@@ -502,6 +502,8 @@ On 2026-10-09 the owner delegated every open decision raised by these specs ("fo
 
 ## Testing Strategy & Quality Gates
 
+SEC-085 / FR-025 sibling admission: `backend/src/finance-collection/provider/b68-review-provider-intent-aid-headroom.spec.ts` exercises committed aid, exact provider reservation, full-coverage refusal and linked installment-plan headroom through the shared obligation computation (INV-MONEY-043).
+
 Every executable anchor of this feature is a Jest case in the backend. The acceptance criteria are server-boundary invariants (scope refusal, idempotency, concurrency, append-only history, no automatic consequence), and under CLAUDE.md rule 8 and ADR-006 client guards and screens are presentation controls only, so NestJS is the authoritative surface that must prove them; the graph also declares no `.test.tsx`, Playwright or Flutter test path for these tasks. A portal state or accessibility anchor would need a UI-provable criterion plus a Vitest file under `new_paths` in `features/anchors/<FEATURE-ID>.json`; none is invented here, and the screen states in the Screen Requirements section are verified by the accessibility checks below and the D4/D5 review rather than by an anchor. Pyramid and ownership by graph task:
 
 | Layer | Graph task | What it proves | Anchor files (count of cases) |

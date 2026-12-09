@@ -1933,6 +1933,10 @@ finalization, captured-cash recovery and writer lock; gate `[17]` through
 `scripts/run-migration-regression-gate.sh`, which requires the isolated
 PostgreSQL aid proof with a 32-test floor in the finance PostgreSQL runner.
 
+Provider-intent and linked installment-plan admission also use the shared
+aid-aware computation, exercised by
+`backend/src/finance-collection/provider/b68-review-provider-intent-aid-headroom.spec.ts`.
+
 **Database proof:**
 `supabase/migrations/20261206234500_aid_obligation_headroom.sql` and
 `supabase/migrations/tests/w2_09a_aid_headroom.postgres.test.mjs` exercise both
@@ -11418,6 +11422,26 @@ password before sibling retirement.
 (`INV-SEC-165 concurrent sibling completions call setPassword exactly once`, real
 PostgreSQL execution through its PGlite runner), executed by the backend unit and
 repository-contract gates in `scripts/ci-local-gates.sh`.
+
+The legacy `auth_ceremonies` path is covered by
+`backend/src/auth-ceremonies/b68-review-legacy-sibling-completion.spec.ts` and
+the migration-schema native recovery/setup case in the same PGlite runner.
+Its account-purpose claim and attempt commit together; sibling refusal rolls
+the attempt back, and completed exact intents perform no second provider call.
+
+CTO-RECOVERY-CLAIM-FENCE-001: a claim is the artifact id, reservation counter
+generation and intent id. Claimant cleanup, release and completion MUST compare
+that exact generation and intent; a stale claimant MUST report superseded and
+MUST NOT retire siblings. An overlapping same-intent retry with a live lease is
+a retryable conflict, never exhaustion, and spends no attempt. On both paths,
+an expired pending lease permits the next generation, including on a replacement
+artifact. Native credential I/O MUST abort at 10 seconds, strictly before its
+30-second lease; waiting before provider entry counts against the lease margin.
+The PGlite proof above exercises stale same-intent writes, attempt-two overlap
+and crashed native replacement on the migration schema; the native sibling unit
+suite exercises the deadline and abort boundary. An indeterminate provider
+answer retains exact-intent-only reconciliation rather than authorizing another
+intent to replay ambiguous work.
 
 ## INV-VERIFY — the integrity of the checks themselves
 

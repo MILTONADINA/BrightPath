@@ -19,6 +19,10 @@ import {
   passwordPolicyRejected,
 } from './ceremony-errors.helper';
 import type { CeremonyLinkStore } from './ceremony-link.store';
+import {
+  RECOVERY_CLAIM_LEASE_MS,
+  RECOVERY_PROVIDER_TIMEOUT_MS,
+} from '../../auth-ceremonies/recovery-provider-timeout.helper';
 import type { WebCeremonyProviderPort } from './ceremony-provider.port';
 import {
   CEREMONY_SIGNALS,
@@ -261,21 +265,48 @@ export class RecoveryCeremony {
     // sessions: if the password change then fails, the account keeps its old
     // password and an unconsumed link, so the user signs in or retries; it can
     // never lock the account.
+    const cleanup = async () => {
+      const outcome = await this.deps.links.failClaim(
+        claim.linkId,
+        this.now(),
+        intentId,
+        claim.generation,
+      );
+      if (outcome === 'SUPERSEDED') throw ceremonyLinkInvalid();
+    };
+    const assertProviderWindow = () => {
+      if (
+        this.now() - now >=
+        RECOVERY_CLAIM_LEASE_MS - RECOVERY_PROVIDER_TIMEOUT_MS
+      )
+        throw ceremonyLinkInvalid();
+    };
+    assertProviderWindow();
     await this.revokeSessions(claim.userId).catch(async (error: unknown) => {
-      await this.deps.links.failClaim(claim.linkId, this.now());
+      await cleanup();
       throw error;
     });
     try {
+      assertProviderWindow();
       await this.deps.provider.setPassword(claim.userId, newPassword);
     } catch {
-      await this.deps.links.failClaim(claim.linkId, this.now());
+      await cleanup();
       throw ceremonyUnavailable();
     }
     // A session signed in with the old password while it was being replaced
     // is newer than the first cutoff; the second one ends it. The link is
     // consumed only after both fences committed.
+    if (this.now() - now >= RECOVERY_CLAIM_LEASE_MS)
+      throw ceremonyLinkInvalid();
     await this.revokeSessions(claim.userId);
-    if (!(await this.deps.links.complete(claim.linkId, intentId, this.now()))) {
+    if (
+      !(await this.deps.links.complete(
+        claim.linkId,
+        intentId,
+        this.now(),
+        claim.generation,
+      ))
+    ) {
       // A concurrent completion won. When it was this same intent (an
       // overlapping retry), reconcile to its outcome; otherwise the link is
       // spent and this call gets the generic failure.

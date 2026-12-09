@@ -421,6 +421,8 @@ On 2026-10-09 the owner delegated every open decision raised by these specs ("fo
 
 ## Testing Strategy & Quality Gates
 
+SEC-086 / FR-003 and FR-015 sibling completion: `backend/src/auth-ceremonies/b68-review-legacy-sibling-completion.spec.ts` retains the recovery/setup regressions and controls; `backend/src/auth/web-ceremonies/fr-016-recovery-revocation.pglite.repo-contract.test.ts` exercises native claims on the migration schema, no-attempt sibling refusal, sibling retirement and web same-intent overlap (INV-SEC-165).
+
 Test pyramid for this feature. Anchor counts come from the Test Coverage Map: D1 57 `SPEC-CASE requirement-trace`; D2 57; D3 57; D4 57; D5 57 (one anchor per `ac_map` entry per task; no AC is closed by another task's evidence).
 
 | Layer | Scope for this feature | Runner / gate |

@@ -217,6 +217,16 @@ async function main() {
       'utf8',
     ),
   );
+  const nativeDdl = readFileSync(
+    resolve(root, 'supabase/migrations/20261110124434_05_auth_ceremonies.sql'),
+    'utf8',
+  );
+  await pg.exec(
+    nativeDdl.slice(
+      nativeDdl.indexOf('CREATE TABLE IF NOT EXISTS public.auth_ceremonies ('),
+      nativeDdl.indexOf('-- FR-015: ZERO_OR_ONE'),
+    ),
+  );
   const db = {
     ...wrap(pg),
     $transaction: (fn) => pg.transaction((tx) => fn(wrap(tx))),
@@ -397,7 +407,7 @@ async function main() {
     signals.length = 0;
     await pg.exec(`DROP TRIGGER IF EXISTS fail_provider ON auth.sessions;
       DROP TRIGGER IF EXISTS fail_fence ON public.user_sessions;
-      TRUNCATE public.user_sessions, public.bff_ceremony_links, public.bff_session_principals CASCADE;
+      TRUNCATE public.user_sessions, public.bff_ceremony_links, public.bff_session_principals, public.auth_ceremonies CASCADE;
       DELETE FROM auth.sessions; DELETE FROM auth.users;`);
     await pg.query('INSERT INTO auth.users VALUES ($1, $2)', [
       USER,
@@ -678,13 +688,20 @@ async function main() {
       entered();
       if (setPasswordCalls === 1) await held;
     };
+    const intent = randomUUID();
     const first = runtime.recovery
-      .complete('PASSWORD_RECOVERY', firstLink.token, NEW, randomUUID(), ORIGIN)
+      .complete('PASSWORD_RECOVERY', firstLink.token, NEW, intent, ORIGIN)
       .then(
         () => 'COMPLETED',
         (error) => error,
       );
     await atProvider;
+    const replay = await runtime.recovery
+      .complete('PASSWORD_RECOVERY', firstLink.token, NEW, intent, ORIGIN)
+      .then(
+        () => 'COMPLETED',
+        (error) => error,
+      );
     const second = await runtime.recovery
       .complete(
         'PASSWORD_RECOVERY',
@@ -699,6 +716,7 @@ async function main() {
       );
     release();
     const firstOutcome = await first;
+    assert.equal(replay.status, 400, 'same-intent overlap is refused');
     assert.equal(
       setPasswordCalls,
       1,
@@ -781,6 +799,328 @@ async function main() {
         1,
         'refused sibling claims spend no attempt',
       );
+    }
+  });
+
+  await test('claim generation fences stale web cleanup and completion', async () => {
+    const store = runtime.recovery.deps.links;
+    const now = Date.now();
+    const intent = randomUUID();
+    const link = await store.issue(USER, 'PASSWORD_RECOVERY', ORIGIN, now);
+    const reserve = (at) =>
+      store.claim('PASSWORD_RECOVERY', link.token, ORIGIN, intent, at);
+    const first = await reserve(now);
+    const second = await reserve(now + 30_000);
+    assert.equal(second.outcome, 'CLAIMED');
+    assert.equal(
+      await store.failClaim(
+        link.linkId,
+        now + 30_001,
+        intent,
+        first.generation,
+      ),
+      'SUPERSEDED',
+    );
+    const overlap = await reserve(now + 30_002);
+    assert.equal(
+      overlap.reason,
+      'CONCURRENT_CLAIM',
+      'stale cleanup cannot release the new lease',
+    );
+    assert.equal(
+      await store.complete(link.linkId, intent, now + 30_003, first.generation),
+      false,
+    );
+    assert.equal(
+      await store.complete(
+        link.linkId,
+        intent,
+        now + 30_004,
+        second.generation,
+      ),
+      true,
+    );
+  });
+
+  await test('same-intent overlap on web attempt two preserves the winner', async () => {
+    const store = runtime.recovery.deps.links;
+    const now = Date.now();
+    const intent = randomUUID();
+    const link = await store.issue(USER, 'PASSWORD_RECOVERY', ORIGIN, now);
+    const sibling = await store.issue(USER, 'PASSWORD_RECOVERY', ORIGIN, now);
+    const reserve = (at) =>
+      store.claim('PASSWORD_RECOVERY', link.token, ORIGIN, intent, at);
+    await reserve(now);
+    const winner = await reserve(now + 30_000);
+    assert.equal(winner.outcome, 'CLAIMED');
+    const overlap = await reserve(now + 30_001);
+    assert.equal(overlap.reason, 'CONCURRENT_CLAIM');
+    assert.equal(
+      await store.complete(
+        link.linkId,
+        intent,
+        now + 30_002,
+        winner.generation,
+      ),
+      true,
+    );
+    const rows = (
+      await pg.query(
+        'SELECT claim_attempts, invalidated_at FROM public.bff_ceremony_links WHERE id = $1',
+        [link.linkId],
+      )
+    ).rows;
+    assert.equal(rows[0].claim_attempts, 2, 'overlap spends no attempt');
+    assert.equal(
+      rows[0].invalidated_at,
+      null,
+      'overlap never burns the winner',
+    );
+    assert.equal(
+      (
+        await store.claim(
+          'PASSWORD_RECOVERY',
+          sibling.token,
+          ORIGIN,
+          randomUUID(),
+          now + 30_003,
+        )
+      ).outcome,
+      'INVALID',
+    );
+  });
+
+  await test('expired native pending claim admits replacement and fences stale writes', async () => {
+    const {
+      AuthCeremonyStore,
+    } = require('../../auth-ceremonies/auth-ceremony.store');
+    const {
+      RecoveryCompletionService,
+    } = require('../../auth-ceremonies/recovery-completion.service');
+    const {
+      APPROVED_ENV,
+    } = require('../../auth-ceremonies/auth-ceremonies.fixtures.spec-helper');
+    const {
+      loadCeremonyConfig,
+    } = require('../../auth-ceremonies/ceremony-lifetimes.config');
+    const { keyedHash } = require('../../auth-ceremonies/ceremony-hash.helper');
+    const config = loadCeremonyConfig(APPROVED_ENV);
+    const store = new AuthCeremonyStore(db);
+    for (const purpose of ['recovery', 'setup']) {
+      await pg.exec('TRUNCATE public.auth_ceremonies CASCADE');
+      const tokenHash = keyedHash(
+        config.config.hashKey,
+        `ceremony:${purpose}`,
+        'crashed',
+      );
+      await store.issue({
+        purpose,
+        subjectUserId: USER,
+        tokenHash,
+        origin: ORIGIN,
+        ttlSeconds: 1800,
+      });
+      const first = await store.attempt({
+        tokenHash,
+        purpose,
+        origin: ORIGIN,
+        attemptLimit: 3,
+        intentId: 'same-intent',
+      });
+      await pg.query(
+        "UPDATE public.auth_ceremonies SET claimed_at = clock_timestamp() - interval '31 seconds' WHERE id = $1",
+        [first.id],
+      );
+      let calls = 0;
+      const service = new RecoveryCompletionService(
+        db,
+        { charge: async () => true },
+        store,
+        config,
+        {
+          setPassword: async () => {
+            calls += 1;
+            return { kind: 'ok', value: undefined };
+          },
+          revokeAllSessions: async () => ({ kind: 'ok', value: undefined }),
+        },
+      );
+      assert.deepEqual(
+        await service.complete(
+          purpose,
+          { token: 'crashed', intent_id: 'same-intent', new_password: NEW },
+          { origin: ORIGIN, source: 'synthetic-source' },
+        ),
+        { status: 'completed', reauthentication_required: true },
+      );
+      assert.equal(calls, 1);
+      assert.equal(
+        await store.release(first.id, 'same-intent', first.attempt_count),
+        'SUPERSEDED',
+      );
+      assert.equal(
+        await store.settle(
+          first.id,
+          'same-intent',
+          'indeterminate',
+          db,
+          first.attempt_count,
+        ),
+        false,
+      );
+      const settled = await store.find(tokenHash, purpose);
+      assert.equal(settled.outcome, 'completed');
+      assert.equal(settled.attempt_count, 2);
+
+      // A crashed claim on a different artifact must not exclude a new link forever.
+      await pg.exec('TRUNCATE public.auth_ceremonies CASCADE');
+      await store.issue({
+        purpose,
+        subjectUserId: USER,
+        tokenHash,
+        origin: ORIGIN,
+        ttlSeconds: 1800,
+      });
+      const crashed = await store.attempt({
+        tokenHash,
+        purpose,
+        origin: ORIGIN,
+        attemptLimit: 3,
+        intentId: 'crashed-intent',
+      });
+      await pg.query(
+        "UPDATE public.auth_ceremonies SET claimed_at = clock_timestamp() - interval '31 seconds' WHERE id = $1",
+        [crashed.id],
+      );
+      const replacementHash = keyedHash(
+        config.config.hashKey,
+        `ceremony:${purpose}`,
+        'replacement',
+      );
+      await store.issue({
+        purpose,
+        subjectUserId: USER,
+        tokenHash: replacementHash,
+        origin: ORIGIN,
+        ttlSeconds: 1800,
+      });
+      await service.complete(
+        purpose,
+        { token: 'replacement', intent_id: 'replacement', new_password: NEW },
+        { origin: ORIGIN, source: 'synthetic-source' },
+      );
+      assert.equal(calls, 2);
+      assert.equal(
+        await store.settle(
+          crashed.id,
+          'crashed-intent',
+          'completed',
+          db,
+          crashed.attempt_count,
+        ),
+        false,
+      );
+    }
+  });
+
+  await test('SEC-086 native recovery and setup exclude siblings on the migration schema', async () => {
+    const {
+      AuthCeremonyStore,
+    } = require('../../auth-ceremonies/auth-ceremony.store');
+    const {
+      RecoveryCompletionService,
+    } = require('../../auth-ceremonies/recovery-completion.service');
+    const {
+      APPROVED_ENV,
+    } = require('../../auth-ceremonies/auth-ceremonies.fixtures.spec-helper');
+    const {
+      loadCeremonyConfig,
+    } = require('../../auth-ceremonies/ceremony-lifetimes.config');
+    const { keyedHash } = require('../../auth-ceremonies/ceremony-hash.helper');
+    const config = loadCeremonyConfig(APPROVED_ENV);
+    assert.equal(config.ok, true);
+    const store = new AuthCeremonyStore(db);
+    for (const purpose of ['recovery', 'setup']) {
+      let entered;
+      const atProvider = new Promise((resolve) => {
+        entered = resolve;
+      });
+      let release;
+      const held = new Promise((resolve) => {
+        release = resolve;
+      });
+      let calls = 0;
+      const nativeProvider = {
+        setPassword: async () => {
+          calls += 1;
+          entered();
+          if (calls === 1) await held;
+          return { kind: 'ok', value: undefined };
+        },
+        revokeAllSessions: async () => ({ kind: 'ok', value: undefined }),
+      };
+      const service = new RecoveryCompletionService(
+        db,
+        { charge: async () => true },
+        store,
+        config,
+        nativeProvider,
+      );
+      const issue = (token) =>
+        store.issue({
+          purpose,
+          subjectUserId: USER,
+          tokenHash: keyedHash(
+            config.config.hashKey,
+            `ceremony:${purpose}`,
+            token,
+          ),
+          origin: ORIGIN,
+          ttlSeconds: 1800,
+        });
+      const complete = (token) =>
+        service.complete(
+          purpose,
+          {
+            token,
+            intent_id: `intent-${token}`,
+            new_password: NEW,
+          },
+          { origin: ORIGIN, source: 'synthetic-source' },
+        );
+      await issue(`first-${purpose}`);
+      const first = complete(`first-${purpose}`);
+      try {
+        await atProvider;
+        await issue(`second-${purpose}`);
+        await assert.rejects(
+          complete(`second-${purpose}`),
+          (error) => error.code === 'AUTH.CEREMONY.CONFLICT',
+        );
+        const refusedRow = (
+          await pg.query(
+            'SELECT attempt_count FROM public.auth_ceremonies WHERE subject_user_id = $1 AND purpose = $2 AND claimed_at IS NULL',
+            [USER, purpose],
+          )
+        ).rows[0];
+        assert.equal(
+          refusedRow.attempt_count,
+          0,
+          'sibling refusal spends no attempt',
+        );
+        await assert.rejects(
+          complete(`first-${purpose}`),
+          (error) => error.code === 'AUTH.CEREMONY.CONFLICT',
+        );
+        assert.equal(calls, 1, 'only one native provider call');
+      } finally {
+        release();
+        await first;
+      }
+      await complete(`first-${purpose}`);
+      assert.equal(calls, 1, 'completed exact intent replays without I/O');
+      await assert.rejects(complete(`second-${purpose}`));
+      assert.equal(calls, 1, 'completed ceremony retires its pending sibling');
     }
   });
 

@@ -509,7 +509,7 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     { provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor },
     // Round 1b AE-02 / INV-SEC-124: a principal's run of not-found/forbidden
     // answers on id-addressed reads becomes one security event (detection only).
-    { provide: APP_INTERCEPTOR, useClass: EnumerationSignalInterceptor },
+    { provide: APP_INTERCEPTOR, useExisting: EnumerationSignalInterceptor },
   ],
 })
 export class AppModule {}

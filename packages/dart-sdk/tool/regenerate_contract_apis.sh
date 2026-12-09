@@ -35,7 +35,7 @@ if [[ ! -s "$source_spec" ]]; then
 fi
 
 work_dir="$(mktemp -d "${TMPDIR:-/tmp}/brightpath-contract-sdk.XXXXXX")"
-trap 'rm -rf "$work_dir"' EXIT
+trap 'node -e "require(\"node:fs\").rmSync(process.argv[1], { recursive: true, force: true })" "$work_dir"' EXIT
 generated_dir="$work_dir/generated"
 
 actual_version="$(

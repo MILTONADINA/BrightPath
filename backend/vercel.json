@@ -6,7 +6,7 @@
     "api/index.js": {
       "maxDuration": 300,
       "memory": 1024,
-      "includeFiles": "{dist/**,api/index.js,operation-catalogue.json,release-root/**,scripts/hosted-release-root.cjs,package.json,package-lock.json}"
+      "includeFiles": "{dist/**,api/index.js,operation-catalogue.json,release-root/**,release-control-acceptance/**,scripts/hosted-release-root.cjs,package.json,package-lock.json}"
     }
   },
   "crons": [

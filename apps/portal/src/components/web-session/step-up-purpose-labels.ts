@@ -7,4 +7,5 @@ export const STEP_UP_PURPOSE_LABELS: Record<BffElevationPurpose, string> = {
   TENANT_LIFECYCLE: "Change the school account status",
   PLATFORM_ROLE_GRANT: "Grant or remove platform access",
   PLATFORM_TENANT_LIFECYCLE: "Create, change or retire a school account",
+  PLATFORM_RELEASE_CONTROL: "Approve one release-control operation",
 };

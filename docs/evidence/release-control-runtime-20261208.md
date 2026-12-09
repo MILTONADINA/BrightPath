@@ -292,3 +292,136 @@ practice runtime. A verified production boot stays uninstalled even with an
 operator-session source registered, and refuses `OPERATOR_SESSION_REQUIRED`
 before the session source or any store is reached. No signed or digest-pinned
 artefact changed.
+
+## Finish-worker continuation: stopped at D4/E platform-ceremony ingress
+
+This section supersedes the earlier implementation-status descriptions above;
+those sections retain their historical evidence. The owner accepted the five
+answers, and Amendment 4 already includes CTO rulings R1/R2. Its final bytes
+remain unchanged. `python3 scripts/sign-adr007-amendment-4.py show` returned
+`Amendment sha256: 5c7cf0edf980b9a5b787c682fba343d1ab148a3cf0e55eed2cf585e89d6e12df`
+and `SHOW COMPLETE: nothing changed; no key/config inspection, no signature, no network`.
+The file digest is `sha256:5c7cf0edf980b9a5b787c682fba343d1ab148a3cf0e55eed2cf585e89d6e12df`.
+
+### The uncovered prerequisite
+
+The first required HTTP step is not executable in a release-restricted runtime:
+
+- `backend/src/auth/web-ceremonies/elevation-ceremony.controller.ts:62`
+  serves `POST /api/v1/auth/web-session/elevate`, the existing principal ceremony.
+- `backend/src/release-catalogue/release-catalogue.entries.ts:3154-3156`
+  deliberately leaves principal MFA/elevation ceremonies unmodelled; the
+  elevation route remains at `backend/release-catalogue-unmapped.baseline:1934`.
+- The real `ReleaseOperationGuard` refuses that exact compiled binding before
+  the ceremony, regardless of what a later ADR-007 boot-policy gate would do.
+  The new HTTP regression mounts the real `ElevationCeremonyController`, real
+  guard and real catalogue. It returns:
+  `RELEASE_CONTROL_BOOTSTRAP_BLOCKER POST /api/v1/auth/web-session/elevate status=404 code=RELEASE.OPERATION.DISABLED`.
+  Its ceremony runtime is intentionally absent: this proves the upstream
+  refusal, not authentication or a positive ceremony journey.
+- The accepted new boot-list decisions name the five control routes
+  (Amendment 4 OD-RUNTIME-4) and provisioning (OD-RUNTIME-5), not this ceremony.
+  Adding a seventh exemption or a PLATFORM profile scope would add authority
+  beyond that text. The existing execution adapter cannot model a tenant-less
+  platform principal (`release-authority-execution-registry.helper.ts:43,158`).
+  The closed PRE_PRINCIPAL list contains only login, refresh and logout
+  (`common/release-pre-principal-ids.ts:22-36`).
+
+Decision required: specify the closed, authenticated admission/scope contract
+for the platform principal's own elevation ceremony before signing a boot policy
+that claims the first-admission HTTP journey. Same-shape remaining sites are
+MFA factors/challenge/enroll/replace/verify at unmapped-baseline lines 367 and
+1935-1938; the bootstrap operator's MFA enrolment also needs an admitted path.
+No extra exemption, catalogue entry or profile scope was invented. The
+unfinished v2 draft was removed before this commit; v1 and all pinned material
+are unchanged. D4 and E are NOT implemented or verified by this continuation.
+
+### Retained repairs and their actual checks
+
+- R3: retained the stopped worker's portal purpose/label mirror and OpenAPI
+  changes. Pinned legacy Dart regeneration updated the two ceremony DTO models
+  and an already-stale UpdateInvoiceDto projection; no generated file was
+  hand-edited. The shared TypeScript operation projection was regenerated and
+  its check returned `PASS: packages/shared/src/api/generated/operations.ts matches backend/openapi.json`.
+  Portal purpose parity: `portal-purpose-parity exit_code=0` (3 tests).
+  The independent pinned regeneration/check returned
+  `legacy SDK freshness exit_code=0`; the generator's own hostile surface
+  checks returned `dart-contract-generator-proofs exit_code=0` (13 tests).
+  OpenAPI's fresh isolated export returned
+  `PASS: backend/openapi.json exactly matches a fresh deterministic export`
+  and `openapi-freshness exit_code=0`. Breaking and response-schema checks also
+  returned PASS without an exception edit.
+- D3: the operator-session source now includes the platform-only tenant-null
+  predicate in its BFF session lookup, and passes its actual typed Prisma
+  dependency to MfaBindingStore without a bottom-type cast. Its PGlite battery
+  returned `Tests:       18 passed, 18 total` and
+  `operator-session-final-proof exit_code=0`. The tenancy check returned
+  `tenancy-invariants exit_code=0` without a baseline change.
+- D5 bootstrap: the hosted ceremony writes the first non-delegable release-owner
+  grant and its audit fact in the same transaction/lock as the operator grant.
+  New failure injection covers the owner grant and owner audit separately.
+  `node --test scripts/hosted-operator-bootstrap.test.mjs` returned 9 passed,
+  zero failed, `hosted-bootstrap-restored exit_code=0`. Omitting the owner write
+  and its readback refusal produced `bootstrap-omitted-owner MUTATION exit_code=1`
+  (4 failures); the production source was restored before the passing run.
+- D5 packaging: Vercel includes the public acceptance directory and the
+  self-hosted Dockerfile copies it root-owned. The README is not a receipt.
+  The simulated Vercel bundle exercised its compiled receipt verifier and
+  returned `HOSTED_ACCEPTANCE_SHIPPING included=true missing_refused=true invalid_refused=true`
+  and `hosted-release-shipping exit_code=0` (5 tests). No image was built or
+  deployed; this is a shipping-configuration/bundle proof, not an OCI receipt.
+- The blocker HTTP test is sensitive to a route-specific catalogue bypass:
+  `step-up-ingress MUTATION exit_code=1` (expected 404, received 500). Restored
+  targeted backend checks returned `release-control-targeted-restored exit_code=0`
+  (6 suites, 93 tests). These are diagnostic local checks, not canonical closure.
+- Node-script floors were tightened from 7 to 9 bootstrap tests and 4 to 5
+  shipping tests. `registrations-and-floors-final exit_code=0` covers gate floors,
+  ratchet-maintenance registration and the 48-test r122 wiring battery.
+- Changed backend/portal TypeScript and hosted JavaScript eslint checks returned
+  `backend-eslint exit_code=0`, `portal-eslint exit_code=0` and
+  `hosted-js-eslint exit_code=0`. `god-files exit_code=0`.
+
+Assertion adaptation: the hosted test's original exact one-operator and
+one-operator-audit assertions now query those exact classes, still requiring
+one each. It additionally requires exactly one owner grant and owner audit;
+the durable audit-total assertion changes 1 -> 2 for the newly required fact.
+No assertion was deleted or weakened.
+
+### R4 and remaining verification debt
+
+The backend full-program type check and a separately archived merge base
+`53b0e7047607585c6148363c22f7169f61ea6f30` both returned exit 2 with the same
+three diagnostics. The comparison includes the base's shared-client source,
+not the current working tree's projection. The remaining sites are:
+
+- `src/auth/adr007-preprincipal-503.spec-helper.ts:260` TS2345, readonly
+  BudgetCharge array passed to a mutable-array parameter;
+- `src/finance-adjustments/rows/referral-fixtures.ts:266` TS2345, broad string
+  capability map passed to the closed capability vocabulary;
+- `src/tenancy-lifecycle/tenancy-lifecycle-shape.spec-helper.ts:25` TS2352,
+  transaction fixture cast to an incompatible create-delegate record.
+
+The production Nest build returned `backend-final-build exit_code=0`.
+The task self-check ran; it is not a DONE/convergence claim. The inherited
+branch diff still contains prohibited-cast debt in earlier commits (role-grant,
+ceremony, transport, transition and PostgreSQL-test fixtures); this continuation
+adds none and removes the operator-source cast. Full backend, portal and
+Flutter suites are NOT RUN (orchestrator). Real PostgreSQL two-owner concurrency,
+the complete positive/negative/mutation E battery and v2 generation/freshness
+remain unverified here. Production remains unsigned and refusing.
+
+### Owner acts, not worker acts
+
+From the repository root:
+
+    python3 scripts/sign-adr007-amendment-4.py show
+    python3 scripts/sign-adr007-amendment-4.py SIGN --allowed-signers <absolute path to the owner's allowed-signers file>
+
+Only the owner runs SIGN. It creates
+`backend/release-control-acceptance/ADR-007-AMENDMENT-4.receipt` and `.receipt.sig`
+over this amendment. Later owner artefacts remain the new v2 boot policy and
+its root-signed per-target boot-installation receipt, signed artifact/profile
+manifests and each root-signed WIDEN receipt. Recovery after loss of the last
+release owner remains a separate owner-signed ceremony, not an implemented path.
+No SIGN mode, owner signature, migration apply, production action, push or
+deployment was performed.

@@ -6,6 +6,13 @@ import { runHostedBootstrap } from '../backend/scripts/bootstrap-hosted-operator
 const SUBJECT = '11111111-1111-4111-8111-111111111111';
 const OTHER = '22222222-2222-4222-8222-222222222222';
 const SECRET = 'test-only-bootstrap-confirmation-32-characters';
+const OWNER_OPERATIONS = [
+  'control-plane:release-authority.admit-artifact',
+  'control-plane:release-authority.admit-profile',
+  'control-plane:release-authority.transition',
+  'control-plane:release-authority.recover',
+  'control-plane:release-authority.lookup',
+];
 const ENV = {
   NODE_ENV: 'production',
   HOSTED_DATABASE: 'postgresql://fixture@hosted.example.test/postgres',
@@ -42,7 +49,7 @@ async function fixture() {
       effective_to timestamptz, status text, version integer, parent_grant_id uuid,
       granted_by uuid, intent_id uuid, request_digest varchar(64), grant_key varchar(64),
       CHECK (scope_kind = 'PLATFORM' AND tenant_id IS NULL AND organization_id IS NULL
-        AND role = 'platform_operator'));
+        AND role IN ('platform_operator', 'platform_release_owner')));
     CREATE TABLE control_plane_audit_facts (id uuid DEFAULT gen_random_uuid(), action text,
       resource_type text, resource_id uuid, outcome_code text, actor_id uuid, details jsonb);
   `);
@@ -69,6 +76,7 @@ async function fixture() {
         };
       },
       platformOperations: () => ['BP-TENANT-PROVISION-001', 'BP-GRANT-ISSUE-001'],
+      releaseOwnerOperations: () => OWNER_OPERATIONS,
       out: (line) => out.push(line),
       err: (line) => err.push(line),
     });
@@ -93,18 +101,43 @@ test('hosted bootstrap creates the unscoped provider-bound profile, exact operat
       [profiles[0].id, profiles[0].tenant_id, profiles[0].school_id, profiles[0].organization_id],
       [SUBJECT, null, null, null]
     );
-    const { rows: grants } = await f.db.query('SELECT * FROM access_grants');
+    const { rows: grants } = await f.db.query(
+      "SELECT * FROM access_grants WHERE role='platform_operator'"
+    );
     assert.equal(grants.length, 1);
     assert.equal(grants[0].role, 'platform_operator');
     assert.equal(grants[0].mfa_condition, 'REQUIRED');
     assert.equal(grants[0].delegable, false);
     assert.deepEqual(grants[0].operations, ['BP-TENANT-PROVISION-001', 'BP-GRANT-ISSUE-001']);
-    const { rows: audit } = await f.db.query('SELECT * FROM control_plane_audit_facts');
+    const { rows: audit } = await f.db.query(
+      "SELECT * FROM control_plane_audit_facts WHERE action='access.platform_grant.bootstrapped'"
+    );
     assert.equal(audit.length, 1);
     assert.equal(audit[0].resource_id, grants[0].id);
     assert.equal(audit[0].action, 'access.platform_grant.bootstrapped');
     assert.equal(audit[0].details.channel, 'hosted_bootstrap_cli');
     assert.equal(JSON.stringify(audit).includes(SECRET), false);
+    const { rows: owners } = await f.db.query(
+      "SELECT * FROM access_grants WHERE role='platform_release_owner'"
+    );
+    assert.equal(owners.length, 1);
+    assert.equal(owners[0].principal_id, SUBJECT);
+    assert.equal(owners[0].tenant_id, null);
+    assert.equal(owners[0].organization_id, null);
+    assert.equal(owners[0].scope_kind, 'PLATFORM');
+    assert.equal(owners[0].delegable, false);
+    assert.equal(owners[0].mfa_condition, 'REQUIRED');
+    assert.equal(owners[0].parent_grant_id, null);
+    assert.deepEqual(owners[0].effective_from, grants[0].effective_from);
+    assert.deepEqual(owners[0].operations, OWNER_OPERATIONS);
+    const { rows: ownerAudit } = await f.db.query(
+      "SELECT * FROM control_plane_audit_facts WHERE action='access.release_owner_grant.bootstrapped'"
+    );
+    assert.equal(ownerAudit.length, 1);
+    assert.equal(ownerAudit[0].resource_id, owners[0].id);
+    assert.equal(ownerAudit[0].actor_id, null);
+    assert.equal(ownerAudit[0].details.channel, 'hosted_bootstrap_cli');
+    assert.equal(JSON.stringify(ownerAudit).includes(SECRET), false);
     assert.equal(f.statements[0], 'BEGIN ISOLATION LEVEL READ COMMITTED');
     assert.ok(
       f.statements.findIndex((s) => s.includes('pg_advisory_xact_lock')) <
@@ -128,7 +161,7 @@ test('a second run refuses even if the first operator is disabled, revoked, or i
       'HOSTED_BOOTSTRAP_REFUSED',
       'HOSTED_BOOTSTRAP_REFUSED',
     ]);
-    assert.equal((await f.db.query('SELECT * FROM control_plane_audit_facts')).rows.length, 1);
+    assert.equal((await f.db.query('SELECT * FROM control_plane_audit_facts')).rows.length, 2);
   }));
 
 test('wrong, missing and self-referencing secret names all refuse generically before connecting', () =>
@@ -194,4 +227,26 @@ test('an audit failure rolls the profile and grant back and exposes no database 
     assert.deepEqual(f.err, ['HOSTED_BOOTSTRAP_REFUSED']);
     assert.equal((await f.db.query('SELECT * FROM profiles')).rows.length, 0);
     assert.equal((await f.db.query('SELECT * FROM access_grants')).rows.length, 0);
+  }));
+
+test('release-owner grant failure rolls the operator, profile and audit back', () =>
+  withFixture(async (f) => {
+    await f.db.exec("ALTER TABLE access_grants ADD CHECK (role <> 'platform_release_owner')");
+    assert.equal(await f.run(), 1);
+    assert.deepEqual(f.err, ['HOSTED_BOOTSTRAP_REFUSED']);
+    assert.equal((await f.db.query('SELECT * FROM profiles')).rows.length, 0);
+    assert.equal((await f.db.query('SELECT * FROM access_grants')).rows.length, 0);
+    assert.equal((await f.db.query('SELECT * FROM control_plane_audit_facts')).rows.length, 0);
+  }));
+
+test('release-owner audit failure rolls both grants and profile back', () =>
+  withFixture(async (f) => {
+    await f.db.exec(
+      "ALTER TABLE control_plane_audit_facts ADD CHECK (action <> 'access.release_owner_grant.bootstrapped')"
+    );
+    assert.equal(await f.run(), 1);
+    assert.deepEqual(f.err, ['HOSTED_BOOTSTRAP_REFUSED']);
+    assert.equal((await f.db.query('SELECT * FROM profiles')).rows.length, 0);
+    assert.equal((await f.db.query('SELECT * FROM access_grants')).rows.length, 0);
+    assert.equal((await f.db.query('SELECT * FROM control_plane_audit_facts')).rows.length, 0);
   }));

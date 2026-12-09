@@ -1,4 +1,5 @@
 import type { Prisma } from '@prisma/client';
+import type { PrismaService } from '../prisma/prisma.service';
 import { MfaBindingStore } from '../auth/web-ceremonies/mfa-binding.store';
 import { consumeReleaseControlElevation } from '../auth/web-credentials/release-control-elevation.helper';
 import {
@@ -43,13 +44,12 @@ import type {
  */
 type SourceDb = RoleGrantClient &
   Pick<
-    Prisma.TransactionClient,
-    'bff_sessions' | 'session_elevations' | 'mfa_factor_bindings'
-  > & {
-    $transaction<T>(
-      fn: (tx: Prisma.TransactionClient) => Promise<T>,
-    ): Promise<T>;
-  };
+    PrismaService,
+    | 'bff_sessions'
+    | 'session_elevations'
+    | 'mfa_factor_bindings'
+    | '$transaction'
+  >;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -60,7 +60,7 @@ export class ReleaseControlOperatorSessionSource implements OperatorSessionSourc
     private readonly db: SourceDb,
     private readonly now: () => number = Date.now,
   ) {
-    this.bindings = new MfaBindingStore(db as never);
+    this.bindings = new MfaBindingStore(db);
   }
 
   /** The live platform principal of this web session, or null. */
@@ -71,7 +71,7 @@ export class ReleaseControlOperatorSessionSource implements OperatorSessionSourc
   ): Promise<{ userId: string; generation: number } | null> {
     if (typeof reference !== 'string' || !UUID.test(reference)) return null;
     const row = await client.bff_sessions.findUnique({
-      where: { id: reference },
+      where: { id: reference, tenant_id: null },
       select: {
         user_id: true,
         tenant_id: true,

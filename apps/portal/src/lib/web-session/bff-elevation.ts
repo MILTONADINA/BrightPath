@@ -21,6 +21,10 @@ export const BFF_ELEVATION_PURPOSES = [
   "TENANT_LIFECYCLE",
   "PLATFORM_ROLE_GRANT",
   "PLATFORM_TENANT_LIFECYCLE",
+  // ADR-007 Amendment 4: the backend also requires the bound operation's
+  // idempotency_key and evidence_digest for this purpose (ruling R1); the
+  // portal sends none yet, so a portal step-up for it is refused there.
+  "PLATFORM_RELEASE_CONTROL",
 ] as const;
 export type BffElevationPurpose = (typeof BFF_ELEVATION_PURPOSES)[number];
 

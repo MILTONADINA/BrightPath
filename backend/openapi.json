@@ -225694,6 +225694,16 @@
           "code": {
             "type": "string",
             "pattern": "^[0-9]{6}$"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "description": "PLATFORM_RELEASE_CONTROL only (then required): idempotency key of the one control operation this step-up authorizes."
+          },
+          "evidence_digest": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "description": "PLATFORM_RELEASE_CONTROL only (then required): evidence digest of the one control operation this step-up authorizes."
           }
         },
         "required": [

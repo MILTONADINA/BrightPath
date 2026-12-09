@@ -9,6 +9,7 @@ import {
   readFileSync,
   renameSync,
   symlinkSync,
+  unlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -110,6 +111,7 @@ function stage() {
   }
   assert.ok(existsSync(join(BUNDLE, 'api/index.js')));
   assert.ok(existsSync(join(BUNDLE, 'package.json')));
+  assert.ok(existsSync(join(BUNDLE, 'release-control-acceptance/README.md')));
   symlinkSync(join(BACKEND, 'node_modules'), join(BUNDLE, 'node_modules'), 'dir');
 }
 
@@ -317,4 +319,24 @@ test('the build refuses a missing signed manifest and an invalid artifact signat
   ]);
   assert.equal(conflicting.BRIGHTPATH_PRODUCTION_BOOT_POLICY_FILE, undefined);
   await verify(root, env, BUNDLE);
+});
+
+test('the shipped owner-acceptance location refuses both missing and invalid public receipts', () => {
+  const acceptance = req(join(BUNDLE, 'dist/release-authority/release-control-acceptance.helper'));
+  assert.equal(
+    acceptance.AMENDMENT_RECEIPT_PATH,
+    join(BUNDLE, 'release-control-acceptance/ADR-007-AMENDMENT-4.receipt')
+  );
+  assert.equal(acceptance.releaseControlAmendmentAccepted(), false);
+  // Invalid TEST-only public material in the disposable bundle, never the repository.
+  writeFileSync(acceptance.AMENDMENT_RECEIPT_PATH, 'practice-invalid-not-owner-acceptance');
+  writeFileSync(acceptance.AMENDMENT_SIGNATURE_PATH, 'practice-invalid-not-a-signature');
+  try {
+    assert.equal(acceptance.releaseControlAmendmentAccepted(), false);
+  } finally {
+    unlinkSync(acceptance.AMENDMENT_RECEIPT_PATH);
+    unlinkSync(acceptance.AMENDMENT_SIGNATURE_PATH);
+  }
+  assert.equal(acceptance.releaseControlAmendmentAccepted(), false);
+  console.log('HOSTED_ACCEPTANCE_SHIPPING included=true missing_refused=true invalid_refused=true');
 });

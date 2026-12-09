@@ -9,9 +9,7 @@ import { backendApi } from '../backendApi';
 import { assertScopeApplied, normalizeOrganizationScope } from './org-scope';
 import { fetchAllWindowedRows } from '../pagination';
 import { fetchStudents } from './list';
-import {
-  EMPTY_RECORD_PAGE,
-} from './record-page-model';
+import { EMPTY_RECORD_PAGE } from './record-page-model';
 import { fetchStudentRecordPage } from './record-pages';
 export { OrganizationScopeUnsupportedError } from './org-scope';
 export { fetchStudents };
@@ -139,18 +137,15 @@ export interface StudentStatistics {
   organization_id?: string | null;
 }
 
-export async function getStudentStats(
-  organizationId?: string,
-): Promise<StudentStatistics> {
+export async function getStudentStats(organizationId?: string): Promise<StudentStatistics> {
   const scope = normalizeOrganizationScope(organizationId);
   if (!scope) {
     const { data } = await backendApi.get<StudentStatistics>('/students/stats');
     return data;
   }
-  const { data } = await backendApi.get<StudentStatistics>(
-    '/students/stats',
-    { params: { organization_id: scope } },
-  );
+  const { data } = await backendApi.get<StudentStatistics>('/students/stats', {
+    params: { organization_id: scope },
+  });
   return assertScopeApplied('Student statistics', scope, data);
 }
 
@@ -160,9 +155,13 @@ export async function getStudentStats(
  * { successful, failed, errors } summary to { success, failed, errors }.
  */
 export async function bulkImportStudents(
-  students: CreateStudentInput[],
+  students: CreateStudentInput[]
 ): Promise<{ success: number; failed: number; errors?: string[] }> {
-  type ImportResult = { successful: number; failed: number; errors?: { row: number; message: string }[] };
+  type ImportResult = {
+    successful: number;
+    failed: number;
+    errors?: { row: number; message: string }[];
+  };
   const { data } = await backendApi.post<ImportResult>('/students/bulk-import', { students });
   return {
     success: data.successful ?? 0,
@@ -178,11 +177,13 @@ export { fetchStudentsForExport, fetchStaffForExport } from './exports';
 /**
  * Fetch lightweight students list for dropdowns (reports, selectors)
  */
-export async function fetchStudentsBasicList(): Promise<Array<{
-  id: string;
-  admission_number: string;
-  full_name: string;
-}>> {
+export async function fetchStudentsBasicList(): Promise<
+  Array<{
+    id: string;
+    admission_number: string;
+    full_name: string;
+  }>
+> {
   // There is no /students/basic-list endpoint (it would be captured by the
   // /students/:id route and 400 on the UUID pipe). Derive the lightweight list
   // from the paginated /students endpoint instead.
@@ -228,10 +229,15 @@ export async function fetchStudentAchievements(studentId?: string, cursor?: stri
  * Fetch counseling sessions for a student or counselor
  */
 export async function fetchCounselingSessions(studentId?: string, counselorId?: string) {
+  // FR-009: namespace consumers retain these exports in the shared student
+  // chunk. Fold away the operation itself, not merely its UI caller.
+  if (import.meta.env.MODE !== 'development' && import.meta.env.MODE !== 'test') {
+    throw new Error('RELEASE.OPERATION.DISABLED');
+  }
   return fetchAllWindowedRows<unknown>((page, limit) =>
     backendApi.get<unknown[]>('/students/counseling/sessions', {
       params: { studentId, counselorId, page, limit },
-    }),
+    })
   );
 }
 
@@ -239,6 +245,9 @@ export async function fetchCounselingSessions(studentId?: string, counselorId?: 
  * Create a counseling session
  */
 export async function createCounselingSession(session: CounselingSessionInput) {
+  if (import.meta.env.MODE !== 'development' && import.meta.env.MODE !== 'test') {
+    throw new Error('RELEASE.OPERATION.DISABLED');
+  }
   const { data } = await backendApi.post('/students/counseling/sessions', session);
   return data;
 }

@@ -132,6 +132,13 @@ function world() {
   failing('audit_logs', db.audit_logs);
   const store: Record<string, unknown> = {
     ...db,
+    // The legitimate bootstrap invitee has confirmed this provider address.
+    $queryRaw: jest.fn((sql: { sql: string; values: unknown[] }) => {
+      expect(sql.sql).toMatch(/email_confirmed_at\s+IS\s+NOT\s+NULL/i);
+      return Promise.resolve(
+        sql.values.includes(OWNER) ? [{ email: OWNER_EMAIL }] : [],
+      );
+    }),
     tenants: failing('tenants', table([], [['slug']])),
     organizations: failing('organizations', db.organizations),
     schools: failing('schools', table([], [])),
@@ -253,6 +260,44 @@ const NOTHING = {
 };
 
 describe('BP-TENANT-PROVISION-001 provisioning with a pending bootstrap-owner invitation', () => {
+  it('hosted first school: an empty tenant store gets an ADR-006 standalone root/leaf pair and an accepted school administrator, not a group root', async () => {
+    const w = world();
+    w.db.organizations.rows.length = 0;
+    expect(w.rows('tenants')).toHaveLength(0);
+    expect(w.rows('schools')).toHaveLength(0);
+    const result = await w.service.provision(OPERATOR, dto);
+    const [leaf] = w.rows('organizations');
+    const [school] = w.rows('schools');
+    expect(w.rows('organizations')).toHaveLength(1);
+    expect(w.rows('schools')).toHaveLength(1);
+    expect(leaf).toMatchObject({
+      tenant_id: result.tenant_id,
+      type: 'school',
+      parent_organization_id: null,
+    });
+    expect(school).toMatchObject({
+      tenant_id: result.tenant_id,
+      organization_id: leaf.id,
+    });
+    expect(result.organization_ids).toEqual([leaf.id]);
+    expect(w.principals(result.tenant_id!)).toEqual({ profiles: 0, grants: 0 });
+    const accepted = await w.accept(w.tokens[0]);
+    expect(
+      w.db.access_grants.rows.find((g) => g.id === accepted.grant_id),
+    ).toMatchObject({
+      principal_id: OWNER,
+      tenant_id: result.tenant_id,
+      organization_id: leaf.id,
+      role: 'school_administrator',
+    });
+    await expect(
+      w.service.provision(OPERATOR, { ...dto, topology: 'GROUP' }),
+    ).rejects.toMatchObject({
+      code: ErrorCode.TENANT_PROVISION_PROFILE_INVALID,
+    });
+    expect(w.rows('tenants')).toHaveLength(1);
+  });
+
   it('BP-TENANT-PROVISION-001 BP-BLUEPRINT-0084-R01-AC-001: one transition creates the aggregate, ONE pending owner invitation and the audit facts, with no principal and no secret in the answer', async () => {
     const w = world();
     const result = await w.service.provision(OPERATOR, dto);

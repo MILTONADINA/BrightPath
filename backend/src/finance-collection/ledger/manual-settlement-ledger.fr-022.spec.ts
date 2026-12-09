@@ -1,6 +1,10 @@
 import { Prisma } from '@prisma/client';
 import { FinanceCorrectionsService } from '../../finance-adjustments/finance-corrections.service';
 import { FinanceSettlementsService } from '../../finance-adjustments/finance-settlements.service';
+import {
+  financeAdmissionSnapshot,
+  financeFenceFixture,
+} from '../../finance-adjustments/finance-effect-fence.spec-helper';
 import { SETTLEMENT_NAMESPACE } from '../../finance-adjustments/dto/finance-adjustments-settlement.dto';
 import { FinanceLedgerAllocationService } from './ledger-allocation.service';
 import { FinanceLedgerReversalService } from './ledger-reversal.service';
@@ -33,7 +37,13 @@ const intent = (n: number) =>
   `cccccccc-cccc-4ccc-8ccc-${String(n).padStart(12, '0')}`;
 
 function f18(actorId: string, operationId: string, organizationId = SCHOOL) {
-  return { tenantId: TENANT, organizationId, actorId, operationId };
+  return {
+    tenantId: TENANT,
+    organizationId,
+    actorId,
+    operationId,
+    authoritySnapshot: financeAdmissionSnapshot({ tenantId: TENANT, actorId }),
+  };
 }
 
 function harness() {
@@ -42,6 +52,9 @@ function harness() {
   store.seedInvoice({ id: INVOICE_B, total: '4000.00' });
   const ledger: Row[] = [];
   const corrections: Row[] = [];
+  const authority = financeFenceFixture(
+    f18(PREPARER, 'finance.settlement.record_manual'),
+  );
   const pick = (rows: Row[], where: Row) =>
     rows.find((r) =>
       Object.entries(where).every(([k, v]) => v === undefined || r[k] === v),
@@ -55,6 +68,7 @@ function harness() {
         (c.decision as Row | null)?.decision === 'approved',
     );
   const extras = {
+    ...authority,
     ledger_settlements: {
       findFirst: jest.fn(async ({ where }: { where: Row }) =>
         pick(ledger, where),
@@ -105,6 +119,13 @@ function harness() {
     // lockSettlement's row lock reads ledger_settlements by (id, tenant, leaf);
     // the tenant finance writer advisory lock answers `locked`.
     $queryRaw: jest.fn(async (q: unknown, ...values: unknown[]) => {
+      if (
+        typeof q === 'object' &&
+        q !== null &&
+        'sql' in q &&
+        typeof q.sql === 'string'
+      )
+        return authority.$queryRaw({ sql: q.sql });
       if (!Array.isArray(q) || !q.join('?').includes('ledger_settlements')) {
         return [{ locked: true }];
       }

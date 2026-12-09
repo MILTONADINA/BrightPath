@@ -72,14 +72,11 @@ def workflow_proof():
     parsed = parse_workflow_batch(sources)
     workflows = {}
     for path, source, workflow in zip(paths, sources, parsed):
-        problems = supply.pin_errors(path.name, source, workflow, supply.FLOATING_EXCEPTIONS)
+        problems = supply.pin_errors(path.name, source, workflow)
         problems += supply.permission_errors(path.name, workflow)
         require(not problems,
                 f"{path.name}: supply-chain policy failed")
         workflows[str(path.relative_to(ROOT))] = workflow
-    for name, ref in supply.FLOATING_EXCEPTIONS:
-        count = sum(supply.collect_uses(value).count(ref) for path, value in zip(paths, parsed) if path.name == name)
-        require(count == 1, f"stale or widened floating-action exception: {name} {ref}")
     # Exercise the actual runner classifier, including every local reusable callee.
     script = """
 import { privilegedRunnerProblems } from './scripts/privileged-runner-rule.mjs';

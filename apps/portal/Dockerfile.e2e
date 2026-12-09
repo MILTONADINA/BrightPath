@@ -30,9 +30,8 @@ COPY packages/shared/ packages/shared/
 RUN npm install -g pnpm@9.15.4 && pnpm install --frozen-lockfile --ignore-scripts --filter @brightpath/portal...
 
 # Install Playwright browsers (already in base image, but ensure)
-RUN cd apps/portal && npx playwright install --with-deps chromium
-
 WORKDIR /app/apps/portal
+RUN npx playwright install --with-deps chromium
 
 # INV-SEC-087 / trivy DS-0002: tests run as the base image's unprivileged pwuser, never root.
 # Install steps above need root (apt for --with-deps); the run writes only test-results/,

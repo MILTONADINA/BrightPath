@@ -1,0 +1,188 @@
+{
+  "numFailedTestSuites": 0,
+  "numFailedTests": 0,
+  "numPassedTestSuites": 1,
+  "numPassedTests": 8,
+  "numPendingTestSuites": 0,
+  "numPendingTests": 0,
+  "numRuntimeErrorTestSuites": 0,
+  "numTodoTests": 0,
+  "numTotalTestSuites": 1,
+  "numTotalTests": 8,
+  "openHandles": [],
+  "snapshot": {
+    "added": 0,
+    "didUpdate": false,
+    "failure": false,
+    "filesAdded": 0,
+    "filesRemoved": 0,
+    "filesRemovedList": [],
+    "filesUnmatched": 0,
+    "filesUpdated": 0,
+    "matched": 0,
+    "total": 0,
+    "unchecked": 0,
+    "uncheckedKeysByFile": [],
+    "unmatched": 0,
+    "updated": 0
+  },
+  "startTime": 1796722070974,
+  "success": true,
+  "testResults": [
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [
+            "G4.4 manual money conserves exact headroom on real PostgreSQL"
+          ],
+          "duration": 3841,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "G4.4 manual money conserves exact headroom on real PostgreSQL BP-FIN-MANUAL-SETTLEMENT-001 records exact strings with the row currency and one same-id collection fact",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 8,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "BP-FIN-MANUAL-SETTLEMENT-001 records exact strings with the row currency and one same-id collection fact",
+          "startAt": 1796722084455
+        },
+        {
+          "ancestorTitles": [
+            "G4.4 manual money conserves exact headroom on real PostgreSQL"
+          ],
+          "duration": 4494,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "G4.4 manual money conserves exact headroom on real PostgreSQL BP-PAYMENT-ALLOCATE-001 concurrent sessions never exceed settlement headroom, even with the deferred backstop disabled",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 7,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "BP-PAYMENT-ALLOCATE-001 concurrent sessions never exceed settlement headroom, even with the deferred backstop disabled",
+          "startAt": 1796722088297
+        },
+        {
+          "ancestorTitles": [
+            "G4.4 manual money conserves exact headroom on real PostgreSQL"
+          ],
+          "duration": 3988,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "G4.4 manual money conserves exact headroom on real PostgreSQL BP-PAYMENT-ALLOCATE-001 concurrent sessions on one obligation conserve its headroom",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "BP-PAYMENT-ALLOCATE-001 concurrent sessions on one obligation conserve its headroom",
+          "startAt": 1796722092791
+        },
+        {
+          "ancestorTitles": [
+            "G4.4 manual money conserves exact headroom on real PostgreSQL"
+          ],
+          "duration": 3053,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "G4.4 manual money conserves exact headroom on real PostgreSQL exact decimal: 0.10 + 0.20 fills a 0.30 settlement exactly and the remainder is \"0.00\"",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "exact decimal: 0.10 + 0.20 fills a 0.30 settlement exactly and the remainder is \"0.00\"",
+          "startAt": 1796722096780
+        },
+        {
+          "ancestorTitles": [
+            "G4.4 manual money conserves exact headroom on real PostgreSQL"
+          ],
+          "duration": 3023,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "G4.4 manual money conserves exact headroom on real PostgreSQL per-row currency: a UGX settlement never allocates to a KES obligation, and nothing is written",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "per-row currency: a UGX settlement never allocates to a KES obligation, and nothing is written",
+          "startAt": 1796722099833
+        },
+        {
+          "ancestorTitles": [
+            "G4.4 manual money conserves exact headroom on real PostgreSQL"
+          ],
+          "duration": 3332,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "G4.4 manual money conserves exact headroom on real PostgreSQL the deferred headroom trigger refuses a direct over-allocation and a cross-currency row at COMMIT",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "the deferred headroom trigger refuses a direct over-allocation and a cross-currency row at COMMIT",
+          "startAt": 1796722102856
+        },
+        {
+          "ancestorTitles": [
+            "G4.4 manual money conserves exact headroom on real PostgreSQL"
+          ],
+          "duration": 2781,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "G4.4 manual money conserves exact headroom on real PostgreSQL BP-PAYMENT-REVERSAL-001 concurrent reversal requests never reserve more than the settlement, even with the deferred backstops disabled",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 2,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "BP-PAYMENT-REVERSAL-001 concurrent reversal requests never reserve more than the settlement, even with the deferred backstops disabled",
+          "startAt": 1796722106188
+        },
+        {
+          "ancestorTitles": [
+            "G4.4 manual money conserves exact headroom on real PostgreSQL"
+          ],
+          "duration": 3313,
+          "failing": false,
+          "failureDetails": [],
+          "failureMessages": [],
+          "fullName": "G4.4 manual money conserves exact headroom on real PostgreSQL BP-PAYMENT-REVERSAL-001 racing a reversal and an allocation never share headroom, even with the deferred backstops disabled",
+          "invocations": 1,
+          "location": null,
+          "numPassingAsserts": 3,
+          "retryMessages": [],
+          "retryReasons": [],
+          "status": "passed",
+          "title": "BP-PAYMENT-REVERSAL-001 racing a reversal and an allocation never share headroom, even with the deferred backstops disabled",
+          "startAt": 1796722108970
+        }
+      ],
+      "endTime": 1796722112389,
+      "message": "",
+      "name": "/Users/milto/Projects/BrightPath-runtime/work/w-p100-pg-fences-1207/backend/src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts",
+      "startTime": 1796722073091,
+      "status": "passed",
+      "summary": ""
+    }
+  ],
+  "wasInterrupted": false
+}

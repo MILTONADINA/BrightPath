@@ -4,6 +4,7 @@
  */
 
 import { useState } from "react";
+import { downloadCsv } from '@/lib/exports/portal-export';
 import CircularProgress from "@mui/material/CircularProgress";
 import StorageIcon from "@mui/icons-material/Storage";
 import SearchIcon from "@mui/icons-material/Search";
@@ -20,7 +21,6 @@ import { Badge } from "@/components/ui/badge";
 
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { useToast } from "@/hooks/useToast";
-import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 
 // Key tables that are safe to browse
 const BROWSABLE_TABLES = [
@@ -61,30 +61,19 @@ export default function DatabaseBrowser() {
 
   const handleExportCsv = () => {
     if (!tableData?.rows || tableData.rows.length === 0) {
-      toast({ title: "No data to export", variant: "destructive" });
+      toast({ title: 'No data to export', variant: 'destructive' });
       return;
     }
 
-    const headers = columns.join(",");
+    const headers = columns;
     const csvRows = tableData.rows.map((row) =>
-      columns.map((col) => {
-        const val = (row as Record<string, unknown>)[col];
-        // Neutralize formula-injection FIRST, then escape quotes and wrap.
-        const escaped = String(neutralizeSpreadsheetValue(val ?? "")).replace(/"/g, '""');
-        return `"${escaped}"`;
-      }).join(",")
+      columns.map((col) => (row as Record<string, unknown>)[col])
     );
 
-    const csv = [headers, ...csvRows].join("\n");
-    const blob = new Blob([csv], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${selectedTable}_export.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    // Preserve local cell types; serialized text is reserved for exact server artifacts.
+    downloadCsv([headers, ...csvRows], `${selectedTable}_export.csv`, { lineEnding: '\n' });
 
-    toast({ title: "Exported to CSV", description: `${tableData.rows.length} rows` });
+    toast({ title: 'Exported to CSV', description: `${tableData.rows.length} rows` });
   };
 
   const formatCellValue = (value: unknown): string => {

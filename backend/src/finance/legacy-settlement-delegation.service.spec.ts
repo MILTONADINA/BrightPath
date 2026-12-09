@@ -52,6 +52,7 @@ function build(options: BuildOptions = {}) {
     { id: 'grant-1', organization_id: LEAF, role: 'finance_preparer' },
   ];
   const prisma = {
+    authority_generations: { findMany: jest.fn(async () => []) },
     access_grants: { findMany: jest.fn(async () => grants) },
     access_grant_revocations: { findMany: jest.fn(async () => []) },
     organizations: {
@@ -116,6 +117,34 @@ function recordedDto(
 describe('LegacySettlementDelegationService', () => {
   afterEach(() => jest.useRealTimers());
 
+  it('stamps the legacy alias admission before delegation to the fenced money effect', async () => {
+    const { settlements, svc } = build();
+    await svc.recordCreatePayment(caller, cashPayment());
+    expect(settlements.record.mock.calls[0][0]).toMatchObject({
+      authoritySnapshot: {
+        tenantId: TENANT,
+        principalId: ACTOR,
+        tenantGeneration: 0n,
+        principalGeneration: 0n,
+      },
+    });
+  });
+
+  it('preserves an earlier global authority admission instead of replacing it with a later read', async () => {
+    const { settlements, svc } = build();
+    const authoritySnapshot = {
+      tenantId: TENANT,
+      principalId: ACTOR,
+      tenantGeneration: 3n,
+      principalGeneration: 4n,
+    };
+    const admittedCaller = { ...caller, authoritySnapshot };
+    await svc.recordCreatePayment(admittedCaller, cashPayment());
+    expect(settlements.record.mock.calls[0][0]).toMatchObject({
+      authoritySnapshot,
+    });
+  });
+
   it('records a cash receipt in the caller leaf without writing a payment', async () => {
     const { prisma, settlements, svc } = build();
 
@@ -127,6 +156,12 @@ describe('LegacySettlementDelegationService', () => {
         organizationId: LEAF,
         actorId: ACTOR,
         operationId: 'finance.settlement.record_manual',
+        authoritySnapshot: {
+          tenantId: TENANT,
+          principalId: ACTOR,
+          tenantGeneration: 0n,
+          principalGeneration: 0n,
+        },
       },
       expect.objectContaining({
         kind: 'cash',

@@ -116,10 +116,10 @@ describe('FR-010 the guarded read mints URLs with the stated lifetime', () => {
         'tenant/a.pdf',
         'a.pdf',
         'document',
-        'quarantine',
+        'file-promoted',
       ),
     ).resolves.toBe('https://signed.example/a');
-    expect(from).toHaveBeenCalledWith('quarantine');
+    expect(from).toHaveBeenCalledWith('file-promoted');
     expect(createSignedUrl.mock.calls[0][0]).toBe('tenant/a.pdf');
     expect(createSignedUrl.mock.calls[0][1]).toBe(
       READ_CAPABILITY_RESIDUAL_LIFETIME_SECONDS,

@@ -1,0 +1,111 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { Prisma } from '@prisma/client';
+
+type Grant = {
+  id: string;
+  organization_id: string | null;
+  role: string | null;
+  version: number;
+};
+
+/** End A's canonical memberships, including scheduled grants, without deleting history. */
+export async function endErasedTenantGrants(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  tenantId: string,
+  now: Date,
+  actorUserId?: string,
+): Promise<void> {
+  let cursor: string | null = null;
+  for (;;) {
+    const rows: Grant[] = await tx.$queryRaw(Prisma.sql`
+      SELECT g.id, g.organization_id, g.role, g.version
+      FROM public.access_grants g
+      WHERE g.principal_id = ${userId}::uuid AND g.tenant_id = ${tenantId}::uuid
+        AND g.status = 'ACTIVE'
+        AND NOT EXISTS (SELECT 1 FROM public.access_grant_revocations r
+          WHERE r.tenant_id = g.tenant_id AND r.grant_id = g.id)
+        AND (${cursor}::uuid IS NULL OR g.id > ${cursor}::uuid)
+      ORDER BY g.id LIMIT 100
+    `);
+    if (rows.length === 0) return;
+    if (!actorUserId)
+      throw new Error('Canonical erasure requires an authorized actor');
+    for (const grant of rows) {
+      const intentId = randomUUID();
+      const digest = createHash('sha256')
+        .update(`gdpr_erasure|${tenantId}|${userId}|${grant.id}`)
+        .digest('hex');
+      if (grant.role !== null) {
+        if (!grant.organization_id)
+          throw new Error('School grant scope is required');
+        await tx.access_grant_revocations.create({
+          data: {
+            tenant_id: tenantId,
+            organization_id: grant.organization_id,
+            grant_id: grant.id,
+            revoked_by: actorUserId,
+            revoked_at: now,
+            intent_id: intentId,
+            request_digest: digest,
+            reason: 'gdpr_erasure',
+          },
+        });
+      } else {
+        const changed = await tx.access_grants.updateMany({
+          where: {
+            id: grant.id,
+            tenant_id: tenantId,
+            principal_id: userId,
+            version: grant.version,
+            status: 'ACTIVE',
+          },
+          data: {
+            status: 'REVOKED',
+            effective_to: now,
+            version: { increment: 1 },
+            updated_at: now,
+          },
+        });
+        if (changed.count !== 1)
+          throw new Error('Canonical erasure grant changed');
+      }
+      await tx.access_grant_events.create({
+        data: {
+          tenant_id: tenantId,
+          organization_id: grant.organization_id,
+          grant_id: grant.id,
+          kind: 'REVOKED',
+          from_version: grant.version,
+          to_version: grant.role === null ? grant.version + 1 : grant.version,
+          effective_at: now,
+          actor_id: actorUserId,
+          intent_id: intentId,
+          request_digest: digest,
+          reason: 'gdpr_erasure',
+        },
+      });
+    }
+    cursor = rows[rows.length - 1].id;
+  }
+}
+
+/** IDENTITY_LIFECYCLE cross-tenant read: never project this survivor into a tenant receipt. */
+export async function canonicalErasureSurvivor(
+  tx: Prisma.TransactionClient,
+  userId: string,
+) {
+  const rows = await tx.$queryRaw<
+    Array<{ tenant_id: string | null; organization_id: string | null }>
+  >(Prisma.sql`
+    SELECT g.tenant_id, g.organization_id FROM public.access_grants g
+    WHERE g.principal_id = ${userId}::uuid AND g.status = 'ACTIVE'
+      AND g.effective_from <= statement_timestamp()
+      AND (g.effective_to IS NULL OR g.effective_to > statement_timestamp())
+      AND NOT EXISTS (SELECT 1 FROM public.access_grant_revocations r
+        WHERE r.tenant_id = g.tenant_id AND r.grant_id = g.id)
+      AND NOT EXISTS (SELECT 1 FROM public.platform_grant_revocations r WHERE r.grant_id = g.id)
+    ORDER BY g.id LIMIT 1
+  `);
+  return rows[0] ?? null;
+}

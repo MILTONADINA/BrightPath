@@ -1,0 +1,7 @@
+COMMAND: adb -s DRGGAM2872506159 reverse --list
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+OWNED_PID: 509
+UsbFfs tcp:19443 tcp:19443
+
+
+RESULT: r6-83-reverse-readback exit_code=0 timed_out=false

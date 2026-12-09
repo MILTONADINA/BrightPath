@@ -1119,7 +1119,11 @@ describe('SecurityService', () => {
   describe('fetchAuditLogs', () => {
     it('should return recent audit logs scoped to the tenant', async () => {
       prisma.security_audit_events.findMany.mockResolvedValue([]);
-      await service.fetchAuditLogs('tenant-1', { limit: 10 });
+      await service.fetchAuditLogs(
+        'tenant-1',
+        { limit: 10 },
+        { tenantWide: true, organizationIds: [] },
+      );
       expect(prisma.security_audit_events.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           take: 11,
@@ -1136,11 +1140,15 @@ describe('SecurityService', () => {
 
     it('applies resolved and severity predicates before the bounded queue read', async () => {
       prisma.security_audit_events.findMany.mockResolvedValue([]);
-      await service.fetchAuditLogs('tenant-1', {
-        limit: 100,
-        resolved: false,
-        severity: 'critical',
-      });
+      await service.fetchAuditLogs(
+        'tenant-1',
+        {
+          limit: 100,
+          resolved: false,
+          severity: 'critical',
+        },
+        { tenantWide: true, organizationIds: [] },
+      );
       expect(prisma.security_audit_events.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           take: 101,
@@ -1162,7 +1170,11 @@ describe('SecurityService', () => {
 
     it('applies the resolved-only predicate before the page cap', async () => {
       prisma.security_audit_events.findMany.mockResolvedValue([]);
-      await service.fetchAuditLogs('tenant-1', { resolved: true });
+      await service.fetchAuditLogs(
+        'tenant-1',
+        { resolved: true },
+        { tenantWide: true, organizationIds: [] },
+      );
       expect(prisma.security_audit_events.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { tenant_id: 'tenant-1', resolved: true },

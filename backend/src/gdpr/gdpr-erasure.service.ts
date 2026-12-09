@@ -67,13 +67,13 @@ export class GdprErasureService {
         // are inherently bounded (~1); a cap could leave downstream PII unerased.
       });
       const studentIds = studentRecords.map((s) => s.id);
-
       const identity = await eraseIdentityAccess(
         tx,
         userId,
         tenantId,
         anonymizedHash,
         now,
+        actor?.actorUserId,
       );
       // INV-TENANCY-001 (IDENTITY_LIFECYCLE): only tenant-projected counters
       // reach the receipt; `globallyDisabled` only selects the consent scope.

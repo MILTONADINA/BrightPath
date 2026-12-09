@@ -1,0 +1,25 @@
+{
+  "requirement": "SEC-039 / AUTH-WEB-AC-011",
+  "semgrep_version": "1.188.0",
+  "sink_rule_enabled": true,
+  "raw_references": 5,
+  "excepted_references": 5,
+  "outside_exception": 0,
+  "baseline": 0,
+  "scan_errors": 0,
+  "scanned_files": 4919,
+  "generated_exception": "apps/portal/src/integrations/supabase/client.ts",
+  "protected_inputs_unchanged": true,
+  "source_sha256": {
+    ".claude/semgrep/brightpath-invariants.yml": "sha256:e45490ad2256ce1a632f142a5988a28dac96740d121ce44860d85f1cb3c4c999",
+    "scripts/p35-browser-storage-measurement.yml": "sha256:2be5ac00325b76d14ec14850a247218a077b6a7b18526b29783d4a7c6726b55a",
+    "apps/portal/src/integrations/supabase/client.ts": "sha256:bef2a49a21f33551aa75a5aefe5416a49bda8c3d0d87f57f9ed2b482aec8dc27",
+    ".semgrep-baseline": "sha256:84a4eb7fabb52e1135842b15082d102f31baf6fd2ffb2e6cf583f9a80caceec4",
+    "scripts/semgrep-invariants-baseline.json": "sha256:2633185620fe6ad8b8a0993c44be29a6f19ae303da1aa542f179e1d503300c70",
+    "scripts/semgrep-errors-baseline.json": "sha256:68eec061d4b4c839314d4e7de87066b42839b33e6e6c01da9b0cd97e8fe1b61d",
+    "apps/portal/src/components/platform/SupportElevationBanner.helpers.ts": "sha256:00f6d982183a70bb449dd5f1a7a15b660a52e81a0b850ab196574f947b099cbb",
+    "apps/portal/src/components/platform/ImpersonateUserDialog.tsx": "sha256:a277998cdf495e5a8344461d93ce967593a32018579d34bf5d00f9d5b519b6cd",
+    "apps/portal/src/lib/auth/impersonation.ts": "sha256:a96a04dacf101ed36e85f63c5e9e7c58d72167aa4bbc8b0afcca347692408312",
+    "apps/portal/src/lib/auth/browser-store-keys.ts": "sha256:93e87b1c9af105d4fc219d7acc8b3f3a7b247938124427241de2c0fb1294e884"
+  }
+}

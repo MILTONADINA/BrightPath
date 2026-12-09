@@ -19,7 +19,7 @@ const ROW = {
   description: null,
   file_name: 'p.pdf',
   file_url:
-    'http://127.0.0.1:54321/storage/v1/object/public/uploads/t1/documents/abc-p.pdf',
+    'http://127.0.0.1:54321/storage/v1/object/public/file-promoted/t1/documents/abc-p.pdf',
   file_size: BigInt(2048),
   file_type: 'application/pdf',
   category: 'administrative',

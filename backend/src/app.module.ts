@@ -9,6 +9,7 @@ import { IdempotencyInterceptor } from './common/interceptors/idempotency.interc
 import { DeviceClaimStripInterceptor } from './common/interceptors/device-claim-strip.interceptor';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { MachineCredentialBoundaryGuard } from './common/guards/machine-credential-boundary.guard';
 import { AuthModule } from './auth/auth.module';
 import { PrincipalCapabilitiesModule } from './auth/principal-capabilities.module';
 import { RoleGrantsModule } from './auth/role-grants/role-grants.module';
@@ -410,6 +411,7 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
   controllers: [AppController],
   providers: [
     AppService,
+
     // INV-AUTHZ-028: no production profile is approved and the signed
     // operation-level authority envelope is still OPEN. This first global
     // guard contains every product route in deployed/production runtimes while
@@ -419,6 +421,9 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     // not move AppThrottlerGuard (per-user metering stays after BFF intake).
     { provide: APP_GUARD, useClass: ReleasePreGateThrottlerGuard },
     { provide: APP_GUARD, useClass: ReleaseAdmissionGuard },
+    // SEC-055: machine credentials stay session-disjoint, without bypassing
+    // the pre-gate abuse budget or granting release/operation authority.
+    { provide: APP_GUARD, useClass: MachineCredentialBoundaryGuard },
     // Feature 39: emergency disable, legacy generic-sync denial and the
     // closed-catalogue gate (FR-008/010/012/015).
     { provide: APP_GUARD, useClass: ReleaseOperationGuard },

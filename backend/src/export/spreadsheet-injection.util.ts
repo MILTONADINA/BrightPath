@@ -16,9 +16,9 @@
  * (numbers/booleans/dates) — those cannot carry a formula payload.
  */
 
-// =, +, -, @ plus the control chars TAB (\t) and CR (\r) that some clients
-// strip-then-evaluate.
-const FORMULA_TRIGGER = /^[=+\-@\t\r]/;
+// Some clients strip leading whitespace before evaluating a formula. A leading
+// TAB, CR or LF is neutralised even without a following formula operator.
+const FORMULA_TRIGGER = /^(?:[\t\r\n]|\s*[=+\-@])/;
 
 /**
  * Neutralize a single value destined for a spreadsheet/CSV cell. Returns the

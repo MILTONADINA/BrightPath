@@ -90,7 +90,7 @@ const parseCSV = (text: string): ParsedStudent[] => {
     headers.forEach((header, i) => {
       const value = values[i]?.trim() || "";
       if (header in row && header !== "row") {
-        (row as unknown as Record<string, string>)[header] = value;
+        Object.assign(row, { [header]: value });
       }
     });
     applyNormalization(row);
@@ -111,8 +111,9 @@ const parseExcel = async (file: File): Promise<ParsedStudent[]> => {
       const row = makeEmptyRow(index);
       for (const field of STUDENT_FIELDS) {
         if ((rowData as Record<string, unknown>)[field] !== undefined) {
-          (row as unknown as Record<string, string>)[field] =
-            String((rowData as Record<string, unknown>)[field]).trim();
+          Object.assign(row, {
+            [field]: String((rowData as Record<string, unknown>)[field]).trim(),
+          });
         }
       }
       applyNormalization(row);

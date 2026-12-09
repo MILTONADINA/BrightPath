@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { downloadCsv } from '@/lib/exports/portal-export';
 
 import CircularProgress from "@mui/material/CircularProgress";
 import { downloadDayLabel } from "@/lib/utils/download";
@@ -31,7 +32,8 @@ import { formatCurrency } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { usePaymentHistory } from '@/hooks/queries/usePayments';
 import { ErrorState } from '@/components/shared/ErrorState';
-import { buildPaymentHistoryCsv } from './payment-history-csv';
+import { buildCsv } from '@/lib/csv/serializeCsv';
+import { paymentHistoryRows } from './payment-history-csv';
 import { cohortExportsBuildEnabled } from '@/lib/cohort-exports/flag';
 import { routeClientExportToServerJob } from '@/lib/cohort-exports/client-export-gate';
 import { Box } from "@mui/material";
@@ -84,13 +86,8 @@ export function PaymentHistoryView() {
     ) {
       return;
     }
-    const csv = buildPaymentHistoryCsv(filteredHistory);
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `payment-history-${downloadDayLabel()}.csv`;
-    a.click();
+    const csv = buildCsv(paymentHistoryRows(filteredHistory));
+    downloadCsv(csv, `payment-history-${downloadDayLabel()}.csv`);
   };
 
   const filteredHistory = history.filter(

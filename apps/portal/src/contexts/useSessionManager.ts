@@ -1,19 +1,17 @@
-import { useEffect, useCallback } from "react";
-import type { User, Session } from "@supabase/supabase-js";
-import { prodConsole } from "@/lib/production-logger";
+import { useEffect, useCallback } from 'react';
+import { browserPurge } from '@/lib/auth/durable-auth-storage';
+import type { User, Session } from '@supabase/supabase-js';
+import { prodConsole } from '@/lib/production-logger';
 import {
   onWebSessionChange,
   webSessionStatus,
   type WebSessionPrincipal,
-} from "@/lib/api/auth/web-session";
-import { principalToUser } from "./web-session-user";
-import { flushClientSessionData } from "./auth-helpers";
-import { resetUserDataReads } from "@/lib/auth/user-data-reads";
-import type { Profile, UserRole } from "./auth-types";
-import type {
-  UserDataLoadOptions,
-  UserDataLoadResult,
-} from "./useProfileManager";
+} from '@/lib/api/auth/web-session';
+import { principalToUser } from './web-session-user';
+import { flushClientSessionData } from './auth-helpers';
+import { resetUserDataReads } from '@/lib/auth/user-data-reads';
+import type { Profile, UserRole } from './auth-types';
+import type { UserDataLoadOptions, UserDataLoadResult } from './useProfileManager';
 
 interface SessionManagerCallbacks {
   setUser: (user: User | null) => void;
@@ -28,7 +26,7 @@ interface SessionManagerCallbacks {
     userId: string,
     userEmail?: string,
     accessToken?: string,
-    options?: UserDataLoadOptions,
+    options?: UserDataLoadOptions
   ) => Promise<UserDataLoadResult | undefined>;
   /** FR-005: false in BFF mode, where this provider-session listener must not run. */
   enabled?: boolean;
@@ -66,18 +64,18 @@ export function useSessionManager({
 
     const acceptSession = (
       principal: WebSessionPrincipal | null,
-      event?: string,
+      event?: string
     ): Promise<void> => {
       const nextUserId = principal?.userId ?? null;
       const identityChanged = nextUserId !== activeUserId;
       const hadIdentity = activeUserId !== null;
-      const shouldClearIdentity = identityChanged || event === "SIGNED_OUT";
+      const shouldClearIdentity = identityChanged || event === 'SIGNED_OUT';
       // REFRESHED (handle rotation) or a repeated SIGNED_IN for the same
       // identity is an authority probe, not a transition by itself.
       const isSameIdentityAuthorityProbe =
         nextUserId !== null &&
         nextUserId === activeUserId &&
-        (event === "REFRESHED" || event === "SIGNED_IN");
+        (event === 'REFRESHED' || event === 'SIGNED_IN');
       // Every signed-out status probe (e.g. a business read's CSRF lookup
       // answering 401) re-notifies SIGNED_OUT. Signed-out to signed-out holds
       // no authority to fence; bumping the epoch would remount the tree and
@@ -102,14 +100,11 @@ export function useSessionManager({
         invalidateUserData();
       }
 
-      const shouldFlush =
-        event === "SIGNED_OUT" || (identityChanged && hadIdentity);
+      const shouldFlush = event === 'SIGNED_OUT' || (identityChanged && hadIdentity);
       if (shouldFlush) {
         // Serialize rapid A -> B -> C transitions so an older purge can never
         // finish after C loads and erase C's fresh caches.
-        flushChain = flushChain
-          .catch(() => undefined)
-          .then(() => flushClientSessionData());
+        flushChain = flushChain.catch(() => undefined).then(() => flushClientSessionData());
       }
 
       activeUserId = nextUserId;
@@ -123,26 +118,23 @@ export function useSessionManager({
       principal: WebSessionPrincipal,
       flushPromise: Promise<void>,
       revision: number,
-      options: UserDataLoadOptions = {},
+      options: UserDataLoadOptions = {}
     ) => {
       if (timeoutId) clearTimeout(timeoutId);
       timeoutId = setTimeout(() => {
         void flushPromise
           .catch((error) => {
-            prodConsole.error("[AuthContext] Failed to flush prior session:", error);
+            prodConsole.error('[AuthContext] Failed to flush prior session:', error);
           })
           .then(() => {
-            if (
-              !isMounted ||
-              authRevision !== revision ||
-              activeUserId !== principal.userId
-            ) return;
+            if (!isMounted || authRevision !== revision || activeUserId !== principal.userId)
+              return;
             // No access token: profile/roles load through the cookie.
             return fetchUserData(principal.userId, undefined, undefined, options);
           })
           .catch((error) => {
             if (isMounted && authRevision === revision) {
-              prodConsole.error("[AuthContext] Failed to fetch user data:", error);
+              prodConsole.error('[AuthContext] Failed to fetch user data:', error);
               setIsLoading(false);
             }
           });
@@ -163,16 +155,10 @@ export function useSessionManager({
         timeoutId = null;
       }
       const isSameIdentityAuthorityProbe =
-        principal?.userId === activeUserId &&
-        (event === "REFRESHED" || event === "SIGNED_IN");
-      if (event === "SIGNED_IN" && !isSameIdentityAuthorityProbe) {
+        principal?.userId === activeUserId && (event === 'REFRESHED' || event === 'SIGNED_IN');
+      if (event === 'SIGNED_IN' && !isSameIdentityAuthorityProbe) {
         try {
-          for (let i = sessionStorage.length - 1; i >= 0; i--) {
-            const k = sessionStorage.key(i);
-            if (k?.startsWith("authContext_roles_")) {
-              sessionStorage.removeItem(k);
-            }
-          }
+          browserPurge.roles();
         } catch {
           /* sessionStorage unavailable — non-fatal */
         }
@@ -189,10 +175,13 @@ export function useSessionManager({
     const dropStatusEcho = (principal: WebSessionPrincipal | null) => {
       const last = buffered[buffered.length - 1];
       if (!last) return;
-      if (principal && last[1]?.userId === principal.userId &&
-          (last[0] === "SIGNED_IN" || last[0] === "REFRESHED")) {
+      if (
+        principal &&
+        last[1]?.userId === principal.userId &&
+        (last[0] === 'SIGNED_IN' || last[0] === 'REFRESHED')
+      ) {
         buffered.pop();
-      } else if (!principal && last[0] === "SIGNED_OUT" && last[1] === null) {
+      } else if (!principal && last[0] === 'SIGNED_OUT' && last[1] === null) {
         buffered.pop();
       }
     };
@@ -203,11 +192,11 @@ export function useSessionManager({
       if (buffered.length === 0) {
         if (!principal) {
           acceptSession(null).catch((error: unknown) => {
-            prodConsole.error("[AuthContext] Failed to flush prior session:", error);
+            prodConsole.error('[AuthContext] Failed to flush prior session:', error);
           });
           return;
         }
-        applyEvent("SIGNED_IN", principal);
+        applyEvent('SIGNED_IN', principal);
         return;
       }
       const queued = buffered.splice(0);
@@ -236,7 +225,7 @@ export function useSessionManager({
           for (const [event, next] of queued) applyEvent(event, next);
           return;
         }
-        prodConsole.error("Error restoring web session:", error);
+        prodConsole.error('Error restoring web session:', error);
         setIsLoading(false);
       });
 

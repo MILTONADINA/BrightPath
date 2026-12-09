@@ -1,0 +1,10 @@
+COMMAND: git log -4 --format=oneline
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+OWNED_PID: 40471
+warning: unable to find all commit-graph files
+c18557b0d612f29086aba26739811227e3410fd9 docs(native): correct Nokia blocker using fresh adb exit-1 proof
+00d4c1c4ebffb2ccbd3ff60fa53a3c62873c8127 docs(native): replace stale Nokia scope blocker with reproduced SDK exit 250 and cleanup proof
+ef62a9afbd7b842efc0a5d99f43826f7a5bb8cbf docs(native): record Nokia gate scope blocker with read-only device proof
+744c0648c6eae4f773729a9765290713aed15eec Merge pull request #860 from MILTONADINA/fix/batch60-security-20261206
+
+RESULT: r5-00-source exit_code=0 timed_out=false

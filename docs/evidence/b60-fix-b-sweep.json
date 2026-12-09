@@ -1,0 +1,548 @@
+[
+  {
+    "finding": "R3",
+    "pattern": "providerEgressGet|vetProviderEgress|timeout: 15000",
+    "path": "backend/src",
+    "file_glob": "*.ts",
+    "result": {
+      "total_count": 54,
+      "matches_format": "path-grouped: each file path on its own line, followed by indented '<line>: <content>' rows for matches in that file",
+      "matches_text": "backend/src/queues/processors/import.processor.ts\n  10:   providerEgressGet,\n  85:         response = await providerEgressGet(data.fileUrl, {\nbackend/src/queues/processors/import.processor.egress.spec.ts\n  31:     providerEgressGet: (\n  33:       init: Parameters<typeof actual.providerEgressGet>[1],\n  35:       actual.providerEgressGet(\nbackend/src/queues/processors/import.processor.spec.ts\n  17:   providerEgressGet: jest.fn(),\n  19: const mockEgressGet = egress.providerEgressGet as jest.MockedFunction<\n  20:   typeof egress.providerEgressGet\nbackend/src/common/provider-egress-deadline.helper.ts\n  3: import { providerEgressGet as guardedGet } from '../finance/provider-egress.helper';\n  16: export function providerEgressGet(\nbackend/src/common/provider-egress-deadline.helper.spec.ts\n  3:   providerEgressGet,\n  43:       const pending = providerEgressGet(\n  71:     const pending = providerEgressGet(\nbackend/src/common/egress-guard.refusal-classes.spec.ts\n  5:   providerEgressGet,\n  6:   vetProviderEgress,\n  16:  * (`vetProviderEgress` / `providerEgressGet`, the real address lists, the real\n  83:     await expect(vetProviderEgress(url, neverResolves)).rejects.toThrow(\n  102:     await expect(vetProviderEgress(url, neverResolves)).rejects.toThrow(\n  131:     await expect(vetProviderEgress(url, neverResolves)).rejects.toThrow(\n  149:     await expect(vetProviderEgress(url, neverResolves)).rejects.toThrow(\n  168:       providerEgressGet(\n  182:       vetProviderEgress('https://mixed.example/x', resolver),\n  188:       vetProviderEgress('https://nx.example/x', () => Promise.resolve([])),\n  194:       vetProviderEgress('https://ok.example/x', () => Promise.resolve(PUBLIC)),\n  210:         providerEgressGet(\n  227:     const { agent } = await vetProviderEgress(\n  255:       providerEgressGet('https://flip.example/x', init, resolver, transport),\n  258:       providerEgressGet('https://flip.example/x', init, resolver, transport),\nbackend/src/finance/subscription-stripe-provider.helper.ts\n  154:         timeout: 15000,\n  181:         timeout: 15000,\nbackend/src/finance/provider-egress-budget.spec.ts\n  3:   providerEgressGet,\n  26:       const pending = providerEgressGet(\n  85:       const pending = providerEgressGet(\nbackend/src/finance/b60-review-provider-query-deadline.spec.ts\n  24:     providerEgressGet: (\n  26:       init: Parameters<typeof actual.providerEgressGet>[1],\n  28:       actual.providerEgressGet(\nbackend/src/finance/mpesa-stk-push.helper.ts\n  85:       { headers: { Authorization: `Bearer ${token}` }, timeout: 15000 },\nbackend/src/finance/payment-provider-query-http.helper.spec.ts\n  12:   providerEgressGet: (\nbackend/src/finance/stripe-refund-provider.helper.ts\n  180:       timeout: 15000,\nbackend/src/finance/momo-request-to-pay.helper.ts\n  4: import { vetProviderEgress } from './provider-egress.helper';\n  118:   const egress = await vetProviderEgress(args.collectionUrl);\n  136:         timeout: 15000,\nbackend/src/finance/provider-egress.helper.ts\n  50: export async function vetProviderEgress(\n  83: export async function providerEgressGet(\n  132:   const { url, agent } = await vetProviderEgress(rawUrl, resolver);\nbackend/src/finance/stripe-pending-intent.helper.spec.ts\n  40:         timeout: 15000,\nbackend/src/finance/finance-momo.service.spec.ts\n  209:         timeout: 15000,\nbackend/src/finance/stripe-pending-intent.helper.ts\n  50:       { headers: { Authorization: `Bearer ${secretKey}` }, timeout: 15000 },\nbackend/src/finance/stripe-payment-intent-request.helper.ts\n  30:       timeout: 15000,\nbackend/src/finance/payment-provider-query-http.helper.ts\n  3: import { providerEgressGet } from './provider-egress.helper';\n  307:     ? await providerEgressGet(queryTarget, {\n  336:     const response = await providerEgressGet(\nbackend/src/finance/provider-egress.bypass.spec.ts\n  1: import { vetProviderEgress } from './provider-egress.helper';\n  6:   vetProviderEgress(url, () => Promise.resolve(answers));",
+      "matches": [
+        {
+          "path": "backend/src/queues/processors/import.processor.ts",
+          "line": 10,
+          "content": "  providerEgressGet,"
+        },
+        {
+          "path": "backend/src/queues/processors/import.processor.ts",
+          "line": 85,
+          "content": "        response = await providerEgressGet(data.fileUrl, {"
+        },
+        {
+          "path": "backend/src/queues/processors/import.processor.egress.spec.ts",
+          "line": 31,
+          "content": "    providerEgressGet: ("
+        },
+        {
+          "path": "backend/src/queues/processors/import.processor.egress.spec.ts",
+          "line": 33,
+          "content": "      init: Parameters<typeof actual.providerEgressGet>[1],"
+        },
+        {
+          "path": "backend/src/queues/processors/import.processor.egress.spec.ts",
+          "line": 35,
+          "content": "      actual.providerEgressGet("
+        },
+        {
+          "path": "backend/src/queues/processors/import.processor.spec.ts",
+          "line": 17,
+          "content": "  providerEgressGet: jest.fn(),"
+        },
+        {
+          "path": "backend/src/queues/processors/import.processor.spec.ts",
+          "line": 19,
+          "content": "const mockEgressGet = egress.providerEgressGet as jest.MockedFunction<"
+        },
+        {
+          "path": "backend/src/queues/processors/import.processor.spec.ts",
+          "line": 20,
+          "content": "  typeof egress.providerEgressGet"
+        },
+        {
+          "path": "backend/src/common/provider-egress-deadline.helper.ts",
+          "line": 3,
+          "content": "import { providerEgressGet as guardedGet } from '../finance/provider-egress.helper';"
+        },
+        {
+          "path": "backend/src/common/provider-egress-deadline.helper.ts",
+          "line": 16,
+          "content": "export function providerEgressGet("
+        },
+        {
+          "path": "backend/src/common/provider-egress-deadline.helper.spec.ts",
+          "line": 3,
+          "content": "  providerEgressGet,"
+        },
+        {
+          "path": "backend/src/common/provider-egress-deadline.helper.spec.ts",
+          "line": 43,
+          "content": "      const pending = providerEgressGet("
+        },
+        {
+          "path": "backend/src/common/provider-egress-deadline.helper.spec.ts",
+          "line": 71,
+          "content": "    const pending = providerEgressGet("
+        },
+        {
+          "path": "backend/src/common/egress-guard.refusal-classes.spec.ts",
+          "line": 5,
+          "content": "  providerEgressGet,"
+        },
+        {
+          "path": "backend/src/common/egress-guard.refusal-classes.spec.ts",
+          "line": 6,
+          "content": "  vetProviderEgress,"
+        },
+        {
+          "path": "backend/src/common/egress-guard.refusal-classes.spec.ts",
+          "line": 16,
+          "content": " * (`vetProviderEgress` / `providerEgressGet`, the real address lists, the real"
+        },
+        {
+          "path": "backend/src/common/egress-guard.refusal-classes.spec.ts",
+          "line": 83,
+          "content": "    await expect(vetProviderEgress(url, neverResolves)).rejects.toThrow("
+        },
+        {
+          "path": "backend/src/common/egress-guard.refusal-classes.spec.ts",
+          "line": 102,
+          "content": "    await expect(vetProviderEgress(url, neverResolves)).rejects.toThrow("
+        },
+        {
+          "path": "backend/src/common/egress-guard.refusal-classes.spec.ts",
+          "line": 131,
+          "content": "    await expect(vetProviderEgress(url, neverResolves)).rejects.toThrow("
+        },
+        {
+          "path": "backend/src/common/egress-guard.refusal-classes.spec.ts",
+          "line": 149,
+          "content": "    await expect(vetProviderEgress(url, neverResolves)).rejects.toThrow("
+        },
+        {
+          "path": "backend/src/common/egress-guard.refusal-classes.spec.ts",
+          "line": 168,
+          "content": "      providerEgressGet("
+        },
+        {
+          "path": "backend/src/common/egress-guard.refusal-classes.spec.ts",
+          "line": 182,
+          "content": "      vetProviderEgress('https://mixed.example/x', resolver),"
+        },
+        {
+          "path": "backend/src/common/egress-guard.refusal-classes.spec.ts",
+          "line": 188,
+          "content": "      vetProviderEgress('https://nx.example/x', () => Promise.resolve([])),"
+        },
+        {
+          "path": "backend/src/common/egress-guard.refusal-classes.spec.ts",
+          "line": 194,
+          "content": "      vetProviderEgress('https://ok.example/x', () => Promise.resolve(PUBLIC)),"
+        },
+        {
+          "path": "backend/src/common/egress-guard.refusal-classes.spec.ts",
+          "line": 210,
+          "content": "        providerEgressGet("
+        },
+        {
+          "path": "backend/src/common/egress-guard.refusal-classes.spec.ts",
+          "line": 227,
+          "content": "    const { agent } = await vetProviderEgress("
+        },
+        {
+          "path": "backend/src/common/egress-guard.refusal-classes.spec.ts",
+          "line": 255,
+          "content": "      providerEgressGet('https://flip.example/x', init, resolver, transport),"
+        },
+        {
+          "path": "backend/src/common/egress-guard.refusal-classes.spec.ts",
+          "line": 258,
+          "content": "      providerEgressGet('https://flip.example/x', init, resolver, transport),"
+        },
+        {
+          "path": "backend/src/finance/subscription-stripe-provider.helper.ts",
+          "line": 154,
+          "content": "        timeout: 15000,"
+        },
+        {
+          "path": "backend/src/finance/subscription-stripe-provider.helper.ts",
+          "line": 181,
+          "content": "        timeout: 15000,"
+        },
+        {
+          "path": "backend/src/finance/provider-egress-budget.spec.ts",
+          "line": 3,
+          "content": "  providerEgressGet,"
+        },
+        {
+          "path": "backend/src/finance/provider-egress-budget.spec.ts",
+          "line": 26,
+          "content": "      const pending = providerEgressGet("
+        },
+        {
+          "path": "backend/src/finance/provider-egress-budget.spec.ts",
+          "line": 85,
+          "content": "      const pending = providerEgressGet("
+        },
+        {
+          "path": "backend/src/finance/b60-review-provider-query-deadline.spec.ts",
+          "line": 24,
+          "content": "    providerEgressGet: ("
+        },
+        {
+          "path": "backend/src/finance/b60-review-provider-query-deadline.spec.ts",
+          "line": 26,
+          "content": "      init: Parameters<typeof actual.providerEgressGet>[1],"
+        },
+        {
+          "path": "backend/src/finance/b60-review-provider-query-deadline.spec.ts",
+          "line": 28,
+          "content": "      actual.providerEgressGet("
+        },
+        {
+          "path": "backend/src/finance/mpesa-stk-push.helper.ts",
+          "line": 85,
+          "content": "      { headers: { Authorization: `Bearer ${token}` }, timeout: 15000 },"
+        },
+        {
+          "path": "backend/src/finance/payment-provider-query-http.helper.spec.ts",
+          "line": 12,
+          "content": "  providerEgressGet: ("
+        },
+        {
+          "path": "backend/src/finance/stripe-refund-provider.helper.ts",
+          "line": 180,
+          "content": "      timeout: 15000,"
+        },
+        {
+          "path": "backend/src/finance/momo-request-to-pay.helper.ts",
+          "line": 4,
+          "content": "import { vetProviderEgress } from './provider-egress.helper';"
+        },
+        {
+          "path": "backend/src/finance/momo-request-to-pay.helper.ts",
+          "line": 118,
+          "content": "  const egress = await vetProviderEgress(args.collectionUrl);"
+        },
+        {
+          "path": "backend/src/finance/momo-request-to-pay.helper.ts",
+          "line": 136,
+          "content": "        timeout: 15000,"
+        },
+        {
+          "path": "backend/src/finance/provider-egress.helper.ts",
+          "line": 50,
+          "content": "export async function vetProviderEgress("
+        },
+        {
+          "path": "backend/src/finance/provider-egress.helper.ts",
+          "line": 83,
+          "content": "export async function providerEgressGet("
+        },
+        {
+          "path": "backend/src/finance/provider-egress.helper.ts",
+          "line": 132,
+          "content": "  const { url, agent } = await vetProviderEgress(rawUrl, resolver);"
+        },
+        {
+          "path": "backend/src/finance/stripe-pending-intent.helper.spec.ts",
+          "line": 40,
+          "content": "        timeout: 15000,"
+        },
+        {
+          "path": "backend/src/finance/finance-momo.service.spec.ts",
+          "line": 209,
+          "content": "        timeout: 15000,"
+        },
+        {
+          "path": "backend/src/finance/stripe-pending-intent.helper.ts",
+          "line": 50,
+          "content": "      { headers: { Authorization: `Bearer ${secretKey}` }, timeout: 15000 },"
+        },
+        {
+          "path": "backend/src/finance/stripe-payment-intent-request.helper.ts",
+          "line": 30,
+          "content": "      timeout: 15000,"
+        },
+        {
+          "path": "backend/src/finance/payment-provider-query-http.helper.ts",
+          "line": 3,
+          "content": "import { providerEgressGet } from './provider-egress.helper';"
+        },
+        {
+          "path": "backend/src/finance/payment-provider-query-http.helper.ts",
+          "line": 307,
+          "content": "    ? await providerEgressGet(queryTarget, {"
+        },
+        {
+          "path": "backend/src/finance/payment-provider-query-http.helper.ts",
+          "line": 336,
+          "content": "    const response = await providerEgressGet("
+        },
+        {
+          "path": "backend/src/finance/provider-egress.bypass.spec.ts",
+          "line": 1,
+          "content": "import { vetProviderEgress } from './provider-egress.helper';"
+        },
+        {
+          "path": "backend/src/finance/provider-egress.bypass.spec.ts",
+          "line": 6,
+          "content": "  vetProviderEgress(url, () => Promise.resolve(answers));"
+        }
+      ]
+    }
+  },
+  {
+    "finding": "R5-email",
+    "pattern": "href=|escapeHtml",
+    "path": "backend/src/communication/email",
+    "file_glob": "*.ts",
+    "result": {
+      "total_count": 14,
+      "matches_format": "path-grouped: each file path on its own line, followed by indented '<line>: <content>' rows for matches in that file",
+      "matches_text": "backend/src/communication/email/email-resend-transport.helper.spec.ts\n  22:   html: '<a href=\"https://portal.example.test/recover\">Continue</a>',\nbackend/src/communication/email/system-email/system-email-boundary.service.spec.ts\n  132:     { html: '<a href=\"https://evil.test/secret\">Click</a>' },\nbackend/src/communication/email/system-email/system-email-boundary.spec-helper.ts\n  32:     html: '<a href=\"https://portal.example.test/recover\">Continue</a>',\nbackend/src/communication/email/system-email/resolvers/signup-resume-link.template.ts\n  1: import { escapeHtml } from '../../../../common/escape-html';\n  31:   const name = escapeHtml(fullName);\n  33:   const safeResumeUrl = escapeHtml(resumeUrl);\n  37:       <p><a href=\"${safeResumeUrl}\">Resume your signup</a></p>\nbackend/src/communication/email/system-email/system-email-provider.adapter.spec.ts\n  15:   html: '<a href=\"https://portal.example.test/recover\">Continue</a>',\n  47:         html: '<a href=\"https://portal.example.test/recover\">Continue</a>',\nbackend/src/communication/email/email-templates.service.spec.ts\n  154:       expect(html).toContain('href=\"\"');\nbackend/src/communication/email/email-templates.service.ts\n  4: import { escapeHtml } from '../../common/escape-html';\n  62:     return escapeHtml(raw);\n  80:           <p>You can login at: <a href=\"{{loginUrl}}\">{{loginUrl}}</a></p>\n  90:           <p><a href=\"{{resetUrl}}\" style=\"background: #1e40af; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;\">Reset Password</a></p>",
+      "matches": [
+        {
+          "path": "backend/src/communication/email/email-resend-transport.helper.spec.ts",
+          "line": 22,
+          "content": "  html: '<a href=\"https://portal.example.test/recover\">Continue</a>',"
+        },
+        {
+          "path": "backend/src/communication/email/system-email/system-email-boundary.service.spec.ts",
+          "line": 132,
+          "content": "    { html: '<a href=\"https://evil.test/secret\">Click</a>' },"
+        },
+        {
+          "path": "backend/src/communication/email/system-email/system-email-boundary.spec-helper.ts",
+          "line": 32,
+          "content": "    html: '<a href=\"https://portal.example.test/recover\">Continue</a>',"
+        },
+        {
+          "path": "backend/src/communication/email/system-email/resolvers/signup-resume-link.template.ts",
+          "line": 1,
+          "content": "import { escapeHtml } from '../../../../common/escape-html';"
+        },
+        {
+          "path": "backend/src/communication/email/system-email/resolvers/signup-resume-link.template.ts",
+          "line": 31,
+          "content": "  const name = escapeHtml(fullName);"
+        },
+        {
+          "path": "backend/src/communication/email/system-email/resolvers/signup-resume-link.template.ts",
+          "line": 33,
+          "content": "  const safeResumeUrl = escapeHtml(resumeUrl);"
+        },
+        {
+          "path": "backend/src/communication/email/system-email/resolvers/signup-resume-link.template.ts",
+          "line": 37,
+          "content": "      <p><a href=\"${safeResumeUrl}\">Resume your signup</a></p>"
+        },
+        {
+          "path": "backend/src/communication/email/system-email/system-email-provider.adapter.spec.ts",
+          "line": 15,
+          "content": "  html: '<a href=\"https://portal.example.test/recover\">Continue</a>',"
+        },
+        {
+          "path": "backend/src/communication/email/system-email/system-email-provider.adapter.spec.ts",
+          "line": 47,
+          "content": "        html: '<a href=\"https://portal.example.test/recover\">Continue</a>',"
+        },
+        {
+          "path": "backend/src/communication/email/email-templates.service.spec.ts",
+          "line": 154,
+          "content": "      expect(html).toContain('href=\"\"');"
+        },
+        {
+          "path": "backend/src/communication/email/email-templates.service.ts",
+          "line": 4,
+          "content": "import { escapeHtml } from '../../common/escape-html';"
+        },
+        {
+          "path": "backend/src/communication/email/email-templates.service.ts",
+          "line": 62,
+          "content": "    return escapeHtml(raw);"
+        },
+        {
+          "path": "backend/src/communication/email/email-templates.service.ts",
+          "line": 80,
+          "content": "          <p>You can login at: <a href=\"{{loginUrl}}\">{{loginUrl}}</a></p>"
+        },
+        {
+          "path": "backend/src/communication/email/email-templates.service.ts",
+          "line": 90,
+          "content": "          <p><a href=\"{{resetUrl}}\" style=\"background: #1e40af; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;\">Reset Password</a></p>"
+        }
+      ]
+    }
+  },
+  {
+    "finding": "R5-neighbours",
+    "pattern": "href=|escapeHtml",
+    "path": "backend/src/onboarding",
+    "file_glob": "*.ts",
+    "result": {
+      "total_count": 12,
+      "matches_format": "path-grouped: each file path on its own line, followed by indented '<line>: <content>' rows for matches in that file",
+      "matches_text": "backend/src/onboarding/invitation-email.template.spec.ts\n  48:     const hostile = '<a href=//evil.test>x</a>\\r\\nBcc: victim@example.test';\n  54:     expect(html).not.toContain('<a href=//evil.test>');\n  56:     expect(html).toContain('&lt;a href=//evil.test&gt;x&lt;/a&gt;');\n  58:     expect(html.split('&lt;a href=//evil.test&gt;').length - 1).toBe(3);\n  69:       'href=\"https://example.test/accept#t=a&quot;&gt;&lt;script&gt;evil()&lt;/script&gt;\"',\nbackend/src/onboarding/invitation-email.template.ts\n  1: import { escapeHtml } from '../common/escape-html';\n  29:   const safeSchoolName = escapeHtml(schoolName);\n  30:   const safeInvitationUrl = escapeHtml(invitationUrl);\n  31:   const safeDisplayName = escapeHtml(displayName);\n  32:   const safeRole = escapeHtml(role);\n  33:   const safeEmail = escapeHtml(email);\n  55:               <a href=\"${safeInvitationUrl}\" style=\"background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 14px 28px; text-decoration: none; border-radius: 6px; font-size: 16px; font-weight: bold; display: inline-block;\">Create Password</a>",
+      "matches": [
+        {
+          "path": "backend/src/onboarding/invitation-email.template.spec.ts",
+          "line": 48,
+          "content": "    const hostile = '<a href=//evil.test>x</a>\\r\\nBcc: victim@example.test';"
+        },
+        {
+          "path": "backend/src/onboarding/invitation-email.template.spec.ts",
+          "line": 54,
+          "content": "    expect(html).not.toContain('<a href=//evil.test>');"
+        },
+        {
+          "path": "backend/src/onboarding/invitation-email.template.spec.ts",
+          "line": 56,
+          "content": "    expect(html).toContain('&lt;a href=//evil.test&gt;x&lt;/a&gt;');"
+        },
+        {
+          "path": "backend/src/onboarding/invitation-email.template.spec.ts",
+          "line": 58,
+          "content": "    expect(html.split('&lt;a href=//evil.test&gt;').length - 1).toBe(3);"
+        },
+        {
+          "path": "backend/src/onboarding/invitation-email.template.spec.ts",
+          "line": 69,
+          "content": "      'href=\"https://example.test/accept#t=a&quot;&gt;&lt;script&gt;evil()&lt;/script&gt;\"',"
+        },
+        {
+          "path": "backend/src/onboarding/invitation-email.template.ts",
+          "line": 1,
+          "content": "import { escapeHtml } from '../common/escape-html';"
+        },
+        {
+          "path": "backend/src/onboarding/invitation-email.template.ts",
+          "line": 29,
+          "content": "  const safeSchoolName = escapeHtml(schoolName);"
+        },
+        {
+          "path": "backend/src/onboarding/invitation-email.template.ts",
+          "line": 30,
+          "content": "  const safeInvitationUrl = escapeHtml(invitationUrl);"
+        },
+        {
+          "path": "backend/src/onboarding/invitation-email.template.ts",
+          "line": 31,
+          "content": "  const safeDisplayName = escapeHtml(displayName);"
+        },
+        {
+          "path": "backend/src/onboarding/invitation-email.template.ts",
+          "line": 32,
+          "content": "  const safeRole = escapeHtml(role);"
+        },
+        {
+          "path": "backend/src/onboarding/invitation-email.template.ts",
+          "line": 33,
+          "content": "  const safeEmail = escapeHtml(email);"
+        },
+        {
+          "path": "backend/src/onboarding/invitation-email.template.ts",
+          "line": 55,
+          "content": "              <a href=\"${safeInvitationUrl}\" style=\"background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 14px 28px; text-decoration: none; border-radius: 6px; font-size: 16px; font-weight: bold; display: inline-block;\">Create Password</a>"
+        }
+      ]
+    }
+  },
+  {
+    "finding": "R5-report-card",
+    "pattern": "html:|escapeHtml",
+    "path": "backend/src/notifications",
+    "file_glob": "*.ts",
+    "result": {
+      "total_count": 5,
+      "matches_format": "path-grouped: each file path on its own line, followed by indented '<line>: <content>' rows for matches in that file",
+      "matches_text": "backend/src/notifications/report-card-email.service.ts\n  10: import { escapeHtml } from '../common/escape-html';\n  125:       const safeRecipientName = escapeHtml(recipientName);\n  126:       const safeFirstName = escapeHtml(student.first_name ?? '');\n  127:       const safeLastName = escapeHtml(student.last_name ?? '');\n  132:         html: `<p>Hello ${safeRecipientName},</p><p>Please find ${safeFirstName}'s report card attached.</p>`,",
+      "matches": [
+        {
+          "path": "backend/src/notifications/report-card-email.service.ts",
+          "line": 10,
+          "content": "import { escapeHtml } from '../common/escape-html';"
+        },
+        {
+          "path": "backend/src/notifications/report-card-email.service.ts",
+          "line": 125,
+          "content": "      const safeRecipientName = escapeHtml(recipientName);"
+        },
+        {
+          "path": "backend/src/notifications/report-card-email.service.ts",
+          "line": 126,
+          "content": "      const safeFirstName = escapeHtml(student.first_name ?? '');"
+        },
+        {
+          "path": "backend/src/notifications/report-card-email.service.ts",
+          "line": 127,
+          "content": "      const safeLastName = escapeHtml(student.last_name ?? '');"
+        },
+        {
+          "path": "backend/src/notifications/report-card-email.service.ts",
+          "line": 132,
+          "content": "        html: `<p>Hello ${safeRecipientName},</p><p>Please find ${safeFirstName}'s report card attached.</p>`,"
+        }
+      ]
+    }
+  },
+  {
+    "finding": "R6",
+    "pattern": "authDevRoleRouteRegistered|test-data/cleanup|isExplicitDevelopmentOrTest",
+    "path": "backend/src/admin",
+    "file_glob": "*.ts",
+    "result": {
+      "total_count": 4,
+      "matches": [
+        {
+          "path": "backend/src/admin/b60-review-dev-cleanup-registration.spec.ts",
+          "line": 87,
+          "content": "      '/api/v1/admin/test-data/cleanup',"
+        },
+        {
+          "path": "backend/src/admin/admin.controller.ts",
+          "line": 30,
+          "content": "import { isExplicitDevelopmentOrTest } from '../common/runtime-environment';"
+        },
+        {
+          "path": "backend/src/admin/admin.controller.ts",
+          "line": 91,
+          "content": "  @Delete('test-data/cleanup')"
+        },
+        {
+          "path": "backend/src/admin/admin.controller.ts",
+          "line": 100,
+          "content": "    if (!isExplicitDevelopmentOrTest()) {"
+        }
+      ]
+    }
+  },
+  {
+    "finding": "R6-auth",
+    "pattern": "authDevRoleRouteRegistered|authDevRoutes",
+    "path": "backend/src/auth",
+    "file_glob": "*.ts",
+    "result": {
+      "total_count": 5,
+      "matches_format": "path-grouped: each file path on its own line, followed by indented '<line>: <content>' rows for matches in that file",
+      "matches_text": "backend/src/auth/auth-dev-config.helper.ts\n  16: export function authDevRoleRouteRegistered(env: Env): boolean {\nbackend/src/auth/auth.module.ts\n  16: import { authDevRoleRouteRegistered } from './auth-dev-config.helper';\n  99: const authDevRoutes =\n  100:   authDevRoleRouteRegistered(process.env) ||\n  118:     ...authDevRoutes,",
+      "matches": [
+        {
+          "path": "backend/src/auth/auth-dev-config.helper.ts",
+          "line": 16,
+          "content": "export function authDevRoleRouteRegistered(env: Env): boolean {"
+        },
+        {
+          "path": "backend/src/auth/auth.module.ts",
+          "line": 16,
+          "content": "import { authDevRoleRouteRegistered } from './auth-dev-config.helper';"
+        },
+        {
+          "path": "backend/src/auth/auth.module.ts",
+          "line": 99,
+          "content": "const authDevRoutes ="
+        },
+        {
+          "path": "backend/src/auth/auth.module.ts",
+          "line": 100,
+          "content": "  authDevRoleRouteRegistered(process.env) ||"
+        },
+        {
+          "path": "backend/src/auth/auth.module.ts",
+          "line": 118,
+          "content": "    ...authDevRoutes,"
+        }
+      ]
+    }
+  }
+]

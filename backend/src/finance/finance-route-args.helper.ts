@@ -5,6 +5,7 @@ import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 import { PAGE_LIMIT_MAX } from '../common/page-consistency.helper';
 import type { LegacySettlementCaller } from './legacy-settlement-delegation.service';
+import type { AuthoritySnapshot } from '../tenancy-lifecycle/authority-generation.helper';
 
 /**
  * Shared request-argument helpers for the legacy finance controllers
@@ -65,10 +66,13 @@ export const uuidListArg = (value: string | undefined): string[] => {
  * at the controller boundary, so no service ever sees an empty id.
  */
 export const settlementCallerArg = (
-  req: RoleScopedRequest,
+  req: RoleScopedRequest & { authoritySnapshot?: AuthoritySnapshot },
 ): LegacySettlementCaller => ({
   user: {
     sub: requireActorId(req.user?.sub),
     tenant_id: requireTenantId(req.user?.tenant_id),
   },
+  ...(req.authoritySnapshot
+    ? { authoritySnapshot: req.authoritySnapshot }
+    : {}),
 });

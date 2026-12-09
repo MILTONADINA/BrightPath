@@ -1,11 +1,19 @@
 /* eslint-disable react-refresh/only-export-components */
-import { useState, useEffect } from "react";
-import Box from "@mui/material/Box";
-import CloseIcon from "@mui/icons-material/Close";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
+import { useState, useEffect } from 'react';
+import { browserStore } from '@/lib/auth/durable-auth-storage';
+import Box from '@mui/material/Box';
+import CloseIcon from '@mui/icons-material/Close';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 
 interface CookiePreferences {
   necessary: boolean;
@@ -13,9 +21,6 @@ interface CookiePreferences {
   analytics: boolean;
   marketing: boolean;
 }
-
-const COOKIE_CONSENT_KEY = 'cookie-consent';
-const COOKIE_PREFERENCES_KEY = 'cookie-preferences';
 
 export function CookieConsent() {
   const [isVisible, setIsVisible] = useState(false);
@@ -29,14 +34,14 @@ export function CookieConsent() {
 
   useEffect(() => {
     // Check if user has already consented
-    const hasConsented = localStorage.getItem(COOKIE_CONSENT_KEY);
+    const hasConsented = browserStore.getItem('cookieConsent');
     if (!hasConsented) {
       // Show banner after 1 second delay
       const timer = setTimeout(() => setIsVisible(true), 1000);
       return () => clearTimeout(timer);
     } else {
       // Load saved preferences
-      const savedPrefs = localStorage.getItem(COOKIE_PREFERENCES_KEY);
+      const savedPrefs = browserStore.getItem('cookiePreferences');
       if (savedPrefs) {
         try {
           setPreferences(JSON.parse(savedPrefs));
@@ -72,8 +77,8 @@ export function CookieConsent() {
   };
 
   const saveConsent = (prefs: CookiePreferences) => {
-    localStorage.setItem(COOKIE_CONSENT_KEY, 'true');
-    localStorage.setItem(COOKIE_PREFERENCES_KEY, JSON.stringify(prefs));
+    browserStore.setItem('cookieConsent', 'true');
+    browserStore.setItem('cookiePreferences', JSON.stringify(prefs));
     setIsVisible(false);
 
     // Apply preferences (disable analytics if not consented)
@@ -89,7 +94,17 @@ export function CookieConsent() {
 
   return (
     <Box
-      sx={{ position: 'fixed', inset: 0, display: 'flex', alignItems: { xs: 'flex-end', sm: 'center' }, justifyContent: 'center', p: 2, zIndex: 50, bgcolor: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(4px)' }}
+      sx={{
+        position: 'fixed',
+        inset: 0,
+        display: 'flex',
+        alignItems: { xs: 'flex-end', sm: 'center' },
+        justifyContent: 'center',
+        p: 2,
+        zIndex: 50,
+        bgcolor: 'rgba(0,0,0,0.5)',
+        backdropFilter: 'blur(4px)',
+      }}
       role="dialog"
       aria-modal="true"
       aria-labelledby="cookie-consent-title"
@@ -131,7 +146,7 @@ export function CookieConsent() {
                   <Label htmlFor="necessary" sx={{ fontWeight: 500 }}>
                     Necessary Cookies (Required)
                   </Label>
-                  <Box component="p" sx={{  fontSize: '0.875rem' ,  color: 'text.secondary'  }}>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     Essential for the website to function. Cannot be disabled.
                   </Box>
                 </Box>
@@ -151,7 +166,7 @@ export function CookieConsent() {
                   <Label htmlFor="functional" sx={{ fontWeight: 500 }}>
                     Functional Cookies
                   </Label>
-                  <Box component="p" sx={{  fontSize: '0.875rem' ,  color: 'text.secondary'  }}>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     Remember your preferences and settings (theme, language).
                   </Box>
                 </Box>
@@ -171,7 +186,7 @@ export function CookieConsent() {
                   <Label htmlFor="analytics" sx={{ fontWeight: 500 }}>
                     Analytics Cookies
                   </Label>
-                  <Box component="p" sx={{  fontSize: '0.875rem' ,  color: 'text.secondary'  }}>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     Help us understand how you use our service.
                   </Box>
                 </Box>
@@ -191,19 +206,22 @@ export function CookieConsent() {
                   <Label htmlFor="marketing" sx={{ fontWeight: 500 }}>
                     Marketing Cookies
                   </Label>
-                  <Box component="p" sx={{  fontSize: '0.875rem' ,  color: 'text.secondary'  }}>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     Used to deliver relevant advertisements and measure effectiveness.
                   </Box>
                 </Box>
               </Box>
             </Box>
 
-            <Box component="p" sx={{  fontSize: '0.75rem' ,  color: 'text.secondary'  }}>
-              You can change your preferences anytime in Settings &rarr; Privacy.
-              See our{" "}
-              <Box component="a" href="/privacy" sx={{ textDecoration: 'underline', '&:hover': { color: 'text.primary' } }}>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+              You can change your preferences anytime in Settings &rarr; Privacy. See our{' '}
+              <Box
+                component="a"
+                href="/privacy"
+                sx={{ textDecoration: 'underline', '&:hover': { color: 'text.primary' } }}
+              >
                 Privacy Policy
-              </Box>{" "}
+              </Box>{' '}
               for more information.
             </Box>
           </CardContent>
@@ -219,17 +237,10 @@ export function CookieConsent() {
               >
                 Customize
               </Button>
-              <Button
-                variant="outline"
-                onClick={handleRejectAll}
-                sx={{ flex: { sm: 'none' } }}
-              >
+              <Button variant="outline" onClick={handleRejectAll} sx={{ flex: { sm: 'none' } }}>
                 Reject All
               </Button>
-              <Button
-                onClick={handleAcceptAll}
-                sx={{ flex: { sm: 'none' } }}
-              >
+              <Button onClick={handleAcceptAll} sx={{ flex: { sm: 'none' } }}>
                 Accept All
               </Button>
             </>
@@ -242,10 +253,7 @@ export function CookieConsent() {
               >
                 Back
               </Button>
-              <Button
-                onClick={handleAcceptSelected}
-                sx={{ flex: { sm: 'none' } }}
-              >
+              <Button onClick={handleAcceptSelected} sx={{ flex: { sm: 'none' } }}>
                 Save Preferences
               </Button>
             </>
@@ -261,7 +269,7 @@ export function useCookieConsent(category: keyof CookiePreferences): boolean {
   const [hasConsent, setHasConsent] = useState(false);
 
   useEffect(() => {
-    const savedPrefs = localStorage.getItem(COOKIE_PREFERENCES_KEY);
+    const savedPrefs = browserStore.getItem('cookiePreferences');
     if (savedPrefs) {
       try {
         const prefs: CookiePreferences = JSON.parse(savedPrefs);
@@ -277,7 +285,7 @@ export function useCookieConsent(category: keyof CookiePreferences): boolean {
 
 // Get current cookie preferences
 export function getCookiePreferences(): CookiePreferences | null {
-  const savedPrefs = localStorage.getItem(COOKIE_PREFERENCES_KEY);
+  const savedPrefs = browserStore.getItem('cookiePreferences');
   if (savedPrefs) {
     try {
       return JSON.parse(savedPrefs);

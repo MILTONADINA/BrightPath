@@ -7,45 +7,41 @@
  * (OWNER-IDENTITY-001): signUpUser always refuses without contacting anyone.
  */
 
-import { prodConsole } from "@/lib/production-logger";
-import { logLoginFailure, logLogout } from "@/lib/auth/securityAuditLogger";
-import { purgeLegacyOfflineQueueData } from "@/lib/offline/offline-purge";
-import { purgeJourneyStores } from "@/lib/offline/pwa-journey-partitions";
-import { purgeCustodyDrafts } from "@/lib/offline/portal-offline-custody";
-import { principalScopeReset } from "@/store/principal-scope";
-import { GENERIC_LOGIN_FAILURE } from "@/lib/auth/primary-auth-errors";
-import {
-  WebSessionError,
-  webSessionLogin,
-  webSessionLogout,
-} from "@/lib/api/auth/web-session";
-import type { TenantSetupData } from "./auth-types";
-import { rememberSignInEmail } from "./web-session-user";
+import { prodConsole } from '@/lib/production-logger';
+import { browserPurge } from '@/lib/auth/durable-auth-storage';
+import { logLoginFailure, logLogout } from '@/lib/auth/securityAuditLogger';
+import { purgeLegacyOfflineQueueData } from '@/lib/offline/offline-purge';
+import { purgeJourneyStores } from '@/lib/offline/pwa-journey-partitions';
+import { purgeCustodyDrafts } from '@/lib/offline/portal-offline-custody';
+import { principalScopeReset } from '@/store/principal-scope';
+import { GENERIC_LOGIN_FAILURE } from '@/lib/auth/primary-auth-errors';
+import { WebSessionError, webSessionLogin, webSessionLogout } from '@/lib/api/auth/web-session';
+import type { TenantSetupData } from './auth-types';
+import { rememberSignInEmail } from './web-session-user';
 
 /** Self-service sign-up is disabled in release 1 (OWNER-IDENTITY-001). */
 export const SIGNUP_DISABLED_MESSAGE =
-  "Self-service sign-up is not available. Ask your school administrator for an invitation.";
+  'Self-service sign-up is not available. Ask your school administrator for an invitation.';
 
 export async function signUpUser(
   _email: string,
   _password: string,
   _fullName: string,
-  _tenantData: TenantSetupData,
+  _tenantData: TenantSetupData
 ): Promise<{ error: Error | null }> {
   return { error: new Error(SIGNUP_DISABLED_MESSAGE) };
 }
 
 /** Message for an unavailable provider/BFF: still reveals nothing about the account. */
-export const LOGIN_UNAVAILABLE =
-  "Sign-in is temporarily unavailable. Please try again shortly.";
+export const LOGIN_UNAVAILABLE = 'Sign-in is temporarily unavailable. Please try again shortly.';
 
 export async function signInUser(
   identifier: string,
-  password: string,
+  password: string
 ): Promise<{ error: Error | null }> {
   // Public username-to-email lookup stays disabled (cross-tenant PII oracle).
-  if (!identifier.includes("@")) {
-    return { error: new Error("Please sign in with your email address") };
+  if (!identifier.includes('@')) {
+    return { error: new Error('Please sign in with your email address') };
   }
   try {
     // Credentials pass to NestJS exactly as typed: no trim or normalisation.
@@ -54,7 +50,7 @@ export async function signInUser(
     return { error: null };
   } catch (error) {
     // INV-SEC-020 / FR-002: denial and throttling share ONE generic message.
-    if (error instanceof WebSessionError && error.failure === "unavailable") {
+    if (error instanceof WebSessionError && error.failure === 'unavailable') {
       return { error: new Error(LOGIN_UNAVAILABLE) };
     }
     // Denial stays one generic message. Audit the stable text only — never the
@@ -76,23 +72,10 @@ export async function signInUser(
  */
 function clearSessionStorageCaches(): void {
   try {
-    for (let i = sessionStorage.length - 1; i >= 0; i--) {
-      const key = sessionStorage.key(i);
-      if (key?.startsWith("authContext_roles_")) {
-        sessionStorage.removeItem(key);
-      }
-    }
-    sessionStorage.removeItem("analytics_session_id");
+    browserPurge.sessionCaches();
   } catch (error) {
-    prodConsole.error("Error clearing sessionStorage caches:", error);
+    prodConsole.error('Error clearing sessionStorage caches:', error);
   }
-}
-
-/** Per-session localStorage keys, including entries no current code writes. */
-const PER_SESSION_LOCAL_PREFIXES = ["onboarding_draft_", "session_", "rate_limit_"];
-
-function isPerSessionLocalKey(key: string): boolean {
-  return key === "csrf_token" || PER_SESSION_LOCAL_PREFIXES.some((prefix) => key.startsWith(prefix));
 }
 
 /**
@@ -115,36 +98,29 @@ export async function flushClientSessionData(): Promise<void> {
   // button (AuthContext.signOut), so forced/cross-tab/server sign-outs left a
   // prior user's tenant data in the cache on a shared device.
   try {
-    const { queryClient } = await import("@/lib/queryClient");
+    const { queryClient } = await import('@/lib/queryClient');
     queryClient.clear();
   } catch (error) {
-    prodConsole.error("Error clearing query cache:", error);
+    prodConsole.error('Error clearing query cache:', error);
   }
   // FR-015: in-memory Redux slices (offline queue, notifications) are per principal.
   try {
-    const { store } = await import("@/store");
+    const { store } = await import('@/store');
     store.dispatch(principalScopeReset());
   } catch (error) {
-    prodConsole.error("Error clearing in-memory store state:", error);
+    prodConsole.error('Error clearing in-memory store state:', error);
   }
   // Impersonation session state (sessionStorage) — must not survive sign-out.
   try {
-    sessionStorage.removeItem("impersonation_token");
-    sessionStorage.removeItem("impersonation_session_id");
-    sessionStorage.removeItem("original_user_id");
+    browserPurge.authImpersonation();
   } catch (error) {
-    prodConsole.error("Error clearing impersonation state:", error);
+    prodConsole.error('Error clearing impersonation state:', error);
   }
   // onboarding_draft_* plus the retired encrypted-storage entries
   try {
-    for (let i = localStorage.length - 1; i >= 0; i--) {
-      const key = localStorage.key(i);
-      if (key && isPerSessionLocalKey(key)) {
-        localStorage.removeItem(key);
-      }
-    }
+    browserPurge.perSessionLocal();
   } catch (error) {
-    prodConsole.error("Error clearing per-session storage:", error);
+    prodConsole.error('Error clearing per-session storage:', error);
   }
   // LB-18 / R45: the legacy offline queue, sync lock and read-cache databases
   // (IndexedDB + localStorage) must not persist on a shared device. The purge
@@ -153,12 +129,12 @@ export async function flushClientSessionData(): Promise<void> {
   // Feature 27 FR-007: approved local drafts never outlive the session.
   purgeCustodyDrafts();
   // Feature 27 FR-009: admitted PWA journey stores are purged on sign-out.
-  await purgeJourneyStores("sign_out");
+  await purgeJourneyStores('sign_out');
 }
 
 export async function signOutUser(userId: string | null | undefined): Promise<void> {
   if (userId) {
-    await logLogout(userId, "User initiated logout");
+    await logLogout(userId, 'User initiated logout');
   }
   try {
     // The BFF revokes the server session and clears the HttpOnly cookie.
@@ -166,9 +142,9 @@ export async function signOutUser(userId: string | null | undefined): Promise<vo
   } catch (error) {
     // The in-memory CSRF value is already forgotten; report, never claim
     // success silently. Local data is still flushed below.
-    prodConsole.error("Web-session logout failed:", error);
+    prodConsole.error('Web-session logout failed:', error);
     await flushClientSessionData();
-    throw error instanceof Error ? error : new Error("Unable to sign out");
+    throw error instanceof Error ? error : new Error('Unable to sign out');
   }
   await flushClientSessionData();
 }

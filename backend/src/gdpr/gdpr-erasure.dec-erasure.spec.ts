@@ -61,7 +61,9 @@ function recordingPrisma(fixtures: Fixtures = {}) {
           return jest.fn(async (q: { sql: string }) =>
             q.sql.includes('authority_generations')
               ? [{ generation: 1n }]
-              : [{ id: 'subject-1' }],
+              : q.sql.includes('access_grants')
+                ? []
+                : [{ id: 'subject-1' }],
           );
         }
         if (key === '$executeRaw') {

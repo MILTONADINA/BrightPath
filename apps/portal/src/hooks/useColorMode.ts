@@ -6,12 +6,11 @@
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { lightTheme, darkTheme } from '@/theme/muiTheme';
+import { browserStore } from '@/lib/auth/durable-auth-storage';
 
 type ColorMode = 'light' | 'dark' | 'system';
 
 export type { ColorMode };
-
-const STORAGE_KEY = 'brightpath-color-mode';
 
 function getSystemPreference(): 'light' | 'dark' {
   if (typeof window === 'undefined') return 'light';
@@ -20,7 +19,7 @@ function getSystemPreference(): 'light' | 'dark' {
 
 function getStoredMode(): ColorMode {
   if (typeof window === 'undefined') return 'system';
-  const stored = localStorage.getItem(STORAGE_KEY);
+  const stored = browserStore.getItem('colorMode');
   if (stored === 'light' || stored === 'dark' || stored === 'system') {
     return stored;
   }
@@ -34,7 +33,7 @@ export function useColorMode() {
   // Listen to system preference changes
   useEffect(() => {
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    
+
     const handleChange = (e: MediaQueryListEvent) => {
       setSystemPreference(e.matches ? 'dark' : 'light');
     };
@@ -46,7 +45,7 @@ export function useColorMode() {
   // Persist to localStorage
   const setMode = useCallback((newMode: ColorMode) => {
     setModeState(newMode);
-    localStorage.setItem(STORAGE_KEY, newMode);
+    browserStore.setItem('colorMode', newMode);
   }, []);
 
   // Toggle between light and dark (skips system)
@@ -73,11 +72,11 @@ export function useColorMode() {
   }, [resolvedMode]);
 
   return {
-    mode,              // The stored preference ('light', 'dark', or 'system')
-    resolvedMode,      // The actual mode being used ('light' or 'dark')
-    setMode,           // Set explicit mode
-    toggleColorMode,   // Toggle between light/dark
+    mode, // The stored preference ('light', 'dark', or 'system')
+    resolvedMode, // The actual mode being used ('light' or 'dark')
+    setMode, // Set explicit mode
+    toggleColorMode, // Toggle between light/dark
     isDark: resolvedMode === 'dark',
-    theme,             // MUI theme object
+    theme, // MUI theme object
   };
 }

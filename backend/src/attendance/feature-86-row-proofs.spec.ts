@@ -14,6 +14,7 @@ import { TertiaryLatePolicyService } from './tertiary-late-policy.service';
 import { TertiaryEngagementService } from './tertiary-engagement.service';
 import { TertiaryExceptionsService } from './tertiary-exceptions.service';
 import { TertiaryFeaturePhoneService } from './tertiary-feature-phone.service';
+import type { FeaturePhoneProviderVerdict } from './tertiary-feature-phone.adapter';
 import { TertiaryActivationEvidenceService } from './tertiary-activation-evidence.service';
 import { computeTertiaryProjection } from './tertiary-projection.helper';
 import {
@@ -1159,7 +1160,9 @@ describe('feature 86 proofs: academic exceptions (FR-008)', () => {
 
 describe('feature 86 proofs: feature-phone check-in (FR-009)', () => {
   let prisma: PrismaMock;
-  const verdict = (over: Record<string, unknown> = {}) => ({
+  const verdict = (
+    over: Partial<FeaturePhoneProviderVerdict> = {},
+  ): FeaturePhoneProviderVerdict => ({
     authenticated: true,
     tenantId: TENANT,
     organizationId: SCHOOL,
@@ -1171,16 +1174,21 @@ describe('feature 86 proofs: feature-phone check-in (FR-009)', () => {
     disclosureCurrent: true,
     ...over,
   });
-  const make = (v: Record<string, unknown>) =>
+  const make = (v: FeaturePhoneProviderVerdict) =>
     new TertiaryFeaturePhoneService(asPrisma(prisma), [
-      { provider: 'sandbox', verify: () => Promise.resolve(v) } as never,
+      {
+        provider: 'sandbox',
+        authenticate: () => Promise.resolve(true),
+        verify: () => Promise.resolve(v),
+      },
     ]);
-  const msg = {
+  const message = {
     channel: 'SMS' as const,
     replay_key: 'm-1',
     msisdn_token: 't',
     code: 'OK1',
   };
+  const msg = Buffer.from(JSON.stringify(message));
   beforeEach(() => {
     prisma = prismaMock();
     prisma.feature_phone_checkins.create.mockResolvedValue({ id: 'c-1' });
@@ -1199,7 +1207,7 @@ describe('feature 86 proofs: feature-phone check-in (FR-009)', () => {
       tenant_id: TENANT,
       organization_id: SCHOOL,
     });
-    const denials: Array<[Record<string, unknown>, string]> = [
+    const denials: Array<[Partial<FeaturePhoneProviderVerdict>, string]> = [
       [{ simSwapDetected: true }, 'sim_swap'],
       [{ disclosureCurrent: false }, 'disclosure_revoked'],
       [{ costAuthorityCurrent: false }, 'cost_authority_missing'],
@@ -1209,7 +1217,11 @@ describe('feature 86 proofs: feature-phone check-in (FR-009)', () => {
     for (const [over, code] of denials) {
       prisma.feature_phone_checkins.create.mockClear();
       await expect(
-        make(verdict(over)).receive('sandbox', {}, { ...msg, channel: 'USSD' }),
+        make(verdict(over)).receive(
+          'sandbox',
+          {},
+          Buffer.from(JSON.stringify({ ...message, channel: 'USSD' })),
+        ),
       ).resolves.toEqual({ admitted: false, creates_presence: false });
       expect(
         prisma.feature_phone_checkins.create.mock.calls[0][0].data,
@@ -1229,10 +1241,10 @@ describe('feature 86 proofs: feature-phone check-in (FR-009)', () => {
     expect(prisma.feature_phone_checkins.create).not.toHaveBeenCalled();
     await expect(
       make(verdict()).receive('unknown', {}, msg),
-    ).rejects.toMatchObject({ code: 'TERTIARY_ATTENDANCE.OPERATION.DISABLED' });
+    ).rejects.toMatchObject({ response: { code: 'AUTH.MACHINE.REFUSED' } });
     await expect(
       make(verdict({ authenticated: false })).receive('sandbox', {}, msg),
-    ).rejects.toMatchObject({ code: 'TERTIARY_ATTENDANCE.OPERATION.DISABLED' });
+    ).rejects.toMatchObject({ response: { code: 'AUTH.MACHINE.REFUSED' } });
     for (const model of ['attendance_sessions', 'students'] as const) {
       expect(prisma[model].create).not.toHaveBeenCalled();
     }

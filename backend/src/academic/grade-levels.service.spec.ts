@@ -300,10 +300,8 @@ describe('GradeLevelsService', () => {
       ]);
       // Deterministic interleaving: by the time this request owns the catalog
       // lock, another authorized writer has moved the grade to school-2.
-      mockPrismaService.grade_levels.findFirst.mockResolvedValue({
-        id: GRADE_LEVEL_ID,
-        organization_id: 'school-2',
-      });
+      // The new scoped query returns no row for the moved school.
+      mockPrismaService.grade_levels.findFirst.mockResolvedValue(null);
       mockPrismaService.organizations.findFirst.mockResolvedValue({
         id: 'school-1',
       });
@@ -312,10 +310,10 @@ describe('GradeLevelsService', () => {
         service.update(
           GRADE_LEVEL_ID,
           TENANT_ID,
-          { organization_id: 'school-1' } as any,
+          { organization_id: 'school-1' },
           'actor-1',
         ),
-      ).rejects.toThrow(/not scoped to the grade-level school/i);
+      ).rejects.toThrow('Grade level not found');
       expect(mockPrismaService.fee_structures.count).not.toHaveBeenCalled();
       expect(mockPrismaService.grade_levels.updateMany).not.toHaveBeenCalled();
     });
@@ -341,14 +339,7 @@ describe('GradeLevelsService', () => {
         where: {
           id: GRADE_LEVEL_ID,
           tenant_id: TENANT_ID,
-          AND: [
-            {
-              OR: [
-                { organization_id: { in: ['school-1'] } },
-                { organization_id: null },
-              ],
-            },
-          ],
+          organization_id: { in: ['school-1'] },
         },
         data: { name: 'Updated' },
       });

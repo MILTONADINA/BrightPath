@@ -124,19 +124,14 @@ export function quarantinedConfirmation(
 
 /**
  * Stage-3 merge of feature 54 FR-007 and feature 73 FR-009: the read target is
- * the promoted immutable copy of a USABLE file, from either promotion record
- * (feature 54 promoted_object_ref with digest integrity, else feature 73
- * promoted_path). A staging path or a legacy row is never signed.
+ * the promoted immutable copy of a USABLE file with digest integrity.
+ * Legacy promoted_path lives in the client-writable uploads bucket; it is
+ * not a promoted-bucket identity and MUST NOT become a read capability.
  */
 export function signedReadTarget(
   record: Parameters<typeof resolvePromotedReadTarget>[0] & {
     promoted_path?: string | null;
   },
-): { bucket?: string; path: string } | undefined {
-  const promoted = resolvePromotedReadTarget(record);
-  if (promoted) return promoted;
-  if (record.lifecycle_state === 'USABLE' && record.promoted_path) {
-    return { path: record.promoted_path };
-  }
-  return undefined;
+): { bucket: string; path: string } | undefined {
+  return resolvePromotedReadTarget(record);
 }

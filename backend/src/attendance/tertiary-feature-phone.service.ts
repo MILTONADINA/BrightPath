@@ -1,9 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { DomainException } from '../common/errors/domain.exception';
-import { ErrorCode } from '../common/errors/error-codes';
 import { featurePhonePresence } from '../common/graph-tertiary-attendance-decisions-policy-helper';
 import { TertiaryFeaturePhoneCheckInDto } from './dto/tertiary-feature-phone.dto';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { machineRefused } from '../common/machine-refusal.helper';
 import {
   FEATURE_PHONE_PROVIDER_ADAPTERS,
   type FeaturePhoneProviderAdapter,
@@ -11,18 +12,11 @@ import {
 import { isUniqueViolation } from './attendance-intent.helper';
 import { withTertiarySchema } from './tertiary-attendance-decisions.helper';
 
-function disabled(): DomainException {
-  return new DomainException(
-    ErrorCode.TERTIARY_ATTENDANCE_OPERATION_DISABLED,
-    'This operation is not enabled',
-  );
-}
-
 /**
  * FR-009 / US-86.8: SMS and USSD check-in are evidence only and never borrow
  * native roster authority. An unknown provider, an unauthenticated webhook or
- * a message the adapter cannot bind to a tenant and school is the disabled
- * response (no existence leak). A bound message is recorded once per replay
+ * a message the adapter cannot bind to a tenant and school gets the generic
+ * machine refusal (no existence leak). A bound message is recorded once per replay
  * key as EVIDENCE_ONLY or DENIED; it never writes an attendance mark.
  */
 @Injectable()
@@ -33,14 +27,40 @@ export class TertiaryFeaturePhoneService {
     private readonly adapters: FeaturePhoneProviderAdapter[],
   ) {}
 
-  receive(
+  async receive(
     provider: string,
     headers: Record<string, string | string[] | undefined>,
-    dto: TertiaryFeaturePhoneCheckInDto,
+    rawBody: unknown,
   ) {
+    const adapter = this.adapters.find((a) => a.provider === provider);
+    if (!adapter || !Buffer.isBuffer(rawBody) || rawBody.length > 65_536)
+      throw machineRefused();
+    let authenticated = false;
+    try {
+      authenticated = await adapter.authenticate({
+        provider,
+        headers,
+        rawBody,
+      });
+    } catch {
+      throw machineRefused();
+    }
+    if (!authenticated) throw machineRefused();
+    let dto: TertiaryFeaturePhoneCheckInDto;
+    try {
+      const parsed: unknown = JSON.parse(rawBody.toString('utf8'));
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))
+        throw machineRefused();
+      dto = plainToInstance(TertiaryFeaturePhoneCheckInDto, parsed);
+      if (
+        (await validate(dto, { whitelist: true, forbidNonWhitelisted: true }))
+          .length
+      )
+        throw machineRefused();
+    } catch {
+      throw machineRefused();
+    }
     return withTertiarySchema(async () => {
-      const adapter = this.adapters.find((a) => a.provider === provider);
-      if (!adapter) throw disabled();
       const verdict = await adapter.verify({ provider, headers, body: dto });
       if (
         !verdict.authenticated ||
@@ -48,7 +68,7 @@ export class TertiaryFeaturePhoneService {
         !verdict.organizationId ||
         !verdict.providerAccountRef
       ) {
-        throw disabled();
+        throw machineRefused();
       }
       const scope = {
         tenant_id: verdict.tenantId,

@@ -1,13 +1,14 @@
 /* eslint-disable react-refresh/only-export-components */
-import { useState, useEffect } from "react";
-import { onActivate } from "@/lib/a11y/activate";
-import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
-import ChevronRightIcon from "@mui/icons-material/ChevronRight";
-import CloseIcon from "@mui/icons-material/Close";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { useNavigate } from "react-router-dom";
-import { Box } from "@mui/material";
+import { useState, useEffect } from 'react';
+import { browserStore, type TourPreferenceKey } from '@/lib/auth/durable-auth-storage';
+import { onActivate } from '@/lib/a11y/activate';
+import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import CloseIcon from '@mui/icons-material/Close';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { useNavigate } from 'react-router-dom';
+import { Box } from '@mui/material';
 
 interface TourStep {
   title: string;
@@ -22,17 +23,21 @@ interface TourStep {
 interface FeatureTourProps {
   steps: TourStep[];
   onComplete: () => void;
-  storageKey?: string;
+  storageKey?: TourPreferenceKey;
 }
 
-export function FeatureTour({ steps, onComplete, storageKey = "feature-tour-completed" }: FeatureTourProps) {
+export function FeatureTour({
+  steps,
+  onComplete,
+  storageKey = 'feature-tour-completed',
+}: FeatureTourProps) {
   const [currentStep, setCurrentStep] = useState(0);
   const [isVisible, setIsVisible] = useState(false);
   const [highlightedElement, setHighlightedElement] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
     // Check if user has completed tour
-    const hasCompletedTour = localStorage.getItem(storageKey);
+    const hasCompletedTour = browserStore.tour(storageKey).getItem();
     if (!hasCompletedTour) {
       setIsVisible(true);
     }
@@ -75,7 +80,7 @@ export function FeatureTour({ steps, onComplete, storageKey = "feature-tour-comp
   };
 
   const handleComplete = () => {
-    localStorage.setItem(storageKey, 'true');
+    browserStore.tour(storageKey).setItem('true');
     setIsVisible(false);
     onComplete();
   };
@@ -88,14 +93,31 @@ export function FeatureTour({ steps, onComplete, storageKey = "feature-tour-comp
     <>
       {/* Overlay */}
       <Box
-        sx={{ position: 'fixed', top: 0, right: 0, bottom: 0, left: 0, zIndex: 50, bgcolor: 'background.paper', opacity: 0.8 }}
+        sx={{
+          position: 'fixed',
+          top: 0,
+          right: 0,
+          bottom: 0,
+          left: 0,
+          zIndex: 50,
+          bgcolor: 'background.paper',
+          opacity: 0.8,
+        }}
         onClick={handleSkip}
-        aria-label="Feature tour overlay" role="button" tabIndex={0} onKeyDown={onActivate(() => handleSkip())} />
+        aria-label="Feature tour overlay"
+        role="button"
+        tabIndex={0}
+        onKeyDown={onActivate(() => handleSkip())}
+      />
 
       {/* Tour Card */}
       <Card
         sx={{
-          position: 'fixed', zIndex: 50, width: '100%', maxWidth: 'md', boxShadow: 3,
+          position: 'fixed',
+          zIndex: 50,
+          width: '100%',
+          maxWidth: 'md',
+          boxShadow: 3,
           top: highlightedElement
             ? `${highlightedElement.getBoundingClientRect().bottom + 20}px`
             : '50%',
@@ -112,28 +134,23 @@ export function FeatureTour({ steps, onComplete, storageKey = "feature-tour-comp
             <CardTitle id="tour-step-title" sx={{ fontSize: '1.125rem' }}>
               {step.title}
             </CardTitle>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleSkip}
-              aria-label="Close tour"
-            >
+            <Button variant="ghost" size="icon" onClick={handleSkip} aria-label="Close tour">
               <CloseIcon sx={{ height: 16, width: 16 }} />
             </Button>
           </Box>
         </CardHeader>
 
         <CardContent>
-          <Box component="p" id="tour-step-content" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+          <Box
+            component="p"
+            id="tour-step-content"
+            sx={{ fontSize: '0.875rem', color: 'text.secondary' }}
+          >
             {step.content}
           </Box>
 
           {step.action && (
-            <Button
-              variant="outline"
-              onClick={step.action.onClick}
-              sx={{ mt: 2, width: '100%' }}
-            >
+            <Button variant="outline" onClick={step.action.onClick} sx={{ mt: 2, width: '100%' }}>
               {step.action.label}
             </Button>
           )}
@@ -154,10 +171,12 @@ export function FeatureTour({ steps, onComplete, storageKey = "feature-tour-comp
             <Button
               size="sm"
               onClick={handleNext}
-              aria-label={currentStep === steps.length - 1 ? "Finish tour" : "Next step"}
+              aria-label={currentStep === steps.length - 1 ? 'Finish tour' : 'Next step'}
             >
-              {currentStep === steps.length - 1 ? "Finish" : "Next"}
-              {currentStep < steps.length - 1 && <ChevronRightIcon sx={{ height: 16, width: 16, ml: 0.5 }} />}
+              {currentStep === steps.length - 1 ? 'Finish' : 'Next'}
+              {currentStep < steps.length - 1 && (
+                <ChevronRightIcon sx={{ height: 16, width: 16, ml: 0.5 }} />
+              )}
             </Button>
           </Box>
 
@@ -176,48 +195,61 @@ export function useTeacherTour() {
 
   const steps: TourStep[] = [
     {
-      title: "Welcome to BrightPath!",
+      title: 'Welcome to BrightPath!',
       content: "Let's take a quick tour of the key features you'll use as a teacher.",
     },
     {
-      title: "Your Dashboard",
-      content: "Here you'll see an overview of your classes, upcoming sessions, and recent activity.",
-      target: "#dashboard-stats",
+      title: 'Your Dashboard',
+      content:
+        "Here you'll see an overview of your classes, upcoming sessions, and recent activity.",
+      target: '#dashboard-stats',
     },
     {
-      title: "Mark Attendance",
-      content: "Quickly mark attendance for your classes. You can mark individual students or the entire class at once.",
+      title: 'Mark Attendance',
+      content:
+        'Quickly mark attendance for your classes. You can mark individual students or the entire class at once.',
       action: {
-        label: "Go to Attendance",
-        onClick: () => { void navigate('/attendance/tracker'); /* void: router navigation does not reject unhandled */ },
+        label: 'Go to Attendance',
+        onClick: () => {
+          void navigate(
+            '/attendance/tracker'
+          ); /* void: router navigation does not reject unhandled */
+        },
       },
     },
     {
-      title: "Enter Grades",
-      content: "Enter and submit grades for your assessments. Grades go through a verification workflow before being released to students.",
+      title: 'Enter Grades',
+      content:
+        'Enter and submit grades for your assessments. Grades go through a verification workflow before being released to students.',
       action: {
-        label: "View Grades",
-        onClick: () => { void navigate('/grades/manager'); /* void: router navigation does not reject unhandled */ },
+        label: 'View Grades',
+        onClick: () => {
+          void navigate('/grades/manager'); /* void: router navigation does not reject unhandled */
+        },
       },
     },
     {
-      title: "Communicate",
-      content: "Send messages to students and parents directly from the platform. Use templates for common communications.",
+      title: 'Communicate',
+      content:
+        'Send messages to students and parents directly from the platform. Use templates for common communications.',
       action: {
-        label: "Open Messages",
-        onClick: () => { void navigate('/communication'); /* void: router navigation does not reject unhandled */ },
+        label: 'Open Messages',
+        onClick: () => {
+          void navigate('/communication'); /* void: router navigation does not reject unhandled */
+        },
       },
     },
     {
       title: "You're All Set!",
-      content: "You can always access help resources from the menu or use Cmd+K to quickly navigate anywhere.",
+      content:
+        'You can always access help resources from the menu or use Cmd+K to quickly navigate anywhere.',
     },
   ];
 
   return steps;
 }
 
-export { useStudentTour, useParentTour } from "./featureTourHooks";
+export { useStudentTour, useParentTour } from './featureTourHooks';
 
 // Add to global CSS for highlighting
 // .feature-tour-highlight {

@@ -299,6 +299,12 @@ function filesHarness() {
       objects.set(to, { ...objects.get(from)! });
       return { data: { path: to }, error: null };
     }),
+    upload: jest.fn((path: string, bytes: Buffer) => {
+      if (objects.has(path))
+        return Promise.resolve({ data: null, error: { message: 'exists' } });
+      objects.set(path, { bytes: bytes.toString(), etag: 'promoted-version' });
+      return Promise.resolve({ data: { path }, error: null });
+    }),
     remove: jest.fn().mockResolvedValue({ data: null, error: null }),
     createSignedUrl: jest.fn().mockResolvedValue({
       data: { signedUrl: 'https://storage.example/sign/promoted' },
@@ -967,10 +973,10 @@ describe('BP-BLUEPRINT-0447-001 retained Edge Functions and checked results', ()
     // storage copy resolves { error } during promotion: the file stays QUARANTINED.
     const h = filesHarness();
     const c = await h.confirm();
-    h.bucket.copy.mockResolvedValueOnce({
+    h.bucket.upload.mockResolvedValueOnce({
       data: null,
       error: { message: 'copy failed' },
-    } as any);
+    });
     await expect(
       h.lifecycle.promote('tenant-1', c.id, 'scanner-1'),
     ).rejects.toBeDefined();

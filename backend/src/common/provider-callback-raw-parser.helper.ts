@@ -10,7 +10,9 @@ function continueWithoutBody(
   next: express.NextFunction,
 ): void {
   req.body = undefined;
-  if (req.complete) {
+  // HTTP framing complete does not mean the readable stream was consumed.
+  // Drain before yielding, or a later JSON parser can inflate refused bytes.
+  if (req.readableEnded) {
     next();
     return;
   }

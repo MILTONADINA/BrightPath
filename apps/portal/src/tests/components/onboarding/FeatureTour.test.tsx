@@ -10,7 +10,12 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, roles: [], hasRole: () => false, isLoading: false }),
+  useAuth: () => ({
+    profile: { id: 'u1', tenant_id: 't1' },
+    roles: [],
+    hasRole: () => false,
+    isLoading: false,
+  }),
 }));
 
 vi.mock('@/lib/production-logger', () => ({
@@ -26,7 +31,13 @@ vi.mock('@/components/onboarding/featureTourHooks', () => ({
 
 vi.mock('@/components/ui/button', () => ({
   Button: ({ children, onClick, disabled, variant, 'aria-label': ariaLabel }: any) => (
-    <button data-testid="button" onClick={onClick} disabled={disabled} aria-label={ariaLabel} data-variant={variant}>
+    <button
+      data-testid="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={ariaLabel}
+      data-variant={variant}
+    >
       {children}
     </button>
   ),
@@ -34,7 +45,14 @@ vi.mock('@/components/ui/button', () => ({
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, role, 'aria-modal': ariaModal, 'aria-labelledby': ariaLabelledBy }: any) => (
-    <div data-testid="tour-card" role={role} aria-modal={ariaModal} aria-labelledby={ariaLabelledBy}>{children}</div>
+    <div
+      data-testid="tour-card"
+      role={role}
+      aria-modal={ariaModal}
+      aria-labelledby={ariaLabelledBy}
+    >
+      {children}
+    </div>
   ),
   CardContent: ({ children }: any) => <div>{children}</div>,
   CardFooter: ({ children }: any) => <div data-testid="card-footer">{children}</div>,
@@ -46,7 +64,11 @@ import { FeatureTour } from '@/components/onboarding/FeatureTour';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>
-  render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
+  render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter>{ui}</MemoryRouter>
+    </QueryClientProvider>
+  );
 
 const tourSteps = [
   { title: 'Welcome!', content: 'This is the first step.' },
@@ -54,7 +76,7 @@ const tourSteps = [
   { title: 'Done!', content: 'All done.' },
 ];
 
-const STORAGE_KEY = 'test-tour-key';
+const STORAGE_KEY = 'onboarding-tour-completed';
 
 describe('FeatureTour', () => {
   beforeEach(() => {

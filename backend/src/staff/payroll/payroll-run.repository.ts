@@ -15,6 +15,11 @@ import {
   type PayrollDb,
 } from './payroll-run-hydrate.helper';
 import { writeRunState } from './payroll-run-persist.helper';
+import {
+  assertPayrollPayeeReference,
+  payeeNotFound,
+  resolvePayrollPayee,
+} from './payroll-payee-scope.helper';
 
 /** One row of the runs list: identity, state and digests; no money, no payee data. */
 export interface PayrollRunListRow {
@@ -44,6 +49,21 @@ export class PayrollRunRepository {
     private readonly vault: PayrollPayeeVault,
   ) {}
 
+  /** Resolve database identity before any cohort digest or source comparison. */
+  resolveMembers<T extends { employeeId: string; payeeAccountId: string }>(
+    scope: { tenantId: string; organizationId: string },
+    members: T[],
+  ): Promise<T[]> {
+    for (const member of members)
+      assertPayrollPayeeReference(member.payeeAccountId);
+    return Promise.all(
+      members.map(async (member) => {
+        const payee = await resolvePayrollPayee(this.prisma, scope, member);
+        return { ...member, payeeAccountId: payee.id };
+      }),
+    );
+  }
+
   async find(
     scope: PayrollReadScope,
     runId: string,
@@ -63,6 +83,20 @@ export class PayrollRunRepository {
       runId,
     );
     return rows ? hydrateRun(rows, this.vault) : null;
+  }
+
+  /** Only bank-file rendering opens the account; the cohort retains its reference. */
+  async payeeProjections(run: StoredPayrollRun) {
+    return Promise.all(
+      run.members.map(async (member) => {
+        const payee = await resolvePayrollPayee(this.prisma, run, member);
+        return {
+          employeeId: member.employeeId,
+          payeeAccountId: payee.id,
+          accountMask: `****${this.vault.open(payee.encrypted_account).slice(-4)}`,
+        };
+      }),
+    );
   }
 
   /** Append each run's new facts; all runs commit together or not at all. */
@@ -149,8 +183,12 @@ export class PayrollRunRepository {
       // exact bound: one account per id, ids come from the complete member set
       take: members.length,
     });
-    const byId = new Map(payees.map((p) => [p.id, p.encrypted_account]));
-    return members.map((m) => byId.get(m.payee_account_id) ?? '');
+    const byId = new Map(payees.map((p) => [p.id, p]));
+    return members.map((m) => {
+      const payee = byId.get(m.payee_account_id);
+      if (!payee || payee.employee_id !== m.employee_id) throw payeeNotFound();
+      return payee.encrypted_account;
+    });
   }
 
   /**

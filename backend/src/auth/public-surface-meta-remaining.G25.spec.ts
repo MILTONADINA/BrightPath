@@ -2,6 +2,7 @@ import { ConfigService } from '@nestjs/config';
 import { AppVersionController } from '../app-version/app-version.controller';
 import { OrganizationReferenceController } from '../organization/organization-reference.controller';
 import { HealthController } from '../common/health.controller';
+import { cronAuthenticationHealth } from '../common/cron-authentication-health.helper';
 import { CacheService } from '../cache/cache.service';
 import { recordingBoundary } from './public-surface-recording.G25.spec-helper';
 
@@ -50,7 +51,11 @@ describe('G2.5 meta boundaries with no tenant data by construction', () => {
     try {
       const cache: CacheService = Object.create(CacheService.prototype);
       const check = jest.spyOn(cache, 'isAvailable');
-      const controller = new HealthController(db.prisma, cache);
+      const controller = new HealthController(
+        db.prisma,
+        cache,
+        cronAuthenticationHealth,
+      );
       expect(controller.getHealth()).toEqual({
         status: 'ok',
         timestamp: expect.any(String),

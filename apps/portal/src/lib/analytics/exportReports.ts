@@ -6,7 +6,7 @@
  * (scoped by the selected date range) and trigger a browser download.
  */
 
-import { neutralizeSpreadsheetValue } from '@/lib/spreadsheet-safe';
+import { buildCsv } from '@/lib/csv/serializeCsv';
 import { downloadText, downloadDayLabel } from '@/lib/utils/download';
 import * as analyticsApi from '@/lib/api/analytics';
 import type { OnboardingFunnelData, EngagementSummary } from '@/lib/api/analytics';
@@ -14,23 +14,20 @@ import { fetchPaymentAnalytics } from '@/lib/api/financial';
 import type { PaymentAnalytics } from '@/lib/api/financial';
 
 type Cell = string | number;
+const reportRows = (headers: string[], rows: Cell[][]): Cell[][] => [headers, ...rows];
 
-function toCsv(headers: string[], rows: Cell[][]): string {
-  const escape = (value: Cell): string => {
-    const safe = String(neutralizeSpreadsheetValue(value ?? ''));
-    const escaped = safe.replace(/"/g, '""');
-    return /[",\n]/.test(escaped) ? `"${escaped}"` : escaped;
-  };
-  const lines = [headers, ...rows].map((row) => row.map(escape).join(','));
-  // Leading BOM keeps Excel from mangling UTF-8; downloadText adds none itself.
-  return `\uFEFF${lines.join('\n')}`;
-}
+export const buildFunnelCsv = (data: OnboardingFunnelData): string =>
+  buildCsv(funnelRows(data), { bom: true, lineEnding: '\n' });
+export const buildEngagementCsv = (data: EngagementSummary): string =>
+  buildCsv(engagementRows(data), { bom: true, lineEnding: '\n' });
+export const buildPaymentCsv = (data: PaymentAnalytics): string =>
+  buildCsv(paymentRows(data), { bom: true, lineEnding: '\n' });
 
 function stamp(): string {
   return downloadDayLabel();
 }
 
-export function buildFunnelCsv(data: OnboardingFunnelData): string {
+function funnelRows(data: OnboardingFunnelData): Cell[][] {
   const rows: Cell[][] = data.step_completion.map((step) => [
     step.step_name,
     step.step_order,
@@ -39,53 +36,72 @@ export function buildFunnelCsv(data: OnboardingFunnelData): string {
     step.avg_time_spent,
     step.conversion_rate,
   ]);
-  return toCsv(
+  return reportRows(
     ['Step', 'Order', 'Completed', 'Abandoned', 'Avg Time (s)', 'Conversion Rate (%)'],
-    rows,
+    rows
   );
 }
 
-export function buildEngagementCsv(summary: EngagementSummary): string {
-  return toCsv(
+function engagementRows(summary: EngagementSummary): Cell[][] {
+  return reportRows(
     ['Period', 'Login Events', 'Assignment Submissions', 'Tracked Events'],
-    [[summary.period, summary.logins, summary.assignmentSubmissions, summary.logins + summary.assignmentSubmissions]],
+    [
+      [
+        summary.period,
+        summary.logins,
+        summary.assignmentSubmissions,
+        summary.logins + summary.assignmentSubmissions,
+      ],
+    ]
   );
 }
 
-export function buildPaymentCsv(data: PaymentAnalytics): string {
+function paymentRows(data: PaymentAnalytics): Cell[][] {
   const rows: Cell[][] = (data.payment_method_breakdown ?? []).map((m) => [
     m.method,
     data.currency ?? 'Currency unavailable',
     m.amount,
     m.count,
   ]);
-  return toCsv(['Payment Method', 'Currency', 'Amount', 'Transaction Count'], rows);
+  return reportRows(['Payment Method', 'Currency', 'Amount', 'Transaction Count'], rows);
 }
 
 export async function exportFunnelReport(
   tenantId: string,
   startDate: Date,
-  endDate: Date,
+  endDate: Date
 ): Promise<void> {
   const data = await analyticsApi.getOnboardingFunnelData(tenantId, startDate, endDate);
   if (!data) throw new Error('No onboarding funnel data available to export');
-  downloadText(buildFunnelCsv(data), `onboarding-funnel-${stamp()}.csv`, 'text/csv');
+  downloadText(
+    buildCsv(funnelRows(data), { bom: true, lineEnding: '\n' }),
+    `onboarding-funnel-${stamp()}.csv`,
+    'text/csv'
+  );
 }
 
 export async function exportEngagementReport(days: number): Promise<void> {
   const data = await analyticsApi.fetchEngagementMetrics(days);
-  downloadText(buildEngagementCsv(data), `user-engagement-${stamp()}.csv`, 'text/csv');
+  downloadText(
+    buildCsv(engagementRows(data), { bom: true, lineEnding: '\n' }),
+    `user-engagement-${stamp()}.csv`,
+    'text/csv'
+  );
 }
 
 export async function exportPaymentReport(
   startDate?: Date,
   endDate?: Date,
-  timezone?: string,
+  timezone?: string
 ): Promise<void> {
   const data = timezone
     ? await fetchPaymentAnalytics(startDate, endDate, timezone)
     : await fetchPaymentAnalytics(startDate, endDate);
-  downloadText(buildPaymentCsv(data), `payment-report-${stamp()}.csv`, 'text/csv');
+  downloadText(
+    buildCsv(paymentRows(data), { bom: true, lineEnding: '\n' }),
+    `payment-report-${stamp()}.csv`,
+    'text/csv'
+  );
 }
 
 /** Export all three analytics reports (one CSV file each). */
@@ -94,7 +110,7 @@ export async function exportAllReports(
   startDate: Date,
   endDate: Date,
   days: number,
-  timezone?: string,
+  timezone?: string
 ): Promise<void> {
   await exportFunnelReport(tenantId, startDate, endDate);
   await exportEngagementReport(days);

@@ -4,11 +4,12 @@ import {
   getClassesWithPrograms,
 } from "@/lib/api/student-import";
 import { useToast } from "@/hooks/useToast";
+import { createCsvBlob } from '@/lib/exports/portal-export';
 
 import { downloadWorkbook } from "@/lib/excel-utils";
 import { downloadBlob } from "@/lib/utils/download";
 import { prodConsole } from "@/lib/production-logger";
-import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
+import { buildCsv } from '@/lib/csv/serializeCsv';
 
 export function useStudentImportTemplates() {
   const { toast } = useToast();
@@ -34,33 +35,33 @@ export function useStudentImportTemplates() {
         ],
       ];
 
-      if (format === "xlsx") {
-        const ExcelJS = await import("exceljs");
+      if (format === 'xlsx') {
+        const ExcelJS = await import('exceljs');
         const workbook = new ExcelJS.Workbook();
-        const ws = workbook.addWorksheet("Students");
+        const ws = workbook.addWorksheet('Students');
 
         ws.addRow(data[0]);
-        data.slice(1).forEach(row => ws.addRow(row));
+        data.slice(1).forEach((row) => ws.addRow(row));
 
         for (let i = 2; i <= 100; i++) {
           ws.getCell(`E${i}`).dataValidation = {
-            type: "list",
+            type: 'list',
             allowBlank: false,
             formulae: ['"male,female,other"'],
             showErrorMessage: true,
-            errorTitle: "Invalid Gender",
-            error: "Please select: male, female, or other"
+            errorTitle: 'Invalid Gender',
+            error: 'Please select: male, female, or other',
           };
         }
 
         for (let i = 2; i <= 100; i++) {
           ws.getCell(`L${i}`).dataValidation = {
-            type: "list",
+            type: 'list',
             allowBlank: true,
             formulae: ['"mother,father,guardian,grandmother,grandfather,aunt,uncle,other"'],
             showErrorMessage: true,
-            errorTitle: "Invalid Relationship",
-            error: "Please select a valid guardian relationship"
+            errorTitle: 'Invalid Relationship',
+            error: 'Please select a valid guardian relationship',
           };
         }
 
@@ -69,29 +70,29 @@ export function useStudentImportTemplates() {
           const classes = await getClassSectionsForStudentImport(profile.tenant_id);
 
           if (classes && classes.length > 0) {
-            const classNames = classes.map(c => c.name).join(",");
+            const classNames = classes.map((c) => c.name).join(',');
             if (classNames.length < 250) {
               for (let i = 2; i <= 100; i++) {
                 ws.getCell(`H${i}`).dataValidation = {
-                  type: "list",
+                  type: 'list',
                   allowBlank: true,
                   formulae: [`"${classNames}"`],
                   showErrorMessage: true,
-                  errorTitle: "Invalid Class",
-                  error: "Select from available classes or download reference list"
+                  errorTitle: 'Invalid Class',
+                  error: 'Select from available classes or download reference list',
                 };
               }
             }
           }
         } catch (error) {
-          prodConsole.warn("Could not add class dropdown:", error);
+          prodConsole.warn('Could not add class dropdown:', error);
         }
 
-        await downloadWorkbook(workbook, "students_template.xlsx");
+        await downloadWorkbook(workbook, 'students_template.xlsx');
       } else {
-        const csv = data.map((row) => row.join(",")).join("\n");
-        const blob = new Blob([csv], { type: "text/csv" });
-        downloadBlob(blob, "students_template.csv");
+        const csv = buildCsv(data, { lineEnding: '\n' });
+        const blob = createCsvBlob(csv);
+        downloadBlob(blob, 'students_template.csv');
       }
     } catch (error: unknown) {
       toast({ title: "Download failed", description: error instanceof Error ? error.message : "Failed to download template", variant: "destructive" });
@@ -112,14 +113,12 @@ export function useStudentImportTemplates() {
         return;
       }
 
-      const csv = [
-        ["class_name", "program"],
-        ...classes.map((c) => [neutralizeSpreadsheetValue(c.name), neutralizeSpreadsheetValue(c.program?.name || "N/A")]),
-      ]
-        .map((row) => row.join(","))
-        .join("\n");
+      const csv = buildCsv(
+        [['class_name', 'program'], ...classes.map((c) => [c.name, c.program?.name || 'N/A'])],
+        { lineEnding: '\n' }
+      );
 
-      const blob = new Blob([csv], { type: "text/csv" });
+      const blob = createCsvBlob(csv);
       downloadBlob(blob, "available_classes.csv");
 
       toast({

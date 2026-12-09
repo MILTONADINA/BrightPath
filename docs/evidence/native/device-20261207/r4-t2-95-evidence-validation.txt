@@ -1,0 +1,13 @@
+COMMAND: python3 docs/evidence/native/device-20261207/r4-t2-validate.py
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+HISTORY: prior report preserved verbatim below the superseded heading.
+DEVICE: initial query, direct retry and final query report the designated serial not found (exit 1).
+BLOCKER: error: device 'DRGGAM2872506159' not found
+INVENTORY: 22 legs are NOT RUN; closing rules and remaining acts retained; no device-leg PASS.
+RULES: ADR-012 D1-D7, ADR-011 device 9-15 and G5.4/G5.6/G5.7 match current sources.
+EXECUTION: no generation, build, install, device test or performance measurement ran in this take.
+CLEANUP: no phone mutation made in this take; current package/mapping state unavailable, not verified clean.
+SCOPE: only docs/evidence paths changed; tracked Flutter/SDK/OpenAPI unchanged from product base.
+REPORT: docs/evidence/native/device-android-nokia-6-1-plus-20261207.md
+VALIDATION: evidence consistency PASS; not a Flutter/device-test PASS.
+RESULT: r4-t2-95-evidence-validation exit_code=0

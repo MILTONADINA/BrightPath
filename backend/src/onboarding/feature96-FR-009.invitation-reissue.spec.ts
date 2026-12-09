@@ -237,11 +237,12 @@ describe('Feature 96 FR-009 (BP-INVITATION-REVOKE-001): re-send is revoke plus r
 
   it('a replayed intent answers the same new invitation and sends no second e-mail', async () => {
     const { service, prisma, email } = reissuePrisma({
+      invitation: adminInvitation({ status: 'revoked' }),
       replay: {
         invitation_id: INVITATION,
         actor_id: ACTOR,
         reason_class: revokeBody.reason_class,
-        organization_id: null,
+        organization_id: SCHOOL,
         reissued_invitation_id: NEW_INVITATION,
       },
     });
@@ -272,6 +273,52 @@ describe('Feature 96 FR-009 (BP-INVITATION-REVOKE-001): re-send is revoke plus r
       response: { code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' },
     });
   });
+
+  it('SEC-022 sweep: reissue replay also requires the current delegation ceiling', async () => {
+    const { service, prisma, email } = reissuePrisma({
+      roles: [{ role: 'admin', organization_id: SCHOOL }],
+      invitation: adminInvitation({ status: 'revoked' }),
+      replay: {
+        invitation_id: INVITATION,
+        actor_id: ACTOR,
+        reason_class: revokeBody.reason_class,
+        organization_id: SCHOOL,
+        reissued_invitation_id: NEW_INVITATION,
+      },
+    });
+    await expect(
+      service.reissue(actor, INVITATION, revokeBody),
+    ).rejects.toMatchObject({
+      code: 'INVITATION.NOT_REVOCABLE',
+    });
+    expect(prisma.invitation_revocations.findFirst).not.toHaveBeenCalled();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(email.sendEmail).not.toHaveBeenCalled();
+  });
+
+  it.each([INVITATION, 'different-invitation'])(
+    'SEC-022 sweep: reissue refuses a hidden source before replay/conflict (%s)',
+    async (storedId) => {
+      const { service, prisma, email } = reissuePrisma({
+        invitation: null,
+        replay: {
+          invitation_id: storedId,
+          actor_id: ACTOR,
+          reason_class: revokeBody.reason_class,
+          organization_id: SCHOOL,
+          reissued_invitation_id: NEW_INVITATION,
+        },
+      });
+      await expect(
+        service.reissue(actor, INVITATION, revokeBody),
+      ).rejects.toMatchObject({
+        code: 'RESOURCE.NOT_FOUND',
+      });
+      expect(prisma.invitation_revocations.findFirst).not.toHaveBeenCalled();
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(email.sendEmail).not.toHaveBeenCalled();
+    },
+  );
 
   it('reports an undelivered new link as not confirmed; the old link is dead either way', async () => {
     const { service, tx } = reissuePrisma({ delivered: false });

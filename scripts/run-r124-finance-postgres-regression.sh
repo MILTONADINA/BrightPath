@@ -463,7 +463,7 @@ if ! docker run --detach --rm \
     --env "POSTGRES_USER=$POSTGRES_USER" \
     --env "POSTGRES_PASSWORD=$POSTGRES_PASSWORD" \
     --env "POSTGRES_DB=$POSTGRES_DATABASE" \
-    --health-cmd "pg_isready -U $POSTGRES_USER -d $POSTGRES_DATABASE" \
+    --health-cmd "pg_isready -h 127.0.0.1 -U $POSTGRES_USER -d $POSTGRES_DATABASE" \
     --health-interval 1s \
     --health-timeout 2s \
     --health-retries 45 \
@@ -968,6 +968,12 @@ BFF_JEST_TESTS=$(printf '%s\n' "$BFF_JEST_OUT" \
 if ! require_jest_floor "durable BFF session PostgreSQL proof" \
     "$BFF_JEST_STATUS" "$BFF_JEST_TEST_FLOOR" "$BFF_JEST_TESTS" "$BFF_JEST_PASSES"; then
   printf '%s\n' "$BFF_JEST_OUT"
+  exit 1
+fi
+# INV-MONEY-026 / SEC-038: request guards alone cannot fence an admitted effect.
+# The component runner owns its own database/container and rejects omissions.
+if ! node scripts/run-pg-effect-fences.mjs; then
+  echo "FAIL: effect-time finance admission PostgreSQL proof (SEC-038)"
   exit 1
 fi
 echo "PASS: durable BFF session PostgreSQL proof ($BFF_JEST_PASSES/$BFF_JEST_TESTS tests, floor $BFF_JEST_TEST_FLOOR)"

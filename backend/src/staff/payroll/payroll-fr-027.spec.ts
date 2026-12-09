@@ -2,6 +2,7 @@ import { ExecutionContext, INestApplication, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import request = require('supertest');
+import { execFileSync } from 'node:child_process';
 import { EncryptionService } from '../../common/encryption.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { SupabaseGuard } from '../../auth/supabase.guard';
@@ -38,6 +39,7 @@ import {
   PREPARER,
   TENANT,
   testEncryption,
+  seedPayrollPayees,
 } from './payroll-test-fixture';
 
 const scope = { tenantWide: false, organizationIds: [ORG] };
@@ -66,6 +68,7 @@ describe('FR-027: bank data is sealed at rest and payroll logs carry no pay valu
       );
     }
     db = memoryPayrollPrisma();
+    await seedPayrollPayees(db);
     const module = await Test.createTestingModule({
       controllers: [PayrollController],
       providers: [
@@ -138,6 +141,92 @@ describe('FR-027: bank data is sealed at rest and payroll logs carry no pay valu
       .set('x-correlation-id', 'corr-27')
       .send(body);
 
+  it('SEC-013: HTTP uppercase payee UUIDs survive PostgreSQL round trips for initial and linked snapshots', async () => {
+    // Separate Node loads PGlite WASM without Jest's dynamic-import VM hooks.
+    const suppliedIds = createRunDto().members.map((m) =>
+      m.payeeAccountId.toUpperCase(),
+    );
+    const converted: string[] = JSON.parse(
+      execFileSync(
+        process.execPath,
+        [
+          '-e',
+          `const { PGlite } = require('@electric-sql/pglite');
+      (async () => { const pg = new PGlite();
+        try { const result = await pg.query('SELECT id::uuid::text AS id FROM unnest($1::text[]) AS id', [JSON.parse(process.argv[1])]);
+          console.log(JSON.stringify(result.rows.map(row => row.id)));
+        } finally { await pg.close(); }
+      })().catch(error => { console.error(error); process.exitCode = 1; });`,
+          JSON.stringify(suppliedIds),
+        ],
+        { encoding: 'utf8' },
+      ),
+    );
+    const lookup = db.payroll_payee_accounts.findFirst;
+    const insert = db.payroll_cohort_members.create;
+    const canonical = (id: string): string => {
+      const index = suppliedIds.indexOf(id.toUpperCase());
+      if (index < 0) throw new Error('Unexpected UUID in round-trip fixture');
+      return converted[index];
+    };
+    jest
+      .spyOn(db.payroll_payee_accounts, 'findFirst')
+      .mockImplementation(async (args) =>
+        lookup({
+          ...args,
+          where: { ...args.where, id: await canonical(args.where.id) },
+        }),
+      );
+    jest
+      .spyOn(db.payroll_cohort_members, 'create')
+      .mockImplementation(async (args) =>
+        insert({
+          ...args,
+          data: {
+            ...args.data,
+            payee_account_id: await canonical(args.data.payee_account_id),
+          },
+        }),
+      );
+    {
+      const dto = createRunDto();
+      const storedIds = dto.members.map((m) => m.payeeAccountId);
+      for (const member of dto.members)
+        member.payeeAccountId = member.payeeAccountId.toUpperCase();
+      expect(dto.members[0].payeeAccountId).not.toBe(storedIds[0]);
+      const created = await post('/payroll/runs', PREPARER, dto).expect(201);
+      const runId: string = created.body.runId;
+      await post(`/payroll/runs/${runId}/calculations`, PREPARER).expect(201);
+      const unchanged = await post(
+        `/payroll/runs/${runId}/source-changes`,
+        PREPARER,
+        { members: dto.members },
+      ).expect(201);
+      expect(unchanged.body.changed).toBe(false);
+      dto.members[0].inputsDigest = 'updated-inputs';
+      const linked = await post(
+        `/payroll/runs/${runId}/source-changes`,
+        PREPARER,
+        { members: dto.members },
+      ).expect(201);
+      expect(linked.body.changed).toBe(true);
+      await post(
+        `/payroll/runs/${linked.body.run.runId}/calculations`,
+        PREPARER,
+      ).expect(201);
+      const hydrated = await app
+        .get(PayrollSandboxStore)
+        .find(readScope, linked.body.run.runId);
+      expect(hydrated?.members.map((m) => m.payeeAccountId)).toEqual(storedIds);
+      expect(hydrated?.snapshot.members.map((m) => m.payeeAccountId)).toEqual(
+        storedIds,
+      );
+      expect(
+        db.__tables.payroll_cohort_members.map((m) => m.payee_account_id),
+      ).toEqual([...storedIds, ...storedIds]);
+    }
+  }, 30000);
+
   it('FR-027: the payee bank account is not held in plaintext, yet the approved run still resolves it for the bank file', async () => {
     const created = await post('/payroll/runs', PREPARER, createRunDto());
     const runId = created.body.runId as string;
@@ -152,10 +241,10 @@ describe('FR-027: bank data is sealed at rest and payroll logs carry no pay valu
     }
     expect(
       (await store.find(readScope, runId))?.members[0].payeeAccountId,
-    ).toBe(PAYEE_ACCOUNT);
+    ).toBe(createRunDto().members[0].payeeAccountId);
     expect(
       (await store.find(readScope, runId))?.snapshot.members[0].payeeAccountId,
-    ).toBe(PAYEE_ACCOUNT);
+    ).toBe(createRunDto().members[0].payeeAccountId);
 
     // Durable rows: the payee column is sealed and no table holds the account
     // number in plaintext, anywhere in any column.

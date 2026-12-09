@@ -4,6 +4,7 @@
  */
 
 import { useState, useMemo } from "react";
+import { downloadCsv } from '@/lib/exports/portal-export';
 import { downloadDayLabel } from "@/lib/utils/download";
 import CircularProgress from "@mui/material/CircularProgress";
 import SecurityIcon from "@mui/icons-material/Security";
@@ -24,7 +25,7 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 import { formatDistanceToNow, format } from "date-fns";
 
 import { ErrorState } from "@/components/shared/ErrorState";
-import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
+import { buildCsv } from '@/lib/csv/serializeCsv';
 
 import Box from "@mui/material/Box";
 
@@ -73,25 +74,22 @@ export default function SecurityAuditLog() {
     return true;
   });
 
-  // Neutralize formula-injection FIRST, then CSV-quote so embedded
-  // commas/quotes/newlines (notably in details) can't break columns.
-  const csvCell = (v: unknown) => '"' + String(neutralizeSpreadsheetValue(v ?? "")).replace(/"/g, '""') + '"';
-
   const exportLogs = () => {
-    const csv = [
-      ["Timestamp", "Type", "Severity", "User", "IP", "Details"].join(","),
-      ...(filteredEvents || []).map(e => [
-        format(new Date(e.created_at), "yyyy-MM-dd HH:mm:ss"),
-        e.event_type, e.severity, e.user_email || "", e.ip_address || "", e.description,
-      ].map(csvCell).join(","))
-    ].join("\n");
+    const csv = buildCsv([
+      ['Timestamp', 'Type', 'Severity', 'User', 'IP', 'Details'],
+      ...(filteredEvents || []).map((e) =>
+        [
+          format(new Date(e.created_at), 'yyyy-MM-dd HH:mm:ss'),
+          e.event_type,
+          e.severity,
+          e.user_email || '',
+          e.ip_address || '',
+          e.description,
+        ]
+      ),
+    ], { lineEnding: '\n' });
 
-    const blob = new Blob([csv], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `security-audit-${downloadDayLabel()}.csv`;
-    a.click();
+    downloadCsv(csv, `security-audit-${downloadDayLabel()}.csv`);
   };
 
   if (isLoading) {

@@ -1,0 +1,5 @@
+COMMAND: adb -s DRGGAM2872506159 shell pm list packages school.brightpath.brightpath
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+OWNED_PID: 16807
+
+RESULT: r6-75-d3-uninstall-readback exit_code=0 timed_out=false

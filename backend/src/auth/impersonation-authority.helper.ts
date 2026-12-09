@@ -37,7 +37,7 @@ function denyUnavailableTarget(): never {
  * with an unrelated row or tenant membership to authorize a target in B.
  */
 export async function resolveImpersonationAuthority(
-  prisma: PrismaService,
+  prisma: Pick<PrismaService, 'profiles' | 'organizations' | '$queryRaw'>,
   adminId: string,
   targetUserId: string,
   tenantId: string | undefined,

@@ -104,19 +104,29 @@ export function sourceProblems({ gate, quality, verifier, prWorkflow, root, spec
     if (job && key in job) errors.push(`required job cannot declare ${key}`);
   }
   const steps = job?.steps;
-  if (!Array.isArray(steps) || steps.length !== 11 ||
-      steps[0]?.uses !== "actions/checkout@v4" ||
-      steps[1]?.uses !== "pnpm/action-setup@v6" ||
-      steps[2]?.uses !== "actions/setup-node@v7" ||
-      String(steps[2]?.with?.['node-version']) !== '24.21.0' ||
-      steps[3]?.run !== "pnpm install --frozen-lockfile" ||
-      steps[4]?.run !== "node scripts/scan-edge-unchecked-writes.mjs" ||
-      steps[5]?.run !== "node scripts/check-direct-db-calls.mjs --selftest && node scripts/check-direct-db-calls.mjs" ||
-      createHash('sha256').update(steps[6]?.run ?? '').digest('hex') !== '22649a958b6ec3c81902d4c01505317eafd4c55e0504207bce51a1a4f9e0cb5b' ||
-      createHash('sha256').update(steps[7]?.run ?? '').digest('hex') !== '6c53da89fa6af8e30240515e133ebf67123d370a9499d3c6f34b2d4345d6455a' ||
-      steps[8]?.run !== "python3 scripts/check-flutter-money-scale.py" ||
-      steps[9]?.run !== "node scripts/check-governance-bootstrap-source.mjs" ||
-      steps[10]?.run !== "node scripts/run-governance-bootstrap-proof.mjs") {
+  // INV-SEC-084 / INV-VERIFY-050: keep the reviewed action identities and
+  // exact setup order while accepting only their immutable commit references.
+  if (
+    !Array.isArray(steps) ||
+    steps.length !== 11 ||
+    steps[0]?.uses !== 'actions/checkout@11d5960a326750d5838078e36cf38b85af677262' ||
+    steps[1]?.uses !== 'pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115' ||
+    steps[2]?.uses !== 'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1' ||
+    String(steps[2]?.with?.['node-version']) !== '24.21.0' ||
+    steps[3]?.run !== 'pnpm install --frozen-lockfile' ||
+    steps[4]?.run !== 'node scripts/scan-edge-unchecked-writes.mjs' ||
+    steps[5]?.run !==
+      'node scripts/check-direct-db-calls.mjs --selftest && node scripts/check-direct-db-calls.mjs' ||
+    createHash('sha256')
+      .update(steps[6]?.run ?? '')
+      .digest('hex') !== '22649a958b6ec3c81902d4c01505317eafd4c55e0504207bce51a1a4f9e0cb5b' ||
+    createHash('sha256')
+      .update(steps[7]?.run ?? '')
+      .digest('hex') !== '6c53da89fa6af8e30240515e133ebf67123d370a9499d3c6f34b2d4345d6455a' ||
+    steps[8]?.run !== 'python3 scripts/check-flutter-money-scale.py' ||
+    steps[9]?.run !== 'node scripts/check-governance-bootstrap-source.mjs' ||
+    steps[10]?.run !== 'node scripts/run-governance-bootstrap-proof.mjs'
+  ) {
     errors.push('required job must execute the governance source and proof commands');
   }
   for (const step of Array.isArray(steps) ? steps : []) {

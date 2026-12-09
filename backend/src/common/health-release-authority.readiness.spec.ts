@@ -21,6 +21,7 @@ import { extname, join, resolve } from 'node:path';
 import type { Response } from 'express';
 import { response as expressResponse } from 'express';
 import { HealthController } from './health.controller';
+import { cronAuthenticationHealth } from './cron-authentication-health.helper';
 import {
   measureReleaseAuthorityInstallation,
   RELEASE_AUTHORITY_NOT_ENFORCED,
@@ -145,6 +146,7 @@ function world() {
   );
   const env: Record<string, string | undefined> = {
     NODE_ENV: 'production',
+    CRON_SECRET: 'disposable-readiness-cron-placeholder',
     BRIGHTPATH_SELF_HOSTED_INSTANCE_ID: 'test-instance-1',
     BRIGHTPATH_RELEASE_ENVIRONMENT: 'local-test',
     BRIGHTPATH_PRODUCTION_BOOT_POLICY_FILE: file(policyBytes),
@@ -234,6 +236,7 @@ describe('RELEASE-AUTH-AC-005 readiness reports the installed release authority'
       {
         isAvailable: () => true,
       } as never,
+      cronAuthenticationHealth,
     );
     const res = makeRes();
     try {
@@ -254,6 +257,7 @@ describe('RELEASE-AUTH-AC-005 readiness reports the installed release authority'
       {
         isAvailable: () => true,
       } as never,
+      cronAuthenticationHealth,
     );
     const res = makeRes();
     try {

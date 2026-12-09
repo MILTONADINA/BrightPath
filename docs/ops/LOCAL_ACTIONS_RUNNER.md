@@ -265,8 +265,8 @@ privileged-runner guards, then executes the shipped governance verifier against
 synthetic fork-policy and misplaced governance-credential API responses. It is
 also run by `scripts/privileged-runner-rule.test.mjs`. It does not inspect real
 account settings, host credentials, runner VM egress or production credentials.
-The existing three floating-action exceptions remain in the supply-chain guard;
-they are not evidence that every action is SHA-pinned.
+The supply-chain guard carries no floating-action exception: every workflow
+`uses:` reference must be a full commit SHA or the guard fails.
 
 ## Start at login (launchd)
 

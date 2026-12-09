@@ -5,7 +5,8 @@
 // the conforming fixture passes, and one targeted mutation makes it fail.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -19,6 +20,7 @@ import {
   auditPortalCsp,
   auditTargetPolicy,
   auditTelemetryHosts,
+  startPortalPolicyBuildServer,
 } from './check-portal-csp.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -71,16 +73,27 @@ test('FR-010 the root vercel.json ships the narrowed target as the single report
 test('FR-010 apps/portal/vercel.json is not a second header layer', () => {
   assert.equal(portal.headers, undefined);
   const mutated = structuredClone(portal);
-  mutated.headers = [{ source: '/(.*)', headers: [{ key: 'Content-Security-Policy', value: "default-src 'self'" }] }];
-  const errors = auditPortalCsp({ authoritative: root, nonAuthoritative: [{ path: 'apps/portal/vercel.json', config: mutated }] });
-  assert.ok(errors.some((e) => e.includes('only portal header layer')), errors.join('\n'));
+  mutated.headers = [
+    { source: '/(.*)', headers: [{ key: 'Content-Security-Policy', value: "default-src 'self'" }] },
+  ];
+  const errors = auditPortalCsp({
+    authoritative: root,
+    nonAuthoritative: [{ path: 'apps/portal/vercel.json', config: mutated }],
+  });
+  assert.ok(
+    errors.some((e) => e.includes('only portal header layer')),
+    errors.join('\n')
+  );
 });
 
 test('FR-010 a second enforced CSP or a second report-only CSP fails', () => {
   for (const key of ['Content-Security-Policy', 'Content-Security-Policy-Report-Only']) {
     const doubled = withHeaders(root, (headers) => headers.push({ key, value: TARGET }));
     const errors = auditPortalCsp({ authoritative: doubled, nonAuthoritative });
-    assert.ok(errors.some((e) => e.includes('expected exactly one')), `${key}: ${errors.join('\n')}`);
+    assert.ok(
+      errors.some((e) => e.includes('expected exactly one')),
+      `${key}: ${errors.join('\n')}`
+    );
   }
 });
 
@@ -88,7 +101,10 @@ test('FR-010 a policy scoped to a non-catch-all route fails', () => {
   const scoped = structuredClone(root);
   scoped.headers.find((r) => r.source === '/(.*)').source = '/never-requested-path/(.*)';
   const errors = auditPortalCsp({ authoritative: scoped, nonAuthoritative });
-  assert.ok(errors.some((e) => e.includes('not a catch-all route')), errors.join('\n'));
+  assert.ok(
+    errors.some((e) => e.includes('not a catch-all route')),
+    errors.join('\n')
+  );
 });
 
 test('FR-010 the target is profile-driven: V1 lists no provider origin and Stripe is not mandatory', () => {
@@ -141,10 +157,16 @@ test('FR-010 the frozen step-5 enforced policy may narrow but never widen', () =
 
   const widened = withHeaders(root, (headers) => {
     const csp = headers.find((h) => h.key === 'Content-Security-Policy');
-    csp.value = csp.value.replace("connect-src 'self'", "connect-src 'self' https://new-provider.example");
+    csp.value = csp.value.replace(
+      "connect-src 'self'",
+      "connect-src 'self' https://new-provider.example"
+    );
   });
   const errors = auditPortalCsp({ authoritative: widened, nonAuthoritative });
-  assert.ok(errors.some((e) => e.includes('frozen step-5 legacy set')), errors.join('\n'));
+  assert.ok(
+    errors.some((e) => e.includes('frozen step-5 legacy set')),
+    errors.join('\n')
+  );
 });
 
 test('FR-010 step 6 requires the enforced policy to be the profile-exact target and no report-only header', () => {
@@ -156,7 +178,10 @@ test('FR-010 step 6 requires the enforced policy to be the profile-exact target 
     headers.splice(i, 1);
     headers.find((h) => h.key === 'Content-Security-Policy').value = TARGET;
   });
-  assert.deepEqual(auditPortalCsp({ authoritative: switched, nonAuthoritative, rolloutStep: 6 }), []);
+  assert.deepEqual(
+    auditPortalCsp({ authoritative: switched, nonAuthoritative, rolloutStep: 6 }),
+    []
+  );
 });
 
 test('FR-010 browser telemetry hosts in any header file still fail', () => {
@@ -175,7 +200,9 @@ test('INV-SEC-085 the enforced policy admits no public package CDN and no wildca
   const value = liveCsp(root, 'content-security-policy')[0].value;
   for (const cdn of PUBLIC_PACKAGE_CDN_HOSTS) assert.ok(!value.includes(cdn), cdn);
   assert.ok(!value.includes('*'), value);
-  assert.ok(SUPABASE_PROJECT_ORIGIN.endsWith('.supabase.co') && !SUPABASE_PROJECT_ORIGIN.includes('*'));
+  assert.ok(
+    SUPABASE_PROJECT_ORIGIN.endsWith('.supabase.co') && !SUPABASE_PROJECT_ORIGIN.includes('*')
+  );
 });
 
 test('INV-SEC-085 re-adding a public CDN script host or a wildcard fetch host fails the gate', () => {
@@ -191,13 +218,53 @@ test('INV-SEC-085 re-adding a public CDN script host or a wildcard fetch host fa
       csp.value = csp.value.replace(from, to);
     });
     const errors = auditPortalCsp({ authoritative: widened, nonAuthoritative });
-    assert.ok(errors.some((e) => e.includes(reason)), `${to}: ${errors.join('\n')}`);
-    assert.ok(errors.some((e) => e.includes('frozen step-5 legacy set')), `${to}: ${errors.join('\n')}`);
+    assert.ok(
+      errors.some((e) => e.includes(reason)),
+      `${to}: ${errors.join('\n')}`
+    );
+    assert.ok(
+      errors.some((e) => e.includes('frozen step-5 legacy set')),
+      `${to}: ${errors.join('\n')}`
+    );
   }
 });
 
 test('INV-SEC-085 the attacker-hostable rule also binds a step-6 enforced policy', () => {
-  const errors = auditAttackerHostableSources('t', "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net");
-  assert.ok(errors.some((e) => e.includes('public package CDN')), errors.join('\n'));
+  const errors = auditAttackerHostableSources(
+    't',
+    "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net"
+  );
+  assert.ok(
+    errors.some((e) => e.includes('public package CDN')),
+    errors.join('\n')
+  );
   assert.deepEqual(auditAttackerHostableSources('t', TARGET), []);
+});
+
+test('FR-009/FR-012 local build adapter uses canonical headers and refuses sensitive bytes/writes', async () => {
+  const dist = mkdtempSync(path.join(tmpdir(), 'n08-portal-policy-'));
+  writeFileSync(path.join(dist, 'index.html'), '<!doctype html><title>fixture</title>');
+  const server = await startPortalPolicyBuildServer(dist);
+  try {
+    const response = await fetch(server.origin);
+    assert.equal(response.status, 200);
+    assert.equal(
+      response.headers.get('content-security-policy'),
+      liveCsp(root, 'content-security-policy')[0].value
+    );
+    assert.equal(response.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
+    assert.equal(response.headers.get('x-frame-options'), 'DENY');
+    for (const [url, method] of [
+      ['/api/v1/synthetic', 'GET'],
+      ['/storage/v1/object/sign/private?token=synthetic', 'GET'],
+      ['/', 'POST'],
+    ]) {
+      const refused = await fetch(server.origin + url, { method });
+      assert.ok(refused.status >= 400, `${method} ${url}`);
+      assert.equal(refused.headers.get('cache-control'), 'no-store');
+      assert.equal(await refused.text(), '');
+    }
+  } finally {
+    await server.close();
+  }
 });

@@ -1,0 +1,10 @@
+COMMAND: git rev-parse HEAD && git branch --show-current && git status --short && git log -3 --oneline
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+00d4c1c4ebffb2ccbd3ff60fa53a3c62873c8127
+docs/device-android-nokia-20261207
+warning: unable to find all commit-graph files
+warning: unable to find all commit-graph files
+00d4c1c4eb docs(native): replace stale Nokia scope blocker with reproduced SDK exit 250 and cleanup proof
+ef62a9afbd docs(native): record Nokia gate scope blocker with read-only device proof
+744c0648c6 Merge pull request #860 from MILTONADINA/fix/batch60-security-20261206
+RESULT: r4-t2-00-source exit_code=0

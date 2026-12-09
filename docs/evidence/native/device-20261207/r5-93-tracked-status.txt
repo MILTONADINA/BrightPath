@@ -1,0 +1,24 @@
+COMMAND: git status --short --untracked-files=normal
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+OWNED_PID: 49702
+warning: unable to find all commit-graph files
+ M apps/flutter/pubspec.lock
+?? docs/evidence/native/device-20261207/r5-00-source.txt
+?? docs/evidence/native/device-20261207/r5-01-device-facts.txt
+?? docs/evidence/native/device-20261207/r5-02-initial-package.txt
+?? docs/evidence/native/device-20261207/r5-03-initial-reverse.txt
+?? docs/evidence/native/device-20261207/r5-04-sdk.txt
+?? docs/evidence/native/device-20261207/r5-05-device-state.txt
+?? docs/evidence/native/device-20261207/r5-06-product-base.txt
+?? docs/evidence/native/device-20261207/r5-10-generate-sdk.txt
+?? docs/evidence/native/device-20261207/r5-11-sdk-tracked-scope.txt
+?? docs/evidence/native/device-20261207/r5-12-generate-app.txt
+?? docs/evidence/native/device-20261207/r5-13-stop-owned-generator.txt
+?? docs/evidence/native/device-20261207/r5-14-tracked-generator-diff.txt
+?? docs/evidence/native/device-20261207/r5-90-final-device-state.txt
+?? docs/evidence/native/device-20261207/r5-91-final-package.txt
+?? docs/evidence/native/device-20261207/r5-92-final-reverse.txt
+?? docs/evidence/native/device-20261207/r5-commands.jsonl
+?? docs/evidence/native/device-20261207/r5-run.py
+
+RESULT: r5-93-tracked-status exit_code=0 timed_out=false

@@ -5,6 +5,15 @@ import {
 } from './payroll-approval';
 import { PayrollLine } from './payroll-calculation';
 import { payrollDigest, sha256Text } from './payroll-digest';
+import { neutralizeSpreadsheetValue } from '../../export/spreadsheet-injection.util';
+
+/** Preserve ordinary bank rows; quote delimiters after spreadsheet neutralisation. */
+function bankCell(value: string): string {
+  const literal = neutralizeSpreadsheetValue(value);
+  return /[,"\r\n]/.test(literal)
+    ? `"${literal.replace(/"/g, '""')}"`
+    : literal;
+}
 
 /**
  * Scoped, content-addressed documents (FR-003, FR-004, FR-009, FR-023, FR-024).
@@ -128,7 +137,10 @@ export function generateBankExport(input: {
       if (!payee) {
         return null;
       }
-      return `${l.employeeId},${payee.payeeAccountId},${payee.accountMask},${l.currency},${l.amount}`;
+      return [l.employeeId, payee.payeeAccountId, payee.accountMask, l.currency]
+        .map(bankCell)
+        .concat(l.amount)
+        .join(',');
     });
   if (rows.some((row) => row === null)) {
     return { ok: false, code: 'payroll.payee_missing' };

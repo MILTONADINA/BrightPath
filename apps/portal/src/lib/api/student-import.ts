@@ -26,15 +26,15 @@ interface ResumeRecord {
   state: 'awaiting_class' | 'class_failed';
 }
 
-const RESUME_KEY = 'brightpath:student-import:resume';
+import { browserStore } from '@/lib/auth/durable-auth-storage';
 let currentTenantId = '';
 let currentStudent: ResumeRecord | null = null;
 let resumeCandidate: ResumeRecord | null = null;
 
 function readResume(): ResumeRecord | null {
   try {
-    const value = sessionStorage.getItem(RESUME_KEY);
-    return value ? JSON.parse(value) as ResumeRecord : null;
+    const value = browserStore.getItem('studentImportResume');
+    return value ? (JSON.parse(value) as ResumeRecord) : null;
   } catch {
     return null;
   }
@@ -43,8 +43,8 @@ function readResume(): ResumeRecord | null {
 function writeResume(record: ResumeRecord | null): void {
   currentStudent = record;
   try {
-    if (record) sessionStorage.setItem(RESUME_KEY, JSON.stringify(record));
-    else sessionStorage.removeItem(RESUME_KEY);
+    if (record) browserStore.setItem('studentImportResume', JSON.stringify(record));
+    else browserStore.removeItem('studentImportResume');
   } catch {
     // The in-memory record still supports retry when storage is unavailable.
   }
@@ -99,29 +99,28 @@ interface ClassesListResponse {
  */
 async function fetchAllClasses(): Promise<Array<{ id: string; name: string }>> {
   const limit = 100;
-  return fetchAllNumberedRows(async (page) => {
-    const { data } = await backendApi.get<
-      ClassesListResponse | Array<{ id: string; name: string }>
-    >('/classes', { params: { page, limit } });
-    // GET /classes is hoisted to a single envelope; the backendApi interceptor
-    // unwraps it to the bare array, so accept both the array and the legacy
-    // { data } form.
-    const rows = Array.isArray(data)
-      ? data
-      : Array.isArray(data?.data)
-        ? data.data
-        : [];
-    // Legacy { data, meta } exposes meta.hasMore; the hoisted bare-array form
-    // drops meta (interceptor keeps only data), so fall back to a short-page check.
-    const hasMore =
-      !Array.isArray(data) && data?.meta !== undefined
-        ? Boolean(data.meta.hasMore)
-        : rows.length >= limit;
-    return {
-      data: rows.map((c) => ({ id: c.id, name: c.name })),
-      meta: { hasMore, page, limit },
-    };
-  }, { resource: 'Student import class reference list' });
+  return fetchAllNumberedRows(
+    async (page) => {
+      const { data } = await backendApi.get<
+        ClassesListResponse | Array<{ id: string; name: string }>
+      >('/classes', { params: { page, limit } });
+      // GET /classes is hoisted to a single envelope; the backendApi interceptor
+      // unwraps it to the bare array, so accept both the array and the legacy
+      // { data } form.
+      const rows = Array.isArray(data) ? data : Array.isArray(data?.data) ? data.data : [];
+      // Legacy { data, meta } exposes meta.hasMore; the hoisted bare-array form
+      // drops meta (interceptor keeps only data), so fall back to a short-page check.
+      const hasMore =
+        !Array.isArray(data) && data?.meta !== undefined
+          ? Boolean(data.meta.hasMore)
+          : rows.length >= limit;
+      return {
+        data: rows.map((c) => ({ id: c.id, name: c.name })),
+        meta: { hasMore, page, limit },
+      };
+    },
+    { resource: 'Student import class reference list' }
+  );
 }
 
 /**
@@ -160,17 +159,18 @@ export async function checkDuplicateAdmissionNumber(
 ): Promise<{ id: string } | null> {
   const needle = admissionNumber.trim();
   if (!needle) return null;
-  const { data } = await backendApi.get<
-    Array<{ id: string; admission_number?: string | null }>
-  >('/students', { params: { search: needle, limit: 50 } });
+  const { data } = await backendApi.get<Array<{ id: string; admission_number?: string | null }>>(
+    '/students',
+    { params: { search: needle, limit: 50 } }
+  );
   const rows = Array.isArray(data) ? data : [];
   const match = rows.find(
-    (s) =>
-      (s.admission_number ?? '').trim().toLowerCase() === needle.toLowerCase()
+    (s) => (s.admission_number ?? '').trim().toLowerCase() === needle.toLowerCase()
   );
   const pending = readResume();
   if (
-    match && pending?.state === 'class_failed' &&
+    match &&
+    pending?.state === 'class_failed' &&
     pending.tenantId === currentTenantId &&
     pending.admissionNumber.toLowerCase() === needle.toLowerCase()
   ) {
@@ -230,7 +230,7 @@ export interface ImportStudentInput {
  */
 export async function createStudentWithProfileFromImport(
   input: ImportStudentInput,
-  tenantDay: string,
+  tenantDay: string
 ): Promise<{ id: string; profile_id?: string | null }> {
   if (
     resumeCandidate?.tenantId === currentTenantId &&
@@ -244,25 +244,22 @@ export async function createStudentWithProfileFromImport(
   const { data } = await backendApi.post<{
     id: string;
     profile_id?: string | null;
-  }>(
-    '/students/create-with-profile',
-    {
-      p_full_name: input.full_name,
-      p_date_of_birth: input.date_of_birth || null,
-      p_gender: input.gender || 'male',
-      p_admission_number: input.admission_number,
-      // This pure API mapper has no calendar authority. Its caller resolves
-      // the tenant day once; UTC/device fallback would misfile @db.Date rows
-      // around midnight (INV-TIME-001).
-      p_admission_date: input.admission_date || tenantDay,
-      p_guardian_name: input.guardian_name || '',
-      p_guardian_phone: input.guardian_phone || '',
-      p_guardian_email: input.guardian_email || '',
-      p_guardian_relationship: input.guardian_relationship || 'guardian',
-      ...(input.guardian_id ? { p_guardian_id: input.guardian_id } : {}),
-      p_medical_info: input.medical_info || null,
-    }
-  );
+  }>('/students/create-with-profile', {
+    p_full_name: input.full_name,
+    p_date_of_birth: input.date_of_birth || null,
+    p_gender: input.gender || 'male',
+    p_admission_number: input.admission_number,
+    // This pure API mapper has no calendar authority. Its caller resolves
+    // the tenant day once; UTC/device fallback would misfile @db.Date rows
+    // around midnight (INV-TIME-001).
+    p_admission_date: input.admission_date || tenantDay,
+    p_guardian_name: input.guardian_name || '',
+    p_guardian_phone: input.guardian_phone || '',
+    p_guardian_email: input.guardian_email || '',
+    p_guardian_relationship: input.guardian_relationship || 'guardian',
+    ...(input.guardian_id ? { p_guardian_id: input.guardian_id } : {}),
+    p_medical_info: input.medical_info || null,
+  });
   writeResume({
     tenantId: currentTenantId,
     admissionNumber: input.admission_number.trim(),
@@ -277,10 +274,7 @@ export async function createStudentWithProfileFromImport(
  * Assign a student to a class. The backend keys the assignment off the student's
  * profile id (PATCH /students/:profileId/class).
  */
-export async function assignStudentToClass(
-  profileId: string,
-  classId: string
-): Promise<void> {
+export async function assignStudentToClass(profileId: string, classId: string): Promise<void> {
   try {
     await backendApi.patch(`/students/${profileId}/class`, {
       class_id: classId,

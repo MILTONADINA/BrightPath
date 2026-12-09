@@ -1,0 +1,5 @@
+COMMAND: adb -s DRGGAM2872506159 reverse --remove tcp:19443
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+OWNED_PID: 2142
+
+RESULT: r6-89-reverse-remove exit_code=0 timed_out=false

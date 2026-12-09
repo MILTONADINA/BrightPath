@@ -211,6 +211,8 @@ function store(): Store {
     },
   });
   const prisma = {
+    // The SEC-038 settlement fence stamps an authority-generation snapshot at admission.
+    authority_generations: { findMany: () => Promise.resolve([]) },
     access_grants: table(grants),
     access_grant_revocations: table(revocations),
     organizations: table(

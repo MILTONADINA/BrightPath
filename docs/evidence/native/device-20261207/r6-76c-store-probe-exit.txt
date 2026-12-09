@@ -1,0 +1,6 @@
+COMMAND: adb -s DRGGAM2872506159 shell run-as school.brightpath.brightpath test -f app_flutter/brightpath.sqlite
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+OWNED_PID: 44698
+run-as: exec failed for test: Permission denied
+
+RESULT: r6-76c-store-probe-exit exit_code=1 timed_out=false

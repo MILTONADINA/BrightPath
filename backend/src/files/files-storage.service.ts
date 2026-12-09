@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { FileResponseDto } from './dto';
+import { PROMOTED_BUCKET } from './file-object-store.port';
 import {
   assertSafeTenantPath,
   assertStoredObjectAllowed,
@@ -145,8 +146,10 @@ export class FilesStorageService {
     path: string,
     fileName?: string,
     category?: string | null,
-    bucket: string = STORAGE_BUCKET,
+    bucket: string = PROMOTED_BUCKET,
   ): Promise<string | undefined> {
+    // SEC-014: uploads is mutable staging, even its legacy promoted/ prefix.
+    if (bucket !== PROMOTED_BUCKET) return undefined;
     try {
       const client = this.supabase.getClient();
       const { data, error } = await client.storage

@@ -1,6 +1,8 @@
 import { createCohortExportRetrieval, readCohortExportChunk } from './api';
 import { CohortExportDownloadError } from './errors';
 import type { CohortExportJob } from './types';
+import { buildCsv, parseCsvArtifact } from '@/lib/csv/serializeCsv';
+import { createCsvBlob, downloadBlob, type ExportFile } from '@/lib/exports/portal-export';
 
 /**
  * BPB-API-COHORT-EXPORT US-52.3 / FR-012 / FR-014 download path.
@@ -24,23 +26,11 @@ export const COHORT_EXPORT_MAX_CHUNKS = 1_000_000;
 export interface CohortExportDownloadDeps {
   retrieve: typeof createCohortExportRetrieval;
   readChunk: typeof readCohortExportChunk;
-  save: (bytes: Blob, filename: string) => void;
+  save: (bytes: ExportFile, filename: string) => void;
 }
 
-export function saveBlobToDevice(bytes: Blob, filename: string): void {
-  const url = URL.createObjectURL(bytes);
-  try {
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    link.rel = 'noopener';
-    link.style.display = 'none';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+export function saveBlobToDevice(bytes: ExportFile, filename: string): void {
+  return downloadBlob(bytes, filename);
 }
 
 const DEFAULT_DEPS: CohortExportDownloadDeps = {
@@ -60,7 +50,7 @@ export function cohortExportFilename(job: Pick<CohortExportJob, 'id' | 'purpose'
 export async function downloadCohortExport(
   job: Pick<CohortExportJob, 'id' | 'purpose'>,
   intentId: string,
-  deps: CohortExportDownloadDeps = DEFAULT_DEPS,
+  deps: CohortExportDownloadDeps = DEFAULT_DEPS
 ): Promise<void> {
   const grant = await deps.retrieve(job.id, job.purpose, intentId);
   if (grant.grant_kind !== 'PROXY') {
@@ -75,7 +65,12 @@ export async function downloadCohortExport(
       }
       chunks.push(bytes);
       if (last) {
-        const file = new Blob(chunks, { type: 'text/csv;charset=utf-8' });
+        const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+        const text =
+          chunks.map((chunk) => decoder.decode(chunk, { stream: true })).join('') +
+          decoder.decode();
+        const content = buildCsv(parseCsvArtifact(text));
+        const file = createCsvBlob(content, {}, 'text/csv;charset=utf-8');
         chunks = [];
         deps.save(file, cohortExportFilename(job));
         return;

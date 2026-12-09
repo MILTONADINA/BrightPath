@@ -11,8 +11,9 @@ COPY backend/prisma/schema.prisma ./prisma/schema.prisma
 RUN test "$(node -p 'process.versions.node.split(".")[0]')" = 24 \
  && npm ci --workspaces=false --include-workspace-root=false --no-audit --no-fund \
  && chmod -R a+rX /opt/brightpath-deps
-RUN cd /opt/brightpath-deps \
- && sha256sum backend/package.json backend/package-lock.json backend/prisma.config.ts backend/prisma/schema.prisma > /opt/brightpath-backend-inputs.sha256
+WORKDIR /opt/brightpath-deps
+RUN sha256sum backend/package.json backend/package-lock.json backend/prisma.config.ts backend/prisma/schema.prisma > /opt/brightpath-backend-inputs.sha256
+WORKDIR /opt/brightpath-deps/backend
 COPY <<'SH' /usr/local/bin/brightpath-backend-check
 #!/bin/bash
 set -euo pipefail

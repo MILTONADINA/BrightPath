@@ -30,6 +30,9 @@ describe('OnboardingInvitationAcceptanceService (regression)', () => {
     user_roles: { create: jest.fn(), findMany: jest.fn() },
     audit_logs: { create: jest.fn() },
     tenants: { findUnique: jest.fn() },
+    $executeRaw: jest.fn().mockResolvedValue(1),
+    // AUTH-004: the provider-confirmed address of the accepting subject.
+    $queryRaw: jest.fn(() => Promise.resolve([{ email: 'test@test.com' }])),
     $transaction: jest.fn(),
   };
   mockPrisma.$transaction.mockImplementation(

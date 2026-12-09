@@ -85,6 +85,75 @@ describe('Feature 96 FR-011 (BP-INVITATION-REVOKE-001): current authority, ceili
     });
   });
 
+  it.each(['teacher', 'admin'])(
+    'SEC-022: a stored outcome cannot bypass the current %s delegation ceiling',
+    async (role) => {
+      const { service, prisma, tx } = revokePrisma({
+        roles: [{ role, organization_id: SCHOOL }],
+        invitation: pendingInvitation({ status: 'revoked', role: 'principal' }),
+        replay: {
+          invitation_id: INVITATION,
+          actor_id: ACTOR,
+          reason_class: revokeBody.reason_class,
+          revoked_version: '123',
+        },
+      });
+      await expect(
+        service.revoke(actor, INVITATION, revokeBody),
+      ).rejects.toMatchObject({
+        code: 'INVITATION.NOT_REVOCABLE',
+      });
+      expect(prisma.invitation_revocations.findFirst).not.toHaveBeenCalled();
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(tx.audit_logs.create).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([INVITATION, 'different-invitation'])(
+    'SEC-022: a hidden target is refused before replay or intent conflict (%s)',
+    async (storedId) => {
+      const { service, prisma, tx } = revokePrisma({
+        invitation: null,
+        replay: {
+          invitation_id: storedId,
+          actor_id: ACTOR,
+          reason_class: revokeBody.reason_class,
+          revoked_version: '123',
+        },
+      });
+      await expect(
+        service.revoke(actor, INVITATION, revokeBody),
+      ).rejects.toMatchObject({
+        code: 'RESOURCE.NOT_FOUND',
+      });
+      expect(prisma.invitation_revocations.findFirst).not.toHaveBeenCalled();
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(tx.audit_logs.create).not.toHaveBeenCalled();
+    },
+  );
+
+  it('SEC-022: a still-authorized caller can replay a terminal invitation without writing', async () => {
+    const { service, prisma, tx } = revokePrisma({
+      invitation: pendingInvitation({ status: 'revoked' }),
+      replay: {
+        invitation_id: INVITATION,
+        actor_id: ACTOR,
+        reason_class: revokeBody.reason_class,
+        revoked_version: '123',
+      },
+    });
+    await expect(
+      service.revoke(actor, INVITATION, revokeBody),
+    ).resolves.toEqual({
+      invitation_id: INVITATION,
+      status: 'revoked',
+      version: '123',
+    });
+    expect(prisma.user_roles.findMany).toHaveBeenCalled();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(tx.audit_logs.create).not.toHaveBeenCalled();
+  });
+
   it('the revoke route carries a revoke-specific throttle', () => {
     const handler = InvitationRevokeController.prototype.revoke;
     const keys = Reflect.getMetadataKeys(handler).map(String);

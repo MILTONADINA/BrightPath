@@ -4,21 +4,20 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { bumpPrincipalAuthority } from '../tenancy-lifecycle/authority-generation-bump.helper';
+import { assertDurableCreationProof } from './provisioning-identity-ownership.helper';
+import { assertProvisioningCleanupCustody } from './provisioning-attempt-cleanup.helper';
+import {
+  authUserMissing,
+  parseCleanupMetadata,
+} from './provisioning-cleanup-metadata.helper';
+import {
+  assertProvisioningCleanupClaim,
+  claimProvisioningCleanup,
+} from '../common/provisioning-custody-fence.helper';
 
 const CLEANUP_EVENT = 'provisioning_cleanup_required';
 const BAN_DURATION = '876000h';
 const MAX_BATCH = 100;
-
-const CLEANUP_RESOURCES = [
-  'student',
-  'staff',
-  'guardian',
-  'public_user',
-  'role',
-  'profile',
-] as const;
-
-type CleanupResource = (typeof CLEANUP_RESOURCES)[number];
 
 interface CleanupEvent {
   id: string;
@@ -30,49 +29,6 @@ export interface ProvisioningCleanupResult {
   repaired: number;
   failed: number;
   remaining: number;
-}
-
-function authUserMissing(error: unknown): boolean {
-  if (!error || typeof error !== 'object') return false;
-  const value = error as {
-    code?: unknown;
-    status?: unknown;
-    message?: unknown;
-  };
-  const message = typeof value.message === 'string' ? value.message : '';
-  return (
-    value.status === 404 ||
-    value.code === 'user_not_found' ||
-    message.toLowerCase().includes('user not found')
-  );
-}
-
-function isCleanupResource(value: string): value is CleanupResource {
-  return CLEANUP_RESOURCES.some((resource) => resource === value);
-}
-
-function parseCleanupMetadata(metadata: Prisma.JsonValue | null): {
-  userId: string;
-  resources: Set<CleanupResource>;
-} {
-  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) {
-    throw new Error('Cleanup metadata is missing');
-  }
-  const raw = metadata;
-  if (typeof raw.auth_user_id !== 'string' || !raw.auth_user_id) {
-    throw new Error('Cleanup auth identity is missing');
-  }
-  if (!Array.isArray(raw.resources)) {
-    throw new Error('Cleanup resource set is missing');
-  }
-  const resources = new Set<CleanupResource>();
-  for (const resource of raw.resources) {
-    if (typeof resource !== 'string' || !isCleanupResource(resource)) {
-      throw new Error('Cleanup resource set is invalid');
-    }
-    resources.add(resource);
-  }
-  return { userId: raw.auth_user_id, resources };
 }
 
 /** Repairs durable edge-provisioning cleanup records from the existing cron. */
@@ -115,9 +71,24 @@ export class ProvisioningCleanupService {
 
   private async repairOne(event: CleanupEvent): Promise<void> {
     const { userId, resources } = parseCleanupMetadata(event.metadata);
+    assertDurableCreationProof(
+      event.metadata as Prisma.JsonObject,
+      event.id,
+      userId,
+    );
+    await assertProvisioningCleanupCustody(this.prisma, event.metadata, userId);
+    const claim = await claimProvisioningCleanup(
+      this.prisma,
+      event.id,
+      event.tenant_id,
+      userId,
+      event.metadata,
+    );
     const supabase = this.supabaseService.getClient();
+    await assertProvisioningCleanupClaim(this.prisma, claim);
     await this.disableAuth(supabase, userId);
     await this.prisma.$transaction(async (tx) => {
+      await assertProvisioningCleanupClaim(tx, claim);
       if (resources.has('student')) {
         await tx.students.deleteMany({
           where: { profile_id: userId, tenant_id: event.tenant_id },
@@ -137,8 +108,10 @@ export class ProvisioningCleanupService {
         });
       }
     });
+    await assertProvisioningCleanupClaim(this.prisma, claim);
     await this.deleteAuth(supabase, userId);
     await this.prisma.$transaction(async (tx) => {
+      await assertProvisioningCleanupClaim(tx, claim);
       if (resources.has('public_user')) {
         await tx.public_users.deleteMany({
           where: { id: userId, tenant_id: event.tenant_id },

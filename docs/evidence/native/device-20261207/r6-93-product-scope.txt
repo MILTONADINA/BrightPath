@@ -1,0 +1,6 @@
+COMMAND: git diff --exit-code HEAD -- apps/flutter packages/dart-sdk
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+OWNED_PID: 84433
+warning: unable to find all commit-graph files
+
+RESULT: r6-93-product-scope exit_code=0 timed_out=false

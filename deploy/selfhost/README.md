@@ -49,10 +49,10 @@ Business data goes through NestJS.
 ## Portal build [U]
 
 The portal is built on the Mac, like the images. The VM never builds it. Caddy serves the copy in
-deploy/selfhost/portal-dist, read-only, and the directory is git-ignored. Build with the public origin baked in,
-so the SPA calls /api/v1 on the same origin:
+deploy/selfhost/portal-dist, read-only, and the directory is git-ignored. The SPA always calls
+/api/v1 on the same origin; no backend origin is baked into the browser:
 
-  VITE_API_URL=/api/v1 pnpm --filter @brightpath/portal build
+  pnpm --filter @brightpath/portal build
   rsync -a --delete apps/portal/dist/ deploy/selfhost/portal-dist/
 
 The build takes no secret. The portal used to require VITE_STORAGE_ENCRYPTION_KEY and "encrypt" browser storage
@@ -156,6 +156,20 @@ Restart to load a new manifest: admission resolves once per Nest startup.
 6. Check the API from inside the network (no host port):
    docker compose exec backend wget -qO- http://localhost:3000/api/v1/health
    and through the tunnel: https://API_EXTERNAL_URL/auth/v1/health
+7. Before any file journey is enabled, provision and probe all private buckets
+   from a trusted operations workstation at the repository root (Node.js 20+
+   and prepared workspace dependencies). Have the owner's secret manager inject
+   SUPABASE_SERVICE_ROLE_KEY for this exact stack; never copy or print its value:
+
+   `STORAGE_URL='https://<owner-domain>/storage/v1' node scripts/bootstrap-file-buckets.mjs`
+
+   Expected on an empty target: `PASS bootstrap: buckets=7 created=7 probes=21`;
+   rerun immediately: `PASS bootstrap: buckets=7 created=0 probes=21`, exit 0
+   both times. On any failure keep files disabled and follow
+   `docs/ops/RUNBOOKS/FILE_BUCKET_PROVISIONING.md` (source authority, exact runtime
+   environment, failure/cleanup steps and isolated local rehearsal). Do not use
+   SQL to write Storage metadata. This provisions infrastructure only;
+   OWNER-FILE-001 still disables files for FIRST_SCHOOL_PORTAL_V1.
 
 Known constraint: the backend's SUPABASE_URL must equal API_EXTERNAL_URL. It verifies
 iss = SUPABASE_URL + "/auth/v1", and GoTrue issues tokens with that iss. So the backend's own calls

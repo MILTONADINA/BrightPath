@@ -25,7 +25,7 @@ fi
 # The image the self-host stack runs, read from its compose file so the proof cannot drift from it.
 DB_IMAGE=$(awk '/^  db:/{db=1; next} db && /^  [a-z]/{exit} db && /^    image: /{print $2; exit}' \
   deploy/selfhost/docker-compose.yml)
-if ! printf '%s' "$DB_IMAGE" | grep -Eq '^supabase/postgres:[0-9][0-9A-Za-z._-]*$'; then
+if ! printf '%s' "$DB_IMAGE" | grep -Eq '^supabase/postgres:[0-9][0-9A-Za-z._-]*@sha256:[0-9a-f]{64}$'; then
   echo "FAIL: could not read the pinned db image from deploy/selfhost/docker-compose.yml (got '${DB_IMAGE}')" >&2
   exit 1
 fi

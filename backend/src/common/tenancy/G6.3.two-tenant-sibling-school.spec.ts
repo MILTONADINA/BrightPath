@@ -151,14 +151,20 @@ function fakePrisma(tables: Record<string, Row[]>) {
             return 0;
           };
         if (table === '$queryRaw')
-          // The finance relation-integrity preflight: no poisoned relation.
-          return async (sql: { values?: unknown[] }) => {
+          return async (sql: { sql?: string; values?: unknown[] }) => {
             seen.push({
               table,
               op: 'raw',
               where: undefined,
               values: sql.values,
             });
+            if (sql.sql?.includes('auth.users')) {
+              expect(sql.sql).toMatch(/email_confirmed_at\s+IS\s+NOT\s+NULL/i);
+              return (tables.profiles ?? [])
+                .filter((p) => sql.values?.includes(p.id))
+                .map((p) => ({ email: p.email }));
+            }
+            // The finance relation-integrity preflight: no poisoned relation.
             return [
               {
                 poisoned_invoice_relation: false,

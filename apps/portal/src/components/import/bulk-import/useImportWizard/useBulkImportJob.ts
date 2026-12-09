@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useToast } from "@/hooks/useToast";
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { browserStore } from '@/lib/auth/durable-auth-storage';
+import { useToast } from '@/hooks/useToast';
 import {
   cancelBulkImportJob,
   createBulkImportJob,
@@ -8,23 +9,23 @@ import {
   retryBulkImportJob,
   type BulkImportJob,
   type BulkImportRequest,
-} from "@/lib/api/imports";
-import { safeLogger } from "@/lib/pii-safe-logger";
+} from '@/lib/api/imports';
+import { safeLogger } from '@/lib/pii-safe-logger';
 
-const ACTIVE = new Set(["pending", "processing", "cancel_requested"]);
-const ACTIVE_JOB_KEY = "brightpath:bulk-import:active-job";
+const ACTIVE = new Set(['pending', 'processing', 'cancel_requested']);
+
 // Matches the canonical bulk-import DTO's admitted source-row ceiling.
 const MAX_IMPORT_ERRORS = 500;
 
 async function readJobWithErrors(jobId: string): Promise<BulkImportJob> {
   const current = await getBulkImportJob(jobId);
   if (!current.errorsTruncated) return current;
-  const errors: BulkImportJob["errors"] = [];
+  const errors: BulkImportJob['errors'] = [];
   let page = 1;
   for (;;) {
     const result = await getBulkImportJobErrors(jobId, page, 100);
     if (errors.length + result.data.length > MAX_IMPORT_ERRORS) {
-      throw new Error("Bulk import errors exceeded the 500-row bound");
+      throw new Error('Bulk import errors exceeded the 500-row bound');
     }
     errors.push(...result.data);
     if (!result.meta.hasMore) {
@@ -36,7 +37,7 @@ async function readJobWithErrors(jobId: string): Promise<BulkImportJob> {
       };
     }
     page += 1;
-    if (page > 5) throw new Error("Bulk import error pagination exceeded its row bound");
+    if (page > 5) throw new Error('Bulk import error pagination exceeded its row bound');
   }
 }
 
@@ -49,7 +50,7 @@ export function useBulkImportJob(onComplete?: () => void) {
   const jobStatus = job?.status;
 
   useEffect(() => {
-    const recoveredId = window.sessionStorage.getItem(ACTIVE_JOB_KEY);
+    const recoveredId = browserStore.getItem('bulkImportJob');
     if (!recoveredId) return;
     let mounted = true;
     void readJobWithErrors(recoveredId)
@@ -57,8 +58,8 @@ export function useBulkImportJob(onComplete?: () => void) {
         if (mounted) setJob(recovered);
       })
       .catch((error) => {
-        window.sessionStorage.removeItem(ACTIVE_JOB_KEY);
-        safeLogger.error("Unable to recover active bulk import", error);
+        browserStore.removeItem('bulkImportJob');
+        safeLogger.error('Unable to recover active bulk import', error);
       });
     return () => {
       mounted = false;
@@ -73,7 +74,7 @@ export function useBulkImportJob(onComplete?: () => void) {
         const current = await readJobWithErrors(jobId);
         if (mounted) setJob(current);
       } catch (error) {
-        safeLogger.error("Unable to refresh bulk import progress", error);
+        safeLogger.error('Unable to refresh bulk import progress', error);
       }
     };
     const timer = window.setInterval(() => void poll(), 2_000);
@@ -85,53 +86,55 @@ export function useBulkImportJob(onComplete?: () => void) {
 
   useEffect(() => {
     if (!job || ACTIVE.has(job.status)) return;
-    window.sessionStorage.removeItem(ACTIVE_JOB_KEY);
+    browserStore.removeItem('bulkImportJob');
     const marker = `${job.id}:${job.status}`;
     if (announced.current === marker) return;
     announced.current = marker;
-    if (job.status === "completed") {
-      toast({ title: "Import complete", description: `${job.createdRows} rows created` });
+    if (job.status === 'completed') {
+      toast({ title: 'Import complete', description: `${job.createdRows} rows created` });
       onComplete?.();
-    } else if (job.status === "completed_with_errors") {
+    } else if (job.status === 'completed_with_errors') {
       toast({
-        title: "Import completed with errors",
+        title: 'Import completed with errors',
         description: `${job.createdRows} created, ${job.failedRows} failed. The failed source rows remain below.`,
-        variant: "destructive",
+        variant: 'destructive',
       });
-    } else if (job.status === "cancelled") {
+    } else if (job.status === 'cancelled') {
       toast({
-        title: "Import cancelled",
+        title: 'Import cancelled',
         description: `${job.processedRows} rows were processed before cancellation.`,
       });
     } else {
       toast({
-        title: job.status === "reconciliation_required"
-          ? "Import needs reconciliation"
-          : "Import paused",
-        description: "No uncertain row was counted as failed. Retry resumes this same durable job.",
-        variant: "destructive",
+        title:
+          job.status === 'reconciliation_required'
+            ? 'Import needs reconciliation'
+            : 'Import paused',
+        description: 'No uncertain row was counted as failed. Retry resumes this same durable job.',
+        variant: 'destructive',
       });
     }
   }, [job, onComplete, toast]);
 
-  const start = useCallback(async (
-    request: BulkImportRequest & { idempotencyKey: string; fileName?: string },
-  ) => {
-    setIsSubmitting(true);
-    try {
-      const accepted = await createBulkImportJob(request);
-      announced.current = null;
-      window.sessionStorage.setItem(ACTIVE_JOB_KEY, accepted.id);
-      setJob(accepted);
-      toast({
-        title: "Import queued",
-        description: "You can leave this page; processing will continue safely.",
-      });
-      return accepted;
-    } finally {
-      setIsSubmitting(false);
-    }
-  }, [toast]);
+  const start = useCallback(
+    async (request: BulkImportRequest & { idempotencyKey: string; fileName?: string }) => {
+      setIsSubmitting(true);
+      try {
+        const accepted = await createBulkImportJob(request);
+        announced.current = null;
+        browserStore.setItem('bulkImportJob', accepted.id);
+        setJob(accepted);
+        toast({
+          title: 'Import queued',
+          description: 'You can leave this page; processing will continue safely.',
+        });
+        return accepted;
+      } finally {
+        setIsSubmitting(false);
+      }
+    },
+    [toast]
+  );
 
   const cancel = useCallback(async () => {
     if (!job?.canCancel) return;
@@ -139,9 +142,9 @@ export function useBulkImportJob(onComplete?: () => void) {
       setJob(await cancelBulkImportJob(job.id));
     } catch (error) {
       toast({
-        title: "Could not cancel import",
-        description: error instanceof Error ? error.message : "Unknown error",
-        variant: "destructive",
+        title: 'Could not cancel import',
+        description: error instanceof Error ? error.message : 'Unknown error',
+        variant: 'destructive',
       });
     }
   }, [job, toast]);
@@ -153,9 +156,9 @@ export function useBulkImportJob(onComplete?: () => void) {
       setJob(await retryBulkImportJob(job.id));
     } catch (error) {
       toast({
-        title: "Could not retry import",
-        description: error instanceof Error ? error.message : "Unknown error",
-        variant: "destructive",
+        title: 'Could not retry import',
+        description: error instanceof Error ? error.message : 'Unknown error',
+        variant: 'destructive',
       });
     }
   }, [job, toast]);

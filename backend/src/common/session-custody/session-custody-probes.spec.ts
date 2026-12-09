@@ -4,6 +4,7 @@ import { Reflector } from '@nestjs/core';
 import { RolesGuard } from '../../auth/roles.guard';
 import { PlatformSystemController } from '../../platform/platform-system.controller';
 import { HealthController } from '../health.controller';
+import { cronAuthenticationHealth } from '../cron-authentication-health.helper';
 
 /**
  * BPA-SESSION-CUSTODY US-34.1 / US-34.2 probes (spec API Requirements).
@@ -21,7 +22,11 @@ function healthController() {
     $queryRaw: jest.fn().mockResolvedValue([{ '?column?': 1 }]),
   };
   const cache = { isAvailable: jest.fn().mockReturnValue(true) };
-  return new HealthController(prisma as never, cache as never);
+  return new HealthController(
+    prisma as never,
+    cache as never,
+    cronAuthenticationHealth,
+  );
 }
 
 function allKeys(node: unknown, out: string[] = []): string[] {
@@ -53,6 +58,7 @@ describe('BPA-SESSION-CUSTODY public health probes are unchanged', () => {
     expect(Object.keys(body.checks).sort()).toEqual([
       'artifact',
       'cache',
+      'cron',
       'database',
       'releaseAuthority',
     ]);

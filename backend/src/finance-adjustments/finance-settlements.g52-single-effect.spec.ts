@@ -30,12 +30,22 @@ import {
   SETTLEMENT_NAMESPACE,
 } from './dto/finance-adjustments-settlement.dto';
 import { ErrorCode } from '../common/errors/error-codes';
+import {
+  financeAdmissionSnapshot,
+  financeFenceFixture,
+} from './finance-effect-fence.spec-helper';
 
 const P: FinanceAdjustmentsPrincipal = {
   tenantId: 'ten-1',
   organizationId: 'org-1',
   actorId: 'recorder',
   operationId: 'op',
+};
+// SEC-038: the settlement effect is fenced on an admission-time authority snapshot.
+const ADMITTED: FinanceAdjustmentsPrincipal = {
+  ...P,
+  operationId: 'finance.settlement.record_manual',
+  authoritySnapshot: financeAdmissionSnapshot(P),
 };
 
 const dto = (over: Partial<FinanceAdjustmentsRecordSettlementDto> = {}) =>
@@ -74,7 +84,10 @@ async function build() {
     async ({ where }: { where: { intent_id: string } }) =>
       stored && stored.intent_id === where.intent_id ? stored : null,
   );
-  const tx = { ledger_settlements: { create } };
+  const tx = {
+    ...financeFenceFixture(ADMITTED),
+    ledger_settlements: { create },
+  };
   const prisma = {
     ledger_settlements: { findFirst },
     collection_settlements: { findFirst: jest.fn().mockResolvedValue(null) },
@@ -97,8 +110,8 @@ describe('G5.2 manual settlement route: one effect per intent', () => {
 
   it('a retry with the same intent replays the first settlement and records no second one', async () => {
     const { create, svc } = await build();
-    const first = await svc.record(P, dto());
-    const second = await svc.record(P, dto());
+    const first = await svc.record(ADMITTED, dto());
+    const second = await svc.record(ADMITTED, dto());
 
     expect(create).toHaveBeenCalledTimes(1);
     expect(first.replayed).toBe(false);
@@ -109,13 +122,13 @@ describe('G5.2 manual settlement route: one effect per intent', () => {
 
   it('the same intent with a different amount is refused and records nothing more', async () => {
     const { create, svc } = await build();
-    await svc.record(P, dto());
+    await svc.record(ADMITTED, dto());
 
-    await expect(svc.record(P, dto({ amount: '20.00' }))).rejects.toMatchObject(
-      {
-        code: ErrorCode.FINANCE_INTENT_REUSED,
-      },
-    );
+    await expect(
+      svc.record(ADMITTED, dto({ amount: '20.00' })),
+    ).rejects.toMatchObject({
+      code: ErrorCode.FINANCE_INTENT_REUSED,
+    });
     expect(create).toHaveBeenCalledTimes(1);
   });
 });

@@ -81,11 +81,24 @@ describe('INV-VERIFY-013: a capped operator read never re-opens the bootstrap', 
     expect(db.control_plane_audit_facts.rows).toHaveLength(0);
   });
 
-  it('BP-GRANT-BOOTSTRAP-002: a complete read of only revoked operator rows still opens the bootstrap', async () => {
+  it('INV-AUTHZ-090: a complete read of only revoked operator rows never reopens the bootstrap', async () => {
     const db = grantStoreFake();
     revokedOperators(db, 3);
     const out = await bootstrap(db);
-    expect(out).toMatchObject({ ok: true, principalId: STAFF });
+    expect(out).toEqual({ ok: false, reason: 'BOOTSTRAP_ALREADY_USED' });
+    expect(db.control_plane_audit_facts.rows).toHaveLength(0);
+  });
+
+  it('INV-AUTHZ-090: the hosted bootstrap audit alone closes the local ceremony', async () => {
+    const db = grantStoreFake();
+    db.control_plane_audit_facts.rows.push({
+      action: 'access.platform_grant.bootstrapped',
+    });
+    expect(await bootstrap(db)).toEqual({
+      ok: false,
+      reason: 'BOOTSTRAP_ALREADY_USED',
+    });
+    expect(db.access_grants.rows).toHaveLength(0);
     expect(db.control_plane_audit_facts.rows).toHaveLength(1);
   });
 });

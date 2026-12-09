@@ -3,6 +3,74 @@
 # Referenced by docs/audit/VERIFICATION.md S4. Wire into CI alongside the
 # existing code-quality gates.
 rules:
+  - id: brightpath-no-direct-unzipper
+    languages: [ts, javascript]
+    severity: ERROR
+    message: >
+      INV-SEC-067 / GHSA-2756-j7rr-9464: unzipper 0.12.4 still has incomplete
+      extract-to-disk containment. Do not import unzipper (including subpaths)
+      in application code. Use the in-memory ExcelJS Workbook XLSX API instead;
+      direct access needs a separately reviewed containment boundary.
+    paths:
+      include:
+        - "backend/src"
+        - "apps/portal/src"
+        - "apps/marketing/src"
+        - "packages/shared/src"
+        - "supabase/functions"
+    # Ban literal module specifiers, not receiver/loader names: aliased require,
+    # destructured Extract, Open.buffer(...).extract(), and subpaths stay out.
+    pattern-regex: >-
+      ['"]unzipper(?:/[^'"]*)?['"]
+  - id: brightpath-portal-export-owner
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-SEC-126: native export capabilities belong to lib/exports/portal-export.ts.
+      This is the CTO-authorized migrated-directory scope; the AST gate owns aliases,
+      computed access, data literals and producer binding checks.
+    paths:
+      include:
+        - 'apps/portal/src/components/analytics/**'
+        - 'apps/portal/src/components/finance/**'
+        - 'apps/portal/src/components/fees/**'
+        - 'apps/portal/src/components/csv/**'
+        - 'apps/portal/src/components/import/**'
+        - 'apps/portal/src/components/onboarding/steps/imports/**'
+        - 'apps/portal/src/components/shared/**'
+        - 'apps/portal/src/components/settings/**'
+        - 'apps/portal/src/hooks/useFinanceExport/**'
+        - 'apps/portal/src/lib/exportUtils/**'
+        - 'apps/portal/src/lib/csv/**'
+        - 'apps/portal/src/lib/templates/**'
+        - 'apps/portal/src/lib/timetable-export/**'
+        - 'apps/portal/src/lib/cohort-exports/**'
+        - 'apps/portal/src/lib/import/**'
+        - 'apps/portal/src/lib/tenant-isolation/**'
+        - 'apps/portal/src/lib/utils/**'
+        - 'apps/portal/src/pages/staff/**'
+        - 'apps/portal/src/pages/finance/**'
+        - 'apps/portal/src/pages/support/bursar/**'
+        - 'apps/portal/src/pages/platform/**'
+        - 'apps/portal/src/components/onboarding/steps/DataImportStep.tsx'
+        - 'apps/portal/src/components/attendance/AttendanceReports.tsx'
+        - 'apps/portal/src/hooks/useExport.ts'
+        - 'apps/portal/src/hooks/useBillingExport.ts'
+        - 'apps/portal/src/hooks/useInvoicePdfDownload.ts'
+        - 'apps/portal/src/hooks/usePDFGeneration.ts'
+        - 'apps/portal/src/hooks/usePDFInvoiceGeneration.ts'
+        - 'apps/portal/src/lib/api/reports.ts'
+        - 'apps/portal/src/lib/excel-utils.ts'
+        - 'apps/portal/src/lib/timetable-csv.ts'
+        - 'apps/portal/src/lib/analytics/exportReports.ts'
+        - 'apps/portal/src/pages/support/stores/storesReports.ts'
+    pattern-either:
+      - pattern: new Blob(...)
+      - pattern: new File(...)
+      - pattern: $OBJ.createObjectURL(...)
+      - pattern: $OBJ.clipboard
+      - pattern: $ANCHOR.download = $VALUE
+
   - id: brightpath-enrolment-batch-no-learner-mutation
     languages: [ts]
     severity: ERROR
@@ -918,14 +986,21 @@ rules:
     severity: ERROR
     message: >
       INV-SEC-070: this key belongs to a native secure-storage adapter
-      (apps/flutter/lib/core/auth, sync, realtime, update). Portal web storage
+      (apps/flutter/lib/core/auth, database, offline, realtime, update). Portal web storage
       must use its own keys; the portal session is the opaque HttpOnly BFF
       cookie (ADR-005), never a key shared with the native Bearer flow.
     paths:
       include: ["apps/portal/src"]
       exclude: ["**/*.test.*", "**/*.spec.*", "**/tests/**"]
+    # ADR-012 4.7: extend this list whenever a native secure-adapter entry is
+    # added. Keep the older reservations; scoped suffixes can contain UUID
+    # hyphens, partition slashes/pipes and template interpolation, not just \w.
+    # Provider-key interpolations may contain quotes (split('.'), project['ref'])
+    # and newlines; consume lazily so adjacent quoted keys stay separate, without
+    # crossing the enclosing backtick.
+    # Source-bound census and real-engine fixtures: session-custody-store-scan.test.mjs.
     pattern-regex: >-
-      \b(?:localStorage|sessionStorage)\s*(?:\.\s*(?:getItem|setItem|removeItem)\s*\(\s*|\[\s*)['"`](?:bp_local_store_key_v1|access_token|refresh_token|sync_user_id|sync_tenant_id|sync_queue\w*|brightpath_event_cursor\w*|update_checker_\w*|_brightpath_\w*|_attendance_markable|known_absent)['"`]
+      \b(?:localStorage|sessionStorage)\s*(?:\.\s*(?:getItem|setItem|removeItem)\s*\(\s*|\[\s*)['"`](?:bp_local_store_key_v1|access_token|refresh_token|sync_user_id|sync_tenant_id|sync_queue\w*|brightpath_event_cursor\w*|update_checker_\w*|_brightpath_\w*|_attendance_markable|known_absent|sb-(?:\$\{[^`]*?\}|[^'"`\r\n])+-auth-token|sync_organization_id|auth_identity_[^'"`\r\n]*|native_revocation_capability\.[^'"`\r\n]*|offline_operation_records_quarantine|native_offline_intent_identity\.[^'"`\r\n]*|bp_conduct_draft_key_v1:[^'"`\r\n]*|bp_retained_report_v1\|[^'"`\r\n]*)['"`]
 
   - id: brightpath-browser-provider-oauth
     languages: [ts]
@@ -1102,3 +1177,60 @@ rules:
     pattern-either:
       - pattern: $STORE ?? [{ ... }, ...]
       - pattern: $STORE || [{ ... }, ...]
+
+  # SEC-039 / INV-SEC-070 / ADR-012 4.7. Measurement: zero outside the
+  # owner and the recorded, unimported generated Supabase client exception.
+  - id: p35-browser-storage-sink-measurement
+    languages: [ts]
+    severity: ERROR
+    message: Browser storage reference outside the single non-credential owner (SEC-039).
+    paths:
+      include: ['apps/portal/src']
+      exclude:
+        - '**/*.test.*'
+        - '**/*.spec.*'
+        - '**/tests/**'
+        - 'apps/portal/src/lib/auth/durable-auth-storage.ts'
+        - 'apps/portal/src/integrations/supabase/client.ts'
+    pattern-either:
+      - patterns:
+          - pattern: $STORE
+          - metavariable-regex:
+              metavariable: $STORE
+              regex: '^(localStorage|sessionStorage|indexedDB)$'
+      - patterns:
+          - pattern: $GLOBAL.$STORE
+          - metavariable-regex:
+              metavariable: $GLOBAL
+              regex: '^(window|globalThis|self)$'
+          - metavariable-regex:
+              metavariable: $STORE
+              regex: '^(localStorage|sessionStorage|indexedDB)$'
+      - patterns:
+          - pattern: $GLOBAL["$STORE"]
+          - metavariable-regex:
+              metavariable: $GLOBAL
+              regex: '^(window|globalThis|self)$'
+          - metavariable-regex:
+              metavariable: $STORE
+              regex: '^(localStorage|sessionStorage|indexedDB)$'
+      - patterns:
+          - pattern-either:
+              - pattern: 'const { ..., localStorage: $ALIAS, ... } = $GLOBAL;'
+              - pattern: 'const { ..., sessionStorage: $ALIAS, ... } = $GLOBAL;'
+              - pattern: 'const { ..., indexedDB: $ALIAS, ... } = $GLOBAL;'
+              - pattern: 'const { ..., localStorage, ... } = $GLOBAL;'
+              - pattern: 'const { ..., sessionStorage, ... } = $GLOBAL;'
+              - pattern: 'const { ..., indexedDB, ... } = $GLOBAL;'
+              - pattern: 'let { ..., localStorage: $ALIAS, ... } = $GLOBAL;'
+              - pattern: 'let { ..., sessionStorage: $ALIAS, ... } = $GLOBAL;'
+              - pattern: 'let { ..., indexedDB: $ALIAS, ... } = $GLOBAL;'
+              - pattern: 'let { ..., localStorage, ... } = $GLOBAL;'
+              - pattern: 'let { ..., sessionStorage, ... } = $GLOBAL;'
+              - pattern: 'let { ..., indexedDB, ... } = $GLOBAL;'
+              - pattern: 'var { ..., localStorage: $ALIAS, ... } = $GLOBAL;'
+              - pattern: 'var { ..., sessionStorage: $ALIAS, ... } = $GLOBAL;'
+              - pattern: 'var { ..., indexedDB: $ALIAS, ... } = $GLOBAL;'
+          - metavariable-regex:
+              metavariable: $GLOBAL
+              regex: '^(window|globalThis|self)$'

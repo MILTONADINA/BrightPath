@@ -14,22 +14,22 @@ import {
   useEffect,
   useMemo,
   type ReactNode,
-} from "react";
-import { useLocation } from "react-router-dom";
-import { useAuth } from "@/contexts/AuthContext";
-import { allTours, TourDefinition } from "@/tours";
-import { TourOverlay } from "./TourOverlay";
-import { TourStepPopover } from "./TourStep";
+} from 'react';
+import { useLocation } from 'react-router-dom';
+import { useAuth } from '@/contexts/AuthContext';
+import { allTours, TourDefinition } from '@/tours';
+import { TourOverlay } from './TourOverlay';
+import { TourStepPopover } from './TourStep';
 
 // ---------------------------------------------------------------------------
 // LocalStorage helpers
 // ---------------------------------------------------------------------------
 
-const STORAGE_PREFIX = "brightpath_tours_";
+import { browserStore } from '@/lib/auth/durable-auth-storage';
 
 function getCompletedTours(userId: string): Set<string> {
   try {
-    const raw = localStorage.getItem(`${STORAGE_PREFIX}${userId}`);
+    const raw = browserStore.userTours(userId).getItem();
     if (!raw) return new Set();
     return new Set(JSON.parse(raw) as string[]);
   } catch {
@@ -38,10 +38,7 @@ function getCompletedTours(userId: string): Set<string> {
 }
 
 function persistCompletedTours(userId: string, completed: Set<string>) {
-  localStorage.setItem(
-    `${STORAGE_PREFIX}${userId}`,
-    JSON.stringify(Array.from(completed)),
-  );
+  browserStore.userTours(userId).setItem(JSON.stringify(Array.from(completed)));
 }
 
 // ---------------------------------------------------------------------------
@@ -79,10 +76,10 @@ export function TourProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const location = useLocation();
 
-  const userId = user?.id ?? "";
+  const userId = user?.id ?? '';
 
-  const [completedTourIds, setCompletedTourIds] = useState<Set<string>>(
-    () => (userId ? getCompletedTours(userId) : new Set()),
+  const [completedTourIds, setCompletedTourIds] = useState<Set<string>>(() =>
+    userId ? getCompletedTours(userId) : new Set()
   );
   const [activeTour, setActiveTour] = useState<TourDefinition | null>(null);
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
@@ -100,9 +97,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
     if (activeTour || !userId) return;
 
     const pathname = location.pathname;
-    const match = allTours.find(
-      (t) => pathname.startsWith(t.route) && !completedTourIds.has(t.id),
-    );
+    const match = allTours.find((t) => pathname.startsWith(t.route) && !completedTourIds.has(t.id));
 
     if (match) {
       // Small delay so the page has time to render target elements
@@ -126,7 +121,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
         return next;
       });
     },
-    [userId],
+    [userId]
   );
 
   const closeTour = useCallback(() => {
@@ -150,7 +145,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
       setActiveTour(tour);
       setCurrentStepIndex(0);
     },
-    [userId],
+    [userId]
   );
 
   const nextStep = useCallback(() => {
@@ -185,7 +180,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
   const resetTours = useCallback(() => {
     if (!userId) return;
     setCompletedTourIds(new Set());
-    localStorage.removeItem(`${STORAGE_PREFIX}${userId}`);
+    browserStore.userTours(userId).removeItem();
   }, [userId]);
 
   // ------- Context value -----------------------------------------------------
@@ -211,7 +206,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
       resetTours,
       activeTour,
       currentStepIndex,
-    ],
+    ]
   );
 
   const step = activeTour?.steps[currentStepIndex] ?? null;
@@ -253,7 +248,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
 export function useTour() {
   const ctx = useContext(TourContext);
   if (!ctx) {
-    throw new Error("useTour must be used within a TourProvider");
+    throw new Error('useTour must be used within a TourProvider');
   }
   return ctx;
 }

@@ -35,16 +35,20 @@ const answered = (status: number) =>
   Object.assign(new Error(`HTTP ${status}`), { response: { status, data: { code: 'X' }, headers: {} } });
 
 let online = true;
-let onlineSpy: ReturnType<typeof vi.spyOn>;
+
 
 beforeEach(() => {
   online = true;
-  onlineSpy = vi.spyOn(navigator, 'onLine', 'get').mockImplementation(() => online);
+  vi.stubGlobal('navigator', {
+    get onLine() {
+      return online;
+    },
+  });
   Object.values(http).forEach((fn) => fn.mockReset().mockResolvedValue({ data: {} }));
 });
 
 afterEach(() => {
-  onlineSpy.mockRestore();
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 

@@ -1,0 +1,357 @@
+"""Runner guard proofs, not provider or physical-device evidence."""
+
+import contextlib
+import http.server
+import importlib.util
+import io
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import adr012_network_driver as driver
+
+
+class DriverTests(unittest.TestCase):
+    def test_bounded_child_is_reaped_even_when_term_is_ignored(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / "child.log"
+            result = driver.run_bounded(
+                [
+                    sys.executable,
+                    "-c",
+                    (
+                        "import signal,time; "
+                        "signal.signal(signal.SIGTERM,signal.SIG_IGN); "
+                        "print('ready',flush=True); time.sleep(3)"
+                    ),
+                ],
+                log,
+                timeout=0.5,
+                grace=0.1,
+            )
+            self.assertTrue(result.timed_out)
+            self.assertEqual(result.exit_code, 124)
+            with self.assertRaises(ProcessLookupError):
+                os.kill(result.pid, 0)
+            self.assertIn("ready", log.read_text())
+
+    def test_d2_requires_kill_window_and_not_a_timeout_or_unrelated_failure(self):
+        marker = "ADR012-DEVICE d2-rotate-kill provider rotated; SIGKILL before persist"
+        self.assertTrue(driver.phase_succeeded("d2-rotate-kill", 79, marker))
+        self.assertFalse(driver.phase_succeeded("d2-rotate-kill", 124, marker))
+        self.assertFalse(driver.phase_succeeded("d2-rotate-kill", 1, "compile failed"))
+        self.assertFalse(driver.phase_succeeded("d2-rotate-kill", 0, marker))
+        self.assertFalse(
+            driver.phase_succeeded(
+                "d2-rotate-kill",
+                1,
+                marker + "\nprocess survived the self-kill",
+            )
+        )
+        self.assertFalse(driver.phase_succeeded("d1-login", 0, ""))
+        self.assertTrue(driver.phase_succeeded("d1-login", 0, "All tests passed!"))
+
+    def test_phase_cli_uses_pinned_sdk_concurrency_and_propagates_failure(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / "phase.log"
+            log.write_text("All tests passed!")
+            with patch.object(
+                sys,
+                "argv",
+                [
+                    "driver",
+                    "phase",
+                    "fixture-serial",
+                    "d4",
+                    str(log),
+                    "BP_ADR012_SDK=35",
+                ],
+            ):
+                with patch.object(
+                    driver, "run_bounded", return_value=driver.ChildResult(1, 0, False)
+                ) as run:
+                    self.assertEqual(driver.main(), 0)
+                    command = run.call_args.args[0]
+                    self.assertEqual(
+                        command[0],
+                        "/Users/milto/development/flutter-3.44.2/bin/flutter",
+                    )
+                    self.assertIn("--concurrency=2", command)
+                    self.assertIn("--dart-define=BP_ADR012_SDK=35", command)
+                with patch.object(
+                    driver, "run_bounded", return_value=driver.ChildResult(1, 124, True)
+                ):
+                    self.assertEqual(driver.main(), 124)
+
+    def test_local_only_exact_origin_and_no_ambient_proxy(self):
+        for bad in [
+            "https://example.com",
+            "http://127.0.0.1.evil.test",
+            "http://user@localhost",
+            "http://localhost/path",
+            "http://localhost?token=value",
+            "http://localhost#fragment",
+        ]:
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                driver.local_origin(bad)
+        self.assertEqual(
+            driver.local_origin("http://127.0.0.1:1234"), "http://127.0.0.1:1234"
+        )
+        with (
+            patch.object(
+                driver.socket,
+                "getaddrinfo",
+                return_value=[(2, 1, 6, "", ("127.0.0.1", 80))],
+            ),
+            self.assertRaises(ValueError),
+        ):
+            driver.local_origin("http://not-local.example")
+        with (
+            patch.dict(os.environ, {"http_proxy": "http://127.0.0.1:1"}),
+            auth_fixture() as (origin, state),
+        ):
+            driver.d5_revoke(origin, synthetic_session())
+            self.assertEqual(len(state["requests"]), 2)
+
+    def test_d5_revoke_then_exactly_one_failed_refresh_without_token_output(self):
+        with (
+            auth_fixture() as (origin, state),
+            contextlib.redirect_stdout(io.StringIO()) as output,
+        ):
+            driver.d5_revoke(origin, synthetic_session())
+        self.assertEqual(
+            [r[0] for r in state["requests"]],
+            ["/auth/v1/logout?scope=global", "/auth/v1/token?grant_type=refresh_token"],
+        )
+        self.assertEqual(state["requests"][1][1]["refresh_token"], "fixture-refresh")
+        self.assertNotIn("fixture-refresh", output.getvalue())
+        self.assertNotIn("fixture-access", output.getvalue())
+        self.assertIn("refresh_attempts=1 rejected=true", output.getvalue())
+
+    def test_d5_refuses_success_ambiguous_rejection_and_failed_revoke(self):
+        for revoke, refresh, body in [
+            (500, 400, {"code": "refresh_token_not_found"}),
+            (204, 200, {"refresh_token": "still-valid"}),
+            (204, 200, {"code": "refresh_token_not_found"}),
+            (204, 503, {}),
+            (204, 400, {"code": "other"}),
+        ]:
+            with (
+                self.subTest(revoke=revoke, refresh=refresh),
+                auth_fixture(revoke, refresh, body) as (origin, state),
+            ):
+                with self.assertRaises(ValueError):
+                    driver.d5_revoke(origin, synthetic_session())
+                self.assertEqual(len(state["requests"]), 1 if revoke != 204 else 2)
+
+    def test_redirect_is_not_followed_with_credentials(self):
+        with auth_fixture(302) as (origin, state):
+            with self.assertRaises(ValueError):
+                driver.d5_revoke(origin, synthetic_session())
+            self.assertEqual(len(state["requests"]), 1)
+
+    def test_shell_network_mode_reaches_local_fixture_without_adb(self):
+        with auth_fixture() as (origin, state):
+            result = subprocess.run(
+                [
+                    "bash",
+                    str(Path(__file__).parent / "adr012_device_tier.sh"),
+                    "d5-revoke",
+                    "--auth-origin",
+                    origin,
+                ],
+                check=False,
+                input=json.dumps(synthetic_session()),
+                text=True,
+                capture_output=True,
+                timeout=15,
+            )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(state["requests"]), 2)
+        self.assertIn("refresh_attempts=1 rejected=true", result.stdout)
+        self.assertNotIn("fixture-refresh", result.stdout + result.stderr)
+
+    def test_shell_records_driver_failure_and_exits_nonzero(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name, text in [
+                ("adb", "#!/bin/sh\nexit 0\n"),
+                ("python3", "#!/bin/sh\nprintf 'driver failed\\n'\nexit 17\n"),
+            ]:
+                script = root / name
+                script.write_text(text)
+                script.chmod(0o700)
+            result = subprocess.run(
+                [
+                    "bash",
+                    str(Path(__file__).parent / "adr012_device_tier.sh"),
+                    "fixture-serial",
+                    str(root / "evidence"),
+                    "phase:fixture",
+                ],
+                check=False,
+                env={**os.environ, "PATH": str(root) + os.pathsep + os.environ["PATH"]},
+                text=True,
+                capture_output=True,
+                timeout=15,
+            )
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("FAILED phases: fixture(rc=17)", result.stdout)
+
+    def test_proxy_origin_checks_scheme_port_host_and_body_credentials(self):
+        origins = ["https://bp-auth.localhost:19443", "https://bp-api.localhost:19443"]
+        self.assertEqual(
+            driver.check_proxy_origins(
+                [
+                    {"url": origins[0] + "/auth/v1/token", "credential_present": True},
+                    {"url": origins[1] + "/api/v1/sync", "credential_present": True},
+                ],
+                origins,
+            ),
+            2,
+        )
+        for url in [
+            "http://bp-auth.localhost:19443/auth/v1/token",
+            "https://bp-auth.localhost/auth/v1/token",
+            "https://bp-auth.localhost.evil.test:19443/auth/v1/token",
+            "https://bp-api.localhost:19444/api/v1/sync",
+        ]:
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                driver.check_proxy_origins(
+                    [{"url": url, "credential_present": True}], origins
+                )
+        with self.assertRaises(ValueError):
+            driver.check_proxy_origins([], origins)
+
+    def test_d7_requires_platform_outcome_both_origins_and_retained_session(self):
+        origins = ["https://auth.localhost:19443", "https://api.localhost:19443"]
+        flows = [
+            {"url": origin + "/probe", "credential_present": True, "status": 200}
+            for origin in origins
+        ]
+        with self.assertRaises(ValueError):
+            driver.d7_audit("android", flows, origins, True)
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            driver.d7_audit("ios", flows, origins, True)
+        self.assertIn("ios_interception_residual=true", output.getvalue())
+        failed = [dict(flow, status=None, tls_error=True) for flow in flows]
+        driver.d7_audit("android", failed, origins, True)
+        with self.assertRaises(ValueError):
+            driver.d7_audit("ios", failed, origins, True)
+        for records, retained in [(failed[:1], True), (failed, False), ([], True)]:
+            with self.assertRaises(ValueError):
+                driver.d7_audit("android", records, origins, retained)
+
+    def test_device_runner_uses_bounded_pinned_driver_and_fails_closed(self):
+        source = (Path(__file__).parent / "adr012_device_tier.sh").read_text()
+        self.assertIn('adr012_network_driver.py" phase', source)
+        self.assertIn("phase_rc=$?", source)
+        self.assertNotIn("if phase d2-rotate-kill; then", source)
+        self.assertIn("d5-revoke)", source)
+        self.assertIn("d7-audit)", source)
+
+
+@contextlib.contextmanager
+def auth_fixture(revoke=204, refresh=400, body=None):
+    """A protocol fixture; deliberately not described as GoTrue/provider proof."""
+    state = {"requests": []}
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_GET(self):
+            state["requests"].append((self.path, {}))
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"{}")
+
+        def do_POST(self):
+            data = json.loads(
+                self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}"
+            )
+            state["requests"].append((self.path, data))
+            status = refresh if self.path.startswith("/auth/v1/token") else revoke
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            if status == 302:
+                self.send_header("Location", "/unexpected-redirect")
+            self.end_headers()
+            if status != 204:
+                self.wfile.write(
+                    json.dumps(body or {"code": "refresh_token_not_found"}).encode()
+                )
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(target=server.serve_forever)
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{server.server_port}", state
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join()
+
+
+def synthetic_session():
+    return {
+        "access_token": "fixture-access",
+        "refresh_token": "fixture-refresh",
+        "anon_key": "fixture-public-key",
+    }
+
+
+if __name__ == "__main__":
+    # Each mutant executes the real driver source with ONE deciding guard
+    # removed in an isolated imported copy. unittest must fail (exit 1);
+    # tracked driver files stay intact.
+    if len(sys.argv) == 3 and sys.argv[1] == "--mutate":
+        mutants = {
+            "deadline": ("child.wait(timeout=timeout)", "child.wait()"),
+            "kill-marker": ("and KILL_MARKER in log", ""),
+            "kill-timeout": ("code not in (0, 124)", "code != 0"),
+            "kill-survived": ('and "process survived the self-kill" not in log', ""),
+            "local-origin": ("if not local_name and not local_ip:", "if False:"),
+            "redirect": (
+                "        return None\n",
+                "        return super().redirect_request(req, fp, code, msg, headers, newurl)\n",
+            ),
+            "revoke": ("if status != 204:", "if False:"),
+            "refresh": ("status != 400", "False"),
+            "proxy-origin": ("if target not in allowed:", "if False:"),
+            "retained-session": ("if session_retained is not True:", "if False:"),
+            "both-origins": ("if not expected.issubset(observed):", "if False:"),
+            "android-tls": (
+                'if flow.get("status") is not None or flow.get("tls_error") is not True:',
+                "if False:",
+            ),
+            "ios-interception": (
+                "elif not all(",
+                "elif False and not all(",
+            ),
+        }
+        name = sys.argv[2]
+        old, new = mutants[name]
+        source = Path(driver.__file__).read_text()
+        if source.count(old) != 1:
+            raise RuntimeError("mutant must have one exact source target")
+        with tempfile.TemporaryDirectory() as directory:
+            mutant_path = Path(directory) / "adr012_network_driver.py"
+            mutant_path.write_text(source.replace(old, new))
+            spec = importlib.util.spec_from_file_location(driver.__name__, mutant_path)
+            if spec is None or spec.loader is None:
+                raise RuntimeError("mutant module could not be loaded")
+            mutated = importlib.util.module_from_spec(spec)
+            sys.modules[driver.__name__] = mutated
+            spec.loader.exec_module(mutated)
+            mutated.__dict__["HERE"] = driver.HERE
+            driver = mutated
+            print(f"MUTATION guard={name} removed=true", flush=True)
+            unittest.main(argv=[sys.argv[0]], verbosity=2)
+    unittest.main(verbosity=2)

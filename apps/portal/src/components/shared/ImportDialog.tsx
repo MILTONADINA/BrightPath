@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { downloadCsv } from '@/lib/exports/portal-export';
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import DescriptionIcon from "@mui/icons-material/Description";
@@ -57,13 +58,7 @@ export function ImportDialog({
 
   const downloadTemplate = () => {
     const csvContent = `${serializeCsvRows([templateFields])}\r\n`;
-    const blob = new Blob([csvContent], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "import_template.csv";
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadCsv(csvContent, 'import_template.csv');
   };
 
   return (

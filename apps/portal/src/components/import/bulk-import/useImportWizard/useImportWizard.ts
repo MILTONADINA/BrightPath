@@ -1,9 +1,11 @@
-import { useState } from "react";
-import { useToast } from "@/hooks/useToast";
-import { validateBulkImport, type BulkImportValidationResult } from "@/lib/api/imports";
-import { readExcelFile } from "@/lib/excel-utils";
-import { safeLogger } from "@/lib/pii-safe-logger";
-import { downloadBlob } from "@/lib/utils/download";
+import { buildCsv } from '@/lib/csv/serializeCsv';
+import { createCsvBlob } from '@/lib/exports/portal-export';
+import { useState } from 'react';
+import { useToast } from '@/hooks/useToast';
+import { validateBulkImport, type BulkImportValidationResult } from '@/lib/api/imports';
+import { readExcelFile } from '@/lib/excel-utils';
+import { safeLogger } from '@/lib/pii-safe-logger';
+import { downloadBlob } from '@/lib/utils/download';
 import {
   type Step,
   type EntityType,
@@ -15,7 +17,7 @@ import {
   buildAutoMapping,
   mapRowsWithFieldMapping,
   downloadImportTemplate,
-  buildErrorsCSV,
+  buildErrorRows,
   createBulkImportUploadIntent,
 } from "./helpers";
 import { useImportOrganizationScope } from "./useImportOrganizationScope";
@@ -96,7 +98,11 @@ export function useImportWizard(onComplete?: () => void) {
       setMapping(autoMapping);
       setStep("map-preview");
       setIsProcessing(false);
-      safeLogger.logMetrics({ action: "file_parsed", rows: jsonData.length, headers: detectedHeaders.length });
+      safeLogger.logMetrics({
+        action: 'file_parsed',
+        rows: jsonData.length,
+        headers: detectedHeaders.length,
+      });
     } catch (error: unknown) {
       safeLogger.error("File upload error:", error);
       toast({
@@ -178,10 +184,11 @@ export function useImportWizard(onComplete?: () => void) {
 
   const downloadErrorsCSV = () => {
     if (!validationResult) return;
-    const csv = buildErrorsCSV(validationResult, rows);
-    if (!csv) return;
+    const errorRows = buildErrorRows(validationResult, rows);
+    if (!errorRows) return;
+    const csv = buildCsv(errorRows, { quote: 'always', lineEnding: '\n' });
 
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const blob = createCsvBlob(csv, {}, 'text/csv;charset=utf-8;');
     downloadBlob(blob, `import_errors_${entityType}_${Date.now()}.csv`);
 
     toast({

@@ -1,0 +1,11 @@
+COMMAND: adb -s DRGGAM2872506159 shell am start -W -n school.brightpath.brightpath/.MainActivity
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+OWNED_PID: 18611
+Starting: Intent { cmp=school.brightpath.brightpath/.MainActivity }
+Status: ok
+LaunchState: UNKNOWN (-1)
+Activity: school.brightpath.brightpath/.MainActivity
+WaitTime: 82148
+Complete
+
+RESULT: r6-85-profile-launch-retry exit_code=0 timed_out=false

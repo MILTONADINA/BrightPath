@@ -98,14 +98,14 @@ describe('GdprErasureService', () => {
       // Feature 36 FR-003: the authority-generation bump is audited in-tx.
       audit_logs: { create: jest.fn().mockResolvedValue({}) },
       security_audit_events: { create: jest.fn(), findFirst: jest.fn() },
-      // Feature 36 FR-003: erasing roles bumps the principal's authority
-      // generation in-tx (INSERT .. RETURNING generation); every other raw
-      // read is the auth.users identity lock.
+      // Authority bump, auth identity lock, and empty canonical-grant reads.
       $queryRaw: jest.fn((q: { sql: string }) =>
         Promise.resolve(
           q.sql.includes('authority_generations')
             ? [{ generation: 1n }]
-            : [{ id: 'u1' }],
+            : q.sql.includes('access_grants')
+              ? []
+              : [{ id: 'u1' }],
         ),
       ),
       $executeRaw: jest.fn().mockResolvedValue(0),
@@ -311,7 +311,7 @@ describe('GdprErasureService', () => {
       where: { user_id: 'u1', tenant_id: tenantId },
     });
     expect(prisma.profiles.updateMany).toHaveBeenCalledWith({
-      where: { id: 'u1' },
+      where: { id: 'u1', tenant_id: tenantId },
       data: expect.objectContaining({
         tenant_id: 'surviving-tenant-tag',
         organization_id: 'surviving-school-tag',
@@ -406,6 +406,7 @@ describe('GdprErasureService', () => {
   it('revokes processing consent and appends legal-history withdrawals', async () => {
     prisma.$executeRaw
       .mockResolvedValueOnce(0) // ADR-012 F18 custody rows (this tenant's sessions, tenant-bound)
+      .mockResolvedValueOnce(0) // transaction-local gdpr_erasure binding reason
       .mockResolvedValueOnce(0) // ADR-012 F18 custody rows (other tenants' sessions, tenant-bound)
       .mockResolvedValueOnce(0) // ADR-012 F18 custody rows (other tenants' sessions, tenant-less)
       .mockResolvedValueOnce(0) // auth.sessions deletion
@@ -424,21 +425,27 @@ describe('GdprErasureService', () => {
       APPROVED_CASE_ID,
     );
 
-    // Ten raw statements: the ADR-012 F18 custody rows of both session passes
+    // Ten effect statements plus the transaction-local reason: the F18 custody rows of both session passes
     // (the identity-wide pass writes one row per tenant scope), auth.sessions,
     // the boarding-HOUSE vacate, the clinic-visit restriction, and the consent
     // revocation twice — the counted tenant pass and, because this identity
     // has no grant left anywhere, the uncounted other-tenant pass (INV-TENANCY-001,
     // class IDENTITY_LIFECYCLE).
-    expect(prisma.$executeRaw).toHaveBeenCalledTimes(10);
-    for (const [arg] of prisma.$executeRaw.mock.calls.slice(0, 2))
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(11);
+    expect(prisma.$executeRaw.mock.calls[1][0].join('')).toContain(
+      'app.tenant_bind_reason',
+    );
+    expect(prisma.$executeRaw.mock.calls[1][1]).toBe('gdpr_erasure');
+    for (const index of [0, 2]) {
+      const [arg] = prisma.$executeRaw.mock.calls[index];
       expect(String(arg.sql)).toContain('native_session_custody_events');
-    const [unscoped] = prisma.$executeRaw.mock.calls[2];
+    }
+    const [unscoped] = prisma.$executeRaw.mock.calls[3];
     expect(String(unscoped.sql)).toContain(
       'native_session_custody_unscoped_events',
     );
     const sql = prisma.$executeRaw.mock.calls
-      .slice(6)
+      .slice(7)
       .map(([arg]: any[]) => arg.strings.join(' '))
       .join('\n');
     expect(sql).toContain('UPDATE data_processing_consents');

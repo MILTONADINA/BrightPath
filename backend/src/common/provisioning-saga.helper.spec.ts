@@ -1,5 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import type { PrismaService } from '../prisma/prisma.service';
+import { creationFromInviteFixture } from './provisioning-receipt.spec-helper';
 import {
   BackendProvisioningPending,
   beginBackendProvisioningSaga,
@@ -16,10 +18,27 @@ describe('backend account provisioning saga', () => {
   const listUsers = jest.fn();
   const prisma = {
     security_audit_events: { create, findFirst, updateMany },
+    profiles: { findUnique: jest.fn().mockResolvedValue(null) },
+    public_users: { findUnique: jest.fn().mockResolvedValue(null) },
   };
   const supabase = {
-    auth: { admin: { inviteUserByEmail, listUsers } },
+    auth: {
+      admin: {
+        inviteUserByEmail,
+        listUsers,
+        createUser: creationFromInviteFixture(inviteUserByEmail),
+      },
+    },
   };
+  function freshUser(id: string) {
+    const attempt = create.mock.calls.at(-1)[0].data;
+    return {
+      id,
+      email: attempt.metadata.normalized_email,
+      created_at: new Date().toISOString(),
+      user_metadata: { provisioning_attempt_id: attempt.id },
+    };
+  }
   const plan = {
     tenantId: '6dfe5e39-7937-4b99-bf6e-3053245730d3',
     operationId: 'bulk-import:staff:row-4',
@@ -36,6 +55,7 @@ describe('backend account provisioning saga', () => {
     jest.clearAllMocks();
     create.mockResolvedValue({});
     updateMany.mockResolvedValue({ count: 1 });
+    findFirst.mockResolvedValue({ id: 'held-claim' });
     listUsers.mockResolvedValue({
       data: { users: [], nextPage: null },
       error: null,
@@ -52,7 +72,7 @@ describe('backend account provisioning saga', () => {
     expect(begun.status).toBe('owned');
     if (begun.status !== 'owned') return;
     inviteUserByEmail.mockResolvedValue({
-      data: { user: { id: 'auth-a' } },
+      data: { user: freshUser('auth-a') },
       error: null,
     });
 
@@ -90,18 +110,23 @@ describe('backend account provisioning saga', () => {
     ).toEqual(['auth_dispatching', 'auth_created', 'completed']);
   });
 
-  it('recovers a lost invite response only from email plus the exact marker', async () => {
+  it('retains the exact receipted creation after a lost invitation response', async () => {
     const begun = await beginBackendProvisioningSaga(
       prisma as unknown as PrismaService,
       plan,
     );
     if (begun.status !== 'owned') throw new Error('not owned');
     inviteUserByEmail.mockRejectedValue(new Error('socket closed'));
+    supabase.auth.admin.createUser.mockResolvedValueOnce({
+      data: { user: freshUser('auth-recovered') },
+      error: null,
+    });
     listUsers.mockResolvedValue({
       data: {
         users: [
           {
             id: 'auth-recovered',
+            created_at: new Date().toISOString(),
             email: 'NEW.STAFF@example.test',
             user_metadata: { provisioning_attempt_id: begun.saga.id },
           },
@@ -158,10 +183,10 @@ describe('backend account provisioning saga', () => {
       expect.objectContaining({
         code: 'PROVISIONING_RECONCILIATION_REQUIRED',
         reconciliation_id: begun.saga.id,
-        stage: 'auth_dispatching',
+        stage: 'auth_indeterminate',
       }),
     );
-    expect(updateMany).toHaveBeenCalledTimes(1);
+    expect(updateMany).toHaveBeenCalledTimes(2);
   });
 
   it('never adopts a conflicting account at the normalized email', async () => {
@@ -195,11 +220,11 @@ describe('backend account provisioning saga', () => {
         begun.saga,
         {},
       ),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    ).rejects.toBeInstanceOf(BackendProvisioningPending);
     expect(updateMany.mock.calls.at(-1)?.[0].data).toEqual(
       expect.objectContaining({
-        resolved: true,
-        metadata: expect.objectContaining({ stage: 'failed' }),
+        resolved: false,
+        metadata: expect.objectContaining({ stage: 'auth_indeterminate' }),
       }),
     );
   });
@@ -211,7 +236,7 @@ describe('backend account provisioning saga', () => {
     );
     if (begun.status !== 'owned') throw new Error('not owned');
     inviteUserByEmail.mockResolvedValue({
-      data: { user: { id: 'auth-cleanup' } },
+      data: { user: freshUser('auth-cleanup') },
       error: null,
     });
     await inviteProvisionedIdentity(
@@ -228,8 +253,8 @@ describe('backend account provisioning saga', () => {
       rollback,
     );
 
-    const stages = updateMany.mock.calls.map(
-      (call) => call[0].data.metadata.stage,
+    const stages = updateMany.mock.calls.flatMap((call) =>
+      call[0].data.metadata ? [call[0].data.metadata.stage] : [],
     );
     expect(stages).toEqual([
       'auth_dispatching',
@@ -241,7 +266,7 @@ describe('backend account provisioning saga', () => {
       rollback.mock.invocationCallOrder[0],
     );
     expect(rollback.mock.invocationCallOrder[0]).toBeLessThan(
-      updateMany.mock.invocationCallOrder[3],
+      updateMany.mock.invocationCallOrder.at(-1)!,
     );
   });
 
@@ -284,7 +309,7 @@ describe('backend account provisioning saga', () => {
     expect(error.getResponse()).toEqual(
       expect.objectContaining({
         reconciliation_id: begun.saga.id,
-        stage: 'auth_dispatching',
+        stage: 'auth_indeterminate',
       }),
     );
   });
@@ -296,7 +321,7 @@ describe('backend account provisioning saga', () => {
     );
     if (begun.status !== 'owned') throw new Error('not owned');
     inviteUserByEmail.mockResolvedValue({
-      data: { user: { id: 'auth-finalize' } },
+      data: { user: freshUser('auth-finalize') },
       error: null,
     });
     const identity = await inviteProvisionedIdentity(
@@ -328,6 +353,16 @@ describe('backend account provisioning saga', () => {
       plan,
     );
     if (begun.status !== 'owned') throw new Error('not owned');
+    inviteUserByEmail.mockResolvedValue({
+      data: { user: freshUser('auth-cleanup-failure') },
+      error: null,
+    });
+    await inviteProvisionedIdentity(
+      prisma as PrismaService,
+      supabase as SupabaseClient,
+      begun.saga,
+      {},
+    );
     const rollback = jest.fn().mockRejectedValue(new Error('delete denied'));
 
     const error = await compensateBackendProvisioningSaga(
@@ -343,7 +378,14 @@ describe('backend account provisioning saga', () => {
         stage: 'cleanup_pending',
       }),
     );
-    expect(updateMany.mock.calls.at(-1)?.[0].data).toEqual(
+    // The custody claim is its own CAS update; the last stage transition is
+    // the last update that carries metadata.
+    expect(
+      updateMany.mock.calls
+        .map((call) => call[0].data)
+        .filter((data) => data.metadata !== undefined)
+        .at(-1),
+    ).toEqual(
       expect.objectContaining({
         resolved: false,
         metadata: expect.objectContaining({ stage: 'cleanup_pending' }),

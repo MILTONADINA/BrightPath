@@ -29,7 +29,12 @@ import { LmsAssignmentLegacyPathDeniedGuard } from '../assignments/journey/lms-a
 import { FileIssuanceAdmissionGuard } from '../files/file-issuance-admission.guard';
 import { FilesUseProfileGuard } from '../files/usage/files-use-profile.guard';
 import { FILE_BUCKET_POLICIES } from '../files/file-bucket-policy.helper';
+import { Test } from '@nestjs/testing';
+import { PrismaService } from '../prisma/prisma.service';
+import { SupabaseService } from '../supabase/supabase.service';
 import { StorageService } from './storage.service';
+import { STORAGE_PROXY_BUCKET } from './storage-object-scope.helper';
+import { servableStorageRecord } from './storage-servable.spec-helper';
 
 /**
  * Route census helpers for release-refusal specs (PREFLIGHT G4.6). They
@@ -230,7 +235,7 @@ const callers = (pattern: RegExp) =>
 const SIGNED_URL_MINTERS: Record<string, string> = {
   'common/storage-object.ts': 'structural bucket type only (no call)',
   'content/document-download.helper.ts': 'GET /documents/:id/download',
-  'content/documents-upload.service.ts': 'POST /documents/upload-file',
+
   'files/files-storage.service.ts': 'POST /files/upload-url, /files/confirm',
   'files/supabase-file-object-store.adapter.ts': 'files lifecycle reads',
   'files/usage/files-read-storage.adapter.ts': 'GET /files/:id/read',
@@ -383,23 +388,50 @@ describe('G4.6 storage exposure policy under FIRST_SCHOOL_PORTAL_V1 defaults', (
       });
     });
 
-    it('the signed-URL service signs no catalogued bucket but the legacy library one', async () => {
-      const touched: string[] = [];
-      const spy = new Proxy(
-        {},
-        { get: (_t, key) => (touched.push(String(key)), undefined) },
+    it('the signed-URL service signs only the private reservation bucket, never a caller bucket', async () => {
+      const buckets: string[] = [];
+      const prisma = {
+        file_upload_intents: {
+          findFirst: async () => ({ path: 'tenant-1/attachment/2026/o.pdf' }),
+        },
+        file_records: {
+          findFirst: async () =>
+            servableStorageRecord('tenant-1/attachment/2026/o.pdf'),
+        },
+      };
+      const supabase = {
+        getClient: () => ({
+          storage: {
+            from: (bucket: string) => {
+              buckets.push(bucket);
+              return {
+                createSignedUrl: async () => ({
+                  data: { signedUrl: 'https://provider/sign/x' },
+                  error: null,
+                }),
+              };
+            },
+          },
+        }),
+      };
+      const moduleRef = await Test.createTestingModule({
+        providers: [
+          StorageService,
+          { provide: PrismaService, useValue: prisma },
+          { provide: SupabaseService, useValue: supabase },
+        ],
+      }).compile();
+      await moduleRef.get(StorageService).createSignedUrl(
+        {
+          tenantId: 'tenant-1',
+          scope: { tenantWide: false, organizationIds: ['school-1'] },
+        },
+        { reservationId: '6f1d2c4e-8a9b-4c3d-9e2f-1a2b3c4d5e6f' },
       );
-      const service = new StorageService(spy as never, spy as never);
-      for (const bucket of FILE_BUCKET_POLICIES) {
-        if (bucket.name === 'shared-resources') continue;
-        await expect(
-          service.createSignedUrl('user-1', {
-            bucket: bucket.name,
-            path: 'tenant-1/object',
-          } as never),
-        ).rejects.toThrow('Unsupported storage bucket');
-      }
-      expect(touched).toEqual([]);
+      expect(buckets).toEqual([STORAGE_PROXY_BUCKET]);
+      expect(
+        FILE_BUCKET_POLICIES.find((b) => b.name === STORAGE_PROXY_BUCKET),
+      ).toMatchObject({ isPublic: false });
     });
   });
 

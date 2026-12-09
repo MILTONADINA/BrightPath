@@ -1,6 +1,6 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:a20cfad89285a4d684fdd1cb99ea32d632d7ae87156d84e2e8911059e49b8e53",
+  "digest": "sha256:1ab3771d1dbb7f630e9f96ab4cdd36fdff9275082006dae8021bfa503ba9357f",
   "count": 3317,
   "unclassified_count": 67,
   "operations": [
@@ -1196,6 +1196,7 @@
       "auth_class": "supabase-session",
       "guards": [
         "RolesGuard",
+        "SameTenantUserGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -39961,6 +39962,7 @@
       "auth_class": "supabase-session",
       "guards": [
         "RolesGuard",
+        "SameTenantUserGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -39990,6 +39992,7 @@
       "auth_class": "supabase-session",
       "guards": [
         "RolesGuard",
+        "SameTenantUserGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,

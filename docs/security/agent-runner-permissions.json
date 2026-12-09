@@ -1,0 +1,573 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "744c0648c6eae4f773729a9765290713aed15eec",
+  "reviewStatus": "inventory-only-not-authorization",
+  "sources": [
+    {
+      "path": ".claude/agents/backend-db-auditor.md",
+      "sha256": "e5c7c261145db704627cb2cc3b1cfc92b19f1b3412e19caae283d4c36c919e11"
+    },
+    {
+      "path": ".claude/agents/code-quality-auditor.md",
+      "sha256": "61856122bb7ae2e151d6e5717502db13669404b0d6411501156bfaaaf9254445"
+    },
+    {
+      "path": ".claude/agents/docs-reconciler.md",
+      "sha256": "066d1f5c6f17c49a9d9cb78f8cecfab62b1d6c1bf85a412558bd5ce024a49718"
+    },
+    {
+      "path": ".claude/agents/edge-function-auditor.md",
+      "sha256": "8c4c782d7dcf2cd953c0ec88fe0783eb42305aec7fa4b3720ff254786f66912e"
+    },
+    {
+      "path": ".claude/agents/flutter-native-auditor.md",
+      "sha256": "66b97a554018513fab4570602da8f11a47b9fff27b3670b2fc1d5c494e6ca5e6"
+    },
+    {
+      "path": ".claude/agents/frontend-surface-auditor.md",
+      "sha256": "e6bd2a7e5c6b613adf4008d1659985db517f173253290c803bc22a8530168f95"
+    },
+    {
+      "path": ".claude/agents/god-file-splitter.md",
+      "sha256": "c17be1ee001c1030b838d5e741204b85484e1819006236951bde693398e4ec4e"
+    },
+    {
+      "path": ".claude/agents/observability-gaps-auditor.md",
+      "sha256": "2d1470a2716302372d4a172fcd78997783ee7f5df16cfcf99207944d98e30f9d"
+    },
+    {
+      "path": ".claude/agents/pentest-operator.md",
+      "sha256": "b7681d4b636d591d6771e04da7d8db4bfbce2a02ddfbad1c05f82ec41e23bd9f"
+    },
+    {
+      "path": ".claude/agents/prisma-schema-verifier.md",
+      "sha256": "64a6f5dff8bfccb1e9c857c0709d5b5d0582e4144ad075f141d786cf1fc97084"
+    },
+    {
+      "path": ".claude/agents/recon-cartographer.md",
+      "sha256": "06efc880fc935bef8ca3f4692ea64d8fd174171ff6865c14936895a5b10aad75"
+    },
+    {
+      "path": ".claude/agents/rls-migration-reviewer.md",
+      "sha256": "28030e5e00090ae6ff74a50e67cac752fbb901120158bf6f3648002abcbdeee8"
+    },
+    {
+      "path": ".claude/agents/security-auditor.md",
+      "sha256": "246d0c626a7e52e5f7917d1cf6342a7a37db814d94084cefe6cd95da84c0179b"
+    },
+    {
+      "path": ".claude/agents/verification-gatekeeper.md",
+      "sha256": "ed24cca19bcb65e4b271e6d264ac435d89d1e4a23591922abb0f5d813f9dd23b"
+    },
+    {
+      "path": ".claude/settings.json",
+      "sha256": "9ee5fabedc3013c396b2589998d2f0502fdd94b8642b79bae0f55a7fe56c43e8"
+    },
+    {
+      "path": ".codex/agents/backend-db-auditor.toml",
+      "sha256": "99908d3182dd2b6a8497831a71136e6a9d5c5f164c4c69d7f6e2efdc3a097f04"
+    },
+    {
+      "path": ".codex/agents/code-quality-auditor.toml",
+      "sha256": "ab83581eced98dbf5147937b94817bea04b4d8fc158c24897bbeebce2b857eac"
+    },
+    {
+      "path": ".codex/agents/docs-reconciler.toml",
+      "sha256": "9f801e61c86687df5a743959baefe8b71384c0d27cc93fb3ebf714ec7a07909f"
+    },
+    {
+      "path": ".codex/agents/edge-function-auditor.toml",
+      "sha256": "f515cd3c1b646579983213356d793b0a0facfa87218919e073544d6e363884b4"
+    },
+    {
+      "path": ".codex/agents/flutter-native-auditor.toml",
+      "sha256": "4355e001ccbf11fdc0e392bbe89c10baf74e1fc50b1c9d43d779c0e2e3eea26e"
+    },
+    {
+      "path": ".codex/agents/frontend-surface-auditor.toml",
+      "sha256": "58c621305597ba29c8eb954a5c7fec4f871478df5b353981d8d6326e36c6c01d"
+    },
+    {
+      "path": ".codex/agents/god-file-splitter.toml",
+      "sha256": "fa0ac7f1f520c8f5d8342f294eec2562e8dc51a0947b56882d5d9ace0b72af43"
+    },
+    {
+      "path": ".codex/agents/observability-gaps-auditor.toml",
+      "sha256": "f76770d44b46042e0e40bb5d6a063fa801afb7acf4ab577c52de52d2c65f3b55"
+    },
+    {
+      "path": ".codex/agents/pentest-operator.toml",
+      "sha256": "d9d67e103d32a491601f0727b35d39eda67d0e7e32523d8d2eca8d71de309084"
+    },
+    {
+      "path": ".codex/agents/prisma-schema-verifier.toml",
+      "sha256": "07954dadc1d0ff54074eb4ed7d87716e555132bbd07638e36eb870e48667b5de"
+    },
+    {
+      "path": ".codex/agents/recon-cartographer.toml",
+      "sha256": "3c9b7c7ceb7d0c8a257638030d6e8827344a8d0e6a965d62588420dde2430038"
+    },
+    {
+      "path": ".codex/agents/rls-migration-reviewer.toml",
+      "sha256": "69957c38ad9b2b01fa797928cb03e2eb47eb2eddc0204ad445a312c61224fd78"
+    },
+    {
+      "path": ".codex/agents/security-auditor.toml",
+      "sha256": "c47cfffda53424acebd1e5611cac4a1afef472e5858c818910fe5da53836b00e"
+    },
+    {
+      "path": ".codex/agents/verification-gatekeeper.toml",
+      "sha256": "1e4cfe4e7ef6727c9fad34d9a960891402ea0d8aecdc3e3a93d0fdc57bb2a4e2"
+    },
+    {
+      "path": ".codex/config.toml",
+      "sha256": "76672e14c830da2d2f215c1e84de5274a58c38e1d135f6174eea7f0d02812b07"
+    },
+    {
+      "path": ".codex/hooks.json",
+      "sha256": "91d50114cfdbbc3d1a91fb8fd13b0599e48540a3b90f37c64d0e3ac0aafab39c"
+    },
+    {
+      "path": ".deno-version",
+      "sha256": "8113ce620372292c25fda221ad5e8adf77dbe71c92c2042f8ca1ec3dfe9c50a1"
+    },
+    {
+      "path": ".mcp.json",
+      "sha256": "5a052cfb7a6ff8cc736e7e76aae259ed741555e4eb258f4ad5fe2a2815b08971"
+    },
+    {
+      "path": "docs/ops/LOCAL_ACTIONS_RUNNER.md",
+      "sha256": "ff9995d1f1b1c50f36405608850bd16040e3fedac628fc34187c677e1d2eedc7"
+    },
+    {
+      "path": "scripts/canonical-backend-verification.mjs",
+      "sha256": "b376bfbbd4f721698b565afd243bd1449dd9916e9543b4d92a1ec6622f8b411d"
+    },
+    {
+      "path": "scripts/loop-graph/README.md",
+      "sha256": "58b0f018eb9d804497959e8775e6021181fde8e43bda4141540d9aa3617bbe10"
+    },
+    {
+      "path": "scripts/loop-graph/nodes.mjs",
+      "sha256": "94d1ee6969bffee75302e81d549ea917cb77550b08c3b059fc7a732a6525dcf9"
+    },
+    {
+      "path": "scripts/loop-graph/run.mjs",
+      "sha256": "b314ee712df949adabde40dc28b7356d32007c7f0c19be8628f6722abe3bee93"
+    },
+    {
+      "path": "scripts/ops/local-actions-runner.sh",
+      "sha256": "079cd8721a0d4155270186f7074e30c83ba153dbb203e62bd9db0913d9afdcba"
+    },
+    {
+      "path": "scripts/ops/runner/Dockerfile",
+      "sha256": "58bbcd235826c2a4c5608ec0bc0ca12633685f6945113f1906012e5b83f13f17"
+    },
+    {
+      "path": "scripts/test-edge-functions.sh",
+      "sha256": "f1219ba7aea83af15922324e533cf57b3dae583952ddeac6f1e19ce845be1bcd"
+    }
+  ],
+  "agents": [
+    {
+      "path": ".claude/agents/backend-db-auditor.md",
+      "name": "backend-db-auditor",
+      "tools": ["Read", "Grep", "Glob", "Bash"],
+      "authority": "shell-capable",
+      "decision": "review-only"
+    },
+    {
+      "path": ".claude/agents/code-quality-auditor.md",
+      "name": "code-quality-auditor",
+      "tools": ["Read", "Grep", "Glob", "Bash"],
+      "authority": "shell-capable",
+      "decision": "review-only"
+    },
+    {
+      "path": ".claude/agents/docs-reconciler.md",
+      "name": "docs-reconciler",
+      "tools": ["Read", "Grep", "Glob", "Bash", "Edit", "Write"],
+      "authority": "shell-capable",
+      "decision": "review-only"
+    },
+    {
+      "path": ".claude/agents/edge-function-auditor.md",
+      "name": "edge-function-auditor",
+      "tools": ["Read", "Grep", "Glob", "Bash"],
+      "authority": "shell-capable",
+      "decision": "review-only"
+    },
+    {
+      "path": ".claude/agents/flutter-native-auditor.md",
+      "name": "flutter-native-auditor",
+      "tools": ["Read", "Grep", "Glob", "Bash"],
+      "authority": "shell-capable",
+      "decision": "review-only"
+    },
+    {
+      "path": ".claude/agents/frontend-surface-auditor.md",
+      "name": "frontend-surface-auditor",
+      "tools": ["Read", "Grep", "Glob", "Bash"],
+      "authority": "shell-capable",
+      "decision": "review-only"
+    },
+    {
+      "path": ".claude/agents/god-file-splitter.md",
+      "name": "god-file-splitter",
+      "tools": ["Read", "Edit", "Write", "Bash", "Grep", "Glob"],
+      "authority": "shell-capable",
+      "decision": "review-only"
+    },
+    {
+      "path": ".claude/agents/observability-gaps-auditor.md",
+      "name": "observability-gaps-auditor",
+      "tools": ["Read", "Grep", "Glob", "Bash"],
+      "authority": "shell-capable",
+      "decision": "review-only"
+    },
+    {
+      "path": ".claude/agents/pentest-operator.md",
+      "name": "pentest-operator",
+      "tools": ["Read", "Grep", "Glob", "Bash"],
+      "authority": "shell-capable",
+      "decision": "review-only"
+    },
+    {
+      "path": ".claude/agents/prisma-schema-verifier.md",
+      "name": "prisma-schema-verifier",
+      "tools": ["Read", "Grep"],
+      "authority": "read-only-declaration",
+      "decision": "review-only"
+    },
+    {
+      "path": ".claude/agents/recon-cartographer.md",
+      "name": "recon-cartographer",
+      "tools": ["Read", "Grep", "Glob", "Bash"],
+      "authority": "shell-capable",
+      "decision": "review-only"
+    },
+    {
+      "path": ".claude/agents/rls-migration-reviewer.md",
+      "name": "rls-migration-reviewer",
+      "tools": ["Read", "Grep", "Glob", "Bash"],
+      "authority": "shell-capable",
+      "decision": "review-only"
+    },
+    {
+      "path": ".claude/agents/security-auditor.md",
+      "name": "security-auditor",
+      "tools": ["Read", "Grep", "Glob", "Bash"],
+      "authority": "shell-capable",
+      "decision": "review-only"
+    },
+    {
+      "path": ".claude/agents/verification-gatekeeper.md",
+      "name": "verification-gatekeeper",
+      "tools": ["Read", "Grep", "Glob", "Bash"],
+      "authority": "shell-capable",
+      "decision": "review-only"
+    },
+    {
+      "path": ".codex/agents/backend-db-auditor.toml",
+      "name": "backend-db-auditor",
+      "tools": ["inherited"],
+      "authority": "inherited-unverified",
+      "decision": "review-only"
+    },
+    {
+      "path": ".codex/agents/code-quality-auditor.toml",
+      "name": "code-quality-auditor",
+      "tools": ["inherited"],
+      "authority": "inherited-unverified",
+      "decision": "review-only"
+    },
+    {
+      "path": ".codex/agents/docs-reconciler.toml",
+      "name": "docs-reconciler",
+      "tools": ["inherited"],
+      "authority": "inherited-unverified",
+      "decision": "review-only"
+    },
+    {
+      "path": ".codex/agents/edge-function-auditor.toml",
+      "name": "edge-function-auditor",
+      "tools": ["inherited"],
+      "authority": "inherited-unverified",
+      "decision": "review-only"
+    },
+    {
+      "path": ".codex/agents/flutter-native-auditor.toml",
+      "name": "flutter-native-auditor",
+      "tools": ["inherited"],
+      "authority": "inherited-unverified",
+      "decision": "review-only"
+    },
+    {
+      "path": ".codex/agents/frontend-surface-auditor.toml",
+      "name": "frontend-surface-auditor",
+      "tools": ["inherited"],
+      "authority": "inherited-unverified",
+      "decision": "review-only"
+    },
+    {
+      "path": ".codex/agents/god-file-splitter.toml",
+      "name": "god-file-splitter",
+      "tools": ["inherited"],
+      "authority": "inherited-unverified",
+      "decision": "review-only"
+    },
+    {
+      "path": ".codex/agents/observability-gaps-auditor.toml",
+      "name": "observability-gaps-auditor",
+      "tools": ["inherited"],
+      "authority": "inherited-unverified",
+      "decision": "review-only"
+    },
+    {
+      "path": ".codex/agents/pentest-operator.toml",
+      "name": "pentest-operator",
+      "tools": ["inherited"],
+      "authority": "inherited-unverified",
+      "decision": "review-only"
+    },
+    {
+      "path": ".codex/agents/prisma-schema-verifier.toml",
+      "name": "prisma-schema-verifier",
+      "tools": ["inherited"],
+      "authority": "inherited-unverified",
+      "decision": "review-only"
+    },
+    {
+      "path": ".codex/agents/recon-cartographer.toml",
+      "name": "recon-cartographer",
+      "tools": ["inherited"],
+      "authority": "inherited-unverified",
+      "decision": "review-only"
+    },
+    {
+      "path": ".codex/agents/rls-migration-reviewer.toml",
+      "name": "rls-migration-reviewer",
+      "tools": ["inherited"],
+      "authority": "inherited-unverified",
+      "decision": "review-only"
+    },
+    {
+      "path": ".codex/agents/security-auditor.toml",
+      "name": "security-auditor",
+      "tools": ["inherited"],
+      "authority": "inherited-unverified",
+      "decision": "review-only"
+    },
+    {
+      "path": ".codex/agents/verification-gatekeeper.toml",
+      "name": "verification-gatekeeper",
+      "tools": ["inherited"],
+      "authority": "inherited-unverified",
+      "decision": "review-only"
+    }
+  ],
+  "mcp": [
+    {
+      "source": ".mcp.json",
+      "name": "supabase",
+      "type": "http",
+      "url": "https://mcp.supabase.com/mcp",
+      "decision": "blocked-pending-owner-review",
+      "risk": "provider-auth-and-tool-grants-inherited; no-project-or-read-only-restriction-declared"
+    },
+    {
+      "source": ".mcp.json",
+      "name": "context7",
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp"],
+      "decision": "blocked-pending-owner-review",
+      "risk": "unpinned-package-executes-as-launcher-user; transitive-egress-not-declared"
+    },
+    {
+      "source": ".codex/config.toml",
+      "name": "supabase",
+      "type": "http",
+      "url": "https://mcp.supabase.com/mcp",
+      "decision": "blocked-pending-owner-review",
+      "risk": "provider-auth-and-tool-grants-inherited; no-project-or-read-only-restriction-declared"
+    },
+    {
+      "source": ".codex/config.toml",
+      "name": "context7",
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp"],
+      "decision": "blocked-pending-owner-review",
+      "risk": "unpinned-package-executes-as-launcher-user; transitive-egress-not-declared"
+    }
+  ],
+  "runners": [
+    {
+      "id": "local-actions",
+      "sources": [
+        "scripts/ops/local-actions-runner.sh",
+        "scripts/ops/runner/Dockerfile",
+        "docs/ops/LOCAL_ACTIONS_RUNNER.md"
+      ],
+      "tools": ["docker", "colima", "gh", "job-shell"],
+      "mounts": [
+        {
+          "source": "bp-ci-vm:/var/run/docker.sock",
+          "target": "/var/run/docker.sock",
+          "access": "rw"
+        },
+        {
+          "source": "bp-ci-vm:${jobdir}",
+          "target": "${jobdir}",
+          "access": "rw"
+        },
+        {
+          "source": "bp-ci-vm:${BASE}",
+          "target": "${BASE}",
+          "access": "rw"
+        }
+      ],
+      "outbound": {
+        "mode": "unrestricted-vm-host-network",
+        "destinations": [
+          "https://github.com/MILTONADINA/BrightPath",
+          "https://api.github.com",
+          "job-selected-network"
+        ],
+        "enforcement": "no destination allowlist; --network host is the VM network, not Mac loopback isolation"
+      },
+      "boundary": {
+        "hostShares": "none-required-by-supervisor; live-mount-table-unobserved",
+        "productionCredentials": "forbidden; repository-settings-unobserved",
+        "untrustedJobs": "forbidden; private-repository-settings-unobserved",
+        "slotIsolation": "none-against-docker-socket; root-equivalent-inside-shared-vm",
+        "custody": "host-gh-admin-credential; one-hour-registration-token-exposed-to-sibling-socket-holders"
+      },
+      "residuals": [
+        "vm-root-and-sibling-artifact-tampering",
+        "registration-token-theft",
+        "mac-lan-reachability-unmeasured",
+        "job-created-vm-resources-persist"
+      ],
+      "decision": "review-only"
+    },
+    {
+      "id": "loop-graph",
+      "sources": [
+        "scripts/loop-graph/nodes.mjs",
+        "scripts/loop-graph/run.mjs",
+        "scripts/loop-graph/README.md"
+      ],
+      "tools": ["codex exec", "gate-subprocesses"],
+      "mounts": [
+        {
+          "source": "checkout",
+          "target": "repoRoot",
+          "access": "workspace-write-for-confirmed-fixers"
+        }
+      ],
+      "outbound": {
+        "mode": "inherited-unverified",
+        "destinations": [
+          "cli-provider-selected-at-launch",
+          "inherited-mcp-and-gate-network"
+        ],
+        "enforcement": "read-only/workspace-write sandbox arguments are not an independently proved egress boundary"
+      },
+      "boundary": {
+        "hostShares": "host-checkout; no-vm-boundary-declared",
+        "productionCredentials": "forbidden; process.env-inherited",
+        "untrustedJobs": "forbidden; findings-and-repository-text-are-untrusted-input",
+        "slotIsolation": "fixers-serialized; no-process-security-isolation-proved",
+        "custody": "launcher-user-and-cli-provider-auth-unobserved"
+      },
+      "residuals": [
+        "ambient-environment-inheritance",
+        "prompt-injection",
+        "cli-global-configuration-unreviewed"
+      ],
+      "decision": "review-only"
+    },
+    {
+      "id": "canonical-backend",
+      "sources": ["scripts/canonical-backend-verification.mjs"],
+      "tools": ["docker", "npm ci", "prisma generate", "jest --maxWorkers=2"],
+      "mounts": [
+        {
+          "source": "checkout/backend",
+          "target": "/app",
+          "access": "rw"
+        },
+        {
+          "source": "owned-empty-profile",
+          "target": "/app/.env",
+          "access": "ro"
+        },
+        {
+          "source": "anonymous-volume",
+          "target": "/app/node_modules",
+          "access": "rw"
+        },
+        {
+          "source": "named-volume:bp_npmcache",
+          "target": "/root/.npm",
+          "access": "rw"
+        }
+      ],
+      "outbound": {
+        "mode": "docker-default-network",
+        "destinations": ["npm-registry-and-install-selected-destinations"],
+        "enforcement": "env -i clears application environment; it does not restrict network or install scripts"
+      },
+      "boundary": {
+        "hostShares": "backend-only-bind; docker-daemon-authority-is-launcher-owned",
+        "productionCredentials": "forbidden; application-env-cleared-and-dotenv-masked",
+        "untrustedJobs": "forbidden; package-lifecycle-code-is-executable",
+        "slotIsolation": "anonymous-dependencies; shared-npm-cache-and-backend-bind-remain",
+        "custody": "launcher-docker-access; node:24-tag-not-digest-pinned"
+      },
+      "residuals": [
+        "mutable-node-image-tag",
+        "writable-backend-bind",
+        "shared-npm-cache",
+        "unrestricted-install-egress"
+      ],
+      "decision": "review-only"
+    },
+    {
+      "id": "edge-tests",
+      "sources": ["scripts/test-edge-functions.sh", ".deno-version"],
+      "tools": ["deno test --frozen --no-prompt --node-modules-dir=none"],
+      "mounts": [
+        {
+          "source": "runner-allowed_reads",
+          "target": "deno-read-allowlist",
+          "access": "ro"
+        },
+        {
+          "source": "owned-test_tmp",
+          "target": "deno-write-allowlist",
+          "access": "rw"
+        }
+      ],
+      "outbound": {
+        "mode": "no-test-net-permission; module-fetch-separate",
+        "destinations": ["locked-module-resolution"],
+        "enforcement": "no --allow-net or --allow-run; Deno module acquisition is not covered by test net permission"
+      },
+      "boundary": {
+        "hostShares": "explicit-source-read-list-and-owned-temp-only",
+        "productionCredentials": "forbidden; env -i and named-synthetic-test-env",
+        "untrustedJobs": "forbidden; frozen-lock-does-not-prove-package-safety",
+        "slotIsolation": "owned-cache-and-temp; no-container-boundary-claimed",
+        "custody": "launcher-deno-binary-and-os-are-trusted"
+      },
+      "residuals": [
+        "module-fetch-egress-unmeasured",
+        "no-check-type-resolution-residual"
+      ],
+      "decision": "review-only"
+    }
+  ]
+}

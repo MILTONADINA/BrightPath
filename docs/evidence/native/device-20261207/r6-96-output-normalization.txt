@@ -1,0 +1,7 @@
+COMMAND: python3 docs/evidence/native/device-20261207/r6-normalize-outputs.py
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+OWNED_PID: 64349
+OUTPUT_NORMALIZATION: 27 text captures trimmed; exact pre-normalization bytes and SHA-256 retained in r6-output-whitespace-originals.json.
+OUTPUT_NORMALIZATION: command headers, values, line order and result/exit records are unchanged; no checker floor was weakened.
+
+RESULT: r6-96-output-normalization exit_code=0 timed_out=false

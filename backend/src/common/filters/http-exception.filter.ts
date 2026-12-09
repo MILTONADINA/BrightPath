@@ -34,6 +34,8 @@ import {
 } from '../ux/ux-error-recovery.helper';
 import { fallbackCodeForStatus } from './side-state-code.helper';
 import { isExplicitDevelopmentOrTest } from '../runtime-environment';
+import { requestMachineClass } from '../machine-route.helper';
+import { answerMachineRefusal } from '../machine-refusal.helper';
 import {
   resolveApiReplayException,
   withholdResendInstruction,
@@ -64,6 +66,20 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();
+    if (
+      requestMachineClass(request) &&
+      raw instanceof HttpException &&
+      raw.getStatus() < 500 &&
+      raw.getStatus() !== 409 &&
+      raw.getStatus() !== 429
+    ) {
+      // Status class only; no credentials, payload, path or private identifiers.
+      const correlationId = answerMachineRefusal(response);
+      this.logger.warn(
+        `machine_request_refused correlation_id=${correlationId}`,
+      );
+      return;
+    }
     // BPB-API-REPLAY FR-010: a declared replay route never answers a possible
     // effect with a generic gateway failure or a resend instruction.
     // SCALE-5 (INV-SCALE-004): a saturated pool sheds with 503 + Retry-After

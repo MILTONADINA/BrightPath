@@ -1,0 +1,15 @@
+$ (cd /Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207 && node --test --test-concurrency=1 supabase/migrations/tests/bff_session_stale_handle.test.mjs)
+✔ AUTH-028: a rotated (stale) handle never authenticates the live session (5752.092542ms)
+✔ AUTH-028: a rotated (stale) handle can never claim a refresh (3079.386375ms)
+✔ AUTH-028: a stale handle is a revocation-only locator for its own session (BFF_SESSION_STORAGE_SPEC) (2330.135833ms)
+✔ AUTH-030: measured growth - each wrong-password attempt leaves one unconsumed login-attempt row (2229.862458ms)
+✔ AUTH-030: measured growth - bff_create_session applies no per-user live-session cap (2313.694667ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 16384.11175
+EXIT_CODE=0

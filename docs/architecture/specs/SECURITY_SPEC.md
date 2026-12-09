@@ -161,11 +161,21 @@ The web portal target is cookie-authenticated under
 required** for every unsafe portal request. The browser sends only an opaque
 host-only session cookie, while the backend requires all of:
 
-- a same-origin `/api` route and exact allowed `Origin`;
+- a same-origin `/api` route and exact allowed `Origin` (ADR-005 decision 5,
+  `INV-SEC-142`: generate Vercel routing from deployment-day `BACKEND_ORIGIN`
+  before config ingestion, API before SPA, `/api/v1` preserved, canonical
+  header policy unchanged);
 - valid Fetch Metadata for the intended navigation/request class;
 - a session-bound, unpredictable CSRF value in a custom header;
 - an explicit non-wildcard credentialed-CORS policy; and
 - rejection of ambiguous cookie-plus-Bearer credentials.
+
+SEC-039 / ADR-005 decision 8 and AUTH-WEB-AC-011 apply this custody rule to
+every web authentication flow: no authentication, session or support-elevation
+credential in browser-readable storage, response bodies or readable cookies.
+Support authority belongs to the durable BFF session, never a page-attached
+header. Non-credential display state cannot authorize a copied session. Native
+contracts remain separate and cannot redeem web-only elevation identifiers.
 
 The portal's current `localStorage`-persisted Supabase session is a documented
 non-conformance, not evidence that the API can remain JWT-only. The BFF may not
@@ -202,6 +212,19 @@ credentials, opaque IDs, filenames, serialized contracts and evidence bytes
 must never be silently rewritten before verification; validate or reject them.
 Logs, error details and exports apply their own sink-specific encoding and
 redaction.
+
+### Machine credential intake (SEC-055 / SEC-056 / SEC-057)
+
+`INV-SEC-143` governs the closed metadata-derived machine-route catalogue.
+The user-session/BFF resolver never claims a credential on those routes.
+This is not `@Public` or release admission: every route retains its own
+authenticator and all release, operation and resource predicates.
+
+| Feature contract | Boundary acceptance criterion | Regression proof |
+| --- | --- | --- |
+| Scheduled jobs and identity hooks | The configured bearer reaches an enabled handler through the production global chain; wrong, absent, duplicate, cookie and valid user-JWT credentials do not. Disabled operations stay disabled. | `backend/src/common/guards/machine-routes.http.spec.ts` |
+| Feature 55 FR-002/003, feature 09 FR-013, feature 72 FR-003 | Provider-owned Bearer headers never invoke user-session verification. Wire authentication/intake refusals project internal reason codes to the registered fixed-size 401 `AUTH.MACHINE.REFUSED`; provider constant ACKs, verified conflicts, rate limits and internal retry failures retain their contracts. | `backend/src/common/guards/machine-routes.http.spec.ts` |
+| Feature 86 FR-009 / US-86.8 | The attendance adapter authenticates the capped exact raw bytes before JSON or DTO validation; absent/unknown adapters give the same machine refusal and never create presence. | `backend/src/common/guards/machine-routes.http.spec.ts`; `backend/src/attendance/tertiary-feature-phone.service.spec.ts` |
 
 ### 1.5 Idempotency Keys
 

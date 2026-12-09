@@ -1,4 +1,5 @@
 import { useToast } from "@/hooks/useToast";
+import { createPdfUrl, createArchiveUrl } from '@/lib/exports/portal-export';
 import { pdfGenerator } from "@/lib/pdf/pdf-generator";
 import type { ReportCardSections } from "@/lib/pdf/pdf-generator";
 import { downloadFile } from "@/lib/utils/download";
@@ -16,9 +17,9 @@ export function usePDFGeneration() {
 
     try {
       const blob = await pdfGenerator.generateReportCard(studentId, termId);
-      const url = window.URL.createObjectURL(blob);
+      const url = createPdfUrl(blob);
       downloadFile(url, `report-card-${studentId}-${termId}.pdf`);
-      window.URL.revokeObjectURL(url);
+      URL.revokeObjectURL(url);
 
       toast({
         title: "Report Generated",
@@ -42,9 +43,9 @@ export function usePDFGeneration() {
       });
 
       const blob = await pdfGenerator.generateInvoice(invoiceId);
-      const url = window.URL.createObjectURL(blob);
+      const url = createPdfUrl(blob);
       downloadFile(url, `invoice-${invoiceId}.pdf`);
-      window.URL.revokeObjectURL(url);
+      URL.revokeObjectURL(url);
 
       toast({
         title: "Invoice Generated",
@@ -67,9 +68,9 @@ export function usePDFGeneration() {
       });
 
       const blob = await pdfGenerator.generateTimetable(classId, options?.orientation);
-      const url = window.URL.createObjectURL(blob);
+      const url = createPdfUrl(blob);
       downloadFile(url, `timetable-${classId}.pdf`);
-      window.URL.revokeObjectURL(url);
+      URL.revokeObjectURL(url);
 
       toast({
         title: "Timetable Generated",
@@ -118,9 +119,9 @@ export function usePDFGeneration() {
       });
 
       const blob = await pdfGenerator.generateTranscript(studentId);
-      const url = window.URL.createObjectURL(blob);
+      const url = createPdfUrl(blob);
       downloadFile(url, `transcript-${studentId}.pdf`);
-      window.URL.revokeObjectURL(url);
+      URL.revokeObjectURL(url);
 
       toast({
         title: "Transcript Generated",
@@ -171,9 +172,9 @@ export function usePDFGeneration() {
 
       // Generate and download zip
       const zipBlob = await zip.generateAsync({ type: 'blob' });
-      const url = window.URL.createObjectURL(zipBlob);
+      const url = createArchiveUrl(zipBlob);
       downloadFile(url, `report-cards-class-${classId}.zip`);
-      window.URL.revokeObjectURL(url);
+      URL.revokeObjectURL(url);
 
       toast({
         title: "Reports Generated",

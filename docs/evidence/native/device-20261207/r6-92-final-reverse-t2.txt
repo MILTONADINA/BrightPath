@@ -1,0 +1,6 @@
+COMMAND: adb -s DRGGAM2872506159 reverse --list
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+OWNED_PID: 28871
+
+
+RESULT: r6-92-final-reverse-t2 exit_code=0 timed_out=false

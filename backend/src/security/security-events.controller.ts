@@ -19,6 +19,7 @@ import {
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { SecurityService } from './security.service';
+import { auditReadOrganizationScope } from '../audit/audit-school-scope.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -95,6 +96,7 @@ export class SecurityEventsController {
     return this.securityService.fetchAuditLogs(
       requireTenantId(req.user?.tenant_id),
       query,
+      auditReadOrganizationScope(req),
     );
   }
 }

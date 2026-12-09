@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
 const require = createRequire(import.meta.url);
@@ -117,6 +119,44 @@ test('all backend build entry points and the local mirror invoke the verifier', 
     gates,
     /node_test_floor 'backend build artifact completeness' scripts\/backend-build-artifact\.test\.mjs 6/,
   );
+});
+
+// Gate [17] compiles decorators with importHelpers, and its BFF subprocess
+// deliberately clears NODE_PATH. A transitive/hoisted tslib is not sufficient.
+test('backend decorator helpers are a locked direct runtime dependency without ambient resolution', () => {
+  const backendPackage = JSON.parse(
+    readFileSync(new URL('../backend/package.json', import.meta.url), 'utf8'),
+  );
+  const backendLock = JSON.parse(
+    readFileSync(
+      new URL('../backend/package-lock.json', import.meta.url),
+      'utf8',
+    ),
+  );
+
+  assert.equal(
+    typeof backendPackage.dependencies.tslib,
+    'string',
+    'backend must declare tslib directly for importHelpers',
+  );
+  assert.equal(
+    backendLock.packages[''].dependencies.tslib,
+    backendPackage.dependencies.tslib,
+  );
+
+  const result = spawnSync(
+    process.execPath,
+    [
+      '-e',
+      "const assert = require('node:assert/strict'); const tslib = require('tslib'); assert.equal(typeof tslib.__decorate, 'function'); assert.equal(typeof tslib.__metadata, 'function');",
+    ],
+    {
+      cwd: fileURLToPath(new URL('../backend/', import.meta.url)),
+      env: {},
+      encoding: 'utf8',
+    },
+  );
+  assert.equal(result.status, 0, result.stderr);
 });
 
 test('the local test-floor helper is executable before its first invocation', () => {

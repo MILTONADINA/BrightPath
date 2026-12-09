@@ -248,6 +248,7 @@ describe('SettingsController', () => {
       expect(mockSettingsService.findSecurityAuditLogs).toHaveBeenCalledWith(
         'tenant-1',
         50,
+        undefined,
       );
     });
 
@@ -258,6 +259,7 @@ describe('SettingsController', () => {
       expect(mockSettingsService.findSecurityAuditLogs).toHaveBeenCalledWith(
         'tenant-1',
         100,
+        undefined,
       );
     });
   });
@@ -271,6 +273,7 @@ describe('SettingsController', () => {
       expect(mockSettingsService.findAuditLogs).toHaveBeenCalledWith(
         'tenant-1',
         query,
+        undefined,
       );
     });
   });
@@ -433,6 +436,7 @@ describe('SettingsController', () => {
       expect(mockSettingsService.findSecurityAuditLogs).toHaveBeenCalledWith(
         't1',
         50,
+        undefined,
       );
     });
   });
@@ -455,6 +459,7 @@ describe('SettingsController', () => {
       expect(mockSettingsService.findAuditLogs).toHaveBeenCalledWith(
         't1',
         query,
+        undefined,
       );
     });
   });
@@ -633,6 +638,7 @@ describe('SettingsController', () => {
       expect(mockSettingsService.findSecurityAuditLogs).toHaveBeenCalledWith(
         'tenant-1',
         50,
+        undefined,
       );
     });
 
@@ -643,6 +649,7 @@ describe('SettingsController', () => {
       expect(mockSettingsService.findSecurityAuditLogs).toHaveBeenCalledWith(
         'tenant-1',
         100,
+        undefined,
       );
     });
 
@@ -653,6 +660,7 @@ describe('SettingsController', () => {
       expect(mockSettingsService.findSecurityAuditLogs).toHaveBeenCalledWith(
         'tenant-1',
         100,
+        undefined,
       );
     });
   });
@@ -669,6 +677,7 @@ describe('SettingsController', () => {
       expect(mockSettingsService.findAuditLogs).toHaveBeenCalledWith(
         'tenant-1',
         query,
+        undefined,
       );
     });
 
@@ -679,6 +688,7 @@ describe('SettingsController', () => {
       expect(mockSettingsService.findAuditLogs).toHaveBeenCalledWith(
         'tenant-1',
         {},
+        undefined,
       );
     });
   });

@@ -1,0 +1,20 @@
+COMMAND: python3 docs/evidence/native/device-20261207/r6-validate.py
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+OWNED_PID: 69497
+COMMANDS: 94 raw logs match exact command/cwd/PID/exit records; no credential-shaped JWT printed.
+OUTPUT FORMAT: 27 normalized text captures exactly reconstruct from the SHA-256-checked pre-normalization archive; values and exit records preserved.
+GENERATION: both pinned canonical generators exited 0; no tracked Flutter/SDK drift.
+INVENTORY: 22 source-bound closing rules and per-command dispositions checked; historical report preserved.
+D4 SUBSET: exit 0; real KeyInfo reports secure_hardware_unspecified, not an invented StrongBox/TEE classification.
+CUSTODY SUBSETS: D1 login/restart/logout, D5 same-UID, D6 A/B/A and D2 recovery exited 0; intentional D2 kill exited 79, not PASS.
+FLOWS: attendance, grade_entry and offline_sync each exceeded the 600-second bound; exit 124; No tests ran.
+FINDING: D2 and D6 retain one synthetic A intent but report o10_delivered=false; full delivery closing rules are not satisfied.
+STORE: rejected error-text sidecars; corrected size-checked probe inspects one encrypted debug database, with two absent sidecars; not full ADR-011 closure.
+PROFILE OBSERVATION: kernel RSS high-water 184696 kB; Activity WaitTime 82148 ms with UNKNOWN launch state and no TotalTime; not usable-screen latency.
+NETWORK BLOCKER: app reports Failed host lookup: 'bp-staging-b.localhost'; no TLS override, real sign-in/50-learner result, adverse-network or budget PASS.
+CLEANUP: final serial state device; BrightPath package list empty; adb reverse list empty (each exit 0).
+SCOPE: evidence-only changes; no tracked product, generated-source, lockfile or threshold change.
+REPORT: docs/evidence/native/device-android-nokia-6-1-plus-20261207.md
+VALIDATION: evidence consistency PASS; not release approval or full ADR/roadmap closure.
+
+RESULT: r6-97-final-evidence-validation exit_code=0 timed_out=false

@@ -747,15 +747,19 @@ describe('SettingsService', () => {
     it('applies tenant and audit filters before pagination', async () => {
       mockPrismaService.audit_logs.findMany.mockResolvedValue([]);
 
-      await service.findAuditLogs('tenant-1', {
-        action: 'delete',
-        entity_type: 'invoice',
-        user_id: '11111111-1111-4111-8111-111111111111',
-        dateFrom: '2026-07-01',
-        dateTo: '2026-07-31',
-        limit: 25,
-        page: 2,
-      });
+      await service.findAuditLogs(
+        'tenant-1',
+        {
+          action: 'delete',
+          entity_type: 'invoice',
+          user_id: '11111111-1111-4111-8111-111111111111',
+          dateFrom: '2026-07-01',
+          dateTo: '2026-07-31',
+          limit: 25,
+          page: 2,
+        },
+        { tenantWide: true, organizationIds: [] },
+      );
 
       expect(mockPrismaService.audit_logs.findMany).toHaveBeenCalledWith({
         where: {

@@ -1,4 +1,4 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { RolesGuard } from '../auth/roles.guard';
 import { SchoolCapabilityGuard } from '../auth/role-grants/school-capability.guard';
 import { SecurityWriteService } from './security-write.service';
@@ -82,20 +82,20 @@ describe('OWNER-GRANT-001 BP-SESSION-REVOKE-001 named-principal session revocati
     );
   });
 
-  it('OWNER-GRANT-001 BP-SESSION-REVOKE-001 a person at a sibling school, or with no school, is refused and nothing is revoked', async () => {
+  it('OWNER-GRANT-001 BP-SESSION-REVOKE-001 a person at a sibling school, or with no school, is refused with the same opaque not-found as a missing user and nothing is revoked', async () => {
     await expect(
       controllerWith(SIBLING).controller.revokeAll(req([SCHOOL]), 'target'),
-    ).rejects.toBeInstanceOf(ForbiddenException);
+    ).rejects.toBeInstanceOf(NotFoundException);
     await expect(
       controllerWith(null).controller.revokeAll(req([SCHOOL]), 'target'),
-    ).rejects.toBeInstanceOf(ForbiddenException);
+    ).rejects.toBeInstanceOf(NotFoundException);
     expect(revokeAllUserSessions).not.toHaveBeenCalled();
   });
 
   it('OWNER-GRANT-001 BP-SESSION-REVOKE-001 a request without a granted scope is refused (no scope never means tenant-wide)', async () => {
     await expect(
       controllerWith(SCHOOL).controller.revokeAll(req(undefined), 'target'),
-    ).rejects.toBeInstanceOf(ForbiddenException);
+    ).rejects.toBeInstanceOf(NotFoundException);
     expect(revokeAllUserSessions).not.toHaveBeenCalled();
   });
 

@@ -1,7 +1,7 @@
 /**
  * Dashboard Routes Accessibility Tests
  * Tests critical dashboard routes for WCAG 2.2 AA compliance
- * 
+ *
  * NOTE: Uses real implementations (no mocks) for production readiness
  */
 
@@ -41,11 +41,9 @@ const renderWithProviders = (component: React.ReactElement) => {
       <CssBaseline />
       <ReduxProvider store={store}>
         <QueryClientProvider client={queryClient}>
-          <ThemeProvider defaultTheme="system" storageKey="test-theme">
+          <ThemeProvider defaultTheme="system" storageKey="school-hub-theme">
             <BrowserRouter>
-              <AuthProvider>
-                {component}
-              </AuthProvider>
+              <AuthProvider>{component}</AuthProvider>
             </BrowserRouter>
           </ThemeProvider>
         </QueryClientProvider>
@@ -74,7 +72,7 @@ describe('Dashboard Routes Accessibility Tests', () => {
       const { container } = renderWithProviders(<Students />);
 
       // Wait for component to fully render
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
 
       const results = await axe(container, {
         // Disable color-contrast: jsdom doesn't compute styles accurately
@@ -86,12 +84,12 @@ describe('Dashboard Routes Accessibility Tests', () => {
       const criticalViolations = results.violations.filter(
         (v: AxeViolation) => v.impact === 'critical'
       );
-      
+
       // Log violations for debugging if any exist
       if (criticalViolations.length > 0) {
         console.log('Critical a11y violations:', JSON.stringify(criticalViolations, null, 2));
       }
-      
+
       expect(criticalViolations.length).toBe(0);
     }, 60000); // Increased timeout for axe-core analysis
 
@@ -102,7 +100,7 @@ describe('Dashboard Routes Accessibility Tests', () => {
 
       const results = await axe(container, {
         rules: {
-          'label': { enabled: true },
+          label: { enabled: true },
           'color-contrast': { enabled: true },
         },
       });
@@ -150,16 +148,32 @@ describe('Dashboard Routes Accessibility Tests', () => {
 
       // Log violations for debugging
       if (criticalViolations.length > 0) {
-        console.log('Staff page critical violations:', JSON.stringify(criticalViolations.map((v: { id: string; impact: string; description: string; nodes: { target: string; html?: string; failureSummary: string }[] }) => ({
-          id: v.id,
-          impact: v.impact,
-          description: v.description,
-          nodes: v.nodes.map((n: { target: string; html?: string; failureSummary: string }) => ({
-            target: n.target,
-            html: n.html?.substring(0, 200),
-            failureSummary: n.failureSummary
-          }))
-        })), null, 2));
+        console.log(
+          'Staff page critical violations:',
+          JSON.stringify(
+            criticalViolations.map(
+              (v: {
+                id: string;
+                impact: string;
+                description: string;
+                nodes: { target: string; html?: string; failureSummary: string }[];
+              }) => ({
+                id: v.id,
+                impact: v.impact,
+                description: v.description,
+                nodes: v.nodes.map(
+                  (n: { target: string; html?: string; failureSummary: string }) => ({
+                    target: n.target,
+                    html: n.html?.substring(0, 200),
+                    failureSummary: n.failureSummary,
+                  })
+                ),
+              })
+            ),
+            null,
+            2
+          )
+        );
       }
 
       expect(criticalViolations.length).toBe(0);
@@ -170,17 +184,12 @@ describe('Dashboard Routes Accessibility Tests', () => {
     it('should have accessible form inputs', async () => {
       const { TextField } = await import('@/components/forms/TextField');
       const { container } = renderWithTheme(
-        <TextField
-          id="test-input"
-          label="Test Input"
-          placeholder="Enter text"
-          required
-        />
+        <TextField id="test-input" label="Test Input" placeholder="Enter text" required />
       );
 
       const results = await axe(container, {
         rules: {
-          'label': { enabled: true },
+          label: { enabled: true },
         },
       });
 
@@ -190,11 +199,7 @@ describe('Dashboard Routes Accessibility Tests', () => {
     it('should announce form errors to screen readers', async () => {
       const { TextField } = await import('@/components/forms/TextField');
       const { container } = renderWithTheme(
-        <TextField
-          id="test-input-error"
-          label="Test Input"
-          error="This field is required"
-        />
+        <TextField id="test-input-error" label="Test Input" error="This field is required" />
       );
 
       const results = await axe(container, {
@@ -210,7 +215,8 @@ describe('Dashboard Routes Accessibility Tests', () => {
 
   describe('Tables accessibility', () => {
     it('should have accessible table structure', async () => {
-      const { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } = await import('@/components/ui/table');
+      const { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } =
+        await import('@/components/ui/table');
 
       const { container } = renderWithTheme(
         <Table role="table" aria-label="Test table">
@@ -239,4 +245,3 @@ describe('Dashboard Routes Accessibility Tests', () => {
     });
   });
 });
-

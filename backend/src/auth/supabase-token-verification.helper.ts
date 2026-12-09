@@ -4,6 +4,7 @@ import { decode, verify, type JwtPayload } from 'jsonwebtoken';
 
 import { supabaseJwksCache } from './supabase-jwks.helper';
 import { admittedLegacyHs256Secret } from './jwks-validation-flag.helper';
+import { requestMachineClass } from '../common/machine-route.helper';
 
 /**
  * The clock tolerance, in seconds, applied when a provider token is verified.
@@ -152,6 +153,8 @@ async function decideBearer(request: {
 export function verifyRequestBearer(request: {
   headers?: unknown;
 }): Promise<BearerOutcome> {
+  if (requestMachineClass(request))
+    return Promise.resolve({ status: 'absent' });
   let outcome = outcomes.get(request);
   if (!outcome) {
     outcome = decideBearer(request);

@@ -365,6 +365,10 @@ else
 fi
 node_test_floor 'backend build retention clean-input acceptance' scripts/backend-build-receipt.test.mjs 27
 [ $? -ne 0 ] && fail=1
+echo "     INV-SEC-102: the emitted production AuthModule has no dev assign-role route."
+NODE_ENV=production AUTH_DEV_ROLE_ROUTE_ENABLED=true SWAGGER_EXPORT=false \
+  node backend/scripts/auth-dev-production-route-proof.mjs
+[ $? -ne 0 ] && fail=1
 node_test_floor 'backend build artifact completeness' scripts/backend-build-artifact.test.mjs 6
 [ $? -ne 0 ] && fail=1
 echo "     G2.2 INV-AUTHZ-028: the build rejects a missing/duplicate/orphan operation against the"
@@ -374,6 +378,11 @@ node_test_floor 'backend build operation catalogue' scripts/backend-build-catalo
 echo "     ADR-007 LB-06-F15: the built backend emits the release artifact module the"
 echo "     observation measures, and a route/OpenAPI set that differs from the allowlist fails."
 node_test_floor 'release artifact build emission' scripts/release-artifact-build.test.mjs 6
+[ $? -ne 0 ] && fail=1
+echo "     INV-AUTHZ-090 / INV-VERIFY-118: hosted bootstrap is one-time and public release-root inputs match shipped bytes."
+node_test_floor 'hosted operator bootstrap hostile cases' scripts/hosted-operator-bootstrap.test.mjs 7
+[ $? -ne 0 ] && fail=1
+node_test_floor 'hosted release-root production boot and shipping' scripts/hosted-release-shipping.test.mjs 4
 [ $? -ne 0 ] && fail=1
 echo "     INV-AUTHZ-047 / ADR-007 AC-006 (gate [6]): the pre-principal response proof is produced"
 echo "     only from the built artifact, and a leaked userId, a missing subject key or another"
@@ -410,6 +419,11 @@ node_test_floor 'edge and control-plane catalogue rows' scripts/edge-control-pla
 [ $? -ne 0 ] && fail=1
 echo "     The selftest proves each row-84c detector fires on hostile temp-dir files before the real tree is read."
 node scripts/check-edge-control-plane-rows.mjs --selftest && node scripts/check-edge-control-plane-rows.mjs
+[ $? -ne 0 ] && fail=1
+echo "     INV-SEC-145 / CTO-EDGE-V1-001: no enabled first-release operation may call an Edge Function."
+node_test_floor 'first-release no-Edge source guard' scripts/check-first-release-no-edge.test.mjs 5
+[ $? -ne 0 ] && fail=1
+node scripts/check-first-release-no-edge.mjs
 [ $? -ne 0 ] && fail=1
 echo "     G2.1: an unmapped route outside backend/release-catalogue-unmapped.baseline fails, and a"
 echo "     baseline row that is no longer unmapped fails (the baseline only shrinks)."
@@ -475,6 +489,9 @@ sh scripts/semgrep-invariants-ratchet.sh --selftest && bash scripts/semgrep-inva
 [ $? -ne 0 ] && fail=1
 node scripts/check-direct-db-calls.mjs --selftest \
   && node scripts/check-direct-db-calls.mjs
+[ $? -ne 0 ] && fail=1
+node --test scripts/check-portal-csv-encoding.test.mjs \
+  && node scripts/check-portal-csv-encoding.mjs
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[9] Portal compilation and production module-linkage gates."
@@ -945,6 +962,13 @@ if ! node scripts/migration-credential-scan.mjs supabase/migrations; then
 else echo "PASS"; fi
 
 hr; echo "[17] All migration semantic regression suites."
+# INV-TENANCY-027: whole-chain PostgreSQL profile binding and real writer flows.
+if ! node scripts/run-w2-01a-r10-postgres.mjs; then
+  fail=1
+fi
+node_test_floor 'migration gate requires the provisioning custody regression (INV-TENANCY-027)' \
+  scripts/provisioning-custody-wiring.test.mjs 1
+[ $? -ne 0 ] && fail=1
 # The glob automatically includes every migration test file, while the runner
 # also pins the current filenames and minimum counts. Deleting, emptying, or
 # failing a suite must therefore turn this all-PR gate red.
@@ -1426,6 +1450,11 @@ if [ -n "$tenancy013_missing" ]; then
 fi
 echo "     INV-CONTRACT-033: the exact-GET health-probe throttling exemption is proven by"
 echo "     app-throttler.guard.spec.ts, which runs only in the canonical backend run (not here)."
+echo "     INV-SEC-143: machine-routes.http.spec.ts exercises the real AppModule global chain."
+if [ ! -f backend/src/common/guards/machine-routes.http.spec.ts ]; then
+  echo "FAIL: missing backend/src/common/guards/machine-routes.http.spec.ts (INV-SEC-143)"
+  fail=1
+fi
 # Uses a fake Docker binary and temporary Git repositories. It proves live
 # environment values cannot reach the canonical container and that HEAD,
 # staged/unstaged tracked changes, missing Jest summaries, low coverage, and a
@@ -1472,7 +1501,10 @@ hr; echo "[29] Portal CSP is singular, profile-driven, and not broadly widened (
 node scripts/check-portal-csp.mjs --selftest && node scripts/check-portal-csp.mjs
 [ $? -ne 0 ] && fail=1
 node_test_floor 'portal CSP single layer and profile-driven target (INV-SEC-002)' \
-  scripts/fr-010-portal-csp-single-layer.test.mjs 12
+  scripts/fr-010-portal-csp-single-layer.test.mjs 17
+[ $? -ne 0 ] && fail=1
+node_test_floor 'portal Vercel same-origin routing and header parity (INV-SEC-142)' \
+  scripts/portal-vercel-routing.test.mjs 9
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[30] Verification workflows are wired and fail closed."
@@ -1552,7 +1584,6 @@ PORTAL_SECURITY_BUILD_OUT=$(env \
   NODE_ENV=production \
   NO_COLOR=1 \
   FORCE_COLOR=0 \
-  VITE_API_URL=http://127.0.0.1:1/api/v1 \
   VITE_API_BASE_URL=http://127.0.0.1:1/api/v1 \
   VITE_SUPABASE_URL=http://127.0.0.1:54321 \
   VITE_SUPABASE_PUBLISHABLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing \
@@ -1601,7 +1632,6 @@ else
       E2E_STUDENT_PASSWORD= \
       E2E_FINANCE_EMAIL= \
       E2E_FINANCE_PASSWORD= \
-      VITE_API_URL=http://127.0.0.1:1/api/v1 \
       VITE_API_BASE_URL=http://127.0.0.1:1/api/v1 \
       VITE_SUPABASE_URL=http://127.0.0.1:54321 \
       VITE_SUPABASE_PUBLISHABLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing \
@@ -2145,7 +2175,10 @@ node_test_floor 'privileged runner-placement rule zero-job floor and local-runne
   scripts/privileged-runner-rule.test.mjs 42
 [ $? -ne 0 ] && fail=1
 node_test_floor 'governance bootstrap source and required-context hostile cases' \
-  scripts/check-governance-bootstrap-source.test.mjs 30
+  scripts/check-governance-bootstrap-source.test.mjs 34
+[ $? -ne 0 ] && fail=1
+node_test_floor 'agent and runner permission inventory current with hostile declarations refused' \
+  scripts/agent-runner-permissions.test.mjs 11
 [ $? -ne 0 ] && fail=1
 node scripts/check-governance-bootstrap-source.mjs --selftest
 [ $? -ne 0 ] && fail=1
@@ -2248,6 +2281,8 @@ for selfhost_f in $selfhost_files; do
     deploy/selfhost/tests/release-authority-preflight.test.mjs) ;; # ADR-007 RELEASE-AUTH-AC-012, floor below
     deploy/selfhost/tests/backup-restore.test.mjs) ;; # P6 restore proof, disposable db container below
     deploy/selfhost/tests/edge-functions-profile.test.mjs) ;; # optional edge runtime profile, floor below
+    deploy/selfhost/tests/image-pins.test.mjs) ;; # F02 immutable inputs and source-discovery regressions, floor below
+    deploy/selfhost/tests/file-bucket-bootstrap.test.mjs) ;; # INV-STORAGE-030, floor below
     *) echo "FAIL: $selfhost_f is not run by gate [71]; add it with its literal path."; fail=1 ;;
   esac
 done
@@ -2260,6 +2295,12 @@ node_test_floor 'staging release root generator (INV-AUTHZ-045)' deploy/selfhost
 node_test_floor 'release-authority read-only preflight refuses without boot material (ADR-007 AC-012)' deploy/selfhost/tests/release-authority-preflight.test.mjs 1
 [ $? -ne 0 ] && fail=1
 node_test_floor 'optional edge runtime profile: off by default, internal network only, pinned, read-only' deploy/selfhost/tests/edge-functions-profile.test.mjs 6
+[ $? -ne 0 ] && fail=1
+node_test_floor 'self-host immutable image pins and source discovery' deploy/selfhost/tests/image-pins.test.mjs 10
+[ $? -ne 0 ] && fail=1
+node_test_floor 'private bucket bootstrap planning and refusal probes (INV-STORAGE-030)' deploy/selfhost/tests/file-bucket-bootstrap.test.mjs 23
+[ $? -ne 0 ] && fail=1
+node scripts/run-file-bucket-bootstrap-proof.mjs
 [ $? -ne 0 ] && fail=1
 # The backup -> fresh-restore proof needs a database container and SKIPS without one; a skip is
 # not an executed test (INV-VERIFY-086). The runner owns a disposable container of the pinned
@@ -2505,6 +2546,16 @@ sc_scratch() { # sc_scratch <label>: prints a fresh scratch directory or nothing
 }
 
 hr; echo "[75] No secret-shaped variable carries a public build prefix (INV-SEC-065)."
+echo "     INV-SEC-144: backend environment reads are documented in BOTH deployment inventories;"
+echo "     every cron authenticates before work, and missing production cron auth is not healthy."
+node_test_floor 'production environment census' scripts/check-production-env-census.test.mjs 10
+[ $? -ne 0 ] && fail=1
+node scripts/check-production-env-census.mjs
+[ $? -ne 0 ] && fail=1
+( cd backend && ./node_modules/.bin/jest --runTestsByPath \
+  src/common/deployment-cron-readiness.spec.ts \
+  src/common/deployment-cron-routes.spec.ts --maxWorkers=2 )
+[ $? -ne 0 ] && fail=1
 echo "     FR-007: VITE_, NEXT_PUBLIC_ and EXPO_PUBLIC_ values are compiled into"
 echo "     browser bundles. Workflows, portal and marketing sources and the env"
 echo "     examples are scanned with a floor per root; a missing root or example"
@@ -2552,6 +2603,9 @@ node_test_floor 'FR-012 scanner-evidence adapter and muted-advisory rules' \
 [ $? -ne 0 ] && fail=1
 node_test_floor 'US-80.3 removed target and expired exception fail the CLI' \
   scripts/feature-80-us-80-3-scans-cannot-pass-silently.test.mjs 9
+[ $? -ne 0 ] && fail=1
+node_test_floor 'INV-SEC-067 unzipper extract-to-disk APIs remain unreachable' \
+  scripts/unzipper-reachability.test.mjs 1
 [ $? -ne 0 ] && fail=1
 SC_AUDIT_DIR=$(sc_scratch pnpm-audit)
 if [ -z "$SC_AUDIT_DIR" ]; then
@@ -2624,7 +2678,7 @@ echo "     population, a missing/empty report, a scanner error, an uncovered HIG
 echo "     an expired exception fails. A missing or wrong-version scanner FAILS; it is"
 echo "     never read as a pass."
 node_test_floor 'FR-012/US-80.3 container and IaC scan rules' \
-  scripts/feature-80-fr-012-container-iac-scan.test.mjs 16
+  scripts/feature-80-fr-012-container-iac-scan.test.mjs 20
 [ $? -ne 0 ] && fail=1
 echo "     SEC-F7/F17/F23/F10/F11: monitoring and data ports bind 127.0.0.1, no secret has a compose default,"
 echo "     monitoring .env is mode 600, and the DB backup workflow uploads only age ciphertext."
@@ -2648,7 +2702,9 @@ else
     echo "FAIL: could not allocate the Trivy report directory."
     fail=1
   else
-    trivy config --skip-check-update --quiet --format json \
+    # --skip-check-update alone still loads a previously downloaded bundle.
+    # A fresh gate-owned cache forces the version-pinned embedded checks.
+    trivy --cache-dir "$SC_TRIVY_DIR/cache" config --skip-check-update --quiet --format json \
       --output "$SC_TRIVY_DIR/trivy-config.json" \
       --skip-dirs '**/node_modules' . 2> "$SC_TRIVY_DIR/trivy.err"
     SC_TRIVY_STATUS=$?

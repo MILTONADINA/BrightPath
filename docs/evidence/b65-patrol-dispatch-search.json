@@ -1,0 +1,76 @@
+{
+  "pattern": "initiateMpesaPayment\\(|initiateStkPush|requestToPay|stkPush|momo\\.initiate|momoRequestToPay|initiateMomo|daraja\\.stk",
+  "root": "backend/src",
+  "production_matches": [
+    {
+      "path": "backend/src/financial/financial.service.ts",
+      "line": 139,
+      "content": "  initiateMpesaPayment("
+    },
+    {
+      "path": "backend/src/financial/financial.service.ts",
+      "line": 145,
+      "content": "    return this.mpesaSvc.initiateMpesaPayment("
+    },
+    {
+      "path": "backend/src/financial/financial.controller.ts",
+      "line": 121,
+      "content": "  initiateMpesaPayment("
+    },
+    {
+      "path": "backend/src/financial/financial.controller.ts",
+      "line": 125,
+      "content": "    return this.financialService.initiateMpesaPayment("
+    },
+    {
+      "path": "backend/src/financial/financial-mpesa.service.ts",
+      "line": 47,
+      "content": "  async initiateMpesaPayment("
+    },
+    {
+      "path": "backend/src/finance/finance-gateway-payments.controller.ts",
+      "line": 90,
+      "content": "    return this.momo.initiate("
+    },
+    {
+      "path": "backend/src/finance/finance-gateway-payments.controller.ts",
+      "line": 104,
+      "content": "    return this.momo.initiate("
+    },
+    {
+      "path": "backend/src/finance/momo-request-to-pay.helper.ts",
+      "line": 25,
+      "content": "export function momoRequestToPayArgs("
+    },
+    {
+      "path": "backend/src/finance/momo-initiation-outcome.helper.ts",
+      "line": 12,
+      "content": "  momoRequestToPayArgs,"
+    },
+    {
+      "path": "backend/src/finance/momo-initiation-outcome.helper.ts",
+      "line": 36,
+      "content": "      momoRequestToPayArgs("
+    },
+    {
+      "path": "backend/src/finance/payments-gateway.service.ts",
+      "line": 144,
+      "content": "        ? await this.momo.initiate(userId, 'airtel', request, authorizedRoles)"
+    },
+    {
+      "path": "backend/src/finance/payments-gateway.service.ts",
+      "line": 145,
+      "content": "        : await this.momo.initiate("
+    },
+    {
+      "path": "backend/src/finance/payment-provider-query-http.helper.ts",
+      "line": 294,
+      "content": "  const requestToPayUrl ="
+    },
+    {
+      "path": "backend/src/finance/payment-provider-query-http.helper.ts",
+      "line": 303,
+      "content": "  const queryTarget = statusUrl(requestToPayUrl, referenceId);"
+    }
+  ]
+}

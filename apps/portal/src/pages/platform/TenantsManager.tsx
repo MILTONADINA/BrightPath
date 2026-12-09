@@ -59,7 +59,13 @@ export default function TenantsManager() {
   }
   const typedTenants = (tenants || []) as Tenant[];
   const activeTenants = typedTenants.filter(t => t.active);
-  const tierCounts = typedTenants.reduce((acc: Record<string, number>, t) => { acc[t.tier || "free"] = (acc[t.tier || "free"] || 0) + 1; return acc; }, {});
+  const tierCounts = typedTenants.reduce(
+    (acc: Record<string, number>, t) => ({
+      ...acc,
+      [t.tier || 'free']: (acc[t.tier || 'free'] || 0) + 1,
+    }),
+    {}
+  );
 
   const tierColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { free: "outline", gold: "warning", silver: "outline", platinum: "secondary", diamond: "secondary", custom: "success" };
   const levelColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { primary: "secondary", secondary: "success", tvet: "warning", university: "secondary" };

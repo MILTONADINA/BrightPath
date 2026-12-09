@@ -21,7 +21,11 @@ import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import request = require('supertest');
 import { configureApp } from '../app-setup';
-import { HealthController } from '../common/health.controller';
+import {
+  CRON_AUTHENTICATION_HEALTH,
+  HealthController,
+} from '../common/health.controller';
+import { cronAuthenticationHealth } from '../common/cron-authentication-health.helper';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
@@ -82,6 +86,10 @@ async function appWith(
   const ref = await Test.createTestingModule({
     controllers: [HealthController, MountedController],
     providers: [
+      {
+        provide: CRON_AUTHENTICATION_HEALTH,
+        useValue: cronAuthenticationHealth,
+      },
       { provide: APP_GUARD, useClass: SpyGuard },
       { provide: APP_FILTER, useClass: HttpExceptionFilter },
       { provide: PrismaService, useValue: { $queryRaw: jest.fn() } },

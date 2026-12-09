@@ -1,12 +1,8 @@
-import {
-  Injectable,
-  BadRequestException,
-  InternalServerErrorException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, BadRequestException, Logger } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
+import { DomainException, ErrorCode } from '../common/errors';
 import { CreateDocumentDto } from './dto/create-document.dto';
 import {
   putStorageObject,
@@ -29,8 +25,6 @@ import {
 const STORAGE_BUCKET = 'uploads';
 /** 50 MB upload ceiling (DoS guard, matches the documents feature budget). */
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
-/** Signed-URL TTL for the upload-file response (mirrors the /download path). */
-const SIGNED_URL_TTL_SECONDS = 3600;
 
 /** Minimal multipart-file shape (avoids a hard @types/multer dependency). */
 export interface UploadedFileLike {
@@ -96,9 +90,9 @@ export class DocumentsUploadService {
   }
 
   /**
-   * POST /documents/upload-file — store bytes, return a SHORT-LIVED SIGNED URL
-   * (+ the object path); never the permanent public URL (R76). A quarantined
-   * upload is stored only under the quarantine key and answers 409.
+   * POST /documents/upload-file — no promoted file identity exists on this
+   * legacy path, so no read capability is returned (SEC-014). Staging is
+   * compensated and the caller must use the reserved promotion lifecycle.
    */
   async uploadFile(
     userId: string,
@@ -113,24 +107,20 @@ export class DocumentsUploadService {
       throw quarantinedException(admission);
     }
     const { path } = await this.putObject(tenantId, buffer, admission);
-    const signedUrl = await insertOrCompensate(
+    // SEC-014: this legacy upload has no promoted file record. Refuse the
+    // read capability and compensate staging; never sign mutable uploads.
+    return insertOrCompensate(
       this.bucket(),
       path,
-      async () => {
-        const { data, error } = await this.bucket().createSignedUrl(
-          path,
-          SIGNED_URL_TTL_SECONDS,
-        );
-        if (error || !data?.signedUrl) {
-          throw new InternalServerErrorException(
-            'Failed to create a document download URL',
-          );
-        }
-        return data.signedUrl;
-      },
+      () =>
+        Promise.reject(
+          new DomainException(
+            ErrorCode.FILE_NOT_USABLE,
+            'Immutable file promotion is required before download',
+          ),
+        ),
       this.logger,
     );
-    return { url: signedUrl, path };
   }
 
   /**

@@ -13,6 +13,7 @@ import {
 import { resolveUserRoleAdminRows } from './user-role-admin-authority.helper';
 import { withUserRoleMembershipTransaction } from './user-role-membership-transaction.helper';
 import { bumpPrincipalAuthority } from '../tenancy-lifecycle/authority-generation-bump.helper';
+import { declareProfileTenantBinding } from '../common/profile-tenant-binding.helper';
 
 const logger = new Logger('UsersDeprovision');
 
@@ -99,33 +100,21 @@ export async function assertActorCanDeprovision(
 /**
  * The profile context a surviving (non-deprovisioned) user keeps.
  *
- * INV-TENANCY-002: a deprovision acts only inside the actor's tenant, so the
- * profile is never re-pointed to ANOTHER tenant's membership.
- *  - no surviving membership: a global-only identity, null tenant context
- *    (unchanged);
- *  - survivor in the actor's own tenant: re-point to it (unchanged);
- *  - survivor in another tenant: clear the tenant context (fail closed). Keeping
- *    the actor's tenant would let auth-only (@SkipRoles) routes still resolve
- *    the departed tenant; re-pointing would write another tenant's context.
+ * CTO-TENANT-BIND-002: a survivor proves its own tenant context. The database
+ * independently requires prior active membership there and no departed-tenant
+ * membership at commit. This is lifecycle recovery, never import adoption.
  */
 function profileContextAfterRemoval(
   survivingMembership: {
     tenant_id: string | null;
     organization_id: string | null;
   } | null,
-  tenantId: string,
 ): Prisma.profilesUncheckedUpdateInput {
-  if (!survivingMembership) {
-    return { tenant_id: null, organization_id: null, school_id: null };
-  }
-  if (survivingMembership.tenant_id === tenantId) {
-    return {
-      tenant_id: tenantId,
-      organization_id: survivingMembership.organization_id ?? null,
-      school_id: survivingMembership.organization_id ?? null,
-    };
-  }
-  return { tenant_id: null, organization_id: null, school_id: null };
+  return {
+    tenant_id: survivingMembership?.tenant_id ?? null,
+    organization_id: survivingMembership?.organization_id ?? null,
+    school_id: survivingMembership?.organization_id ?? null,
+  };
 }
 
 /**
@@ -228,21 +217,38 @@ export async function deprovisionProfile(
       });
       const globallyDisabled = remainingRoleCount === 0;
 
-      const survivingMembership = globallyDisabled
+      const profileInTenant = await tx.profiles.findFirst({
+        where: { id, tenant_id: tenantId },
+        select: { id: true },
+      });
+      // Prefer a sibling-school survivor in this tenant. Otherwise an arbitrary
+      // older foreign role could try to depart a tenant that still authorizes.
+      const sameTenantSurvivor = globallyDisabled
         ? null
         : await tx.user_roles.findFirst({
+            where: { user_id: id, tenant_id: tenantId },
+            select: { tenant_id: true, organization_id: true },
+            orderBy: { id: 'asc' },
+          });
+      const survivingMembership = globallyDisabled
+        ? null
+        : (sameTenantSurvivor ??
+          (await tx.user_roles.findFirst({
             where: { user_id: id, tenant_id: { not: null } },
             select: { tenant_id: true, organization_id: true },
             // A shared identity has one active profile context. Pick a stable
             // surviving membership so every request resolves the same tenant.
             orderBy: { id: 'asc' },
-          });
-      const profileWrite: Prisma.profilesUncheckedUpdateInput = globallyDisabled
-        ? { status: 'archived', archived_at: now, updated_at: now }
-        : {
-            ...profileContextAfterRemoval(survivingMembership, tenantId),
-            updated_at: now,
-          };
+          })));
+      const profileWrite: Prisma.profilesUncheckedUpdateInput = {
+        // A foreign active context is not being removed by this operation.
+        ...(profileInTenant || globallyDisabled
+          ? profileContextAfterRemoval(survivingMembership)
+          : {}),
+        ...(globallyDisabled ? { status: 'archived', archived_at: now } : {}),
+        updated_at: now,
+      };
+      await declareProfileTenantBinding(tx, 'deprovision');
       await tx.profiles.update({ where: { id }, data: profileWrite });
 
       // Sessions have tenant scope but no school scope. When another grant in
@@ -250,7 +256,7 @@ export async function deprovisionProfile(
       // shared tenant session; dynamic role checks already make the removed
       // school grant unusable. An identity with no grant anywhere is disabled
       // globally, so every tenant's session must end.
-      if (globallyDisabled || scope.tenantWide) {
+      if (globallyDisabled || scope.tenantWide || !sameTenantSurvivor) {
         await revokeAllUserSessions(tx, id, {
           ...(globallyDisabled ? {} : { tenantId }),
           now,

@@ -1,0 +1,6 @@
+COMMAND: shasum -a 256 /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207/apps/flutter/build/app/outputs/flutter-apk/app-profile.apk
+CWD: /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207
+OWNED_PID: 255
+f76a1dbeb5ac967508ad5bbf90a0db4b2679d7c5b2385f9c9cdecbc6d2a8f647  /Users/milto/Projects/BrightPath-runtime/work/w-device-android-nokia-1207/apps/flutter/build/app/outputs/flutter-apk/app-profile.apk
+
+RESULT: r6-81-profile-sha256 exit_code=0 timed_out=false

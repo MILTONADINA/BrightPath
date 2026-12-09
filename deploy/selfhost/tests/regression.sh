@@ -13,7 +13,7 @@ TESTS_DIR="$(cd "$(dirname "$0")" && pwd)"
 SELFHOST_DIR="$(cd "$TESTS_DIR/.." && pwd)"
 REPO_ROOT="$(cd "$SELFHOST_DIR/../.." && pwd)"
 EXAMPLE_ENV="$SELFHOST_DIR/.env.example"
-CADDY_IMAGE="caddy:2.10.2-alpine"
+CADDY_IMAGE="caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d"
 REAL_OPENSSL="$(command -v openssl)"
 SELECTION="${1:-all}"
 
@@ -260,13 +260,14 @@ test_b5_images_pinned() {
   python3 - "$WORK/compose.json" <<'PY'
 import json, re, sys
 svc = json.load(open(sys.argv[1]))["services"]
-exact = re.compile(r":v?\d+(\.\d+)+(-[a-z]+)?$")
+exact = re.compile(r":v?\d+(\.\d+)+(-[a-z]+)?@sha256:[0-9a-f]{64}$")
 for name, s in sorted(svc.items()):
     if "build" in s:  # built from backend/, no registry tag to pin
         continue
     assert exact.search(s["image"]), f"{name}: floating or missing tag: {s['image']}"
-assert svc["caddy"]["image"] == "caddy:2.10.2-alpine", svc["caddy"]["image"]
+assert svc["caddy"]["image"] == "caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d", svc["caddy"]["image"]
 PY
+  node --test --test-concurrency=3 "$TESTS_DIR/image-pins.test.mjs" >/dev/null
 }
 
 # ---- hardening: L1-L4 ----------------------------------------------------

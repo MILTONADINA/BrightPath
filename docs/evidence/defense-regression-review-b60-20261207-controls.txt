@@ -1,0 +1,7 @@
+$ (cd /Users/milto/Projects/BrightPath-runtime/work/w-def-regression-review-b60-1207/backend && NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules pnpm exec jest --maxWorkers=3 --no-cache --runTestsByPath src/security/b60-review-session-alias-opacity.spec.ts src/security/b60-review-audit-read-school-scope.spec.ts src/finance/b60-review-provider-query-deadline.spec.ts src/onboarding/b60-review-invitation-reissue-replay.spec.ts src/communication/email/system-email/resolvers/b60-review-resume-link-escaping.spec.ts --testNamePattern=control)
+Test Suites: 5 passed, 5 total
+Tests:       12 skipped, 13 passed, 25 total
+Snapshots:   0 total
+Time:        12.167 s
+Ran all test suites within paths "src/security/b60-review-session-alias-opacity.spec.ts", "src/security/b60-review-audit-read-school-scope.spec.ts", "src/finance/b60-review-provider-query-deadline.spec.ts", "src/onboarding/b60-review-invitation-reissue-replay.spec.ts", "src/communication/email/system-email/resolvers/b60-review-resume-link-escaping.spec.ts".
+EXIT_CODE=0

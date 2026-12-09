@@ -54,7 +54,7 @@ export function SecureForm({
 
       // Get form data
       const formData = new FormData(form);
-      const data: Record<string, unknown> = {};
+      let data: Record<string, unknown> = {};
 
       formData.forEach((value, key) => {
         // Handle multiple values (checkboxes, multi-select)
@@ -62,10 +62,10 @@ export function SecureForm({
           if (Array.isArray(data[key])) {
             data[key].push(value);
           } else {
-            data[key] = [data[key], value];
+            data = { ...data, [key]: [data[key], value] };
           }
         } else {
-          data[key] = value;
+          data = { ...data, [key]: value };
         }
       });
 

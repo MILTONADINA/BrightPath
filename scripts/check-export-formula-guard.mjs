@@ -31,7 +31,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 export const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const EXCEPTIONS_FILE = 'scripts/export-formula-guard-exceptions.json';
 /** Ceiling of the exception list. It may only fall (INV-SEC-111). */
-export const MAX_EXCEPTIONS = 10;
+export const MAX_EXCEPTIONS = 4;
 
 export const ROOTS = ['backend/src', 'apps/portal/src', 'apps/flutter/lib'];
 
@@ -40,7 +40,7 @@ export const GUARDS = [
   { module: 'backend/src/export/spreadsheet-injection.util.ts', symbols: ['neutralizeSpreadsheetValue'] },
   { module: 'backend/src/common/graph-provider-data-exchange-policy-helper.ts', symbols: ['neutralizeExportCell'] },
   { module: 'apps/portal/src/lib/spreadsheet-safe.ts', symbols: ['neutralizeSpreadsheetValue', 'neutralizeSpreadsheetRow'] },
-  { module: 'apps/portal/src/lib/csv/serializeCsv.ts', symbols: ['serializeCsvRows', 'encodeCsvCell'] },
+  { module: 'apps/portal/src/lib/csv/serializeCsv.ts', symbols: ['buildCsv', 'serializeCsvRows', 'encodeCsvCell'] },
 ];
 
 const TEST_FILE = /(?:\.(?:spec|test)\.tsx?$|\.d\.ts$|_test\.dart$|\.g\.dart$|\.freezed\.dart$|\.mocks\.dart$)/;

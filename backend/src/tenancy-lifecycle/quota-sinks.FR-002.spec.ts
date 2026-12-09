@@ -166,6 +166,7 @@ function makeSinkDb(opts: SinkDbOptions) {
     },
     quota_reservations,
     security_audit_events: {
+      findMany: jest.fn().mockResolvedValue([]),
       findFirst: jest.fn(async ({ where }) => {
         const saga = sagas.get(where.id);
         return saga &&
@@ -176,6 +177,7 @@ function makeSinkDb(opts: SinkDbOptions) {
       }),
     },
     profiles: {
+      create: jest.fn(async () => ({})),
       upsert: jest.fn(async () => ({})),
       findUnique: jest.fn(async () => ({
         tenant_id: T,
@@ -183,7 +185,10 @@ function makeSinkDb(opts: SinkDbOptions) {
       })),
     },
     organizations: { findFirst: jest.fn(async () => ({ id: 'org-a' })) },
-    public_users: { upsert: jest.fn(async () => ({})) },
+    public_users: {
+      create: jest.fn(async () => ({})),
+      upsert: jest.fn(async () => ({})),
+    },
     user_roles: { create: jest.fn(async () => ({})) },
     // Feature 17 (f758c6074): the staff sink writes its employment audit fact in-tx.
     audit_logs: { create: jest.fn(async ({ data }) => data) },

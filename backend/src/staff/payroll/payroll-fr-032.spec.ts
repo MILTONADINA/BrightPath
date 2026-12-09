@@ -53,6 +53,7 @@ import {
   PAYROLL_ENV,
   PREPARER,
   TENANT,
+  seedPayrollPayees,
 } from './payroll-test-fixture';
 
 const MINUTE = 60 * 1000;
@@ -81,6 +82,8 @@ describe('payroll approval, initiation and export need fresh step-up and per-pri
   beforeEach(async () => {
     for (const [k, v] of Object.entries(PAYROLL_ENV)) process.env[k] = v;
     reauthAt = fresh();
+    const db = memoryPayrollPrisma();
+    await seedPayrollPayees(db);
     const module = await Test.createTestingModule({
       imports: [
         ThrottlerModule.forRoot({
@@ -96,7 +99,7 @@ describe('payroll approval, initiation and export need fresh step-up and per-pri
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         PayrollPayeeVault,
         { provide: EncryptionService, useFactory: () => testEncryption() },
-        { provide: PrismaService, useValue: memoryPayrollPrisma() },
+        { provide: PrismaService, useValue: db },
         PayrollIdempotencyKeyGuard,
         PayrollSandboxStore,
         PayrollProfileService,

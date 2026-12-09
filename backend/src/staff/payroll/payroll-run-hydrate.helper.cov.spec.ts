@@ -27,7 +27,7 @@ function cohortDigest() {
         employeeId: 'emp-1',
         employmentVersionId: 'ev-1',
         compensationVersionId: 'cv-1',
-        payeeAccountId: 'acct-plain',
+        payeeAccountId: 'pa-1',
         inputsDigest: 'digest-a',
         userId: null,
         base: { amount: '100.00', currency: 'KES' },
@@ -72,7 +72,15 @@ function baseRows(): any {
         user_id: null,
       },
     ],
-    payees: [{ id: 'pa-1', encrypted_account: 'sealed:acct-plain' }],
+    payees: [
+      {
+        id: 'pa-1',
+        tenant_id: 'tenant-1',
+        organization_id: 'org-1',
+        employee_id: 'emp-1',
+        encrypted_account: 'sealed:acct-plain',
+      },
+    ],
     inputs: [
       {
         employee_id: 'emp-1',
@@ -131,7 +139,7 @@ describe('hydrateRun', () => {
       exports: [],
       versions: [],
     });
-    expect(run.members[0].payeeAccountId).toBe('acct-plain');
+    expect(run.members[0].payeeAccountId).toBe('pa-1');
     expect(run.members[0].userId).toBeNull();
     expect(run.members[0].base).toEqual({ amount: '100.00', currency: 'KES' });
     expect(run.members[0].adjustments).toEqual([

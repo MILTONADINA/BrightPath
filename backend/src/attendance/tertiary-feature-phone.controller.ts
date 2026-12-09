@@ -1,30 +1,26 @@
+import { Controller, HttpCode, Param, Post, Req } from '@nestjs/common';
+import type { Request } from 'express';
 import {
-  Body,
-  Controller,
-  Headers,
-  HttpCode,
-  Param,
-  Post,
-} from '@nestjs/common';
-import {
+  ApiBody,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
-  ApiParam,
+  ApiConsumes,
   ApiTags,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import {
   TertiaryFeaturePhoneAckDto,
   TertiaryFeaturePhoneCheckInDto,
+  TertiaryFeaturePhoneProviderParamDto,
 } from './dto/tertiary-feature-phone.dto';
-import { TertiaryLabelPipe } from './tertiary-label.pipe';
 import { TertiaryFeaturePhoneService } from './tertiary-feature-phone.service';
+import { ProviderReceiver } from '../common/machine-route.helper';
 
 /**
  * FR-009 provider webhook for SMS/USSD attendance check-in. Authenticated by
  * the provider adapter, not by a user session; throttled per route. With no
- * registered adapter (this release) every call answers the disabled response.
+ * registered adapter (this release) every call gets the generic machine refusal.
  */
 @ApiTags('Tertiary attendance decisions')
 @Controller('integrations')
@@ -32,6 +28,7 @@ export class TertiaryFeaturePhoneController {
   constructor(private readonly checkIns: TertiaryFeaturePhoneService) {}
 
   @Post(':provider/attendance')
+  @ProviderReceiver()
   @HttpCode(200)
   @Throttle({
     short: { limit: 5, ttl: 1_000 },
@@ -41,16 +38,21 @@ export class TertiaryFeaturePhoneController {
     summary:
       'Provider webhook: SMS/USSD attendance check-in (evidence only, never presence)',
   })
-  @ApiParam({ name: 'provider' })
+  // The signed wire message is documented with @ApiBody but not bound: the
+  // handler binds no @Body (INV-SEC-008). It reads the raw bytes (app-setup
+  // mounts a capped raw parser on this path) so the adapter authenticates
+  // them before anything parses or validates them.
+  @ApiConsumes('application/json')
+  @ApiBody({ type: TertiaryFeaturePhoneCheckInDto })
   @ApiOkResponse({ type: TertiaryFeaturePhoneAckDto })
   @ApiNotFoundResponse({
     description: 'TERTIARY_ATTENDANCE.OPERATION.DISABLED',
   })
   receive(
-    @Param('provider', TertiaryLabelPipe) provider: string,
-    @Headers() headers: Record<string, string | string[] | undefined>,
-    @Body() dto: TertiaryFeaturePhoneCheckInDto,
+    @Param() params: TertiaryFeaturePhoneProviderParamDto,
+    @Req() req: Request,
   ) {
-    return this.checkIns.receive(provider, headers, dto);
+    const raw: unknown = req.body;
+    return this.checkIns.receive(params.provider, req.headers, raw);
   }
 }

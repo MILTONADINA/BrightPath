@@ -1,4 +1,9 @@
-import { ExecutionContext, ForbiddenException, Type } from '@nestjs/common';
+import {
+  ExecutionContext,
+  ForbiddenException,
+  Logger,
+  Type,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from '../prisma/prisma.service';
@@ -82,6 +87,21 @@ const REMOVED_SCHOOL_CONTENT_ROUTES: ReadonlyArray<
   ['data health', DataHealthController, 'getDataHealth'],
   ['impersonation start', AuthImpersonationController, 'startImpersonation'],
   ['impersonation end', AuthImpersonationController, 'endImpersonation'],
+  [
+    'impersonation audit logs',
+    AuthImpersonationController,
+    'getImpersonationLogs',
+  ],
+  [
+    'impersonation audit stats',
+    AuthImpersonationController,
+    'getImpersonationStats',
+  ],
+  [
+    'impersonation action',
+    AuthImpersonationController,
+    'logImpersonationAction',
+  ],
   ['finance monthly revenue', FinanceAnalyticsController, 'monthlyRevenue'],
   ['finance MRR', FinanceAnalyticsController, 'mrr'],
   ['finance average invoice', FinanceAnalyticsController, 'avgInvoice'],
@@ -177,6 +197,7 @@ function contextFor(
 describe('FR-002: platform_admin is denied school-content routes (RBAC.md)', () => {
   let guard: RolesGuard;
   const userRolesFindMany = jest.fn();
+  const targetOrganizationRead = jest.fn();
   const reflector = new Reflector();
 
   beforeEach(async () => {
@@ -191,6 +212,10 @@ describe('FR-002: platform_admin is denied school-content routes (RBAC.md)', () 
           useValue: {
             ...requestSnapshotReads(),
             user_roles: { findMany: userRolesFindMany },
+            organizations: {
+              ...requestSnapshotReads().organizations,
+              findFirst: targetOrganizationRead,
+            },
           },
         },
       ],
@@ -256,4 +281,90 @@ describe('FR-002: platform_admin is denied school-content routes (RBAC.md)', () 
       ).rejects.toBeInstanceOf(ForbiddenException);
     },
   );
+
+  // INV-SEC-059 / feature 82 FR-011 / O-05-2. Verify the denial boundary,
+  // not just the role decorator: no target lookup/handler and no disclosure,
+  // even if stale navigation/token fields claim school-admin authority.
+  it.each(REMOVED_SCHOOL_CONTENT_ROUTES)(
+    '%s: operator/support denial precedes target disclosure',
+    async (_label, ctrl, method) => {
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+      const targetHandler = jest.fn();
+      const targets = [
+        'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+        'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+      ];
+      try {
+        for (const role of ['platform_admin', 'support']) {
+          for (const tenantId of ['tenant-1', null]) {
+            userRolesFindMany.mockResolvedValue([
+              { role, tenant_id: tenantId, organization_id: null },
+            ]);
+            const responses: unknown[] = [];
+            for (const target of targets) {
+              const request = {
+                user: {
+                  sub: 'operator-1',
+                  tenant_id: tenantId,
+                  roles: ['admin'],
+                },
+                userRoles: ['admin'],
+                authorizedRoles: ['admin'],
+                headers: {
+                  'x-impersonation-token': 'client-selected',
+                  'x-nav-visible': 'admin',
+                },
+                query: { organization_id: target },
+                params: { id: target },
+                body: { targetUserId: target, reason: 'synthetic support' },
+              };
+              const error: unknown = await guard
+                .canActivate(contextFor(handlerOf(ctrl, method), ctrl, request))
+                .then(
+                  () => targetHandler(),
+                  (denial: unknown) => denial,
+                );
+              expect(error).toBeInstanceOf(ForbiddenException);
+              if (!(error instanceof ForbiddenException))
+                throw new Error('expected closed denial');
+              responses.push(error.getResponse());
+              expect(error.getStatus()).toBe(403);
+            }
+            expect(responses[0]).toEqual(responses[1]);
+            for (const target of targets) {
+              expect(JSON.stringify(responses)).not.toContain(target);
+              expect(JSON.stringify(warn.mock.calls)).not.toContain(target);
+            }
+          }
+        }
+        expect(targetOrganizationRead).not.toHaveBeenCalled();
+        expect(targetHandler).not.toHaveBeenCalled();
+      } finally {
+        warn.mockRestore();
+      }
+    },
+  );
+
+  it('positive control: a current school-admin grant reaches the authorized boundary, then revocation denies the next request', async () => {
+    const [, , method] = REMOVED_SCHOOL_CONTENT_ROUTES[0];
+    const ctrl = AdminController;
+    userRolesFindMany.mockResolvedValue([
+      { role: 'admin', tenant_id: 'tenant-1', organization_id: null },
+    ]);
+    const context = () =>
+      contextFor(handlerOf(ctrl, method), ctrl, {
+        user: { sub: 'school-admin', tenant_id: 'tenant-1' },
+        headers: {},
+        query: {},
+        params: {},
+        body: {},
+      });
+    await expect(guard.canActivate(context())).resolves.toBe(true);
+    userRolesFindMany.mockResolvedValue([
+      { role: 'platform_admin', tenant_id: 'tenant-1', organization_id: null },
+    ]);
+    await expect(guard.canActivate(context())).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+  });
 });

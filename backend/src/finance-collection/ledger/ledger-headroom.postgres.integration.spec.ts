@@ -7,6 +7,7 @@ import { FinanceSettlementsService } from '../../finance-adjustments/finance-set
 import type { FinanceAdjustmentsRecordSettlementDto } from '../../finance-adjustments/dto/finance-adjustments-settlement.dto';
 import { FinanceLedgerAllocationService } from './ledger-allocation.service';
 import { FinanceLedgerReversalService } from './ledger-reversal.service';
+import { ROLE_CAPABILITIES } from '../../auth/role-grants/first-school-role.catalogue';
 
 /**
  * PREFLIGHT G4.4 (docs/release/V1_PREFLIGHT_EVIDENCE.md): exact money, per-row
@@ -66,7 +67,13 @@ const principal: FinanceAdjustmentsPrincipal = {
   tenantId: IDS.tenant,
   organizationId: IDS.school,
   actorId: IDS.preparer,
-  operationId: 'BP-FIN-MANUAL-SETTLEMENT-001',
+  operationId: 'finance.settlement.record_manual',
+  authoritySnapshot: {
+    tenantId: IDS.tenant,
+    principalId: IDS.preparer,
+    tenantGeneration: 1n,
+    principalGeneration: 1n,
+  },
 };
 
 async function resetFixture(): Promise<void> {
@@ -105,6 +112,29 @@ async function resetFixture(): Promise<void> {
       `INSERT INTO public.users (id, tenant_id, email, first_name, last_name)
        VALUES ($1, $2, 'ada.ledger@example.test', 'Ada', 'Ledger')`,
       [IDS.preparer, IDS.tenant],
+    );
+    // Legitimate authority supplied by the admission boundary in production.
+    await c.query(
+      `INSERT INTO public.authority_generations
+        (tenant_id, subject_kind, subject_id, generation, last_reason)
+       VALUES ($1, 'tenant', $1, 1, 'TENANT_RESTRICTION'), ($1, 'principal', $2, 1, 'ROLE')`,
+      [IDS.tenant, IDS.preparer],
+    );
+    await c.query(
+      `INSERT INTO public.access_grants
+        (tenant_id, scope_kind, organization_id, principal_id, operations,
+         effective_from, status, role, granted_by, intent_id, request_digest, grant_key)
+       VALUES ($1, 'SCHOOL', $2, $3, $4, '2026-01-01', 'ACTIVE', 'finance_preparer', $5, $6, $7, $8)`,
+      [
+        IDS.tenant,
+        IDS.school,
+        IDS.preparer,
+        [...ROLE_CAPABILITIES.finance_preparer],
+        IDS.approver,
+        intent(900),
+        '0'.repeat(64),
+        'ledger-proof-current-grant',
+      ],
     );
     await c.query(
       `INSERT INTO public.profiles (id, tenant_id, organization_id, full_name, email)

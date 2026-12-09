@@ -37,6 +37,7 @@
   "pnpm": {
     "overrides": {
       "effect": "3.22.1",
+      "exceljs>unzipper": "0.12.4",
       "@nestjs/swagger>js-yaml": "5.4.3",
       "js-yaml": "5.4.3",
       "axios": "1.22.0",

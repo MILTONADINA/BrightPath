@@ -97,8 +97,10 @@ export async function resolveSlotOrganizationId(
   }
   const candidate =
     named[0] ?? (await defaultSlotOrganization(prisma, tenantId, scope));
+  // ADR-006 / INV-TENANCY-009: even a named group covered by a tenant-wide
+  // grant is not an operational school. Refuse it exactly like an unknown id.
   const organization = await prisma.organizations.findFirst({
-    where: { id: candidate, tenant_id: tenantId },
+    where: { id: candidate, tenant_id: tenantId, type: { not: 'group' } },
     select: { id: true },
   });
   assertScopeCoversResolvedOrganization(

@@ -146,6 +146,7 @@ function seed(db: ReturnType<typeof memoryPayrollPrisma>) {
       id: `pa${i}`,
       tenant_id: T,
       organization_id: O,
+      employee_id: `e${i}`,
       encrypted_account: `enc${i}`,
     })),
   );

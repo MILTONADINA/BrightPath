@@ -14,17 +14,17 @@ import {
   StorageTransferErrorCode,
   StorageTransferException,
 } from './storage-transfer.errors';
+import { type StorageCaller } from './storage-object-scope.helper';
+import type { StorageReadDto } from './dto/storage-read.dto';
+import { resolveStorageReference } from './storage-reference.helper';
 
-/** Buckets the generic storage proxy may read/write (defence-in-depth). */
-const ALLOWED_BUCKETS = new Set<string>(['shared-resources', 'student-photos']);
 /** 50 MB object ceiling (DoS guard, matches the assignment/documents budget). */
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
 
 /**
- * Generic tenant-scoped storage proxy for the portal's downloadFile (bucket +
- * path). A download is refused unless the requested path sits under the
- * caller's own tenant prefix. Tenant is ALWAYS resolved from the JWT subject,
- * never the request body.
+ * Tenant- and school-scoped storage proxy (INV-AUTHZ-055). A download names a
+ * confirmed upload reservation; the object key is derived from that row on
+ * the server and predicated on the caller's tenant AND authorized schools.
  *
  * Feature 26 FR-012: the legacy client-path upload is disabled (deny by
  * default) because the client chose the path segment and received a public
@@ -45,29 +45,6 @@ export class StorageFilesService {
     });
     if (!u?.tenant_id) throw new BadRequestException('No tenant for user');
     return u.tenant_id;
-  }
-
-  private assertBucket(bucket: string): void {
-    if (!ALLOWED_BUCKETS.has(bucket)) {
-      throw new BadRequestException('Unsupported storage bucket');
-    }
-  }
-
-  /**
-   * Reject path traversal. The tenant-prefix guard (`startsWith(${tenantId}/)`)
-   * is bypassable by `${tenantId}/../otherTenant/obj`, which URL-normalizes to
-   * the other tenant's object before it reaches Supabase (the service-role
-   * client bypasses RLS) — a cross-tenant read/write. Reject any `.`/`..`
-   * segment or a leading slash so no path can escape its tenant prefix.
-   */
-  private assertNoTraversal(path: string): void {
-    const segments = path.split('/');
-    if (
-      path.startsWith('/') ||
-      segments.some((s) => s === '..' || s === '.' || s === '')
-    ) {
-      throw new BadRequestException('Invalid path');
-    }
   }
 
   /**
@@ -125,18 +102,20 @@ export class StorageFilesService {
     return selectServerObjectPath({ objectPath: reservation.path }, clientPath);
   }
 
+  /**
+   * INV-AUTHZ-055: stream the object behind a confirmed reservation the
+   * caller's tenant and school hold. The bucket and key come from that row;
+   * any other school's or tenant's object answers like an unknown id.
+   */
   async download(
-    userId: string,
-    bucket: string,
-    path: string,
+    caller: StorageCaller,
+    reference: StorageReadDto | string,
   ): Promise<{ buffer: Buffer; contentType: string }> {
-    this.assertBucket(bucket);
-    this.assertNoTraversal(path);
-    const tenantId = await this.tenant(userId);
-    // Only objects under the caller's own tenant prefix are downloadable.
-    if (!path.startsWith(`${tenantId}/`)) {
-      throw new NotFoundException('Resource not found');
-    }
+    const { bucket, path } = await resolveStorageReference(
+      this.prisma,
+      caller,
+      reference,
+    );
     const { data, error } = await this.supabase
       .getClient()
       .storage.from(bucket)

@@ -95,6 +95,8 @@ function drawingUse(line, start, end, path) {
   )
     return true;
   if (/non-MUI element \($/.test(before) && /^, svg,/.test(after)) return true;
+  // the test DOM message about its optional drawing package (quoted in evidence logs)
+  if (/without installing the\s+$/.test(before) && /^ npm package\b/.test(after)) return true;
   return (
     /(?:^|\/)(?:pnpm-lock\.yaml|package-lock\.json)$/.test(path) &&
     /^\s*(?:"?(?:node_modules\/)?stackblur-)?"?$/.test(before) &&
@@ -342,6 +344,10 @@ export function selftest() {
     failures.push('a synthetic study with Ruby statements must yield findings');
   }
   const drawing = 'Draw the chart on an HTML canvas with canvas.getContext("2d").';
+  const domMessage = "Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package";
+  if (scanNames('docs/evidence/example.md', domMessage).length !== 0) {
+    failures.push('the test DOM message about its optional drawing package must stay allowed');
+  }
   if (isThirdPartyStudy(drawing)) {
     failures.push('a drawing surface must not classify a document as third-party');
   }

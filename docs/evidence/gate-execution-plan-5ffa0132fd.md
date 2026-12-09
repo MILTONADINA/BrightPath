@@ -3915,8 +3915,8 @@ L2159, L2162, L2163.
 
 ```text
 hr; echo "[68] Third-party source text never enters the repository's documents."
-echo "     INV-STRUCT-011: a study of AGPL/GPL software (Canvas LMS, Canvas"
-echo "     Android) records behaviour and path:line evidence, never the source"
+echo "     INV-STRUCT-011: a study of external reference software"
+echo "     records behaviour and path:line evidence, never the source"
 echo "     statement, grep output, fenced source block or UI string at that line."
 echo "     PR #343 carried ten such lines inside its evidence JSON while stating"
 echo "     none existed. Floor: MIN_FILES tracked Markdown files, or the scan fails."

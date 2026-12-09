@@ -2,15 +2,18 @@
 
 ## GHSA-2756-j7rr-9464 — unzipper through ExcelJS
 
-Disposition: advisory cleared by version; upstream containment incomplete; not
-reachable from BrightPath (evidence).
+Current disposition: unzipper 0.12.5 is pinned beneath ExcelJS. The retained
+upstream reproducer now passes both sibling-prefix containment assertions and
+both normal-extraction controls. Application extraction remains unreachable;
+these two cases do not establish a general archive-extraction safety guarantee.
 
-- Published remediation: unzipper 0.12.4, pinned only beneath ExcelJS in the
+- Current remediation: unzipper 0.12.5, pinned only beneath ExcelJS in the
   root/workspace pnpm maps and the backend npm override. No advisory exception
   is added.
-- Upstream residual: `Extract` and `Open.buffer(...).extract()` accept a sibling
-  directory sharing the destination's string prefix. Both containment assertions
-  in `scripts/repro-unzipper-containment.mjs` fail on the installed 0.12.4.
+- Historical residual on 0.12.4: `Extract` and `Open.buffer(...).extract()`
+  accepted a sibling directory sharing the destination's string prefix. Both
+  assertions in `scripts/repro-unzipper-containment.mjs` failed on 0.12.4;
+  rerunning the unchanged reproducer on 0.12.5 passes (two tests, exit 0).
 - Application boundary: current spreadsheet imports use
   `Workbook.xlsx.load`/JSZip in memory; exports use `Workbook.xlsx.writeBuffer`
   or `Workbook.xlsx.write(response)`, not extraction to archive entry paths.
@@ -30,3 +33,5 @@ reachable from BrightPath (evidence).
 
 Evidence and source spans:
 [unzipper/ExcelJS consumer evidence](../evidence/deps-unzipper-exceljs-20261208.md).
+Current dependency and retest evidence:
+[first Snyk dependency remediation](../evidence/snyk-deps-20261208.md).

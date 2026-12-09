@@ -34,6 +34,7 @@
     "e2e/list-a-gate.ts",
     "e2e/list-a-fixtures.ts",
     "e2e/auth.fixture.ts",
+    "e2e/roster-journey-input.ts",
     "e2e/session-state.ts",
     "e2e/session-bookkeeping.ts",
     "e2e/sign-in-readiness.ts",

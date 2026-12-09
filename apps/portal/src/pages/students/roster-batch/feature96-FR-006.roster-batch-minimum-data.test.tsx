@@ -5,7 +5,7 @@
  * carries only the backend DTO's minimum fields.
  */
 import { describe, expect, it, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import type { RosterCohortOption } from '@/lib/api/learner-batches';
 import {
   checkRosterRows,
@@ -14,7 +14,14 @@ import {
   toLearnerBatchInput,
 } from './roster-batch-model';
 import { RosterBatchEntryGrid } from './RosterBatchEntryGrid';
+import { RosterBatchFindings } from './RosterBatchFindings';
 import { formatRosterBatchString, type RosterBatchT } from './roster-batch.strings';
+import {
+  ROSTER_CREATION_CASES,
+  ROSTER_CLASS_NOT_SAVED_NOTICE,
+  ROSTER_LEARNER_ONLY_NOTICE,
+  rosterJourneyInput,
+} from '../../../../e2e/roster-journey-input';
 
 const t: RosterBatchT = (key, vars) => formatRosterBatchString(key, vars);
 const COHORTS: RosterCohortOption[] = [
@@ -130,6 +137,44 @@ describe('feature96 FR-006 minimum data', () => {
       []
     );
     expect(findings).toEqual([]);
+  });
+
+  it.each(ROSTER_CREATION_CASES)(
+    'R5 journey input: $label reaches the real parser and minimum-data request',
+    ({ key, classText }) => {
+      const input = rosterJourneyInput(`RUN${key}`, classText);
+      const parsed = parseRosterPaste(input.paste, []);
+      expect(parsed.findings).toEqual([]);
+      expect(parsed.rows).toHaveLength(1);
+      expect(parsed.rows[0]).toMatchObject({
+        ...input.learner,
+        cohort_id: '',
+        cohort_text: classText,
+      });
+      const findings = checkRosterRows(parsed.rows, []);
+      expect(findings).toEqual(
+        classText
+          ? [{ row: 1, key: 'findingCohortNotSaved', vars: { row: 1 }, blocking: false }]
+          : []
+      );
+      expect(findings.some((finding) => finding.blocking)).toBe(false);
+      if (classText) {
+        render(<RosterBatchFindings findings={findings} t={t} />);
+        expect(screen.getByRole('status')).toHaveTextContent(ROSTER_CLASS_NOT_SAVED_NOTICE);
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      }
+      expect(toLearnerBatchInput('intent', 'org', 'period', parsed.rows, [])).toEqual({
+        intent_id: 'intent',
+        organization_id: 'org',
+        academic_year_id: 'period',
+        items: [input.learner],
+      });
+    }
+  );
+
+  it('R5 browser expectations match the learner-only and class-not-saved copy', () => {
+    expect(t('learnerOnlyNotice')).toBe(ROSTER_LEARNER_ONLY_NOTICE);
+    expect(t('findingCohortNotSaved', { row: 1 })).toBe(ROSTER_CLASS_NOT_SAVED_NOTICE);
   });
 
   it('renders no file input and no drop zone', () => {

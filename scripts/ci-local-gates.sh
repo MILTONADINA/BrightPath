@@ -515,6 +515,9 @@ node_test_floor 'portal typecheck ratchet fail-closed behavior' \
 node_test_floor 'portal production-build warning policy' \
   scripts/portal-production-build.test.mjs 8
 [ $? -ne 0 ] && fail=1
+node_test_floor 'learner-only roster journey input contract' \
+  apps/portal/e2e/roster-journey-input.check.ts 7
+[ $? -ne 0 ] && fail=1
 node_test_floor 'portal/Stripe static type-contract mutation proof' \
   scripts/portal-stripe-typecheck.test.mjs 2
 [ $? -ne 0 ] && fail=1

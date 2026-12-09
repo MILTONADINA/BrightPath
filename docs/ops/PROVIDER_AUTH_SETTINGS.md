@@ -96,6 +96,35 @@ NestJS recovery ceremony before enabling that journey; the native release
 profile remains disabled. No new client contract or native activation is granted
 by this task.
 
+## SEC-087 backend attribution and hosted capacity prerequisite
+
+INV-SEC-196 / SECURITY_SPEC 1.2.2 extend the private transport to BFF password,
+refresh and online native logout, as well as recovery/setup/invitation/step-up.
+X-BP-Client-IP is overwritten internally with a per-account, domain-separated
+HMAC-SHA-256 under AUTH_CEREMONY_HASH_KEY, never 127.0.0.1 or the backend peer.
+Password and synthetic unknown-account probe keys use the submitted identifier
+with SEC-008 normalization; refresh/authenticated ceremonies use provider id;
+subject creation uses the identifier before an id exists. The public proxy
+continues overwriting the header with its trusted external address. Provider
+refill/burst settings above are unchanged; for backend exchanges they now apply
+per account key, while direct native clients remain address-keyed.
+
+Managed deployments have no internal URL and no documented arbitrary account
+limiter key. Current docs at https://supabase.com/docs/guides/auth/rate-limits
+and https://supabase.com/docs/guides/auth/rate-limits/change document
+Sb-Forwarded-For only for IP attribution with a secret API key and explicit
+enablement for new projects, not legacy anon/service_role keys. BrightPath does
+not substitute a fabricated account string into that IP header. The documented
+Dashboard/Management API settings include rate_limit_token_refresh,
+rate_limit_verify, rate_limit_otp and rate_limit_email_sent. A deployment owner
+must read back effective settings and measure shared-egress normal/burst demand
+under this runbook's approved ceilings, or separately approve a reviewed
+provider-capacity change; this patch does not raise a ceiling. A refill increase
+alone does not remove the documented usual 30-request burst capacity or
+non-customizable MFA limits. Hosted shared-egress denial is still a release
+residual, not closed by the isolated self-host proof. See DEPLOYMENT_GUIDE
+4.2.3.
+
 ## Hosted provider: owner settings and verification
 
 In Supabase Dashboard > Authentication, record a sanitized configuration receipt

@@ -268,7 +268,7 @@ services:
       PORT: 3000
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-}@db:5432/postgres?schema=public
       # Must equal the public origin: the backend verifies iss = SUPABASE_URL + /auth/v1, and GoTrue issues
-      # iss from GOTRUE_JWT_ISSUER (API_EXTERNAL_URL + /auth/v1, see auth). Server-side calls therefore hairpin through Cloudflare (see README).
+      # iss from GOTRUE_JWT_ISSUER (API_EXTERNAL_URL + /auth/v1, see auth). Backend Auth uses the private transport below (SEC-087).
       SUPABASE_URL: ${API_EXTERNAL_URL:-}
       # Server-side REST origin for the backend's own data calls. Origin only: supabase-js appends /rest/v1.
       # PostgREST is not on the public origin, so calls go to the Envoy gateway on the compose network.

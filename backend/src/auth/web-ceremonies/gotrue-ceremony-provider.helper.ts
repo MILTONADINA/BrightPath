@@ -21,6 +21,10 @@
  * no-store, omitted credentials and a bounded JSON reply.
  */
 import { boundedJson } from '../bff-provider-exchange.helper';
+import {
+  providerPrincipalRequest,
+  type ProviderLimiterPrincipal,
+} from '../provider-principal-request.helper';
 import type { CeremonyLinkMailPort } from './ceremony-link-mailer.helper';
 import type { BffMfaCustody } from './bff-mfa-custody.helper';
 import { ceremonyUnavailable } from './ceremony-errors.helper';
@@ -69,6 +73,7 @@ export class GoTrueCeremonyProvider extends GoTrueMfaProvider {
 
   /** Service-role admin call. Any answer that is not a bounded 2xx is generic. */
   private async admin(
+    principal: ProviderLimiterPrincipal,
     path: string,
     method: 'GET' | 'PUT' | 'POST',
     body?: Record<string, string | boolean>,
@@ -77,20 +82,23 @@ export class GoTrueCeremonyProvider extends GoTrueMfaProvider {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 10000);
     try {
-      const response = await this.#transport(`${this.#origin}/auth/v1${path}`, {
-        method,
-        redirect: 'error',
-        credentials: 'omit',
-        cache: 'no-store',
-        signal: controller.signal,
-        headers: {
-          apikey: this.#serviceRoleKey,
-          Authorization: `Bearer ${this.#serviceRoleKey}`,
-          Accept: 'application/json',
-          ...(body ? { 'Content-Type': 'application/json' } : {}),
-        },
-        ...(body ? { body: JSON.stringify(body) } : {}),
-      });
+      const response = await this.#transport(
+        `${this.#origin}/auth/v1${path}`,
+        providerPrincipalRequest(principal, {
+          method,
+          redirect: 'error',
+          credentials: 'omit',
+          cache: 'no-store',
+          signal: controller.signal,
+          headers: {
+            apikey: this.#serviceRoleKey,
+            Authorization: `Bearer ${this.#serviceRoleKey}`,
+            Accept: 'application/json',
+            ...(body ? { 'Content-Type': 'application/json' } : {}),
+          },
+          ...(body ? { body: JSON.stringify(body) } : {}),
+        }),
+      );
       if (!response.ok) {
         await response.body?.cancel().catch(() => undefined);
         throw ceremonyUnavailable();
@@ -118,7 +126,7 @@ export class GoTrueCeremonyProvider extends GoTrueMfaProvider {
   ): Promise<void> {
     if (!UUID.test(userId) || !bounded(newPassword, MAX_PASSWORD))
       throw ceremonyUnavailable();
-    await this.admin(`/admin/users/${userId}`, 'PUT', {
+    await this.admin({ userId }, `/admin/users/${userId}`, 'PUT', {
       password: newPassword,
     });
   }
@@ -144,7 +152,7 @@ export class GoTrueCeremonyProvider extends GoTrueMfaProvider {
       throw ceremonyUnavailable();
     if (purpose !== 'RECOVERY' && purpose !== 'SETUP')
       throw ceremonyUnavailable();
-    const user = await this.admin(`/admin/users/${userId}`, 'GET');
+    const user = await this.admin({ userId }, `/admin/users/${userId}`, 'GET');
     const email = user.email;
     if (!bounded(email, 320) || !EMAIL_SHAPE.test(email))
       throw ceremonyUnavailable();
@@ -166,11 +174,16 @@ export class GoTrueCeremonyProvider extends GoTrueMfaProvider {
     if (!bounded(email, 320) || !EMAIL_SHAPE.test(email))
       throw ceremonyUnavailable();
     if (!bounded(input.password, MAX_PASSWORD)) throw ceremonyUnavailable();
-    const created = await this.admin('/admin/users', 'POST', {
-      email,
-      password: input.password,
-      email_confirm: true,
-    });
+    const created = await this.admin(
+      { identifier: email },
+      '/admin/users',
+      'POST',
+      {
+        email,
+        password: input.password,
+        email_confirm: true,
+      },
+    );
     const subjectId = created.id;
     if (!bounded(subjectId, 64) || !UUID.test(subjectId))
       throw ceremonyUnavailable();

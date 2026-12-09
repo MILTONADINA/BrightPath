@@ -8594,6 +8594,46 @@ and `scripts/probe-provider-auth.test.mjs`; backend Jest discovers
 `auth.module.cov.spec.ts` and `mfa-policy.guard.spec.ts`. The settings runbook
 defines owned deployment receipts, external retests, alert and containment.
 
+### INV-SEC-196 — Server-side provider exchanges MUST isolate external limiter budgets by principal
+
+**Applies to:** backend and Edge server-side exchanges with rate-limited
+providers.
+
+**Normative:** A trusted server exchange on behalf of an end user MUST carry a
+server-derived per-principal limiter key, never a constant or the server/client
+network address shared by unrelated principals. Self-hosted identity exchanges
+MUST use the configured internal provider transport while preserving the public
+issuer. Password attribution MUST HMAC-SHA-256 the tenant-independent SEC-008
+normalized submitted identifier (NFKC, trim, lowercase); authenticated refresh,
+recovery, setup, invitation and step-up MUST use the provider subject id, or the
+normalized identifier before a subject exists. Keys MUST be domain-separated
+under server-only derivation material, not signing/session secrets, and MUST NOT
+expose identifiers. Unknown-account dependency probes MUST retain the submitted
+identifier attribution even when their credential payload is synthetic.
+Caller-supplied limiter/forwarding headers MUST NOT choose that key; public
+proxies MUST overwrite them. Missing private-transport attribution or key
+material MUST refuse before network I/O. Existing NestJS identity/source/global
+abuse budgets MUST NOT be loosened. Managed-provider attribution MUST follow
+current provider documentation; when no account-key facility is documented,
+deployment capacity settings and the remaining shared-limit risk MUST be
+explicit release prerequisites, not an invented header or a claim of isolation.
+
+**Falsified by:** two different principals sharing a constant/address bucket,
+normalization variants obtaining separate identifier keys, a client choosing a
+key, plaintext identity in provider logs, a backend public-proxy hairpin when an
+internal URL exists, an unbound refresh, or undocumented managed-provider
+claims.
+
+**Why:** SEC-087 permits unrelated sign-ins and refreshes to be denied by one
+small server-wide provider bucket even while NestJS budgets remain available.
+
+**Enforced by:** gate `[98]` runs the transport/composition Jest proofs and
+`deploy/selfhost/tests/provider-account-limiter.test.mjs` against the pinned
+real identity-provider image with an isolated compose project. Gate `[71]`
+retains the public-proxy overwrite proof. SECURITY_SPEC 1.2.2 and the deployment
+guide record unchanged application budgets, managed-provider settings and
+residuals.
+
 ### INV-SEC-003 — A guard MUST have preservation tests
 
 **Applies to:** backend — every guard module under `backend/src/**/*.guard.ts`

@@ -2,6 +2,7 @@ import { Module, Global } from '@nestjs/common';
 import { NativeSessionController } from './native-session.controller';
 import { NativeSessionService } from './native-session.service';
 import { NativeOnlineProviderRevoker } from './native-provider-revocation-helper';
+import { providerInternalTransport } from './provider-internal-transport.helper';
 import { nativeCaptureLeaseMs } from './native-capture-lease.profile';
 import { NativeSessionChannelGuard } from './native-session-channel-guard';
 import { PassportModule } from '@nestjs/passport';
@@ -138,6 +139,7 @@ const authDevRoutes =
           new NativeOnlineProviderRevoker(
             process.env.SUPABASE_URL || '',
             process.env.SUPABASE_ANON_KEY || '',
+            providerInternalTransport(process.env),
           ),
           undefined,
           nativeCaptureLeaseMs(),

@@ -222,9 +222,12 @@ prerequisites above or constitute a release/profile installation procedure.
    SQL to write Storage metadata. This provisions infrastructure only;
    OWNER-FILE-001 still disables files for FIRST_SCHOOL_PORTAL_V1.
 
-Known constraint: the backend's SUPABASE_URL must equal API_EXTERNAL_URL. It verifies
-iss = SUPABASE_URL + "/auth/v1", and GoTrue issues tokens with that iss. So the backend's own calls
-to Supabase go out through Cloudflare and back in. That is a hairpin, not a bypass. [U]
+Known constraint: the backend's SUPABASE_URL must equal API_EXTERNAL_URL. It
+verifies iss = SUPABASE_URL + "/auth/v1", and GoTrue issues tokens with that
+iss. Backend Auth and REST calls use SUPABASE_INTERNAL_URL without changing that
+issuer. SEC-087 attributes private Auth limiter keys per account with a
+domain-separated HMAC under AUTH_CEREMONY_HASH_KEY; never restore the
+public-proxy hairpin or one constant key for backend sign-in/refresh. [U]
 
 ## Upgrade [U]
 

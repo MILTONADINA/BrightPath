@@ -1,5 +1,6 @@
 import { ServiceUnavailableException } from '@nestjs/common';
 import { BffProviderExchange } from './bff-provider-exchange.helper';
+import { providerPrincipalRequest } from './provider-principal-request.helper';
 
 /** Deferred revocation has no credential custody and no approved provider mechanism. */
 export interface NativeProviderSessionRevoker {
@@ -52,7 +53,7 @@ export class NativeOnlineProviderRevoker {
     this.origin = canonicalProviderOrigin(origin);
   }
 
-  async revoke(accessToken: string): Promise<void> {
+  async revoke(accessToken: string, userId?: string): Promise<void> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 10000);
     let rejected = false;
@@ -61,17 +62,20 @@ export class NativeOnlineProviderRevoker {
       new BffProviderExchange(this.origin, this.apiKey, 10000, this.transport);
       const response = await this.transport(
         `${this.origin}/auth/v1/logout?scope=local`,
-        {
-          method: 'POST',
-          redirect: 'error',
-          credentials: 'omit',
-          cache: 'no-store',
-          signal: controller.signal,
-          headers: {
-            apikey: this.apiKey,
-            Authorization: `Bearer ${accessToken}`,
+        providerPrincipalRequest(
+          { userId: userId ?? '' },
+          {
+            method: 'POST',
+            redirect: 'error',
+            credentials: 'omit',
+            cache: 'no-store',
+            signal: controller.signal,
+            headers: {
+              apikey: this.apiKey,
+              Authorization: `Bearer ${accessToken}`,
+            },
           },
-        },
+        ),
       );
       await response.body?.cancel();
       rejected = PROVIDER_REJECTION_STATUSES.has(response.status);

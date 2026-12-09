@@ -218,6 +218,57 @@ it is not part of the account-free local proof above.
    path, invocation id and outcome only, never the bearer. Instant rollback does
    not restore cron schedules (section 10).
 
+### 4.2.3 Backend provider limiter attribution (SEC-087)
+
+Self-host: keep SUPABASE_URL equal to the public issuer and install
+SUPABASE_INTERNAL_URL=http://api-gw:8000 on the private compose network. All BFF
+password/refresh, recovery/setup/invitation/step-up and online native logout
+exchanges use that transport. The existing AUTH_CEREMONY_HASH_KEY is the
+server-only derivation key: generate at least 32 random bytes in base64url at
+installation, as already named in deploy/selfhost/.env.example. Do not reuse a
+JWT signing key, session handle key or session encryption key. Provider limiter
+keys are domain-separated HMAC-SHA-256 values; they disclose no mailbox and do
+not group a school by its shared address. Missing private attribution/key fails
+closed. Preserve the public proxy's overwrite of X-BP-Client-IP. Never expose
+the internal gateway or copy this header from a browser request.
+
+Managed provider (deployment-only, not changed by this worker): omit
+SUPABASE_INTERNAL_URL. The same transport uses SUPABASE_URL directly and does
+not send the self-host-only limiter header. Current documentation checked for
+this change:
+
+- https://supabase.com/docs/guides/auth/rate-limits
+- https://supabase.com/docs/guides/auth/rate-limits/change
+
+The documented trusted-server attribution is Sb-Forwarded-For containing the
+end-user IP, requiring a secret API key and explicit enablement for new
+projects. Legacy anon/service_role keys do not support it. It is not an
+account-key facility and would still group a school NAT, so BrightPath does not
+enable it or invent a per-account hosted header. Operators can change the
+documented rate_limit_token_refresh, rate_limit_verify, rate_limit_otp and
+rate_limit_email_sent settings under Authentication > Rate Limits or the
+Management API; retain read-back receipts for the exact project's effective
+configuration. No management credential or live setting is touched here.
+
+Retain the approved ceilings in docs/ops/PROVIDER_AUTH_SETTINGS.md. Before
+hosted release, the owner must resolve shared-egress capacity under those
+ceilings or approve a separately reviewed provider-capacity change. Merely
+raising refill does not establish burst safety: documentation states a usual
+30-request bucket capacity and non-customizable MFA limits. A 300/minute failed
+password ceiling alone represents 1500 requests per five minutes, before
+successful sign-ins and refresh demand. No numeric hosted increase is installed
+or authorized by this patch, and NestJS budgets remain unchanged. Hosted
+shared-egress denial therefore remains an explicit release risk until measured
+cohort sign-in/refresh and adversarial proof plus owner acceptance exist.
+
+Local regression: gate [98] runs the transport/composition tests and
+deploy/selfhost/tests/provider-account-limiter.test.mjs. The latter creates its
+own bp-job-* compose project, loopback ports and volume using the stack's pinned
+images/limits, executes the old exchange from 6ce6f5b2da and the new exchange,
+and removes its own containers/volumes. This is not a hosted or staging release
+receipt. Rollback must not restore a shared backend limiter key; contain by
+keeping affected journeys disabled while repairing transport.
+
 ### 4.3 First deploy
 
 Promote an approved `dev` commit to protected `main` through the governed pull

@@ -96,8 +96,9 @@ attacker cannot evade or globally exhaust the bound.
 
 The login per-address ceiling is the configured abuse budget, never a generic
 per-request throttle (`INV-SEC-080`). The BFF portal login charges the durable
-per-identifier (5 per 900 s), per-address (60 per 60 s) and global (300 per
-minute) password-login budgets before the provider call, with
+per-(identifier, source) (5 per 900 s), cross-source identifier ceiling (100 per
+900 s, INV-SEC-123), per-address (60 per 60 s) and global (300 per minute)
+password-login budgets before the provider call, with
 `AUTH_LOGIN_ADDRESS_LIMIT_PER_MINUTE` (planning 60 per minute) binding once the
 LB-34 measurement is recorded, and skips every module throttler tier by name.
 The release pre-gate per-address budget (`ReleasePreGateThrottlerGuard`,
@@ -109,6 +110,48 @@ tighter. The address budget is a fixed calendar window, so up to twice its
 limit (120 provider-bound attempts at planning values) can fall across a
 window boundary. A morning rush of staff behind one school NAT must reach the
 credential check; a single identifier stays bounded.
+
+### 1.2.2 Backend provider limiter attribution (SEC-087, INV-SEC-196)
+
+Backend password, refresh, recovery, setup, invitation, step-up and online
+native logout use SUPABASE_INTERNAL_URL when configured. SUPABASE_URL remains
+the public issuer; it is not replaced with a private issuer. On the private
+transport, X-BP-Client-IP is a 64-hex HMAC-SHA-256, domain-separated under the
+existing AUTH_CEREMONY_HASH_KEY (32+ random bytes, base64url), never an IP or
+plaintext identifier. Password and unknown-account probe attribution uses the
+SEC-008 normalizeBudgetIdentifier helper (NFKC, trim, lowercase), independently
+of tenant. Refresh and authenticated ceremonies use the provider subject id;
+invitation subject creation uses the normalized identifier until an id exists.
+Server-only request metadata supplies attribution, not an incoming header.
+Private exchanges without that metadata or the derivation key fail closed. The
+external proxy keeps overwriting X-BP-Client-IP; no client selects a key.
+
+Before and after, at planning configuration, one (identifier, source) can spend
+5 failed password attempts per fixed 900-second window; one identifier across
+sources has a 100-attempt ceiling per 900 seconds; one source can spend 60 per
+fixed 60 seconds; the platform ceiling is 300 per fixed 60 seconds. Success
+returns the application budget charges. Refusals stop narrow-to-wide and return
+wider charges (INV-SEC-123); boundary bursts may span two windows. No
+application budget, release pre-gate or provider limit is raised by SEC-087.
+Before, all backend token exchanges also spent one provider bucket: refill 10
+per 300 seconds, burst 30. After, those same provider numbers apply separately
+to each normalized sign-in identifier / provider subject, not the platform or a
+school NAT. There is no new platform-wide provider quota; the unchanged NestJS
+global ceiling still bounds failed password work. Refresh keeps its existing
+session CAS/attempt guard and is not a password-budget charge. Separate
+identifier/subject namespaces do not promise one combined login-plus-refresh
+bucket for the account. Anonymous callers can still target one account's bucket;
+the fix prevents collateral platform denial, not all account-targeted denial.
+
+Managed deployments omit SUPABASE_INTERNAL_URL and use the same transport to the
+provider URL directly, without the self-host-only limiter header. The current
+managed documentation offers IP attribution, not arbitrary account keys, and
+configurable rate_limit_token_refresh / rate_limit_verify / rate_limit_otp
+settings. Deployment owners must size and read back these settings and prove the
+cohort's sign-in/refresh burst; a documented burst cap and non-adjustable MFA
+limits can still cause shared-egress denial. This is a deployment-only
+prerequisite, not established hosted isolation. See DEPLOYMENT_GUIDE section
+4.2.3 and docs/ops/PROVIDER_AUTH_SETTINGS.md.
 
 ### 1.2.1 Provider-direct Auth controls (SEC-058..065)
 

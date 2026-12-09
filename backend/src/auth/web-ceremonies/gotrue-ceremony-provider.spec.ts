@@ -12,6 +12,7 @@
  *  - expired link: refused generically and no provider call is made.
  */
 import { ceremonyDigest, createCeremonyToken } from './ceremony-digest.helper';
+import { providerRequestPrincipal } from '../provider-principal-request.helper';
 import type { LinkCeremony } from './ceremony-catalogue';
 import {
   linkLifetimeMs,
@@ -90,6 +91,7 @@ describe('GoTrueCeremonyProvider.setPassword', () => {
     expect(transport).toHaveBeenCalledTimes(1);
     const [url, init] = transport.mock.calls[0] as [string, RequestInit];
     expect(url).toBe(`${ORIGIN}/auth/v1/admin/users/${USER}`);
+    expect(providerRequestPrincipal(init)).toEqual({ userId: USER });
     expect(init.method).toBe('PUT');
     expect(init.redirect).toBe('error');
     expect(init.cache).toBe('no-store');

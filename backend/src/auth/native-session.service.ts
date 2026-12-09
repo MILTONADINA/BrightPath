@@ -129,7 +129,7 @@ export class NativeSessionService {
     if (!end.first && !end.providerPending) return ack(false);
     // Cutoff commits BEFORE provider I/O. A timeout must not resurrect API access.
     try {
-      await this.online.revoke(accessToken);
+      await this.online.revoke(accessToken, scope.userId);
     } catch (error) {
       await custody.recordProviderFailure(this.db, error, scope, sessionId);
       throw error;

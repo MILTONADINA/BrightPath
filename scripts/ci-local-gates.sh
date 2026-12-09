@@ -2391,6 +2391,7 @@ for selfhost_f in $selfhost_files; do
     deploy/selfhost/tests/image-pins.test.mjs) ;; # F02 immutable inputs and source-discovery regressions, floor below
     deploy/selfhost/tests/file-bucket-bootstrap.test.mjs) ;; # INV-STORAGE-030, floor below
     deploy/selfhost/tests/provider-edge.test.mjs) ;; # INV-SEC-146, floor below
+    deploy/selfhost/tests/provider-account-limiter.test.mjs) ;; # INV-SEC-196, gate [98]
     *) echo "FAIL: $selfhost_f is not run by gate [71]; add it with its literal path."; fail=1 ;;
   esac
 done
@@ -3070,6 +3071,25 @@ hr; echo "[97] Only reviewed root entries may be tracked (INV-VERIFY-158)."
 node_test_floor 'repository root layout mutation proof' scripts/check-repo-root-layout.test.mjs 8
 [ $? -ne 0 ] && fail=1
 node scripts/check-repo-root-layout.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[98] Server-side provider limiter keys are principal-bound (INV-SEC-196)."
+_pk_out=$(cd backend && npx jest --runTestsByPath \
+  src/auth/provider-internal-transport.helper.spec.ts \
+  src/auth/bff-web-session.runtime.spec.ts --maxWorkers=2 --silent 2>&1)
+_pk_status=$?
+_pk_total=$(printf '%s\n' "$_pk_out" | sed -n 's/^Tests:.* \([0-9][0-9]*\) total.*/\1/p' | tail -1)
+_pk_pass=$(printf '%s\n' "$_pk_out" | sed -n 's/^Tests:.* \([0-9][0-9]*\) passed.*/\1/p' | tail -1)
+_pk_total=${_pk_total:-0}; _pk_pass=${_pk_pass:-0}
+if [ "$_pk_status" -ne 0 ] || [ "$_pk_total" -lt 15 ] || [ "$_pk_pass" -ne "$_pk_total" ]; then
+  echo "FAIL: provider principal transport (exit $_pk_status, $_pk_pass/$_pk_total, floor 15):"
+  printf '%s\n' "$_pk_out"
+  fail=1
+else
+  echo "PASS: provider principal transport ($_pk_pass/$_pk_total, floor 15)"
+fi
+node_test_floor 'real provider per-account limiter isolation (INV-SEC-196)' \
+  deploy/selfhost/tests/provider-account-limiter.test.mjs 1
 [ $? -ne 0 ] && fail=1
 
 hr

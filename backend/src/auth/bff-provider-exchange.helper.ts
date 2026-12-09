@@ -4,6 +4,10 @@ import {
 } from '@nestjs/common';
 import { preprincipalUnavailable } from '../common/guards/preprincipal-unavailable.helper';
 import type { BffProviderCredentials } from './bff-session-crypto.helper';
+import {
+  providerPrincipalRequest,
+  type ProviderLimiterPrincipal,
+} from './provider-principal-request.helper';
 
 const MAX_BODY = 256 * 1024;
 const MAX_TOKEN = 16 * 1024;
@@ -90,21 +94,33 @@ export class BffProviderExchange {
     this.#fetch = transport;
   }
 
-  password(email: string, password: string): Promise<BffProviderCredentials> {
+  password(
+    email: string,
+    password: string,
+    principal: ProviderLimiterPrincipal = { identifier: email },
+  ): Promise<BffProviderCredentials> {
     if (!boundedString(email, 320) || !boundedString(password, MAX_TOKEN))
       return Promise.reject(denied());
-    return this.exchange('password', { email, password });
+    return this.exchange('password', { email, password }, principal);
   }
 
-  refresh(refreshToken: string): Promise<BffProviderCredentials> {
+  refresh(
+    refreshToken: string,
+    userId?: string,
+  ): Promise<BffProviderCredentials> {
     if (!boundedString(refreshToken, MAX_TOKEN))
       return Promise.reject(denied());
-    return this.exchange('refresh_token', { refresh_token: refreshToken });
+    return this.exchange(
+      'refresh_token',
+      { refresh_token: refreshToken },
+      { userId: userId ?? '' },
+    );
   }
 
   private async exchange(
     grant: 'password' | 'refresh_token',
     body: Record<string, string>,
+    principal: ProviderLimiterPrincipal,
   ): Promise<BffProviderCredentials> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.#timeoutMs);
@@ -112,7 +128,7 @@ export class BffProviderExchange {
     try {
       const response = await this.#fetch(
         `${this.#origin}/auth/v1/token?grant_type=${grant}`,
-        {
+        providerPrincipalRequest(principal, {
           method: 'POST',
           redirect: 'error',
           credentials: 'omit',
@@ -124,7 +140,7 @@ export class BffProviderExchange {
             Accept: 'application/json',
           },
           body: JSON.stringify(body),
-        },
+        }),
       );
       if (response.status !== 200) {
         rejectedCredentials = [400, 401, 403].includes(response.status);

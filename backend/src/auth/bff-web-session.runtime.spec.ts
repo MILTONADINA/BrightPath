@@ -1,5 +1,6 @@
 import { loadBffConfig, BffConfigError } from './bff-config.helper';
 import { createBffWebSessionRuntime } from './bff-web-session.runtime';
+import { BffSessionStore } from './bff-session.store';
 
 const key = (fill: number) => Buffer.alloc(32, fill).toString('base64url');
 const enabled = (patch: Record<string, string | undefined> = {}) => ({
@@ -47,14 +48,66 @@ describe('createBffWebSessionRuntime (ADR-005 activation, INV-SEC-035)', () => {
     expect(typeof runtime!.lifecycle.refresh).toBe('function');
   });
 
+  it('SEC-087 production composition sends password exchange to the internal gateway', async () => {
+    const fetcher = jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => new Response('{}', { status: 400 }));
+    const begin = jest
+      .spyOn(BffSessionStore.prototype, 'beginLogin')
+      .mockResolvedValue('fixture-attempt');
+    db.$queryRaw.mockResolvedValue([{ id: 'fixture-user' }]);
+    try {
+      const env = enabled({
+        SUPABASE_INTERNAL_URL: 'http://api-gw:8000',
+        AUTH_CEREMONY_HASH_KEY: key(87),
+      });
+      const runtime = createBffWebSessionRuntime(
+        loadBffConfig(env),
+        env,
+        db,
+        strategy,
+      );
+      await expect(
+        runtime?.lifecycle.passwordLogin(
+          'person@example.test',
+          'wrong-password',
+        ),
+      ).rejects.toMatchObject({ status: 401 });
+      expect(fetcher).toHaveBeenCalledTimes(1);
+      expect(fetcher.mock.calls[0][0]).toBe(
+        'http://api-gw:8000/auth/v1/token?grant_type=password',
+      );
+      expect(
+        new Headers(fetcher.mock.calls[0][1]?.headers).get('X-BP-Client-IP'),
+      ).toMatch(/^[a-f0-9]{64}$/);
+    } finally {
+      fetcher.mockRestore();
+      begin.mockRestore();
+      db.$queryRaw.mockReset();
+    }
+  });
+
   it.each([
     [['BFF_PORTAL_ORIGIN'], { BFF_PORTAL_ORIGIN: 'http://portal.example' }],
     [['BFF_PORTAL_ORIGIN'], { BFF_PORTAL_ORIGIN: 'https://portal.example/' }],
     [['BFF_PORTAL_ORIGIN'], { BFF_PORTAL_ORIGIN: undefined }],
     // The provider exchange validates its URL and key as one unit.
-    [['SUPABASE_URL', 'SUPABASE_ANON_KEY'], { SUPABASE_ANON_KEY: undefined }],
     [
-      ['SUPABASE_URL', 'SUPABASE_ANON_KEY'],
+      [
+        'SUPABASE_URL',
+        'SUPABASE_ANON_KEY',
+        'SUPABASE_INTERNAL_URL',
+        'AUTH_CEREMONY_HASH_KEY',
+      ],
+      { SUPABASE_ANON_KEY: undefined },
+    ],
+    [
+      [
+        'SUPABASE_URL',
+        'SUPABASE_ANON_KEY',
+        'SUPABASE_INTERNAL_URL',
+        'AUTH_CEREMONY_HASH_KEY',
+      ],
       { SUPABASE_URL: 'https://identity.example/' },
     ],
   ])('refuses boot naming only %j when it is invalid', (variables, patch) => {

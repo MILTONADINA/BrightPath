@@ -348,7 +348,7 @@ describe('US-42.6 refresh produces one current chain or explicit reauthenticatio
       UnauthorizedException,
     );
     expect(provider.refresh).toHaveBeenCalledTimes(1);
-    expect(provider.refresh).toHaveBeenCalledWith('old-refresh-canary');
+    expect(provider.refresh).toHaveBeenCalledWith('old-refresh-canary', USER);
   });
 
   it('concurrent refresh with the provider response lost on the winner leaves a terminal fence, not two chains', async () => {

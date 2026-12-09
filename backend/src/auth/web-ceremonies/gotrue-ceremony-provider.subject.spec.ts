@@ -1,4 +1,5 @@
 import type { DomainException } from '../../common/errors/domain.exception';
+import { providerRequestPrincipal } from '../provider-principal-request.helper';
 import { ErrorCode } from '../../common/errors/error-codes';
 import type { CeremonyLinkMailPort } from './ceremony-link-mailer.helper';
 import type { MfaTokenValidator } from './gotrue-mfa-provider.helper';
@@ -66,6 +67,7 @@ describe('GoTrueCeremonyProvider.createEmailPasswordSubject', () => {
     expect(transport).toHaveBeenCalledTimes(1);
     const [url, init] = transport.mock.calls[0] as [string, RequestInit];
     expect(url).toBe(`${ORIGIN}/auth/v1/admin/users`);
+    expect(providerRequestPrincipal(init)).toEqual({ identifier: EMAIL });
     expect(init.method).toBe('POST');
     expect(init.headers).toMatchObject({
       Authorization: `Bearer ${SERVICE_ROLE}`,

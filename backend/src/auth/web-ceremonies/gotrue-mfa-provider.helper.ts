@@ -12,6 +12,7 @@ import {
   mfaVerificationFailed,
 } from './ceremony-errors.helper';
 import { BffMfaCustody } from './bff-mfa-custody.helper';
+import { providerPrincipalRequest } from '../provider-principal-request.helper';
 
 export type MfaTokenValidator = Pick<
   SupabaseStrategy,
@@ -43,6 +44,7 @@ export class GoTrueMfaProvider extends DisabledWebCeremonyProvider {
   }
 
   private async request(
+    userId: string,
     path: string,
     token: string,
     body?: Record<string, string>,
@@ -52,20 +54,26 @@ export class GoTrueMfaProvider extends DisabledWebCeremonyProvider {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 10000);
     try {
-      const response = await this.transport(`${this.origin}/auth/v1${path}`, {
-        method,
-        redirect: 'error',
-        credentials: 'omit',
-        cache: 'no-store',
-        signal: controller.signal,
-        headers: {
-          apikey: this.apiKey,
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        ...(body ? { body: JSON.stringify(body) } : {}),
-      });
+      const response = await this.transport(
+        `${this.origin}/auth/v1${path}`,
+        providerPrincipalRequest(
+          { userId },
+          {
+            method,
+            redirect: 'error',
+            credentials: 'omit',
+            cache: 'no-store',
+            signal: controller.signal,
+            headers: {
+              apikey: this.apiKey,
+              Authorization: `Bearer ${token}`,
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+            },
+            ...(body ? { body: JSON.stringify(body) } : {}),
+          },
+        ),
+      );
       if (!response.ok) {
         await response.body?.cancel().catch(() => undefined);
         throw ceremonyUnavailable();
@@ -103,6 +111,7 @@ export class GoTrueMfaProvider extends DisabledWebCeremonyProvider {
     // A unique name per attempt: GoTrue refuses a second factor with the same
     // friendly name, so an abandoned unverified factor must never block a retry.
     const data = await this.request(
+      userId,
       '/factors',
       before.credentials.accessToken,
       { factor_type: 'totp', friendly_name: `brightpath-${randomUUID()}` },
@@ -122,6 +131,7 @@ export class GoTrueMfaProvider extends DisabledWebCeremonyProvider {
       // Best effort: do not leave an unusable unverified factor behind.
       if (id)
         await this.request(
+          userId,
           `/factors/${id}`,
           before.credentials.accessToken,
           undefined,
@@ -138,9 +148,17 @@ export class GoTrueMfaProvider extends DisabledWebCeremonyProvider {
     password: string,
   ): Promise<boolean> {
     try {
-      const user = await this.request('/user', token, undefined, 'GET');
+      const user = await this.request(
+        ctx.userId,
+        '/user',
+        token,
+        undefined,
+        'GET',
+      );
       if (user.id !== ctx.userId || !text(user.email, 320)) return false;
-      const login = await this.exchange.password(user.email, password);
+      const login = await this.exchange.password(user.email, password, {
+        userId: ctx.userId,
+      });
       try {
         const checked = await this.validator.validateProviderAccessToken(
           login.accessToken,
@@ -151,23 +169,31 @@ export class GoTrueMfaProvider extends DisabledWebCeremonyProvider {
         // (INV-AUTHZ-044). GoTrue answers 403 session_not_found when the session
         // is already gone, e.g. after the concurrent TOTP verify; a failed release
         // must not turn a valid password proof into a refusal.
-        await this.request('/logout?scope=local', login.accessToken).catch(
-          () => undefined,
-        );
+        await this.request(
+          ctx.userId,
+          '/logout?scope=local',
+          login.accessToken,
+        ).catch(() => undefined);
       }
     } catch {
       return false;
     }
   }
 
-  private async verifyCode(token: string, factorId: string, code: string) {
+  private async verifyCode(
+    userId: string,
+    token: string,
+    factorId: string,
+    code: string,
+  ) {
     const challenge = await this.request(
+      userId,
       `/factors/${factorId}/challenge`,
       token,
       {},
     );
     if (!text(challenge.id, 128)) throw ceremonyUnavailable();
-    return this.request(`/factors/${factorId}/verify`, token, {
+    return this.request(userId, `/factors/${factorId}/verify`, token, {
       challenge_id: challenge.id,
       code,
     });
@@ -190,7 +216,7 @@ export class GoTrueMfaProvider extends DisabledWebCeremonyProvider {
         password === undefined
           ? Promise.resolve(true)
           : this.passwordMatches(ctx, token, password),
-        this.verifyCode(token, factorId, code),
+        this.verifyCode(ctx.userId, token, factorId, code),
       ]);
       if (
         passwordResult.status !== 'fulfilled' ||

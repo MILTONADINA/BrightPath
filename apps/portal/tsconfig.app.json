@@ -8,7 +8,6 @@
     "module": "ESNext",
     "skipLibCheck": true,
 
-    /* Bundler mode */
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
     "isolatedModules": true,
@@ -16,7 +15,6 @@
     "noEmit": true,
     "jsx": "react-jsx",
 
-    /* Linting */
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
@@ -38,7 +36,11 @@
     "e2e/auth.fixture.ts",
     "e2e/session-state.ts",
     "e2e/session-bookkeeping.ts",
+    "e2e/sign-in-readiness.ts",
     "e2e/totp.ts"
   ],
-  "exclude": ["src/tests/webhooks/stripe-webhook.test.ts", "src/integrations/supabase/client.ts"]
+  "exclude": [
+    "src/tests/webhooks/stripe-webhook.test.ts",
+    "src/integrations/supabase/client.ts"
+  ]
 }

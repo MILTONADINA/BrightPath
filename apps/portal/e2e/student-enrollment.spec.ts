@@ -2,11 +2,18 @@ import type { Page } from '@playwright/test';
 import { authRequirements, test, expect } from './auth.fixture';
 import { expectAuthenticatedView, realPageErrors } from './authenticated-view';
 
-// Set E2E_BACKEND_URL (e.g. the staging API base) to run the backend-dependent
-// enrolment tests. Unset, they skip with an explicit reason rather than
-// pretending to be covered.
-const BACKEND_AVAILABLE = Boolean(process.env.E2E_BACKEND_URL);
-const NEEDS_BACKEND = 'NOT VERIFIED: requires a reachable backend — set E2E_BACKEND_URL to run';
+/** Readiness is the protected screen's real same-origin read, not an unused environment boolean. */
+async function openStudentFormTarget(page: Page) {
+  const ready = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'GET' &&
+      new URL(response.url()).pathname === '/api/v1/students'
+  );
+  await page.goto('/students', { waitUntil: 'domcontentloaded' });
+  const response = await ready;
+  expect(response.status(), 'the authenticated student target must be ready').toBe(200);
+  await expectAuthenticatedView(page, '/students', /student management/i);
+}
 
 async function assertAdminRoute(page: Page, route: string, heading: RegExp) {
   const errors: string[] = [];
@@ -34,11 +41,17 @@ test.describe('Student Enrollment Flow', () => {
     // skip-ledger: students-S1
     test.skip(
       !authRequirements.admin.available || !authRequirements.seededAdmin.available,
-      authRequirements.admin.available ? authRequirements.seededAdmin.notVerified : authRequirements.admin.notVerified,
+      authRequirements.admin.available
+        ? authRequirements.seededAdmin.notVerified
+        : authRequirements.admin.notVerified
     );
 
     test('student list renders for a real admin session', async ({ adminPage }) => {
-      await assertAdminRoute(adminPage, '/students', /student management|student totals unavailable/i);
+      await assertAdminRoute(
+        adminPage,
+        '/students',
+        /student management|student totals unavailable/i
+      );
     });
 
     test('enrollment manager renders for a real admin session', async ({ seededAdminPage }) => {
@@ -53,7 +66,7 @@ test.describe('Student Enrollment Flow', () => {
       await assertAdminRoute(
         seededAdminPage,
         '/admin/student-import',
-        /student bulk import|student totals unavailable/i,
+        /student bulk import|student totals unavailable/i
       );
     });
   });
@@ -80,21 +93,17 @@ test.describe('Student Enrollment Flow', () => {
 //   - an `admin` user_role bound to that school's organization_id
 //   - a reachable backend serving /students
 //
-// They run only when both the admin credential pair and E2E_BACKEND_URL are
-// supplied. Either absent prerequisite is reported explicitly as NOT VERIFIED.
+// The principal gate stays genuine; each form test checks the actual student read.
 // ----------------------------------------------------------------------
 test.describe('Student Enrollment Flow (authenticated backend)', () => {
   // skip-ledger: students-S1
   test.skip(!authRequirements.admin.available, authRequirements.admin.notVerified);
-  // skip-ledger: students-S1
-  test.skip(!BACKEND_AVAILABLE, NEEDS_BACKEND);
 
   test('add student button is visible on students page', async ({ adminPage: page }) => {
     // Use domcontentloaded — the page issues a long-poll to /students that
     // never resolves while the backend is unreachable, so 'networkidle'
     // would time out the test even when the UI itself is fully rendered.
-    await page.goto('/students', { waitUntil: 'domcontentloaded' });
-    await expectAuthenticatedView(page, '/students', /student management/i);
+    await openStudentFormTarget(page);
 
     const addButton = page.locator(
       'button:has-text("Add Student"), button:has-text("New Student"), button:has-text("Enroll Student"), a:has-text("Add Student")'
@@ -106,45 +115,41 @@ test.describe('Student Enrollment Flow (authenticated backend)', () => {
     // Use domcontentloaded — the page issues a long-poll to /students that
     // never resolves while the backend is unreachable, so 'networkidle'
     // would time out the test even when the UI itself is fully rendered.
-    await page.goto('/students', { waitUntil: 'domcontentloaded' });
-    await expectAuthenticatedView(page, '/students', /student management/i);
+    await openStudentFormTarget(page);
 
     const addButton = page.locator(
       'button:has-text("Add Student"), button:has-text("New Student"), button:has-text("Enroll Student")'
     );
     await addButton.first().click();
 
-    const firstNameField = page.locator(
-      'input[name="firstName"], input[name="first_name"], label:has-text("First Name") + input, label:has-text("First Name")'
-    );
-    const lastNameField = page.locator(
-      'input[name="lastName"], input[name="last_name"], label:has-text("Last Name") + input, label:has-text("Last Name")'
-    );
-
-    await expect(firstNameField.first()).toBeVisible({ timeout: 10000 });
-    await expect(lastNameField.first()).toBeVisible({ timeout: 10000 });
+    const dialog = page.getByRole('dialog', { name: 'Add New Student' });
+    // StudentDialog captures a full name and admission number, not separate name fields.
+    await expect(dialog.getByRole('textbox', { name: 'Full Name', exact: false })).toBeVisible();
+    await expect(
+      dialog.getByRole('textbox', { name: 'Admission Number', exact: false })
+    ).toBeVisible();
   });
 
   test('student enrollment form validates required fields', async ({ adminPage: page }) => {
     // Use domcontentloaded — the page issues a long-poll to /students that
     // never resolves while the backend is unreachable, so 'networkidle'
     // would time out the test even when the UI itself is fully rendered.
-    await page.goto('/students', { waitUntil: 'domcontentloaded' });
-    await expectAuthenticatedView(page, '/students', /student management/i);
+    await openStudentFormTarget(page);
 
     const addButton = page.locator(
       'button:has-text("Add Student"), button:has-text("New Student"), button:has-text("Enroll Student")'
     );
     await addButton.first().click();
 
-    const submitButton = page.locator(
-      'button[type="submit"], button:has-text("Save"), button:has-text("Submit"), button:has-text("Enroll")'
+    const dialog = page.getByRole('dialog', { name: 'Add New Student' });
+    await dialog.getByRole('button', { name: 'Create Student', exact: true }).click();
+    // The form uses native required constraints: browsers show a validation bubble, not an alert node.
+    const fullName = dialog.getByRole('textbox', { name: 'Full Name', exact: false });
+    await expect(fullName).toHaveAttribute('required', '');
+    await expect(fullName).toBeFocused();
+    expect(await fullName.evaluate((input: HTMLInputElement) => input.validity.valueMissing)).toBe(
+      true
     );
-    await submitButton.first().click();
-
-    const validationError = page.locator(
-      '.MuiFormHelperText-root, [role="alert"], [class*="error"], text=/required|invalid/i'
-    );
-    await expect(validationError.first()).toBeVisible({ timeout: 5000 });
+    await expect(dialog).toBeVisible();
   });
 });

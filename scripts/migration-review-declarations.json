@@ -2,6 +2,17 @@
   "version": 1,
   "note": "Reviewed gate [73] declarations (INV-TENANCY-030, feature 14 FR-007/FR-014) for migrations that have never been released. scripts/add-migration-review-declarations.mjs writes them into the creating migration as comment lines only; --check proves the files match. restore: one note per creating file, classified from its SQL (additive or non-additive). scope: feature-14 closed class and owner per table, mapped from scripts/migration-rls-control-plane-allowlist.json. undeclared: tables left without a class on purpose, with the reason.",
   "restore": {
+    "20261209073000_ceremony_links_live_issue_bound.sql": {
+      "classification": "non-additive",
+      "lines": [
+        "Restore path: forward recovery. This file replaces bff_ceremony_links_one_live with the non-unique partial index bff_ceremony_links_live_created_at on bff_ceremony_links. RLS, policies and grants are unchanged.",
+        "Prefer rolling application code forward while keeping all issued links and their completion receipts.",
+        "Reversal requires a new migration. First prove that no two rows with consumed_at IS NULL and invalidated_at IS NULL share a user_id and purpose. Those duplicate live rows block restoring the earlier UNIQUE rule, including expired rows not yet invalidated.",
+        "Never delete issued links to satisfy uniqueness. Retain the expanded rule until a reviewed retirement policy safely resolves every duplicate group.",
+        "Only then restore the earlier uniqueness rule and remove bff_ceremony_links_live_created_at. No rows or columns are removed and no stored values are lost."
+      ],
+      "summary": "live ceremony links follow the configured issue limit, with an ordered non-unique partial read index; RLS retained"
+    },
     "20261202120000_native_session_custody_tenant_scope.sql": {
       "classification": "non-additive",
       "lines": [
@@ -2718,7 +2729,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables mfa_factor_bindings, bff_ceremony_failures, bff_ceremony_attempts, bff_ceremony_links, then the function mfa_factor_bindings_active_ceiling().",
-        "Revert first the later migrations that mention these objects (20261118160000_op_rls_close_classification).",
+        "Revert first the later migrations that mention these objects (20261209073000_ceremony_links_live_issue_bound, 20261118160000_op_rls_close_classification).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },

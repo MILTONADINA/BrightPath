@@ -2548,6 +2548,8 @@ echo "     INV-VERIFY-097: a spec that the canonical jest config collects must r
 echo "     nothing outside backend/; check-backend-jest-mount-scope.mjs resolves every"
 echo "     __dirname/process.cwd() path a spec can compute and fails on an escape."
 echo "     The floor equals the exact number of moved tests."
+# INV-DATA-034: ceremony-db-bounds.repo-contract.test.ts exercises production
+# issuance against every migration, including the stale one-live-index mutation.
 jest_repo_contract_floor() { # jest_repo_contract_floor <floor>
   _jr_out=$(cd backend && npx jest -c jest.repo-contract.config.js --silent 2>&1)
   _jr_status=$?

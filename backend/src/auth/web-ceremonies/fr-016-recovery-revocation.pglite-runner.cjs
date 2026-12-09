@@ -203,7 +203,18 @@ async function main() {
   await pg.exec(
     links.slice(
       links.indexOf('CREATE TABLE public.bff_ceremony_links'),
-      links.indexOf('CREATE INDEX bff_ceremony_links_issue_window'),
+      links.indexOf('-- Provider start/callback attempts'),
+    ),
+  );
+  // Keep the actual issuance indexes: omitting them hid the second-link
+  // regression. Apply the reviewed replacement before racing sibling completions.
+  await pg.exec(
+    readFileSync(
+      resolve(
+        root,
+        'supabase/migrations/20261209073000_ceremony_links_live_issue_bound.sql',
+      ),
+      'utf8',
     ),
   );
   const db = {

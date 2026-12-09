@@ -14911,6 +14911,34 @@ set `scripts/pglite-whole-chain-replay-baseline.json`. That suite's self-test pl
 a nullability, a type and a missing-column drift and requires each to be reported,
 and requires an unknown type to throw.
 
+### INV-DATA-034 — Application live-row bounds MUST agree with database uniqueness
+
+**Applies to:** application stores and migrations that bound live ceremony,
+invitation, elevation or session rows.
+
+**Normative:** An application rule that bounds live rows MUST agree with every
+database uniqueness rule on those same rows. When multiple live rows are allowed,
+the database MUST NOT retain a narrower one-live-row unique index. A change to
+the application bound MUST include a schema-backed issuance test exercising the
+production store against the ordered migration chain, not just query doubles.
+Recovery and setup links MUST both allow a second issuance below the configured
+issue limit, preserve both links, refuse a spent issue budget and retire only
+the oldest live link when adding one would exceed the live bound. Completion
+exclusivity under INV-SEC-165 remains independent of issuance multiplicity.
+
+**Falsified by:** a second allowed issuance rejected by database uniqueness, a
+live count above the configured bound, or a test that accepts the stale unique
+index when it is restored in the test database.
+
+**Why:** Batch 68 retained live recovery/setup links in the store while the
+original migration still allowed only one. Unit doubles and structural replay
+did not exercise the second production-store insert against that index.
+
+**Enforced by:** gate `[84]` of `scripts/ci-local-gates.sh`, via
+`backend/src/auth/web-ceremonies/ceremony-db-bounds.repo-contract.test.ts`
+(`FR-013` second issuance and oldest-at-limit cases, plus stale-index mutation),
+using `ceremony-db-bounds.pglite-runner.cjs` and the whole migration chain.
+
 ### INV-SEC-047 — The portal MUST NOT ship or configure any service-worker cache that stores an `/api/` response
 
 **Applies to:** `apps/portal/public/**`, the `VitePWA` configuration in

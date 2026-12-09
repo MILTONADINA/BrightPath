@@ -112,6 +112,7 @@ describe('INV-SEC-185 emailed/messaged link inventory', () => {
   });
 
   it('every entry carries a reason', () => {
+    expect(EMAILED_LINK_INVENTORY.length).toBeGreaterThan(0);
     for (const e of EMAILED_LINK_INVENTORY)
       expect([key(e), e.reason.trim().length >= 20]).toEqual([key(e), true]);
   });
@@ -124,6 +125,7 @@ describe('INV-SEC-185 emailed/messaged link inventory', () => {
   });
 
   it('a CEREMONY_LINK or INVITATION token rides in the fragment, from its issuer', () => {
+    let checked = 0;
     for (const e of EMAILED_LINK_INVENTORY) {
       if (e.class !== 'CEREMONY_LINK' && e.class !== 'INVITATION') continue;
       // An href entry renders a URL whose builder is listed and checked here.
@@ -133,6 +135,7 @@ describe('INV-SEC-185 emailed/messaged link inventory', () => {
         e.class === 'CEREMONY_LINK'
           ? /ceremony-link\.store/
           : /invitation-token\.helper/;
+      checked += 1;
       expect([key(e), issuer.test(text), /#[^?]*=/.test(e.site)]).toEqual([
         key(e),
         true,
@@ -143,6 +146,8 @@ describe('INV-SEC-185 emailed/messaged link inventory', () => {
         false,
       ]);
     }
+    // At least one emailed link of these classes exists and was checked.
+    expect(checked).toBeGreaterThan(0);
   });
 
   it('FINDING entries never grow beyond the acknowledged set', () => {

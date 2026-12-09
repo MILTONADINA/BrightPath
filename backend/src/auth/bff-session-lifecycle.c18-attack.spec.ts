@@ -250,6 +250,8 @@ describe('C18 BFF login refusal uniformity (AUTH-022)', () => {
   it('AUTH-022: unknown, wrong-password, banned, unconfirmed and suspended refusals are indistinguishable', async () => {
     const answers: Array<{ status: number; body: unknown; elapsed: number }> =
       [];
+    // The comparison below is only meaningful with several refusal variants.
+    expect(variants.length).toBeGreaterThan(1);
     for (const variant of variants) {
       const h = harness(variant.rows, variant.answer);
       variant.arrange?.(h);

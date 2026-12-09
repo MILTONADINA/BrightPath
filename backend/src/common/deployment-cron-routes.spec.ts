@@ -33,7 +33,7 @@ const routes: Route[] = [];
 // Route owners come from the compiled module graph the application boots,
 // independently of whether an owner carries the security guard.
 for (const compiled of compiledRoutesOf(loadAppModule({ fullSurface: true }))) {
-  const owner = compiled.controller as unknown as Type<object>;
+  const owner = compiled.controller as Type<object>;
   const prefix: unknown = Reflect.getMetadata(PATH_METADATA, owner);
   if (typeof prefix !== 'string' || !prefix.startsWith('internal/')) continue;
   const [verbName, path] = compiled.binding.split(' ');
@@ -54,7 +54,7 @@ for (const compiled of compiledRoutesOf(loadAppModule({ fullSurface: true }))) {
 }
 
 // Replace business work only; route and guard metadata stay on the HTTP handler.
-const effects = new Map<string, jest.Mock>();
+const effects = new Map<string, jest.SpyInstance<unknown, []>>();
 for (const route of routes) {
   const prototype = route.owner.prototype as Record<string, () => unknown>;
   const original = prototype[route.method];

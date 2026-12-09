@@ -26,7 +26,12 @@ import { PASSWORD_BUDGET_ENV } from '../../auth-ceremonies/password-login.fixtur
 import { ReleasePreGateThrottlerGuard } from '../guards/release-pregate-throttler.guard';
 import { LoginBudgetGuard } from './login-budget.guard';
 import { LoginBudgetReleaseInterceptor } from './login-budget-release.interceptor';
-import type { PrismaService } from '../../prisma/prisma.service';
+import { PrismaService } from '../../prisma/prisma.service';
+import type { Prisma, control_plane_audit_facts } from '@prisma/client';
+import {
+  prismaSqlDouble,
+  prismaPromise,
+} from '../testing/prisma-sql.spec-helper';
 
 interface Row {
   count: number;
@@ -142,8 +147,8 @@ export class MemoryThrottlerStorage implements ThrottlerStorage {
 export function memoryAbuseBudgetPrisma(): PrismaService {
   const rows = new Map<string, number>();
   const clock = Date.now();
-  return {
-    $queryRaw: (sql: { values: unknown[] }) => {
+  return prismaSqlDouble(
+    (sql) => {
       const key = String(sql.values[0]);
       const windowSeconds = Number(sql.values[2]);
       const n = (rows.get(key) ?? 0) + 1;
@@ -152,18 +157,18 @@ export function memoryAbuseBudgetPrisma(): PrismaService {
         1,
         windowSeconds - Math.floor((Date.now() - clock) / 1000),
       );
-      return Promise.resolve([
+      return [
         { count: n, window_start: new Date(0), retry_after_seconds: left },
-      ]);
+      ];
     },
-    $executeRaw: (sql: { values: unknown[] }) => {
+    (sql) => {
       const key = String(sql.values[0]);
       const n = rows.get(key) ?? 0;
       if (n > 1) rows.set(key, n - 1);
       else rows.delete(key);
-      return Promise.resolve(1);
+      return 1;
     },
-  } as unknown as PrismaService;
+  );
 }
 
 class LoginRoute {
@@ -191,32 +196,63 @@ export function loginChain(
     pregate?: boolean;
     only?: readonly string[];
     signals?: ProductionSignalService;
-    prisma?: unknown;
+    prisma?: {
+      control_plane_audit_facts: {
+        create(
+          args: Prisma.control_plane_audit_factsCreateArgs,
+        ): Promise<Pick<control_plane_audit_facts, 'id'>>;
+      };
+    };
   } = {},
 ) {
   const storage = new MemoryThrottlerStorage();
   const prisma = memoryAbuseBudgetPrisma();
   const counters = budgetCounterStore();
   const abuse = new AbuseBudgetService(
-    counters.prisma as never,
+    counters.prisma,
     new ProductionSignalService(),
     ABUSE_BUDGET_CONFIG,
   );
-  const guards: Array<[string, { canActivate(c: ExecutionContext): unknown }]> =
+  const factsPrisma = new PrismaService();
+  const facts = options.prisma?.control_plane_audit_facts;
+  jest
+    .spyOn(factsPrisma.control_plane_audit_facts, 'create')
+    .mockImplementation((args) =>
+      prismaPromise(async () => {
+        if (!facts) throw new Error('No audit-fact store configured');
+        const written = await facts.create(args);
+        return {
+          id: written.id,
+          action: args.data.action,
+          resource_type: args.data.resource_type,
+          outcome_code: args.data.outcome_code,
+          actor_id: null,
+          resource_id: null,
+          details: {},
+          created_at: new Date(),
+        };
+      }),
+    );
+  const guards: Array<
+    readonly [string, { canActivate(c: ExecutionContext): unknown }]
+  > = [
+    ...(options.pregate
+      ? ([['pregate', new ReleasePreGateThrottlerGuard(storage)]] as const)
+      : []),
     [
-      ...(options.pregate
-        ? ([['pregate', new ReleasePreGateThrottlerGuard(storage)]] as const)
-        : []),
-      [
-        'login-budget',
-        new LoginBudgetGuard(storage, options.signals, options.prisma as never),
-      ],
-      [
-        'password-login-budget',
-        new PasswordLoginBudgetGuard(prisma, options.signals),
-      ],
-      ['abuse-budget', new AbuseBudgetGuard(new Reflector(), abuse)],
-    ];
+      'login-budget',
+      new LoginBudgetGuard(
+        storage,
+        options.signals,
+        facts ? factsPrisma : undefined,
+      ),
+    ],
+    [
+      'password-login-budget',
+      new PasswordLoginBudgetGuard(prisma, options.signals),
+    ],
+    ['abuse-budget', new AbuseBudgetGuard(new Reflector(), abuse)],
+  ];
   const interceptor = new LoginBudgetReleaseInterceptor(storage);
   const active = options.only
     ? guards.filter(([name]) => options.only?.includes(name))

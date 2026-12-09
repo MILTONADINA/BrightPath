@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { Logger } from '@nestjs/common';
-import axios from 'axios';
+import axios, { AxiosHeaders, type AxiosResponse } from 'axios';
 import { FinanceGatewayStripeService } from './finance-gateway-stripe.service';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -115,7 +115,7 @@ describe('FinanceGatewayStripeService', () => {
     } as any);
     const res = await service.createStripeIntent(U, {
       invoiceId: 'inv-1',
-      amount: 50,
+      amount: '50.00',
     });
     expect(res).toEqual({
       clientSecret: 'cs_123',
@@ -186,7 +186,7 @@ describe('FinanceGatewayStripeService', () => {
 
     await service.createStripeIntent(U, {
       invoiceId: 'inv-live',
-      amount: 50,
+      amount: '50.00',
     });
 
     expect(prisma.payments.create).toHaveBeenCalledWith(
@@ -217,9 +217,11 @@ describe('FinanceGatewayStripeService', () => {
       data: { client_secret: 'cs_ugx', id: 'pi_ugx' },
     } as any);
 
-    await service.createStripeIntent(U, { invoiceId: 'inv-ugx', amount: 100 }, [
-      'admin',
-    ]);
+    await service.createStripeIntent(
+      U,
+      { invoiceId: 'inv-ugx', amount: '100.00' },
+      ['admin'],
+    );
 
     expect(prisma.payments.create.mock.calls[0][0].data.currency).toBe('UGX');
   });
@@ -251,7 +253,7 @@ describe('FinanceGatewayStripeService', () => {
 
     const res = await service.createStripeIntent(
       U,
-      { invoiceId: 'inv-ugx', amount: 100 },
+      { invoiceId: 'inv-ugx', amount: '100.00' },
       ['admin'],
     );
 
@@ -284,7 +286,7 @@ describe('FinanceGatewayStripeService', () => {
 
     await service.createStripeIntent(
       U,
-      { invoiceId: 'invoice-ugx-50000', amount: 50_000 },
+      { invoiceId: 'invoice-ugx-50000', amount: '50000.00' },
       ['admin'],
     );
 
@@ -320,7 +322,7 @@ describe('FinanceGatewayStripeService', () => {
     await expect(
       service.createStripeIntent(U, {
         invoiceId: 'inv-ugx-fraction',
-        amount: 1000.5,
+        amount: '1000.50',
       }),
     ).resolves.toEqual({ clientSecret: '', paymentIntentId: '' });
     expect(mockedAxios.post).not.toHaveBeenCalled();
@@ -338,7 +340,7 @@ describe('FinanceGatewayStripeService', () => {
 
     const res = await service.createStripeIntent(U, {
       invoiceId: 'inv-1',
-      amount: 50,
+      amount: '50.00',
     });
 
     expect(res).toEqual({ clientSecret: '', paymentIntentId: '' });
@@ -368,7 +370,7 @@ describe('FinanceGatewayStripeService', () => {
     } as any);
 
     await expect(
-      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 50 }),
+      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: '50.00' }),
     ).resolves.toEqual({
       clientSecret: 'cs-old',
       paymentIntentId: 'pi-old',
@@ -405,7 +407,7 @@ describe('FinanceGatewayStripeService', () => {
     } as any);
 
     await expect(
-      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 50 }),
+      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: '50.00' }),
     ).resolves.toMatchObject({
       paymentId: 'pay-failed',
       paymentIntentId: 'pi-retryable',
@@ -444,7 +446,7 @@ describe('FinanceGatewayStripeService', () => {
     } as any);
 
     await expect(
-      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 50 }),
+      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: '50.00' }),
     ).resolves.toMatchObject({ paymentIntentId: 'pi-replacement' });
     expect(prisma.payments.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -466,7 +468,10 @@ describe('FinanceGatewayStripeService', () => {
     mockedAxios.post.mockResolvedValueOnce({
       data: { client_secret: 'cs_123', id: 'pi_123' },
     } as any);
-    await service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 50 });
+    await service.createStripeIntent(U, {
+      invoiceId: 'inv-1',
+      amount: '50.00',
+    });
     // The redacted get() is never used on the charge path.
     expect((gateways as any).get).toBeUndefined();
     expect(gateways.getForCharge).toHaveBeenCalledWith(U, 'stripe');
@@ -488,7 +493,10 @@ describe('FinanceGatewayStripeService', () => {
     // @db.Date; new Date() would truncate to the UTC day (2026-06-15) instead
     // of the tenant-local day (2026-06-16).
     jest.useFakeTimers().setSystemTime(new Date('2026-06-15T23:30:00.000Z'));
-    await service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 50 });
+    await service.createStripeIntent(U, {
+      invoiceId: 'inv-1',
+      amount: '50.00',
+    });
     expect(prisma.payments.create).toHaveBeenCalledTimes(1);
     const arg = prisma.payments.create.mock.calls[0][0];
     expect(arg.data).toMatchObject({
@@ -520,7 +528,10 @@ describe('FinanceGatewayStripeService', () => {
     mockedAxios.post.mockResolvedValueOnce({
       data: { client_secret: 'cs_123' },
     } as any);
-    await service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 50 });
+    await service.createStripeIntent(U, {
+      invoiceId: 'inv-1',
+      amount: '50.00',
+    });
     expect(prisma.payments.create).not.toHaveBeenCalled();
   });
 
@@ -535,7 +546,7 @@ describe('FinanceGatewayStripeService', () => {
     } as any);
 
     await expect(
-      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 50 }),
+      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: '50.00' }),
     ).rejects.toMatchObject({ code: ErrorCode.PAYMENT_GATEWAY_ERROR });
     expect(prisma.payments.create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -547,7 +558,7 @@ describe('FinanceGatewayStripeService', () => {
 
   it('returns empty when not configured / on a provider error', async () => {
     expect(
-      await service.createStripeIntent(U, { invoiceId: 'i', amount: 1 }),
+      await service.createStripeIntent(U, { invoiceId: 'i', amount: '1.00' }),
     ).toEqual({ clientSecret: '', paymentIntentId: '' });
 
     gateways.getForCharge.mockResolvedValueOnce({
@@ -557,7 +568,7 @@ describe('FinanceGatewayStripeService', () => {
     });
     mockedAxios.post.mockRejectedValueOnce(new Error('bad key'));
     expect(
-      await service.createStripeIntent(U, { invoiceId: 'i', amount: 1 }),
+      await service.createStripeIntent(U, { invoiceId: 'i', amount: '1.00' }),
     ).toEqual({ clientSecret: '', paymentIntentId: '' });
     expect(prisma.idempotency_keys.deleteMany).not.toHaveBeenCalled();
   });
@@ -571,7 +582,7 @@ describe('FinanceGatewayStripeService', () => {
     mockedAxios.post.mockResolvedValueOnce({ data: {} } as any);
     const res = await service.createStripeIntent(U, {
       invoiceId: 'inv-1',
-      amount: 50,
+      amount: '50.00',
     });
     expect(res).toEqual({ clientSecret: '', paymentIntentId: '' });
   });
@@ -584,7 +595,7 @@ describe('FinanceGatewayStripeService', () => {
     });
     const res = await service.createStripeIntent(U, {
       invoiceId: 'inv-1',
-      amount: 50,
+      amount: '50.00',
     });
     expect(res).toEqual({ clientSecret: '', paymentIntentId: '' });
     expect(mockedAxios.post).not.toHaveBeenCalled();
@@ -599,7 +610,7 @@ describe('FinanceGatewayStripeService', () => {
     });
 
     await expect(
-      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 50 }),
+      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: '50.00' }),
     ).resolves.toEqual({ clientSecret: '', paymentIntentId: '' });
     expect(prisma.invoices.findFirst).not.toHaveBeenCalled();
     expect(mockedAxios.post).not.toHaveBeenCalled();
@@ -613,7 +624,7 @@ describe('FinanceGatewayStripeService', () => {
     });
 
     await expect(
-      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 50 }),
+      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: '50.00' }),
     ).resolves.toEqual({ clientSecret: '', paymentIntentId: '' });
     expect(mockedAxios.post).not.toHaveBeenCalled();
     expect(prisma.payments.create).not.toHaveBeenCalled();
@@ -635,7 +646,7 @@ describe('FinanceGatewayStripeService', () => {
     });
     const res = await service.createStripeIntent(U, {
       invoiceId: 'inv-1',
-      amount: 500,
+      amount: '500.00',
     });
     expect(res).toEqual({ clientSecret: '', paymentIntentId: '' });
     expect(mockedAxios.post).not.toHaveBeenCalled();
@@ -653,7 +664,7 @@ describe('FinanceGatewayStripeService', () => {
     prisma.students.findFirst.mockResolvedValueOnce(null);
     prisma.guardians.findFirst.mockResolvedValueOnce(null);
     await expect(
-      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 50 }),
+      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: '50.00' }),
     ).rejects.toThrow(/your own children/i);
     expect(mockedAxios.post).not.toHaveBeenCalled();
     expect(prisma.payments.create).not.toHaveBeenCalled();
@@ -670,7 +681,7 @@ describe('FinanceGatewayStripeService', () => {
     prisma.guardians.findFirst.mockResolvedValueOnce(null);
 
     await expect(
-      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 5000 }),
+      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: '5000.00' }),
     ).rejects.toThrow(/your own children/i);
     expect(mockedAxios.post).not.toHaveBeenCalled();
     expect(prisma.payments.create).not.toHaveBeenCalled();
@@ -690,7 +701,7 @@ describe('FinanceGatewayStripeService', () => {
     } as any);
     const res = await service.createStripeIntent(U, {
       invoiceId: 'inv-1',
-      amount: 50,
+      amount: '50.00',
     });
     expect(res).toEqual({
       clientSecret: 'cs_ok',
@@ -713,7 +724,7 @@ describe('FinanceGatewayStripeService', () => {
     prisma.invoices.findFirst.mockResolvedValueOnce(null);
     const res = await service.createStripeIntent(U, {
       invoiceId: 'foreign',
-      amount: 50,
+      amount: '50.00',
     });
     expect(res).toEqual({ clientSecret: '', paymentIntentId: '' });
     expect(mockedAxios.post).not.toHaveBeenCalled();
@@ -729,7 +740,7 @@ describe('FinanceGatewayStripeService', () => {
     });
     const res = await service.createStripeIntent(U, {
       invoiceId: 'inv-1',
-      amount: 50,
+      amount: '50.00',
     });
     expect(res).toEqual({ clientSecret: '', paymentIntentId: '' });
     expect(mockedAxios.post).not.toHaveBeenCalled();
@@ -746,7 +757,7 @@ describe('FinanceGatewayStripeService', () => {
     });
     const res = await service.createStripeIntent(U, {
       invoiceId: 'inv-1',
-      amount: 50,
+      amount: '50.00',
     });
     expect(res).toEqual({ clientSecret: '', paymentIntentId: '' });
     expect(mockedAxios.post).not.toHaveBeenCalled();
@@ -768,7 +779,7 @@ describe('FinanceGatewayStripeService', () => {
     prisma.payments.create.mockRejectedValueOnce(new Error('db down'));
 
     await expect(
-      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 50 }),
+      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: '50.00' }),
     ).rejects.toMatchObject({
       code: ErrorCode.PAYMENT_GATEWAY_ERROR,
       // 502 — the gateway moved forward but we could not durably record it.
@@ -789,7 +800,7 @@ describe('FinanceGatewayStripeService', () => {
         prisma.payments.create.mockRejectedValueOnce(new Error('db down'));
         return service.createStripeIntent(U, {
           invoiceId: 'inv-1',
-          amount: 50,
+          amount: '50.00',
         });
       })(),
     ).rejects.toBeInstanceOf(DomainException);
@@ -810,7 +821,7 @@ describe('FinanceGatewayStripeService', () => {
     prisma.payments.create.mockRejectedValueOnce(new Error('db down'));
 
     await expect(
-      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 50 }),
+      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: '50.00' }),
     ).rejects.toBeInstanceOf(DomainException);
     expect(errSpy).toHaveBeenCalledTimes(1);
     expect(errSpy.mock.calls[0][0]).toContain('pi_orphan');
@@ -831,7 +842,7 @@ describe('FinanceGatewayStripeService', () => {
 
     const res = await service.createStripeIntent(U, {
       invoiceId: 'inv-1',
-      amount: 50,
+      amount: '50.00',
     });
     expect(res).toEqual({ clientSecret: '', paymentIntentId: '' });
     // No DB write attempted (no intent id was returned).
@@ -858,7 +869,7 @@ describe('FinanceGatewayStripeService', () => {
     );
 
     await expect(
-      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 50 }),
+      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: '50.00' }),
     ).resolves.toEqual({ clientSecret: '', paymentIntentId: '' });
     const originalKey = (mockedAxios.post.mock.calls[0][2] as any).headers[
       'Idempotency-Key'
@@ -907,7 +918,7 @@ describe('FinanceGatewayStripeService', () => {
 
     const recovered = await service.createStripeIntent(U, {
       invoiceId: 'inv-1',
-      amount: 50,
+      amount: '50.00',
     });
     expect(recovered).toMatchObject({
       paymentIntentId: 'pi_timeout_recovered',
@@ -934,7 +945,7 @@ describe('FinanceGatewayStripeService', () => {
     });
 
     await expect(
-      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 50 }),
+      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: '50.00' }),
     ).resolves.toEqual({ clientSecret: '', paymentIntentId: '' });
     const key = (mockedAxios.post.mock.calls[0][2] as any).headers[
       'Idempotency-Key'
@@ -988,7 +999,11 @@ describe('FinanceGatewayStripeService', () => {
     it('still allows the remaining 20.00', async () => {
       mockedAxios.post.mockResolvedValueOnce({
         data: { client_secret: 'cs_aid', id: 'pi_aid' },
-      } as any);
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+      } satisfies AxiosResponse<{ client_secret: string; id: string }>);
       await expect(
         service.createStripeIntent(U, {
           invoiceId: 'inv-aid',

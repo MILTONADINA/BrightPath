@@ -62,7 +62,7 @@ describe('AE-02 the per-user budget holds across routes (INV-SEC-124)', () => {
 
   function guard() {
     return new AppThrottlerGuard(
-      { throttlers: throttlerTiers(process.env) } as never,
+      { throttlers: throttlerTiers(process.env) },
       new MemoryThrottlerStorage(),
       new Reflector(),
     );

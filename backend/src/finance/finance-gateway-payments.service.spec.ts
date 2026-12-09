@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import axios from 'axios';
+import axios, { AxiosHeaders, type AxiosResponse } from 'axios';
 import { FinanceGatewayPaymentsService } from './finance-gateway-payments.service';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -686,7 +686,11 @@ describe('FinanceGatewayPaymentsService', () => {
       gateways.getForCharge.mockResolvedValue(mpesaCfg);
       mockedAxios.get.mockResolvedValue({
         data: { access_token: 'tok' },
-      } as any);
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+      } satisfies AxiosResponse<{ access_token: string }>);
     });
 
     it('refuses a 100 STK push after 80.00 aid: no STK request, no pending row', async () => {
@@ -703,7 +707,11 @@ describe('FinanceGatewayPaymentsService', () => {
     it('still allows the remaining 20', async () => {
       mockedAxios.post.mockResolvedValueOnce({
         data: { CheckoutRequestID: 'ws_CO_aid' },
-      } as any);
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+      } satisfies AxiosResponse<{ CheckoutRequestID: string }>);
       const res = await service.initiateMpesa(
         U,
         { invoiceId: 'inv-1', phoneNumber: '254700', amount: 20 },

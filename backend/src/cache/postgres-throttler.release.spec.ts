@@ -9,7 +9,7 @@ import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-hos
 import { firstValueFrom, of, throwError } from 'rxjs';
 import { LoginBudgetGuard } from '../common/session-custody/login-budget.guard';
 import { LoginBudgetReleaseInterceptor } from '../common/session-custody/login-budget-release.interceptor';
-import { PrismaService } from '../prisma/prisma.service';
+import { prismaSqlDouble } from '../common/testing/prisma-sql.spec-helper';
 import { PostgresThrottlerStorage } from './postgres-throttler.storage';
 
 const ENV: Record<string, string> = {
@@ -31,28 +31,28 @@ interface Stmt {
 function realStorage(failRelease = false) {
   const increments: Stmt[] = [];
   const releases: Stmt[] = [];
-  const prisma = {
-    $queryRaw: (sql: Stmt) => {
+  const prisma = prismaSqlDouble(
+    (sql) => {
       // Reads (familiar-address marker, previous bucket) are not charges.
       if (!(sql.strings ?? []).join('').includes('limiter_lock')) {
-        return Promise.resolve([]);
+        return [];
       }
       increments.push(sql);
-      return Promise.resolve([{ count: 1, blocked_until: null }]);
+      return [{ count: 1, blocked_until: null }];
     },
-    $executeRaw: (sql: Stmt) => {
+    (sql) => {
       // The best-effort reaper also uses $executeRaw; only count the give-back.
       const isGiveBack = (sql.strings ?? [])
         .join('')
         .includes('UPDATE public.rate_limit');
-      if (!isGiveBack) return Promise.resolve(0);
-      if (failRelease) return Promise.reject(new Error('db down'));
+      if (!isGiveBack) return 0;
+      if (failRelease) throw new Error('db down');
       releases.push(sql);
-      return Promise.resolve(1);
+      return 1;
     },
-  };
+  );
   return {
-    storage: new PostgresThrottlerStorage(prisma as unknown as PrismaService),
+    storage: new PostgresThrottlerStorage(prisma),
     increments,
     releases,
   };

@@ -1,8 +1,17 @@
-import { ledgerHeadroomMocks } from './ledger-obligation.spec-helper';
+import {
+  prismaSqlDouble,
+  prismaPromise,
+} from '../common/testing/prisma-sql.spec-helper';
+import {
+  invoiceRow,
+  paymentRow,
+  idempotencyRow,
+  invoiceResult,
+} from './finance-rows.spec-helper';
 import { applyPaymentAcrossInvoices } from './reconciliation-multi-apply';
 import { ConflictException } from '@nestjs/common';
 import { InvoiceOverCreditException } from './credit-invoice';
-import { committedAidHeadroomTables } from '../common/testing/empty-obligation-headroom.spec-helper';
+import { mockObligationHeadroom } from '../common/testing/empty-obligation-headroom.spec-helper';
 import { Prisma } from '@prisma/client';
 import { lockAndAssertPaymentRelations } from './finance-exact-relation-guard.helper';
 
@@ -39,58 +48,74 @@ describe('applyPaymentAcrossInvoices', () => {
     totals: Record<string, number> = {},
   ) => {
     const paid: Record<string, number> = { ...startPaid };
-    return {
-      ...ledgerHeadroomMocks({}),
-      payments: {
-        updateMany: jest.fn().mockResolvedValue({ count: claimCount }),
-        // metadata.invoice_allocations recording (read-existing + update).
-        findFirst: jest.fn().mockResolvedValue({ metadata: null }),
-      },
-      invoices: {
-        updateMany: jest.fn(
-          ({
-            where,
-            data,
-          }: {
-            where: { id: string };
-            data: { amount_paid?: { increment: Prisma.Decimal.Value } };
-          }) => {
-            // i-missing models an invoice not present under this tenant: the
-            // increment claims 0 rows, so it is never credited or re-read.
-            if (where.id === 'i-missing') return Promise.resolve({ count: 0 });
-            if (data.amount_paid?.increment !== undefined) {
-              paid[where.id] = new Prisma.Decimal(paid[where.id] ?? 0)
-                .plus(data.amount_paid.increment)
+    const client = prismaSqlDouble();
+    mockObligationHeadroom(client);
+    const payments = {
+      updateMany: jest
+        .spyOn(client.payments, 'updateMany')
+        .mockResolvedValue({ count: claimCount }),
+      findFirst: jest
+        .spyOn(client.payments, 'findFirst')
+        .mockResolvedValue(paymentRow()),
+    };
+    const invoices = {
+      updateMany: jest
+        .spyOn(client.invoices, 'updateMany')
+        .mockImplementation(({ where, data }) =>
+          prismaPromise(() => {
+            const id = where?.id;
+            if (typeof id !== 'string')
+              throw new Error('Expected an exact invoice id');
+            if (id === 'i-missing') return { count: 0 };
+            const update = data.amount_paid;
+            if (
+              update &&
+              typeof update === 'object' &&
+              'increment' in update &&
+              update.increment !== undefined
+            ) {
+              paid[id] = new Prisma.Decimal(paid[id] ?? 0)
+                .plus(update.increment.toString())
                 .toNumber();
             }
-            return Promise.resolve({ count: 1 });
-          },
+            return { count: 1 };
+          }),
         ),
-        findFirst: jest.fn(({ where }: { where: { id: string } }) =>
-          // i-missing is absent under this tenant: the pre-credit balance re-read
-          // (R13-02 cap) returns null, so it is skipped before any credit.
-          Promise.resolve(
-            where.id === 'i-missing'
+      findFirst: jest
+        .spyOn(client.invoices, 'findFirst')
+        .mockImplementation((args) =>
+          invoiceResult(() => {
+            const id = args?.where?.id;
+            if (typeof id !== 'string')
+              throw new Error('Expected an exact invoice id');
+            return id === 'i-missing'
               ? null
               : {
-                  amount_paid: paid[where.id] ?? 0,
+                  ...invoiceRow({
+                    id,
+                    amount_paid: new Prisma.Decimal(paid[id] ?? 0),
+                    total_amount: new Prisma.Decimal(totals[id] ?? 100),
+                  }),
                   students: { organization_id: 'school-1' },
-                  total_amount: totals[where.id] ?? 100,
-                },
-          ),
+                };
+          }),
         ),
-      },
-      idempotency_keys: {
-        create: jest.fn().mockResolvedValue({}),
-        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
-      },
     };
+    const idempotency_keys = {
+      create: jest
+        .spyOn(client.idempotency_keys, 'create')
+        .mockResolvedValue(idempotencyRow()),
+      deleteMany: jest
+        .spyOn(client.idempotency_keys, 'deleteMany')
+        .mockResolvedValue({ count: 1 }),
+    };
+    return { client, payments, invoices, idempotency_keys };
   };
 
   it('returns [] for an empty application list (no claim attempted)', async () => {
     const tx = makeTx();
     const credited = await applyPaymentAcrossInvoices(
-      tx as any,
+      tx.client,
       'p1',
       't1',
       0,
@@ -103,7 +128,7 @@ describe('applyPaymentAcrossInvoices', () => {
   it('claims the payment ONCE then credits EVERY invoice (R4-09)', async () => {
     const tx = makeTx();
     const credited = await applyPaymentAcrossInvoices(
-      tx as any,
+      tx.client,
       'p1',
       't1',
       100,
@@ -175,8 +200,8 @@ describe('applyPaymentAcrossInvoices', () => {
     // the full transaction must abort.
     const tx = makeTx(1, { i1: 800 }, { i1: 1000 });
     await expect(
-      applyPaymentAcrossInvoices(tx as any, 'p1', 't1', 1000, [
-        { invoiceId: 'i1', amount: 1000 },
+      applyPaymentAcrossInvoices(tx.client, 'p1', 't1', 1000, [
+        { invoiceId: 'i1', amount: '1000.00' },
       ]),
     ).rejects.toBeInstanceOf(ConflictException);
     // Clamping to 200 after claiming a 1000 payment would strand 800. The
@@ -187,8 +212,8 @@ describe('applyPaymentAcrossInvoices', () => {
   it('R13-02: aborts rather than claiming a payment for an already-paid invoice', async () => {
     const tx = makeTx(1, { i1: 1000 }, { i1: 1000 });
     await expect(
-      applyPaymentAcrossInvoices(tx as any, 'p1', 't1', 500, [
-        { invoiceId: 'i1', amount: 500 },
+      applyPaymentAcrossInvoices(tx.client, 'p1', 't1', 500, [
+        { invoiceId: 'i1', amount: '500.00' },
       ]),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(tx.invoices.updateMany).not.toHaveBeenCalled();
@@ -197,13 +222,13 @@ describe('applyPaymentAcrossInvoices', () => {
   it('credits nothing and returns [] when the payment is already claimed (count 0)', async () => {
     const tx = makeTx(0);
     const credited = await applyPaymentAcrossInvoices(
-      tx as any,
+      tx.client,
       'p1',
       't1',
       100,
       [
-        { invoiceId: 'i1', amount: 60 },
-        { invoiceId: 'i2', amount: 40 },
+        { invoiceId: 'i1', amount: '60.00' },
+        { invoiceId: 'i2', amount: '40.00' },
       ],
     );
     expect(credited).toEqual([]);
@@ -215,13 +240,13 @@ describe('applyPaymentAcrossInvoices', () => {
     // winning after the engine's initial read but before this atomic claim.
     const tx = makeTx(0);
     const credited = await applyPaymentAcrossInvoices(
-      tx,
+      tx.client,
       'p1',
       't1',
       100,
       [
-        { invoiceId: 'i1', amount: 60 },
-        { invoiceId: 'i2', amount: 40 },
+        { invoiceId: 'i1', amount: '60.00' },
+        { invoiceId: 'i2', amount: '40.00' },
       ],
       'KES',
     );
@@ -245,9 +270,9 @@ describe('applyPaymentAcrossInvoices', () => {
   it('throws so the entire split rolls back when any intended invoice is missing', async () => {
     const tx = makeTx();
     await expect(
-      applyPaymentAcrossInvoices(tx as any, 'p1', 't1', 100, [
-        { invoiceId: 'i1', amount: 60 },
-        { invoiceId: 'i-missing', amount: 40 },
+      applyPaymentAcrossInvoices(tx.client, 'p1', 't1', 100, [
+        { invoiceId: 'i1', amount: '60.00' },
+        { invoiceId: 'i-missing', amount: '40.00' },
       ]),
     ).rejects.toBeInstanceOf(ConflictException);
     // The throw causes the caller's transaction to roll back i1 and the payment
@@ -258,8 +283,8 @@ describe('applyPaymentAcrossInvoices', () => {
   it('rejects a partial allocation before claiming the payment', async () => {
     const tx = makeTx();
     await expect(
-      applyPaymentAcrossInvoices(tx as any, 'p1', 't1', 100, [
-        { invoiceId: 'i1', amount: 60 },
+      applyPaymentAcrossInvoices(tx.client, 'p1', 't1', 100, [
+        { invoiceId: 'i1', amount: '60.00' },
       ]),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(tx.payments.updateMany).not.toHaveBeenCalled();
@@ -269,9 +294,9 @@ describe('applyPaymentAcrossInvoices', () => {
   it('rejects duplicate invoice applications before claiming the payment', async () => {
     const tx = makeTx();
     await expect(
-      applyPaymentAcrossInvoices(tx as any, 'p1', 't1', 100, [
-        { invoiceId: 'i1', amount: 60 },
-        { invoiceId: 'i1', amount: 40 },
+      applyPaymentAcrossInvoices(tx.client, 'p1', 't1', 100, [
+        { invoiceId: 'i1', amount: '60.00' },
+        { invoiceId: 'i1', amount: '40.00' },
       ]),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(tx.payments.updateMany).not.toHaveBeenCalled();
@@ -284,9 +309,9 @@ describe('applyPaymentAcrossInvoices', () => {
       .mockResolvedValueOnce({ count: 0 });
 
     await expect(
-      applyPaymentAcrossInvoices(tx as any, 'p1', 't1', 100, [
-        { invoiceId: 'i1', amount: 60 },
-        { invoiceId: 'i2', amount: 40 },
+      applyPaymentAcrossInvoices(tx.client, 'p1', 't1', 100, [
+        { invoiceId: 'i1', amount: '60.00' },
+        { invoiceId: 'i2', amount: '40.00' },
       ]),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(tx.invoices.updateMany).toHaveBeenCalled();
@@ -311,9 +336,9 @@ describe('applyPaymentAcrossInvoices', () => {
       .mockRejectedValueOnce(new ConflictException('final graph poison'));
 
     await expect(
-      applyPaymentAcrossInvoices(tx as any, 'p1', 't1', 100, [
-        { invoiceId: 'i1', amount: 60 },
-        { invoiceId: 'i2', amount: 40 },
+      applyPaymentAcrossInvoices(tx.client, 'p1', 't1', 100, [
+        { invoiceId: 'i1', amount: '60.00' },
+        { invoiceId: 'i2', amount: '40.00' },
       ]),
     ).rejects.toThrow('final graph poison');
 
@@ -331,9 +356,9 @@ describe('applyPaymentAcrossInvoices', () => {
   // stays unlinked.
   it('refuses a split above the headroom left after aid, with no partial record', async () => {
     const tx = makeTx();
-    Object.assign(tx, committedAidHeadroomTables('KES', 8000n));
+    mockObligationHeadroom(tx.client, 'KES', 8000n);
     await expect(
-      applyPaymentAcrossInvoices(tx as any, 'p1', 't1', 100, [
+      applyPaymentAcrossInvoices(tx.client, 'p1', 't1', 100, [
         { invoiceId: 'i1', amount: '100.00' },
       ]),
     ).rejects.toBeInstanceOf(InvoiceOverCreditException);

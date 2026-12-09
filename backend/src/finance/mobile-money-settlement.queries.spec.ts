@@ -1,5 +1,5 @@
 import { ConflictException } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import { prismaSqlDouble } from '../common/testing/prisma-sql.spec-helper';
 import {
   MobileMoneySettlementDto,
   MobileMoneySettlementKind,
@@ -12,10 +12,7 @@ import {
 import { persistCanonicalMobileMoneyReceipt } from './mobile-money-receipt.helper';
 import { lockAndAssertPaymentRelations } from './finance-exact-relation-guard.helper';
 import { FinanceRelationIntegrityException } from './finance-relation-integrity-preflight.helper';
-import {
-  committedAidHeadroomTables,
-  emptyObligationHeadroomTables,
-} from '../common/testing/empty-obligation-headroom.spec-helper';
+import { mockObligationHeadroom } from '../common/testing/empty-obligation-headroom.spec-helper';
 
 jest.mock('./mobile-money-receipt.helper', () => ({
   persistCanonicalMobileMoneyReceipt: jest.fn(),
@@ -105,12 +102,11 @@ const invoiceHeadroomFacts = {
 
 function fakeTx(...results: unknown[][]) {
   const queue = [...results];
-  const query = jest.fn(async (_sql: RawQuery) => queue.shift() ?? []);
+  const tx = prismaSqlDouble(() => queue.shift() ?? []);
+  mockObligationHeadroom(tx);
+  const query = jest.mocked(tx.$queryRaw);
   return {
-    tx: {
-      ...emptyObligationHeadroomTables(),
-      $queryRaw: query,
-    } as unknown as Prisma.TransactionClient,
+    tx,
     query,
   };
 }
@@ -683,7 +679,7 @@ describe('applied-schema mobile-money settlement queries', () => {
       [emptyReversal],
       [{ id: PAYMENT_ID }],
     );
-    Object.assign(fake.tx, committedAidHeadroomTables('KES', 90000n));
+    mockObligationHeadroom(fake.tx, 'KES', 90000n);
     await expect(
       settleFeePaymentInTransaction(
         fake.tx,

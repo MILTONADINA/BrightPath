@@ -2,7 +2,7 @@ import { Agent } from 'node:https';
 import { promises as dns } from 'node:dns';
 import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import axios from 'axios';
+import axios, { AxiosHeaders, type AxiosResponse } from 'axios';
 import { FinanceMomoService } from './finance-momo.service';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -150,10 +150,10 @@ describe('FinanceMomoService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  const dto = {
+  const dto: Parameters<FinanceMomoService['initiate']>[2] = {
     invoiceId: INV,
     phone: '256772',
-    amount: 100,
+    amount: '100.00',
     reference: 'ref-1',
   };
 
@@ -201,7 +201,7 @@ describe('FinanceMomoService', () => {
     expect(mockedAxios.post).toHaveBeenCalledWith(
       'https://momo.example/pay',
       {
-        amount: 100,
+        amount: '100.00',
         currency: 'KES',
         phone: '256772',
         externalId: serverReference,
@@ -276,10 +276,10 @@ describe('FinanceMomoService', () => {
     await service.initiate(U, 'mtn', dto);
 
     expect(mockedAxios.post.mock.calls[0][1]).toEqual(
-      expect.objectContaining({ amount: 100, currency: 'UGX' }),
+      expect.objectContaining({ amount: '100.00', currency: 'UGX' }),
     );
     expect(prisma.payments.create.mock.calls[0][0].data).toEqual(
-      expect.objectContaining({ amount: 100, currency: 'UGX' }),
+      expect.objectContaining({ amount: '100.00', currency: 'UGX' }),
     );
   });
 
@@ -472,7 +472,7 @@ describe('FinanceMomoService', () => {
         tenant_id: 'tenant-1',
         invoice_id: INV,
         student_id: 'student-9',
-        amount: 100,
+        amount: '100.00',
         currency: 'KES',
         payment_method: 'airtel',
         payment_reference: providerReference,
@@ -507,7 +507,7 @@ describe('FinanceMomoService', () => {
   it('rejects an overcharge beyond the invoice balance — no provider call, no payments row', async () => {
     gateways.getForCharge.mockResolvedValueOnce(enabledCfg());
     // balance is 800; a 5000 charge overcharges the invoice
-    const res = await service.initiate(U, 'mtn', { ...dto, amount: 5000 });
+    const res = await service.initiate(U, 'mtn', { ...dto, amount: '5000.00' });
     expect(res).toEqual({
       success: false,
       status: 'failed',
@@ -668,7 +668,7 @@ describe('FinanceMomoService', () => {
     prisma.guardians.findFirst.mockResolvedValueOnce(null);
 
     await expect(
-      service.initiate(U, 'mtn', { ...dto, amount: 5000 }),
+      service.initiate(U, 'mtn', { ...dto, amount: '5000.00' }),
     ).rejects.toThrow(/your own children/i);
     expect(mockedAxios.post).not.toHaveBeenCalled();
     expect(prisma.payments.create).not.toHaveBeenCalled();
@@ -706,7 +706,10 @@ describe('FinanceMomoService', () => {
     });
 
     it('refuses a 100 request-to-pay after 80.00 aid: no provider call, no pending row', async () => {
-      const res = await service.initiate(U, 'mtn', { ...dto, amount: 100 });
+      const res = await service.initiate(U, 'mtn', {
+        ...dto,
+        amount: '100.00',
+      });
       expect(res.success).toBe(false);
       expect(mockedAxios.post).not.toHaveBeenCalled();
       expect(prisma.payments.create).not.toHaveBeenCalled();
@@ -715,8 +718,12 @@ describe('FinanceMomoService', () => {
     it('still allows the remaining 20', async () => {
       mockedAxios.post.mockResolvedValueOnce({
         data: { transactionId: 'tx-aid' },
-      } as any);
-      const res = await service.initiate(U, 'mtn', { ...dto, amount: 20 });
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+      } satisfies AxiosResponse<{ transactionId: string }>);
+      const res = await service.initiate(U, 'mtn', { ...dto, amount: '20.00' });
       expect(res.success).toBe(true);
     });
   });

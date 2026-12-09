@@ -1,3 +1,4 @@
+import { prismaPromise } from '../testing/prisma-sql.spec-helper';
 /**
  * Round 1b AE-02 / INV-SEC-124: 100 sequential random-id reads by one
  * principal, answered 97 times not-found, produce exactly one operator-readable
@@ -13,6 +14,9 @@ import {
   type INestApplication,
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import type { Prisma, security_audit_events } from '@prisma/client';
+import type { ThrottlerStorage } from '@nestjs/throttler';
+import { PrismaService } from '../../prisma/prisma.service';
 import request = require('supertest');
 import { MemoryThrottlerStorage } from '../session-custody/login-chain.spec-helper';
 import { EnumerationSignalInterceptor } from './enumeration-signal.interceptor';
@@ -43,18 +47,45 @@ class ReadsController {
 
 describe('AE-02 enumeration leaves a trace (INV-SEC-124)', () => {
   let app: INestApplication;
-  let events: Array<{ data: Record<string, unknown> }>;
+  let events: Prisma.security_audit_eventsCreateArgs[];
 
   beforeEach(async () => {
     events = [];
-    const prisma = {
-      security_audit_events: {
-        create: (args: { data: Record<string, unknown> }) => {
-          events.push(args);
-          return Promise.resolve({});
-        },
-      },
+    const prisma = new PrismaService();
+    const event: security_audit_events = {
+      id: '00000000-0000-4000-8000-0000000000e1',
+      tenant_id: TENANT,
+      user_id: TEACHER,
+      event_type: ENUMERATION_EVENT_TYPE,
+      severity: 'high',
+      description: 'Enumeration suspected',
+      assertion_class: 'SERVER_AUTHORITATIVE',
+      ip_address: null,
+      user_agent: null,
+      metadata: null,
+      resolved: false,
+      resolved_at: null,
+      resolved_by: null,
+      created_at: new Date(0),
+      updated_at: new Date(0),
+      provisioning_cleanup_claim: null,
+      provisioning_identity_attached: false,
     };
+    jest
+      .spyOn(prisma.security_audit_events, 'create')
+      .mockImplementation((args) =>
+        Object.assign(
+          prismaPromise(() => {
+            events.push(args);
+            return event;
+          }),
+          {
+            users_security_audit_events_resolved_byTousers: jest.fn(),
+            tenants: jest.fn(),
+            users_security_audit_events_user_idTousers: jest.fn(),
+          },
+        ),
+      );
     const ref = await Test.createTestingModule({
       controllers: [ReadsController],
     }).compile();
@@ -72,10 +103,7 @@ describe('AE-02 enumeration leaves a trace (INV-SEC-124)', () => {
       },
     );
     app.useGlobalInterceptors(
-      new EnumerationSignalInterceptor(
-        new MemoryThrottlerStorage(),
-        prisma as never,
-      ),
+      new EnumerationSignalInterceptor(new MemoryThrottlerStorage(), prisma),
     );
     await app.init();
   });
@@ -165,7 +193,7 @@ describe('AE-02 enumeration leaves a trace (INV-SEC-124)', () => {
   });
 
   it("a failing counter or write never changes the caller's answer", async () => {
-    const failing = {
+    const failing: ThrottlerStorage = {
       increment: () => Promise.reject(new Error('store down')),
     };
     const ref = await Test.createTestingModule({
@@ -177,7 +205,7 @@ describe('AE-02 enumeration leaves a trace (INV-SEC-124)', () => {
       next();
     });
     other.useGlobalInterceptors(
-      new EnumerationSignalInterceptor(failing as never, {} as never),
+      new EnumerationSignalInterceptor(failing, new PrismaService()),
     );
     await other.init();
     await request(other.getHttpServer()).get('/classes/x').expect(404);

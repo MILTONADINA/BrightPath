@@ -4,6 +4,9 @@
  * recovery); a setup link, a refused link and a replay do not.
  */
 import { RecoveryCeremony } from './recovery-ceremony.helper';
+import { CeremonyLinkStore, type LinkClaim } from './ceremony-link.store';
+import { DisabledWebCeremonyProvider } from './ceremony-provider.port';
+import { prismaSqlDouble } from '../../common/testing/prisma-sql.spec-helper';
 import { MemoryThrottlerStorage } from '../../common/session-custody/login-chain.spec-helper';
 import {
   liftUnfamiliarCeiling,
@@ -17,19 +20,26 @@ const TOKEN = 'A'.repeat(43);
 const INTENT = '33333333-3333-4333-8333-333333333333';
 const PASSWORD = 'Correct-Horse-Battery-9!';
 
-function ceremony(afterRecovery: jest.Mock, outcome = 'CLAIMED') {
-  const links = {
-    claim: jest
-      .fn()
-      .mockResolvedValue({ outcome, linkId: 'l1', userId: USER, reason: 'x' }),
-    failClaim: jest.fn(),
-    complete: jest.fn().mockResolvedValue(true),
-  };
+function ceremony(
+  afterRecovery: jest.Mock,
+  outcome: LinkClaim['outcome'] = 'CLAIMED',
+) {
+  const db = prismaSqlDouble();
+  const links = new CeremonyLinkStore(db, null);
+  const claim: LinkClaim =
+    outcome === 'INVALID'
+      ? { outcome, linkId: 'l1', reason: 'x' }
+      : { outcome, linkId: 'l1', userId: USER };
+  jest.spyOn(links, 'claim').mockResolvedValue(claim);
+  jest.spyOn(links, 'failClaim').mockResolvedValue();
+  jest.spyOn(links, 'complete').mockResolvedValue(true);
+  const provider = new DisabledWebCeremonyProvider();
+  jest.spyOn(provider, 'setPassword').mockResolvedValue();
   return new RecoveryCeremony({
-    db: { $queryRaw: jest.fn() } as never,
-    links: links as never,
-    provider: { setPassword: jest.fn().mockResolvedValue(undefined) } as never,
-    sessions: { revokeAll: jest.fn().mockResolvedValue(undefined) } as never,
+    db,
+    links,
+    provider,
+    sessions: { revokeAll: jest.fn().mockResolvedValue(undefined) },
     revokeBearerSessions: jest.fn().mockResolvedValue({}),
     revokeProviderSessions: jest.fn().mockResolvedValue(0),
     reconcileProviderSessions: jest.fn().mockResolvedValue(0),
@@ -99,10 +109,8 @@ describe('INV-SEC-123: recovery completion lifts the unfamiliar-address ceiling'
       await storage.increment(mine, 43_200_000, 1_000_000, 43_200_000);
       await storage.increment(other, 43_200_000, 1_000_000, 43_200_000);
     }
-    const db = {
-      $queryRaw: jest.fn().mockResolvedValue([{ email: 'Head@School.test' }]),
-    };
-    await liftUnfamiliarCeilingForUser(db as never, storage, USER);
+    const db = prismaSqlDouble(() => [{ email: 'Head@School.test' }]);
+    await liftUnfamiliarCeilingForUser(db, storage, USER);
     const counts = (key: string) =>
       [...storage.rows.entries()]
         .filter(([k]) => k.startsWith(`${key}|`))
@@ -112,7 +120,9 @@ describe('INV-SEC-123: recovery completion lifts the unfamiliar-address ceiling'
     // No account, or a database fault: nothing thrown.
     await expect(
       liftUnfamiliarCeilingForUser(
-        { $queryRaw: jest.fn().mockRejectedValue(new Error('x')) } as never,
+        prismaSqlDouble(() => {
+          throw new Error('x');
+        }),
         storage,
         USER,
       ),

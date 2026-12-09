@@ -5,7 +5,7 @@
  * stable 503 on a fault.
  */
 import { ServiceUnavailableException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { prismaSqlDouble } from '../common/testing/prisma-sql.spec-helper';
 import { PostgresThrottlerStorage } from './postgres-throttler.storage';
 
 interface Stmt {
@@ -17,11 +17,15 @@ function storageOver(fail = false, rows: unknown[] = []) {
   const seen: Stmt[] = [];
   const run = (sql: Stmt) => {
     seen.push(sql);
-    return fail ? Promise.reject(new Error('db down')) : Promise.resolve(rows);
+    if (fail) throw new Error('db down');
+    return rows;
   };
-  const prisma = { $queryRaw: run, $executeRaw: run };
+  const prisma = prismaSqlDouble(run, (sql) => {
+    run(sql);
+    return 0;
+  });
   return {
-    storage: new PostgresThrottlerStorage(prisma as unknown as PrismaService),
+    storage: new PostgresThrottlerStorage(prisma),
     seen,
   };
 }

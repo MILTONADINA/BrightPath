@@ -1,5 +1,10 @@
 import { CeremonyLinkStore } from './ceremony-link.store';
 import type { WebCeremonyLimits } from './ceremony-limits.config';
+import type { bff_ceremony_links } from '@prisma/client';
+import {
+  prismaSqlDouble,
+  mockPrismaTransaction,
+} from '../../common/testing/prisma-sql.spec-helper';
 
 /** Configured values for this suite (the store reads no constant, FR-013). */
 const LIMITS: WebCeremonyLimits = {
@@ -14,12 +19,15 @@ const LIMITS: WebCeremonyLimits = {
 
 const NOW = 1_700_000_000_000;
 
-function linkRow(over: Record<string, unknown> = {}) {
+function linkRow(over: Partial<bff_ceremony_links> = {}): bff_ceremony_links {
   return {
     id: 'l1',
     user_id: 'u1',
     purpose: 'RECOVERY',
     origin: 'https://app.example',
+    token_digest: 'digest',
+    created_at: new Date(NOW),
+    claim_lease_until: null,
     consumed_at: null,
     invalidated_at: null,
     expires_at: new Date(NOW + 60_000),
@@ -31,22 +39,34 @@ function linkRow(over: Record<string, unknown> = {}) {
 }
 
 function build() {
+  const db = prismaSqlDouble();
   const links = {
-    count: jest.fn().mockResolvedValue(0),
-    updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-    findMany: jest.fn().mockResolvedValue([]),
-    create: jest.fn().mockResolvedValue({ id: 'new-link' }),
-    findUnique: jest.fn(),
+    count: jest.spyOn(db.bff_ceremony_links, 'count').mockResolvedValue(0),
+    updateMany: jest
+      .spyOn(db.bff_ceremony_links, 'updateMany')
+      .mockResolvedValue({ count: 1 }),
+    findMany: jest
+      .spyOn(db.bff_ceremony_links, 'findMany')
+      .mockResolvedValue([]),
+    create: jest
+      .spyOn(db.bff_ceremony_links, 'create')
+      .mockResolvedValue(linkRow({ id: 'new-link' })),
+    findUnique: jest
+      .spyOn(db.bff_ceremony_links, 'findUnique')
+      .mockResolvedValue(null),
   };
   const tx = {
-    $executeRaw: jest.fn().mockResolvedValue(0),
+    $executeRaw: jest.mocked(db.$executeRaw),
     bff_ceremony_links: links,
   };
-  const db = {
-    bff_ceremony_links: links,
-    $transaction: jest.fn(async (fn: (t: unknown) => unknown) => fn(tx)),
+  const transaction = mockPrismaTransaction(db, async (work) => work(db));
+  return {
+    links,
+    tx,
+    db,
+    transaction,
+    store: new CeremonyLinkStore(db, LIMITS),
   };
-  return { links, tx, db, store: new CeremonyLinkStore(db as never, LIMITS) };
 }
 
 describe('CeremonyLinkStore', () => {
@@ -86,11 +106,11 @@ describe('CeremonyLinkStore', () => {
 
     it('a request from another client never retires a live, unexpired link while under the live bound', async () => {
       const t = build();
-      t.links.findMany.mockResolvedValue([{ id: 'owner-link' }]);
+      t.links.findMany.mockResolvedValue([linkRow({ id: 'owner-link' })]);
       await t.store.issue('u1', 'PASSWORD_RECOVERY', 'o', NOW, '203.0.113.9');
       expect(t.links.updateMany).not.toHaveBeenCalled();
       expect(t.links.create).toHaveBeenCalledTimes(1);
-      expect(t.links.findMany.mock.calls[0][0].where).toMatchObject({
+      expect(t.links.findMany.mock.calls[0][0]?.where).toMatchObject({
         consumed_at: null,
         invalidated_at: null,
         expires_at: { gt: new Date(NOW) },
@@ -100,9 +120,9 @@ describe('CeremonyLinkStore', () => {
     it('retires only the oldest links beyond the live bound (issue limit)', async () => {
       const t = build();
       t.links.findMany.mockResolvedValue([
-        { id: 'a' },
-        { id: 'b' },
-        { id: 'c' },
+        linkRow({ id: 'a' }),
+        linkRow({ id: 'b' }),
+        linkRow({ id: 'c' }),
       ]);
       await t.store.issue('u1', 'PASSWORD_RECOVERY', 'o', NOW);
       expect(t.links.updateMany).toHaveBeenCalledWith({
@@ -134,7 +154,7 @@ describe('CeremonyLinkStore', () => {
       const keyed = () => {
         const t = build();
         const charge = jest.fn().mockResolvedValue(true);
-        const store = new CeremonyLinkStore(t.db as never, LIMITS, {
+        const store = new CeremonyLinkStore(t.db, LIMITS, {
           budgets: { charge },
           config: { hashKey: Buffer.alloc(32, 1) },
         });
@@ -188,7 +208,7 @@ describe('CeremonyLinkStore', () => {
 
     it('maps a database failure to the opaque unavailable error', async () => {
       const t = build();
-      t.db.$transaction.mockRejectedValue(new Error('pg down'));
+      t.transaction.mockRejectedValue(new Error('pg down'));
       await expect(
         t.store.issue('u1', 'PASSWORD_RECOVERY', 'o', NOW),
       ).rejects.not.toThrow(/pg down/);
@@ -198,10 +218,12 @@ describe('CeremonyLinkStore', () => {
   describe('complete', () => {
     it('consuming one link ends every other live link of the account and purpose', async () => {
       const t = build();
-      t.links.findUnique.mockResolvedValue({
-        user_id: 'u1',
-        purpose: 'RECOVERY',
-      });
+      t.links.findUnique.mockResolvedValue(
+        linkRow({
+          user_id: 'u1',
+          purpose: 'RECOVERY',
+        }),
+      );
       await expect(t.store.complete('l1', 'intent-1', NOW)).resolves.toBe(true);
       expect(t.links.updateMany).toHaveBeenLastCalledWith({
         where: {
@@ -238,7 +260,7 @@ describe('CeremonyLinkStore', () => {
   describe('claim', () => {
     const claim = (
       t: ReturnType<typeof build>,
-      over: Record<string, unknown> = {},
+      over: Partial<bff_ceremony_links> = {},
       origin = 'https://app.example',
     ) => {
       t.links.findUnique.mockResolvedValue(linkRow(over));

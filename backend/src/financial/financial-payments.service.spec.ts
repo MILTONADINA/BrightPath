@@ -1,3 +1,5 @@
+import { prismaSqlDouble } from '../common/testing/prisma-sql.spec-helper';
+import { invoiceRow, paymentRow } from '../finance/finance-rows.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   ValidationPipe,
@@ -11,8 +13,8 @@ import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identit
 import { Prisma } from '@prisma/client';
 import { InvoiceOverCreditException } from '../finance/credit-invoice';
 import {
-  committedAidHeadroomTables,
   emptyObligationHeadroomTables,
+  mockObligationHeadroom,
 } from '../common/testing/empty-obligation-headroom.spec-helper';
 
 jest.mock('../finance/finance-exact-relation-guard.helper', () => ({
@@ -32,7 +34,10 @@ jest.mock('../finance/finance-exact-relation-guard.helper', () => ({
 describe('FinancialPaymentsService', () => {
   let service: FinancialPaymentsService;
 
+  const transaction: jest.MockedFunction<PrismaService['$transaction']> =
+    jest.fn();
   const mockPrismaService = {
+    $transaction: transaction,
     $queryRaw: jest.fn(),
     invoices: {
       findFirst: jest.fn(),
@@ -164,7 +169,7 @@ describe('FinancialPaymentsService', () => {
       await expect(
         service.recordPayment('t1', 'user-1', {
           student_id: 'stu-1',
-          amount: 120000,
+          amount: '120000.00',
           payment_method: 'cash',
           payment_date: '2099-08-15',
         }),
@@ -295,7 +300,7 @@ describe('FinancialPaymentsService', () => {
 
       await service.recordPayment('t1', 'user-1', {
         invoice_id: 'inv-usd',
-        amount: 25,
+        amount: '25.00',
         payment_method: 'cash',
         payment_date: '2026-04-01',
       });
@@ -322,7 +327,7 @@ describe('FinancialPaymentsService', () => {
 
       await service.recordPayment('t1', 'user-1', {
         student_id: 'stu-1',
-        amount: 25,
+        amount: '25.00',
         payment_method: 'cash',
         payment_date: '2026-04-01',
       });
@@ -335,37 +340,27 @@ describe('FinancialPaymentsService', () => {
     // refused by the shared headroom with a typed 400 (rollback), not left to
     // fail at COMMIT.
     it('refuses a manual payment above the headroom left after committed aid', async () => {
-      const mockTx = {
-        payments: {
-          create: jest.fn().mockResolvedValue({ id: 'pay-aid' }),
-          findFirst: jest.fn().mockResolvedValue(null),
-        },
-        invoices: {
-          findFirst: jest
-            .fn()
-            .mockResolvedValueOnce({
-              id: 'inv-1',
-              amount_paid: 0,
-              total_amount: 100,
-              currency: 'KES',
-            })
-            .mockResolvedValueOnce({
-              amount_paid: 100,
-              total_amount: 100,
-              students: { organization_id: 'school-1' },
-            }),
-          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-        },
-        ...committedAidHeadroomTables('KES', 8000n),
-      };
-      (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
-        cb(withPaymentLock(mockTx)),
+      const mockTx = prismaSqlDouble();
+      mockObligationHeadroom(mockTx, 'KES', 8000n);
+      jest
+        .spyOn(mockTx.payments, 'create')
+        .mockResolvedValue(paymentRow({ id: 'pay-aid' }));
+      jest.spyOn(mockTx.payments, 'findFirst').mockResolvedValue(null);
+      jest
+        .spyOn(mockTx.invoices, 'findFirst')
+        .mockResolvedValueOnce(invoiceRow())
+        .mockResolvedValueOnce(
+          invoiceRow({ amount_paid: new Prisma.Decimal(100) }),
+        );
+      jest.spyOn(mockTx.invoices, 'updateMany').mockResolvedValue({ count: 1 });
+      mockPrismaService.$transaction.mockImplementation(async (cb) =>
+        cb(mockTx),
       );
 
       await expect(
         service.recordPayment('t1', 'user-1', {
           student_id: 'stu-1',
-          amount: 100,
+          amount: '100.00',
           payment_method: 'cash',
           payment_date: '2026-04-01',
           invoice_id: 'inv-1',
@@ -404,7 +399,7 @@ describe('FinancialPaymentsService', () => {
 
       await service.recordPayment('t1', 'user-1', {
         student_id: 'stu-1',
-        amount: 10000,
+        amount: '10000.00',
         payment_method: 'cash',
         payment_date: '2026-04-01',
         invoice_id: 'inv-1',
@@ -457,7 +452,7 @@ describe('FinancialPaymentsService', () => {
 
       await service.recordPayment('t1', 'user-1', {
         student_id: 'stu-1',
-        amount: 60,
+        amount: '60.00',
         payment_method: 'mpesa',
         payment_date: '2026-04-01',
         invoice_id: 'inv-1',
@@ -491,7 +486,7 @@ describe('FinancialPaymentsService', () => {
       await expect(
         service.recordPayment('t1', 'user-1', {
           student_id: 'stu-1',
-          amount: 10000,
+          amount: '10000.00',
           payment_method: 'cash',
           payment_date: '2026-04-01',
           invoice_id: 'inv-foreign',
@@ -572,7 +567,7 @@ describe('FinancialPaymentsService', () => {
 
       await expect(
         service.recordPayment('t1', 'user-1', {
-          amount: 50,
+          amount: '50.00',
           invoice_id: 'inv1',
           payment_method: 'cash',
           student_id: 's1',
@@ -610,7 +605,7 @@ describe('FinancialPaymentsService', () => {
 
       await expect(
         service.recordPayment('t1', 'user-1', {
-          amount: 50,
+          amount: '50.00',
           invoice_id: 'inv1',
           payment_method: 'cash',
           student_id: 's1',
@@ -681,7 +676,7 @@ describe('FinancialPaymentsService', () => {
     });
 
     it('records a payment from the whitelisted DTO body (student_id + payment_date survive -> NOT-NULL columns set)', async () => {
-      const validated = (await pipe.transform(
+      const validated: RecordPaymentDto = await pipe.transform(
         {
           amount: '500.00',
           payment_method: 'cash',
@@ -690,7 +685,7 @@ describe('FinancialPaymentsService', () => {
           transaction_reference: 'TX-2',
         },
         meta,
-      )) as Record<string, unknown>;
+      );
 
       const created = jest.fn().mockResolvedValue({ id: 'pay-dto' });
       const mockTx = {
@@ -726,7 +721,7 @@ describe('FinancialPaymentsService', () => {
 
       await expect(
         service.recordPayment('t1', 'user-1', {
-          amount: 500,
+          amount: '500.00',
           payment_method: 'cash',
           student_id: 's1',
           transaction_reference: 'DUP-1',
@@ -757,7 +752,7 @@ describe('FinancialPaymentsService', () => {
       );
 
       await service.recordPayment('t1', 'user-1', {
-        amount: 500,
+        amount: '500.00',
         payment_method: 'cash',
         student_id: 's1',
       });
@@ -801,7 +796,7 @@ describe('FinancialPaymentsService', () => {
       );
 
       await service.recordPayment('t1', 'user-1', {
-        amount: 500,
+        amount: '500.00',
         payment_method: 'cash',
         invoice_id: 'inv-1',
         student_id: 'attacker-supplied-other-student',
@@ -850,7 +845,7 @@ describe('FinancialPaymentsService', () => {
         );
         await expect(
           service.recordPayment('t1', 'user-1', {
-            amount: 1000,
+            amount: '1000.00',
             payment_method: 'cash',
             invoice_id: 'inv-1',
           }),
@@ -872,7 +867,7 @@ describe('FinancialPaymentsService', () => {
 
       await expect(
         service.recordPayment('t1', 'user-1', {
-          amount: 500,
+          amount: '500.00',
           payment_method: 'cash',
         }),
       ).rejects.toThrow(/student_id is required/);
@@ -892,7 +887,7 @@ describe('FinancialPaymentsService', () => {
 
       await expect(
         service.recordPayment('t1', 'user-1', {
-          amount: 500,
+          amount: '500.00',
           payment_method: 'cash',
           student_id: 'foreign-student',
         }),
@@ -935,7 +930,7 @@ describe('FinancialPaymentsService', () => {
       );
 
       const result = await service.recordPayment('t1', 'user-1', {
-        amount: 500,
+        amount: '500.00',
         payment_method: 'cash',
         invoice_id: 'inv-1',
         payment_date: '2026-04-01',

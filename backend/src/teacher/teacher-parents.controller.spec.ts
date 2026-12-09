@@ -10,6 +10,7 @@ import {
   ValidationPipe,
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import type { Prisma } from '@prisma/client';
 import request = require('supertest');
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -17,7 +18,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import { TeacherClassesService } from './teacher-classes.service';
 import { TeacherParentsController } from './teacher-parents.controller';
 import { TeacherParentsService } from './teacher-parents.service';
-import { TeacherService } from './teacher.service';
 import { TeacherService } from './teacher.service';
 
 const TENANT = '00000000-0000-4000-8000-0000000000a1';
@@ -39,54 +39,77 @@ class AllowAll implements CanActivate {
 
 describe('AE-03 GET /teacher/parents is paginated', () => {
   let app: INestApplication;
-  const findMany = jest.fn();
+  const findMany = jest.fn<
+    Promise<
+      Prisma.guardiansGetPayload<{
+        select: {
+          id: true;
+          user_id: true;
+          first_name: true;
+          last_name: true;
+          email: true;
+          phone_primary: true;
+        };
+      }>[]
+    >,
+    [Prisma.guardiansFindManyArgs]
+  >();
 
   beforeEach(async () => {
     findMany.mockReset();
-    findMany.mockImplementation(
-      (q: {
-        where: { id?: { gt: string } };
-        take: number;
-        orderBy: { id: string };
-      }) => {
-        const after = q.where.id?.gt;
-        return Promise.resolve(
-          GUARDIANS.filter((id) => (after ? id > after : true))
-            .slice(0, q.take)
-            .map((id) => ({
-              id,
-              user_id: null,
-              first_name: 'P',
-              last_name: id.slice(-3),
-              email: null,
-              phone_primary: '+254700000000',
-            })),
-        );
-      },
-    );
+    findMany.mockImplementation((q) => {
+      const id = q.where?.id;
+      const after =
+        typeof id === 'object' && typeof id.gt === 'string' ? id.gt : undefined;
+      return Promise.resolve(
+        GUARDIANS.filter((id) => (after ? id > after : true))
+          .slice(0, q.take)
+          .map((id) => ({
+            id,
+            user_id: null,
+            first_name: 'P',
+            last_name: id.slice(-3),
+            email: null,
+            phone_primary: '+254700000000',
+          })),
+      );
+    });
     const prisma = {
       student_enrollments: {
-        findMany: jest.fn().mockResolvedValue([{ student_id: 's1' }]),
+        findMany: jest
+          .fn<
+            Promise<
+              Array<
+                Prisma.student_enrollmentsGetPayload<{
+                  select: { student_id: true };
+                }>
+              >
+            >,
+            [Prisma.student_enrollmentsFindManyArgs]
+          >()
+          .mockResolvedValue([{ student_id: 's1' }]),
       },
       guardians: { findMany },
     };
-    // The real guardian-page service; TeacherService only delegates to it.
-    const parents = new TeacherParentsService(
-      prisma as unknown as PrismaService,
-      {
-        getParentAudienceClassIds: () => Promise.resolve(['c1']),
-      } as unknown as TeacherClassesService,
-    );
+    const classes = {
+      getParentAudienceClassIds: jest.fn().mockResolvedValue(['c1']),
+    } satisfies jest.Mocked<
+      Pick<TeacherClassesService, 'getParentAudienceClassIds'>
+    >;
     const ref = await Test.createTestingModule({
       controllers: [TeacherParentsController],
       providers: [
+        TeacherParentsService,
+        { provide: PrismaService, useValue: prisma },
+        { provide: TeacherClassesService, useValue: classes },
         {
           provide: TeacherService,
-          useValue: {
+          inject: [TeacherParentsService],
+          useFactory: (parents: TeacherParentsService) => ({
             getAllParents: (
               ...args: Parameters<TeacherParentsService['getAllParents']>
             ) => parents.getAllParents(...args),
-          },
+          }),
         },
       ],
     })

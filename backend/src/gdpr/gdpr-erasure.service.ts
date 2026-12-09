@@ -13,7 +13,7 @@ import { erasureOutcome } from './gdpr-erasure-outcome.helper';
 import * as caseOutcome from './gdpr-erasure-case-outcome.helper';
 import { readCompleteGdprRows } from './gdpr-complete-read.helper';
 import type { GdprActorContext } from './gdpr-subject-organization.guard';
-import { assertGdprErasureAuthority } from './gdpr-erasure-authority.helper';
+import { admitAuthorizedErasureCase } from './gdpr-erasure-authority.helper';
 import { gdprErasureToken } from './gdpr-erasure-token.helper';
 
 // Export stays in GdprDataService. Runs only from an approved ERASURE case
@@ -47,11 +47,10 @@ export class GdprErasureService {
     // R4-10: the PII writes and the completion audit event are all-or-nothing
     // in one interactive transaction (BP-AUDIT-ATOMICITY-001).
     const outcome = await this.prisma.$transaction(async (tx) => {
-      await assertGdprErasureAuthority(tx, userId, tenantId, actor);
-      const recorded = await caseOutcome.admitErasureCase(
+      const recorded = await admitAuthorizedErasureCase(
         tx,
-        tenantId,
         userId,
+        tenantId,
         approvedCaseId,
         actor,
       );

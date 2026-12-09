@@ -8,7 +8,8 @@ import {
 } from './gdpr-complete-read.helper';
 import { GDPR_PROFILE_EXPORT_SELECT } from './gdpr-export-selects';
 import type { GdprActorContext } from './gdpr-subject-organization.guard';
-import { resolveGdprExportStudentIds } from './gdpr-export-subject.helper';
+import { resolveGdprExportSubject } from './gdpr-export-subject.helper';
+import { exportErasedSubjectReceipt } from './gdpr-erased-subject-authority.helper';
 import { readExportableGrades } from './gdpr-export-grades.helper';
 import * as restriction from './gdpr-export-restriction.helper';
 
@@ -28,14 +29,15 @@ export class GdprDataService {
     // Student-scoped tables key on students.id, not the profile/auth id —
     // resolve this profile's student rows so portability actually returns the
     // subject's enrollments/grades/attendance/medical data (previously empty).
-    const studentIds = await resolveGdprExportStudentIds(
+    const { studentIds, receiptOnly } = await resolveGdprExportSubject(
       this.prisma,
       userId,
       tenantId,
       actor,
     );
+    if (receiptOnly)
+      return exportErasedSubjectReceipt(this.prisma, userId, tenantId, format);
     const materializationBudget = newGdprMaterializationBudget();
-
     const [
       profile,
       enrollments,

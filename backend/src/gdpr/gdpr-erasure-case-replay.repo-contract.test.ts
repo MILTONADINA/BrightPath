@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { Test } from '@nestjs/testing';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { GdprErasureService } from './gdpr-erasure.service';
 import { GdprDataService } from './gdpr-data.service';
@@ -520,6 +521,19 @@ describe('erasure of a learner with restricted clinical history: run twice, then
     );
     expect(await restrictedVisits()).toBe(1);
 
+    // The first erasure intentionally removes live tenant membership. A
+    // replay must use the authorized case, never re-seed that membership.
+    expect(
+      await db.query('SELECT tenant_id FROM public.profiles WHERE id = $1', [
+        ids.subject,
+      ]),
+    ).toEqual([{ tenant_id: null }]);
+    expect(
+      await db.query(
+        'SELECT id FROM public.user_roles WHERE user_id = $1 AND tenant_id = $2',
+        [ids.subject, ids.tenant],
+      ),
+    ).toEqual([]);
     const second = await erase();
     expect(second).toEqual(first);
     expect(second.restricted[0].records).toBe(1);
@@ -546,6 +560,16 @@ describe('erasure of a learner with restricted clinical history: run twice, then
       },
     ]);
     const body = JSON.stringify(exported);
+    expect(exported.data).toMatchObject({
+      profile: null,
+      enrollments: [],
+      grades: [],
+      attendance: [],
+      medicalRecords: [],
+      notifications: [],
+      consents: [],
+      parentalConsents: [],
+    });
     expect(body).not.toContain(ids.guarded);
     expect(body).not.toContain('"complaint"');
     const [audit] = await db.query(
@@ -554,5 +578,44 @@ describe('erasure of a learner with restricted clinical history: run twice, then
       [ids.tenant],
     );
     expect(audit.description).toContain('restricted clinical_history(1)');
+  });
+
+  it('a recorded outcome grants no replay or export across tenant, subject or school boundaries', async () => {
+    const before = await auditRows();
+    const schoolActor = {
+      actorUserId: ids.admin,
+      organizationScope: { tenantWide: false, organizationIds: [randomUUID()] },
+    };
+    await expect(
+      service.requestDataErasure(
+        ids.subject,
+        null,
+        ids.tenant,
+        schoolActor,
+        ids.case,
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(
+      service.requestDataErasure(
+        ids.admin,
+        null,
+        ids.tenant,
+        actor(),
+        ids.case,
+      ),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      exporter.requestDataExport(ids.subject, 'json', ids.tenant, schoolActor),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(
+      exporter.requestDataExport(ids.admin, 'json', ids.tenant, {
+        actorUserId: ids.subject,
+        organizationScope: { tenantWide: true, organizationIds: [] },
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      exporter.requestDataExport(ids.subject, 'json', randomUUID(), actor()),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(await auditRows()).toEqual(before);
   });
 });

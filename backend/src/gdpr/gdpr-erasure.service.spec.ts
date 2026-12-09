@@ -810,6 +810,7 @@ describe('GdprErasureService', () => {
       expect(prisma.security_audit_events.findFirst).toHaveBeenCalledWith({
         where: {
           tenant_id: tenantId,
+          user_id: 'u1',
           event_type: 'data_erasure_completed',
           metadata: { path: ['rights_case_id'], equals: APPROVED_CASE_ID },
         },

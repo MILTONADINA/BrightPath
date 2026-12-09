@@ -16,6 +16,11 @@
  * Pattern: src/common/natural-key-lock.postgres.integration.spec.ts. Without
  * BP_RELEASE_OWNER_POSTGRES_URL only the harness-admission case registers,
  * so a skipped battery can never read as a pass.
+ *
+ * INV-VERIFY-097: the migration root is the runner-supplied MIGRATIONS_DIR —
+ * supabase/migrations is outside backend/ and the canonical mount does not
+ * carry it, so the suite takes its path from the host gate that owns the
+ * database and fails loudly when that input is unset.
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -47,10 +52,33 @@ function ownedDatabaseUrl(): string {
   return raw;
 }
 
+// INV-VERIFY-097: supabase/migrations is outside backend/. The runner that owns
+// the disposable database supplies its absolute path; an unset input fails
+// loudly rather than falling back to a mount-relative guess.
+const MIGRATIONS_ENV = 'MIGRATIONS_DIR';
+function migrationsDir(): string {
+  const dir = process.env[MIGRATIONS_ENV];
+  if (!dir) {
+    throw new Error(
+      `${MIGRATIONS_ENV} is required for the release-owner revocation proof`,
+    );
+  }
+  return dir;
+}
+
 if (!process.env[URL_ENV]) {
   describe('release-owner PostgreSQL harness admission', () => {
     it('requires an explicitly supplied runner-owned database, without ambient fallback', () => {
       expect(ownedDatabaseUrl).toThrow(`${URL_ENV} is required`);
+    });
+    it('requires the runner-supplied migrations path, without a mount-relative fallback (INV-VERIFY-097)', () => {
+      const saved = process.env[MIGRATIONS_ENV];
+      delete process.env[MIGRATIONS_ENV];
+      try {
+        expect(migrationsDir).toThrow(`${MIGRATIONS_ENV} is required`);
+      } finally {
+        if (saved !== undefined) process.env[MIGRATIONS_ENV] = saved;
+      }
     });
   });
 }
@@ -59,7 +87,6 @@ const describePg = process.env[URL_ENV]
   ? describe
   : (_name: string, _suite: () => void): void => undefined;
 
-const MIGRATIONS = join(__dirname, '..', '..', '..', 'supabase', 'migrations');
 const SCHEMA = [
   '20261110124409_42_session_elevations',
   '20261120150000_42_session_elevations_platform_scope',
@@ -106,7 +133,9 @@ describePg(
         ),
       );
       for (const name of SCHEMA)
-        await pool.query(readFileSync(join(MIGRATIONS, `${name}.sql`), 'utf8'));
+        await pool.query(
+          readFileSync(join(migrationsDir(), `${name}.sql`), 'utf8'),
+        );
       for (let i = 0; i < 3; i += 1)
         clients.push(
           new PrismaClient({

@@ -2644,7 +2644,7 @@ jest_repo_contract_floor() { # jest_repo_contract_floor <floor>
   echo "PASS ($_jr_pass/$_jr_total, floor $1)"
   return 0
 }
-jest_repo_contract_floor 346
+jest_repo_contract_floor 439
 [ $? -ne 0 ] && fail=1
 
 # Forgotten-branch regressions: INV-TENANCY-061, INV-SEC-185 and preservation

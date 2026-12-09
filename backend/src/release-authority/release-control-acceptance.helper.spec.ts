@@ -8,13 +8,17 @@
  * owner's TRUST-R4 receipt commit (namespace `git`). The only signer this spec
  * creates is a disposable `practice-` key held in memory; it is never the
  * owner and every runtime path refuses it.
+ *
+ * INV-VERIFY-097: the committed amendment digest pin reads docs/ outside the
+ * canonical backend-only mount, so it runs on the host in the sibling
+ * release-control-acceptance.helper.repo-contract.test.ts with the same
+ * describe title and assertions.
  */
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import {
-  AMENDMENT_4_PATH,
   AMENDMENT_4_SHA256,
   AMENDMENT_RECEIPT_NAMESPACE,
   AMENDMENT_RECEIPT_PATH,
@@ -42,7 +46,6 @@ import {
   TRUST_R4_SIGNATURE,
 } from './testing/owner-receipt-signature.vector';
 
-const REPO = resolve(__dirname, '..', '..', '..');
 const R4_PAYLOAD = Buffer.from(TRUST_R4_PAYLOAD_B64, 'base64');
 
 const str = (value: Buffer): Buffer => {
@@ -212,16 +215,6 @@ describe('verifySshSignature (owner receipt verification)', () => {
 });
 
 describe('releaseControlAmendmentAccepted (INV-AUTHZ-110)', () => {
-  it('pins the SHA-256 of the committed amendment text', () => {
-    const bytes = readFileSync(join(REPO, AMENDMENT_4_PATH));
-    expect(createHash('sha256').update(bytes).digest('hex')).toBe(
-      AMENDMENT_4_SHA256,
-    );
-    expect(amendmentReceiptBytes().toString()).toContain(
-      `sha256: ${AMENDMENT_4_SHA256}\n`,
-    );
-  });
-
   it('no receipt exists in this tree, so a verified production boot refuses by default', () => {
     expect(releaseControlAmendmentAccepted()).toBe(false);
     expect(

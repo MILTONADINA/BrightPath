@@ -16493,6 +16493,10 @@ the owner signs.
 **Enforced by:** backend Jest runs
 `backend/src/release-authority/release-control-runtime-admission.helper.spec.ts`
 and `backend/src/release-authority/release-control-acceptance.helper.spec.ts`;
+gate `[84]` in `scripts/ci-local-gates.sh` runs
+`backend/src/release-authority/release-control-acceptance.helper.repo-contract.test.ts`
+(the committed amendment digest pin, which reads docs/ outside the canonical
+mount — INV-VERIFY-097);
 gate `[6]` in `scripts/ci-local-gates.sh` runs
 `scripts/sign-adr007-amendment-4.test.mjs`.
 

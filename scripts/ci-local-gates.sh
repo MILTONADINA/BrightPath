@@ -2328,7 +2328,7 @@ node_test_floor 'optional edge runtime profile: off by default, internal network
 [ $? -ne 0 ] && fail=1
 node_test_floor 'self-host immutable image pins and source discovery' deploy/selfhost/tests/image-pins.test.mjs 10
 [ $? -ne 0 ] && fail=1
-node_test_floor 'private bucket bootstrap planning and refusal probes (INV-STORAGE-030)' deploy/selfhost/tests/file-bucket-bootstrap.test.mjs 23
+node_test_floor 'private bucket bootstrap and portable data preflight (INV-STORAGE-030, INV-STORAGE-050)' deploy/selfhost/tests/file-bucket-bootstrap.test.mjs 25
 [ $? -ne 0 ] && fail=1
 node scripts/run-file-bucket-bootstrap-proof.mjs
 [ $? -ne 0 ] && fail=1
@@ -2338,19 +2338,20 @@ node_test_floor 'bounded provider auth outside-in probe parser (INV-SEC-146)' sc
 [ $? -ne 0 ] && fail=1
 # The backup -> fresh-restore proof needs a database container and SKIPS without one; a skip is
 # not an executed test (INV-VERIFY-086). The runner owns a disposable container of the pinned
-# self-host db image and removes exactly that container. Floor 1, every test passing, none skipped.
+# self-host db image and removes exactly that container. INV-STORAGE-050 also proves both Storage
+# mount forms and named-volume xattrs. Floor 3, every test passing, none skipped.
 selfhost_backup_out=$(bash scripts/run-selfhost-backup-restore-proof.sh deploy/selfhost/tests/backup-restore.test.mjs 2>&1)
 selfhost_backup_status=$?
 selfhost_backup_tests=$(printf '%s\n' "$selfhost_backup_out" | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
 selfhost_backup_pass=$(printf '%s\n' "$selfhost_backup_out" | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
 selfhost_backup_tests=${selfhost_backup_tests:-0}; selfhost_backup_pass=${selfhost_backup_pass:-0}
-if [ "$selfhost_backup_status" -ne 0 ] || [ "$selfhost_backup_tests" -lt 1 ] \
+if [ "$selfhost_backup_status" -ne 0 ] || [ "$selfhost_backup_tests" -lt 3 ] \
     || [ "$selfhost_backup_pass" -ne "$selfhost_backup_tests" ]; then
-  echo "FAIL: self-host backup/restore proof (exit $selfhost_backup_status, $selfhost_backup_pass/$selfhost_backup_tests, floor 1):"
+  echo "FAIL: self-host backup/restore proof (exit $selfhost_backup_status, $selfhost_backup_pass/$selfhost_backup_tests, floor 3):"
   printf '%s\n' "$selfhost_backup_out"
   fail=1
 else
-  echo "PASS deploy/selfhost/tests/backup-restore.test.mjs ($selfhost_backup_pass/$selfhost_backup_tests, floor 1)"
+  echo "PASS deploy/selfhost/tests/backup-restore.test.mjs ($selfhost_backup_pass/$selfhost_backup_tests, floor 3)"
 fi
 selfhost_out=$(bash deploy/selfhost/tests/regression.sh 2>&1)
 selfhost_status=$?

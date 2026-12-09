@@ -7902,6 +7902,39 @@ the quarantine bucket was missing from that catalogue.
 **Owner action:** deployed-target receipts remain owner actions in
 `docs/ops/RUNBOOKS/FILE_BUCKET_PROVISIONING.md`.
 
+### INV-STORAGE-050 — Self-host file data mounts MUST be portable and preserve metadata in backups
+
+**Applies to:** self-host Storage, bucket bootstrap and backup/restore rehearsal.
+
+**Normative:** The existing Linux bind source MUST remain the default, with an
+operator-selectable, declared project-scoped named volume for hosts whose bind
+filesystem lacks extended attributes. Compose MUST render both mount types at
+the same Storage data target without changing pinned images. Bucket bootstrap
+MUST upload and read a control object before accepting refusal probes; upload
+failure MUST exit non-zero with the file-backend extended-attribute prerequisite
+and the named-volume configuration remedy in one credential-free line. Backup
+and restore MUST address the actual mount, not assume a host directory, and
+preserve object bytes plus user extended attributes. Explicit host-directory
+overrides remain supported. Rehearsals MUST own disposable resources and prove
+named-volume upload/read, bind and named-volume byte recovery, and named-volume
+attribute recovery. A Mac bind byte-recovery proof is not upload readiness.
+
+**Falsified by:** a changed Linux default; an undeclared named source; a bootstrap
+success after a failed control upload; a named-volume backup copied from an empty
+host folder; restored bytes without their attributes; or leaked proof resources.
+
+**Why:** Docker Desktop for Mac bind mounts reject the file backend's extended
+attribute writes, so a healthy Storage process can still fail every object upload.
+Copying the old host directory after selecting a named volume also loses its data.
+
+**Enforced by:** `deploy/selfhost/tests/file-bucket-bootstrap.test.mjs`,
+`scripts/run-file-bucket-bootstrap-proof.mjs` and
+`deploy/selfhost/tests/backup-restore.test.mjs` through gate `[71]` in
+`scripts/ci-local-gates.sh`.
+
+**Owner action:** source switching and recovery follow the self-host README's
+Storage data volumes and Backup sections; rehearsals do not authorize live changes.
+
 ### INV-STORAGE-009 — The portal MUST NOT persist business data in IndexedDB
 
 **Applies to:** `apps/portal/src/**` non-test source and the portal start-up code.

@@ -76,7 +76,7 @@ node --test --test-concurrency=2 deploy/selfhost/tests/file-bucket-bootstrap.tes
 node scripts/run-file-bucket-bootstrap-proof.mjs
 ```
 
-The runner creates its own `bp-a7-buckets-<random UUID>` Compose project from
+The runner creates its own `bp-job-buckets-<random UUID>` Compose project from
 `deploy/selfhost/tests/file-buckets.compose.yml`, pins the same db/rest/storage
 images as the self-host stack, uses fresh project-scoped volumes and publishes
 only a random loopback Storage port. It never reads `.env`, never touches
@@ -112,7 +112,7 @@ capabilities. A failed cleanup prints the exact random project identity; retry
 only that project's cleanup (substitute that printed identity):
 
 ```sh
-docker compose --env-file /dev/null --project-name '<printed bp-a7-buckets-UUID>' \
+docker compose --env-file /dev/null --project-name '<printed bp-job-buckets-UUID>' \
   --file deploy/selfhost/tests/file-buckets.compose.yml down --volumes --remove-orphans
 ```
 
@@ -157,6 +157,13 @@ the core, gateway and tunnel are healthy, replacing only `STORAGE_URL`:
 ```sh
 STORAGE_URL='https://<owner-domain>/storage/v1' node scripts/bootstrap-file-buckets.mjs
 ```
+
+For the file backend on Docker Desktop for Mac, select `STORAGE_DATA_VOLUME=storage-data`
+before creating Storage. The bootstrap control upload/read is the data-mount
+preflight: an upload failure names the extended-attribute prerequisite and the
+named-volume remedy, without disclosing provider bodies. See the self-host README's
+Storage data volumes and Backup sections for source switching and xattr-preserving
+backup/restore; copying a host folder does not back up a named volume.
 
 Use the service credential for that exact self-host target, injected by the
 owner's secret manager. This does not require Node.js or a public Storage port

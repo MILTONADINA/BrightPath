@@ -5,6 +5,8 @@
 # database container of the exact image the self-host stack pins (deploy/selfhost/docker-compose.yml
 # `db`), hands its name to the test, and removes exactly that container afterwards. It never touches
 # a running stack: the container has a unique name, publishes no port and keeps no volume.
+# INV-STORAGE-050: the same registered test file also owns disposable bind/named Storage
+# mounts and verifies byte recovery plus named-volume extended-attribute recovery.
 #
 # Usage: bash scripts/run-selfhost-backup-restore-proof.sh deploy/selfhost/tests/backup-restore.test.mjs
 # Prints the test's TAP stream; exits non-zero when Docker is unavailable, the database never becomes
@@ -50,14 +52,14 @@ if ! printf '%s' "$RUN_TOKEN" | grep -Eq '^[a-z0-9]+$'; then
   fi
   exit 1
 fi
-readonly CONTAINER_NAME="brightpath-selfhost-backup-pg-$RUN_TOKEN"
+readonly CONTAINER_NAME="bp-job-selfhost-backup-pg-$RUN_TOKEN"
 CONTAINER_STARTED=0
 
 cleanup() {
   _status="$1"
   trap - EXIT
   if [ "$CONTAINER_STARTED" -eq 1 ]; then
-    if ! printf '%s' "$CONTAINER_NAME" | grep -Eq '^brightpath-selfhost-backup-pg-[a-z0-9]+$'; then
+    if ! printf '%s' "$CONTAINER_NAME" | grep -Eq '^bp-job-selfhost-backup-pg-[a-z0-9]+$'; then
       echo "FAIL: refusing cleanup for an invalid container identity" >&2
       _status=1
     elif ! docker rm --force --volumes "$CONTAINER_NAME" >/dev/null 2>&1; then

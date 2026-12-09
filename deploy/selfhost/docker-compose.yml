@@ -195,7 +195,8 @@ services:
       S3_PROTOCOL_ACCESS_KEY_ID: ${S3_PROTOCOL_ACCESS_KEY_ID:-}
       S3_PROTOCOL_ACCESS_KEY_SECRET: ${S3_PROTOCOL_ACCESS_KEY_SECRET:-}
     volumes:
-      - ./volumes/storage:/var/lib/storage:z
+      # Compose accepts :z for both bind and named mounts (bind SELinux relabel only).
+      - ${STORAGE_DATA_VOLUME:-./volumes/storage}:/var/lib/storage:z
 
   api-gw:
     # supabase/docker uses Envoy as the API gateway: envoyproxy/envoy:v1.39.6 (volumes/api/envoy, vendored).
@@ -450,6 +451,8 @@ services:
 
 volumes:
   db-config:
+  # Select with STORAGE_DATA_VOLUME=storage-data on hosts without bind-mount xattrs.
+  storage-data:
   # Remote-import cache of the optional edge runtime (profiles functions / functions-warm).
   functions-deno-cache:
 

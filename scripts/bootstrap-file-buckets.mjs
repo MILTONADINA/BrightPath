@@ -27,6 +27,12 @@ export function storageEndpoint(value) {
 }
 
 // Never log provider bodies, URLs, signed capabilities, headers or raw exceptions.
+function dataPreflightFailure(detail) {
+  return new Error(
+    `${detail}; Storage data preflight failed (file backend requires extended attributes); set STORAGE_DATA_VOLUME=storage-data and recreate storage with the same Compose project; check provider health if using s3`
+  );
+}
+
 export async function bootstrapFileBuckets({
   endpoint,
   credential,
@@ -153,10 +159,15 @@ export async function bootstrapFileBuckets({
       });
       await uploaded.arrayBuffer();
       if (!uploaded.ok)
-        throw new Error(`Control upload failed: ${bucket.id} HTTP ${uploaded.status}`);
+        throw dataPreflightFailure(`Control upload failed: ${bucket.id} HTTP ${uploaded.status}`);
       const control = await request(`object/authenticated/${bucket.id}/${paths[0]}`);
       if (!control.ok || !Buffer.from(await control.arrayBuffer()).equals(Buffer.from([42])))
-        throw new Error(`Control read failed: ${bucket.id}`);
+        throw dataPreflightFailure(
+          `Control read failed: ${bucket.id} HTTP ${control.status} or byte mismatch`
+        );
+      log(
+        `PASS preflight ${bucket.id}: control upload/read (file backend requires extended attributes)`
+      );
       const publicRead = await request(`object/public/${bucket.id}/${paths[0]}`, {
         authenticated: false,
       });

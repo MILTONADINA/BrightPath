@@ -3448,6 +3448,29 @@ policy or grant); gate `[72]` of `scripts/ci-local-gates.sh`, which runs `script
 
 **Enforced by:** `backend/src/security/principal-session-revoke.az-041.spec.ts`, `backend/src/security/security-session-admin-scope.az-041.spec.ts`, `backend/src/security/same-tenant-user.guard.spec.ts`, `backend/src/security/b60-review-session-alias-opacity.spec.ts` (mutation-proved: removing the guard from the controller, or the school predicate from the guard, fails them; aliases refuse before entering the service).
 
+### INV-TENANCY-061 — A mutation of a school-attributable record by id MUST carry the caller's capability school scope in the same write
+
+**Applies to:** every backend write that addresses a record by id on a table with a school column (`organization_id` / `school_id`), starting with the legacy file soft-delete (`backend/src/files/files-storage-gc.helper.ts` `softDeleteFileRecord`, DELETE `/files/:id`).
+
+**Normative:** The write's `where` MUST predicate tenant AND the caller's school scope, resolved from only the role rows that themselves authorize the operation (an unrelated role row in another school donates nothing). A school-scoped caller MUST NOT reach a sibling school's row nor a tenant-wide (NULL school) row; only a tenant-wide authorizing grant acts on tenant-wide content. A caller with no authorizing row matches nothing. The scope MUST be inside the mutating statement itself (a conditional write), not only in a prior lookup, and every miss MUST answer the same existence-hiding not-found with no row changed.
+
+**Falsified by:** a school-A admin's delete/update of a school-B or tenant-wide record id that changes the row, or that answers differently from a non-existent id.
+
+**Why:** AZ-012 (cloud wave 2026-12-04, C05): the legacy soft-delete looked up `{id, tenant_id, deleted_at: null}` only, so a school-A admin could hide a sibling school's file; Prisma runs as service_role, so RLS could not repair it.
+
+**Enforced by:** `backend/src/files/files-management-scope.az-012.spec.ts` (fake Prisma applying the real `where`; mutation-proved: removing the school predicate, or widening the scope to non-authorizing role rows, fails the sibling-school and tenant-wide cases).
+
+### INV-SEC-185 — Backend message-link builders MUST have a current classified inventory
+
+**Applies to:** URL builders, interpolated HTML anchor targets and notification deep links in backend email, SMS, push and in-app message senders and renderers.
+
+**Normative:** Every discovered message-link site MUST appear exactly once in `backend/src/common/emailed-link-inventory.ts`, with a reason and a class: `CEREMONY_LINK` (digest-only, single-use, expiring, user-bound ceremony issuer), `INVITATION` (keyed digest, fixed expiry, single claim, recipient-bound invitation issuer), or `NO_SECRET` (no authority-bearing token, code, key or signature). Ceremony and invitation tokens MUST travel in the fragment, not the query. Existing unsafe or unproved sites MUST be labelled `FINDING`; that acknowledged set may shrink but MUST NOT grow. A removed or renamed site MUST NOT leave a stale entry. An inventory classification is not evidence that an unsafe link is repaired or that an operation is enabled.
+
+**Falsified by:** a discovered unlisted link, duplicate or stale entry, a secret-bearing `NO_SECRET`, a ceremony/invitation builder without its issuer or with a query token, or a new `FINDING`.
+
+**Why:** the unmerged start-now-30 inventory identified a reusable signup resume query token and a dormant unproved password-reset template slot. Current HTML escaping renamed two anchor expressions; escaping prevents HTML injection but does not make a reusable query token single-use.
+
+**Enforced by:** `backend/src/common/emailed-link-inventory.spec.ts` (non-empty source census, inventory comparison, classification checks, executable signup URL/message-builder proof and stale-site mutation); gate `[84]` of `scripts/ci-local-gates.sh` executes the focused suite. The regex census covers its declared expression shapes, not arbitrary dynamically constructed URLs.
 
 ## INV-AUTHZ — who may do what
 

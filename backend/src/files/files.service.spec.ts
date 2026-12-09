@@ -94,6 +94,24 @@ describe('FilesService', () => {
           if (row) Object.assign(row, data);
           return Promise.resolve(row);
         },
+      ), // AZ-012: soft-delete is one conditional updateMany (tenant + school +
+      // not-yet-deleted). The default caller is a tenant-wide admin, so the
+      // school predicate is empty here; the scope itself is proven in
+      // files-management-scope.az-012.spec.ts.
+      updateMany: jest.fn(
+        ({
+          where,
+          data,
+        }: {
+          where: { id: string; tenant_id: string; deleted_at: null };
+          data: Partial<FileRow>;
+        }) => {
+          const row = rows.get(where.id);
+          if (!row || row.tenant_id !== where.tenant_id || row.deleted_at)
+            return Promise.resolve({ count: 0 });
+          Object.assign(row, data);
+          return Promise.resolve({ count: 1 });
+        },
       ),
     },
     file_upload_intents: {

@@ -2565,6 +2565,21 @@ jest_repo_contract_floor() { # jest_repo_contract_floor <floor>
 jest_repo_contract_floor 346
 [ $? -ne 0 ] && fail=1
 
+# Forgotten-branch regressions: INV-TENANCY-061, INV-SEC-185 and preservation
+# of the existing school-role, machine-credential and session boundaries.
+(cd backend && npx jest --runTestsByPath \
+  src/files/files-management-scope.az-012.spec.ts \
+  src/sync/sync-upsert-role-union.AZ-019.spec.ts \
+  src/common/cron-route-census.spec.ts \
+  src/common/guards/cron-machine-credential-separation.spec.ts \
+  src/events/events-cron.controller.az053.spec.ts \
+  src/files/files-cron.controller.az053.spec.ts \
+  src/auth/bff-session-lifecycle.c18-attack.spec.ts \
+  src/auth/supabase.strategy.account-state.spec.ts \
+  src/users/users-deprovision.access-revocation.spec.ts \
+  src/common/emailed-link-inventory.spec.ts --maxWorkers=2)
+[ $? -ne 0 ] && fail=1
+
 # INV-CONC-067 / INV-STORAGE-031: registry-derived replay-safety and actual-byte
 # admission proofs. Keep the existing aggregate floor; these focused invocations
 # explicitly register the concurrency/idempotency and upload-content contracts.

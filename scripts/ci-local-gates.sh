@@ -3047,5 +3047,11 @@ node_test_floor 'export formula guard scan (INV-SEC-111)' \
   scripts/check-export-formula-guard.test.mjs 15
 [ $? -ne 0 ] && fail=1
 
+hr; echo "[97] Only reviewed root entries may be tracked (INV-VERIFY-158)."
+node_test_floor 'repository root layout mutation proof' scripts/check-repo-root-layout.test.mjs 8
+[ $? -ne 0 ] && fail=1
+node scripts/check-repo-root-layout.mjs
+[ $? -ne 0 ] && fail=1
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

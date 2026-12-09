@@ -16444,6 +16444,29 @@ context, blocking image rebuilds despite passing in a complete checkout.
 floor in gate `[6]` of `scripts/ci-local-gates.sh`. The existing no-Edge guard
 suite retains its five-test floor and legacy-refusal mutations.
 
+### INV-VERIFY-158 — Tracked root entries MUST have reviewed readers
+
+**Applies to:** the repository Git index, root layout inventory and local CI.
+
+**Normative:** Every tracked top-level file or directory MUST have a KEEP row
+naming its tool, gate, build, workflow or human reader in
+`docs/architecture/REPO_LAYOUT.md`. MOVE and REMOVE rows MUST NOT admit paths.
+The check MUST include staged additions, ignore untracked local files, reject
+missing, empty, malformed or duplicate inventory entries, reject stale KEEP
+rows and fail on an empty tracked corpus. New root names MUST require an
+explicit inventory review rather than silently extending a generated list.
+
+**Falsified by:** staging a stray root file or directory without a reviewed
+KEEP row and receiving a successful layout verdict.
+
+**Why:** Unreferenced scan outputs, private business artifacts, session notes
+and a tracked local environment file accumulated beside product entry points.
+A reviewed inventory preserves actual readers without changing product code.
+
+**Enforced by:** gate `[97]` in `scripts/ci-local-gates.sh`,
+`scripts/check-repo-root-layout.mjs` and the eight-test behavioral and mutation
+suite `scripts/check-repo-root-layout.test.mjs`.
+
 Clauses marked `UNENFORCED` are found by detection agents each round rather than
 by a mechanical check. That is not a failure — some of these shapes are
 genuinely semantic — but the count is tracked and gate `[41]` refuses to let it

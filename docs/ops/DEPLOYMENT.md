@@ -51,24 +51,16 @@ npm run build
 }
 ```
 
-### Netlify
+### Historical hosting guidance
 
-```toml
-# netlify.toml is pre-configured
-[build]
-  command = "npm run build"
-  publish = "dist"
-```
+The former Netlify setup is retired. Use the approved surface-specific hosting
+instructions in the deployment guide linked above.
 
 ### Docker
 
-```bash
-# Build image
-docker build -t brightpath .
-
-# Run container
-docker run -p 3000:80 brightpath
-```
+The root Docker build is legacy and currently broken. The supported self-host
+entry point is [deploy/selfhost/README.md](../../deploy/selfhost/README.md),
+with operational instructions in [SELFHOST_RUNBOOK.md](SELFHOST_RUNBOOK.md).
 
 ---
 

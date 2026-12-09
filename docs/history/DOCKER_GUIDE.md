@@ -1,5 +1,11 @@
 # Docker Quick Start Guide
 
+> Historical session notes, not current deployment instructions. The root
+> image build fails at its dependency-install step. Use the approved
+> [self-host entry point](../../deploy/selfhost/README.md) and
+> [runbook](../ops/SELFHOST_RUNBOOK.md). Commands below are retained as history,
+> not a claim that any services are running.
+
 ## ✅ Services Running
 
 Your Docker containers are now active:

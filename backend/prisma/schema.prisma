@@ -10899,10 +10899,36 @@ model batch_operations {
   completed_at      DateTime? @db.Timestamptz(6)
   created_at        DateTime? @default(now()) @db.Timestamptz(6)
   updated_at        DateTime? @default(now()) @db.Timestamptz(6)
-  // Required leaf school (ADR-006); unresolved legacy runs block migration.
+  // Required leaf school (ADR-006); unresolved legacy runs are archived.
   organization_id   String    @db.Uuid
 
   @@index([tenant_id, organization_id], map: "batch_operations_tenant_org_idx")
+  @@schema("public")
+}
+
+// Store-only mappings: no backend operation reads the archived source payloads.
+// The migration retains every original column, including nullable leaf and JSON.
+// Only archive identity, tenant custody and metadata are projected here; a future
+// tenant-wide operation needs its own reviewed payload/validation contract.
+model batch_operations_unscoped_legacy {
+  id              String   @id @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String?  @db.Uuid
+  archived_at     DateTime @default(now()) @db.Timestamptz(6)
+  archive_reason  String
+
+  @@index([tenant_id], map: "batch_operations_unscoped_legacy_tenant_idx")
+  @@schema("public")
+}
+
+model exam_timetable_slots_unscoped_legacy {
+  id              String   @id @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String?  @db.Uuid
+  archived_at     DateTime @default(now()) @db.Timestamptz(6)
+  archive_reason  String
+
+  @@index([tenant_id], map: "exam_timetable_slots_unscoped_legacy_tenant_idx")
   @@schema("public")
 }
 

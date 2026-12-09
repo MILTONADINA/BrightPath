@@ -8,6 +8,7 @@ import {
 import { parsePrismaModels } from './prisma-schema-parser.helper';
 import {
   REVIEWED_CLOSED_CATALOGUE_CONTRACTS,
+  LEAF_SCOPE_LEGACY_ARCHIVE_CONTRACTS,
   reviewModelScope,
   reviewSchemaScopes,
 } from './scope-class.helper';
@@ -191,5 +192,35 @@ describe('FR-014 scope classes', () => {
 
   it('starts with no reviewed closed-catalogue contract (deny by default)', () => {
     expect(REVIEWED_CLOSED_CATALOGUE_CONTRACTS).toEqual([]);
+  });
+
+  it('admits only the two CTO-authorized tenant-bound legacy archives as store-only control-plane rows', () => {
+    expect(
+      LEAF_SCOPE_LEGACY_ARCHIVE_CONTRACTS.map((entry) => entry.table),
+    ).toEqual([
+      'batch_operations_unscoped_legacy',
+      'exam_timetable_slots_unscoped_legacy',
+    ]);
+    for (const { table } of LEAF_SCOPE_LEGACY_ARCHIVE_CONTRACTS) {
+      const [archive] = parsePrismaModels(
+        `model ${table} {\n id String @id @db.Uuid\n tenant_id String @db.Uuid\n organization_id String? @db.Uuid\n @@schema("public")\n}`,
+      );
+      expect(
+        reviewModelScope(archive, declare(table, 'CONTROL_PLANE')),
+      ).toEqual([]);
+      expect(
+        reviewModelScope(archive, declare(table, 'SCHOOL')).map(
+          (f) => f.reason,
+        ),
+      ).toEqual(['NULLABLE_LEAF_ORGANIZATION']);
+      expect(
+        reviewModelScope(archive, declare(table, 'PROVISIONING')).map(
+          (f) => f.reason,
+        ),
+      ).toEqual(['CLOSED_CLASS_CONTRACT_UNREVIEWED']);
+    }
+    expect(
+      reasons('fixture_nullable', declare('fixture_nullable', 'CONTROL_PLANE')),
+    ).toEqual(['CLOSED_CLASS_CONTRACT_UNREVIEWED']);
   });
 });

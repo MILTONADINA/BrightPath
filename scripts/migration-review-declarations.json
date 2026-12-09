@@ -2,6 +2,16 @@
   "version": 1,
   "note": "Reviewed gate [73] declarations (INV-TENANCY-030, feature 14 FR-007/FR-014) for migrations that have never been released. scripts/add-migration-review-declarations.mjs writes them into the creating migration as comment lines only; --check proves the files match. restore: one note per creating file, classified from its SQL (additive or non-additive). scope: feature-14 closed class and owner per table, mapped from scripts/migration-rls-control-plane-allowlist.json. undeclared: tables left without a class on purpose, with the reason.",
   "restore": {
+    "20261209103000_require_batch_and_exam_slot_leaf_scope.sql": {
+      "classification": "non-additive",
+      "lines": [
+        "Restore path: forward recovery. This file moves unresolved rows into batch_operations_unscoped_legacy and exam_timetable_slots_unscoped_legacy, then makes both source organization_id columns NOT NULL in one transaction.",
+        "Reversal is a new migration. Lock both sources and archives, remove NOT NULL from both source organization_id columns, then copy every original source column and id back, omitting only archived_at and archive_reason.",
+        "Refuse id collisions rather than overwrite. Export the archives first and prove original values and per-tenant counts before removing the archive tables. Removing them before the verified copy loses legacy rows.",
+        "No later migration mentions these objects."
+      ],
+      "summary": "required source leaves with atomic count-conserving moves of unknown legacy rows to tenant-bound CONTROL_PLANE archives; forced RLS, client privileges revoked, service-role-only reads"
+    },
     "20261209073000_ceremony_links_live_issue_bound.sql": {
       "classification": "non-additive",
       "lines": [
@@ -3048,6 +3058,18 @@
     }
   },
   "scope": {
+    "batch_operations_unscoped_legacy": {
+      "file": "20261209103000_require_batch_and_exam_slot_leaf_scope.sql",
+      "class": "CONTROL_PLANE",
+      "owner": "backend tenant-wide legacy recovery",
+      "fact": "CTO store-only ruling 2026-12-09; tenant_id required, original nullable leaf retained, forced RLS, no client policy or privilege, service_role SELECT only; docs/architecture/LEAF_SCOPE_LEGACY_ARCHIVES.md"
+    },
+    "exam_timetable_slots_unscoped_legacy": {
+      "file": "20261209103000_require_batch_and_exam_slot_leaf_scope.sql",
+      "class": "CONTROL_PLANE",
+      "owner": "backend tenant-wide legacy recovery",
+      "fact": "CTO store-only ruling 2026-12-09; tenant_id required, original nullable leaf retained, forced RLS, no client policy or privilege, service_role SELECT only; docs/architecture/LEAF_SCOPE_LEGACY_ARCHIVES.md"
+    },
     "audit_integrity_leases": {
       "file": "20261110124539_78_audit_integrity_lease_platform_receipts.sql",
       "class": "CONTROL_PLANE",

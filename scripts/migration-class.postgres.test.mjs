@@ -291,13 +291,76 @@ test('concurrent recovery: a known sibling scope survives a committed profile ch
 test('populated upgrade: remaining ordered migrations and reconnect retain both tenants and every sibling scope', () =>
   fixture(1, async (db, url) => {
     await batches(db);
-    await replay(db, files.slice(files.indexOf(CHECKPOINTS[1])));
+    const leaf = files.indexOf('20261209103000_require_batch_and_exam_slot_leaf_scope.sql');
+    assert.ok(leaf > files.indexOf(CHECKPOINTS[1]));
+    await replay(db, files.slice(files.indexOf(CHECKPOINTS[1]), leaf));
+    const originals = (
+      await db.query('SELECT to_jsonb(b) AS row FROM public.batch_operations b ORDER BY id')
+    ).rows.map((r) => r.row);
+    await replay(db, files.slice(leaf));
     await verifyLedger(db, files);
-    await assertBackfill(db);
+    const retained = await batchRows(db);
+    assert.deepEqual(
+      retained.map((r) => [r.id, r.tenant_id, r.organization_id]),
+      [
+        [id(300), id(1), id(11)],
+        [id(301), id(1), id(12)],
+        [id(302), id(2), id(21)],
+        [id(306), id(2), id(21)],
+      ]
+    );
+    const archiveRows = async (connection) =>
+      (
+        await connection.query(`
+      SELECT to_jsonb(b) - 'archived_at' - 'archive_reason' AS row, archive_reason, archived_at
+      FROM public.batch_operations_unscoped_legacy b ORDER BY id`)
+      ).rows;
+    const archived = await archiveRows(db);
+    assert.deepEqual(
+      archived.map((r) => r.row),
+      originals.filter((r) => [id(303), id(304), id(305), id(307)].includes(r.id))
+    );
+    assert.deepEqual(
+      archived.map((r) => r.archive_reason),
+      [
+        'starter_without_school',
+        'organization_outside_tenant',
+        'starter_outside_tenant',
+        'starter_outside_tenant',
+      ]
+    );
+    assert.ok(archived.every((r) => r.archived_at instanceof Date));
+    const totals = (rows) =>
+      [id(1), id(2)].map((tenant) => rows.filter((r) => r.tenant_id === tenant).length);
+    assert.deepEqual(totals([...retained, ...archived.map((r) => r.row)]), totals(originals));
+    assert.equal(retained.length + archived.length, 8);
+    assert.deepEqual(
+      (
+        await db.query(
+          "SELECT tenant_id,id FROM public.organizations WHERE type='school' ORDER BY tenant_id,id"
+        )
+      ).rows.map((r) => [r.tenant_id, r.id]),
+      scopes
+    );
+    assert.deepEqual(
+      (await db.query('SELECT id FROM public.tenants ORDER BY id')).rows.map((r) => r.id),
+      [id(1), id(2)]
+    );
+    await db.query(source(files[leaf]));
+    assert.deepEqual(await batchRows(db), retained, 'retry does not change known schools');
+    assert.deepEqual(
+      await archiveRows(db),
+      archived,
+      'retry preserves original archive values and timestamp'
+    );
     await prismaComparison(db);
     const observer = await connect(url);
     try {
       assert.deepEqual(await batchRows(observer), await batchRows(db));
+      assert.deepEqual(await archiveRows(observer), archived);
+      console.log(
+        'LEAF_ARCHIVE_POPULATED source=4 archive=4 original=8 per_tenant=6,2 siblings=3 retry_and_reconnect=true rc=0'
+      );
     } finally {
       await observer.end();
     }

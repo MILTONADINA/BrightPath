@@ -85,6 +85,7 @@
 	# sets X-BP-Client-IP); a request without one is not limited at all. Caddy therefore overwrites X-BP-Client-IP
 	# with Cloudflare's CF-Connecting-IP (a client-sent value never survives) and refuses /auth/v1 requests that do
 	# not carry an IP-shaped CF-Connecting-IP, so no caller can reach GoTrue with an empty limiter key.
+	route {
 	@auth_without_client_ip {
 		path /auth/v1/*
 		not header_regexp CF-Connecting-IP ^[0-9A-Fa-f:.]{2,45}$
@@ -93,11 +94,50 @@
 		respond "client address required" 403
 	}
 
-	@supabase path /auth/v1/* /storage/v1/*
-	handle @supabase {
+	# SEC-060/062/063: explicit public Auth surface only. Ceremonies/admin/factors
+	# use the backend's internal transport; case variants never reach Studio.
+	@provider_foreign_origin {
+		path /auth/v1/* /storage/v1/*
+		header Origin *
+		not header Origin {$BP_PORTAL_ORIGIN:__unconfigured_portal_origin__}
+	}
+	handle @provider_foreign_origin {
+		respond "Not found" 404
+	}
+	@auth_read {
+		method GET
+		path_regexp auth_read ^/auth/v1/(settings|user|\.well-known/jwks\.json)$
+	}
+	handle @auth_read {
 		reverse_proxy api-gw:8000 {
 			header_up X-Forwarded-For {header.CF-Connecting-IP}
 			header_up X-BP-Client-IP {header.CF-Connecting-IP}
+			header_down -Access-Control-Allow-Origin
+			header_down -Access-Control-Allow-Credentials
+		}
+	}
+	@auth_write {
+		method POST
+		path_regexp auth_write ^/auth/v1/(token|logout)$
+	}
+	handle @auth_write {
+		reverse_proxy api-gw:8000 {
+			header_up X-Forwarded-For {header.CF-Connecting-IP}
+			header_up X-BP-Client-IP {header.CF-Connecting-IP}
+			header_down -Access-Control-Allow-Origin
+			header_down -Access-Control-Allow-Credentials
+		}
+	}
+	@auth_denied path /auth/v1/*
+	handle @auth_denied {
+		respond "Not found" 404
+	}
+	@storage path_regexp storage ^/storage/v1/
+	handle @storage {
+		reverse_proxy api-gw:8000 {
+			header_up X-Forwarded-For {header.CF-Connecting-IP}
+			header_down -Access-Control-Allow-Origin
+			header_down -Access-Control-Allow-Credentials
 		}
 	}
 
@@ -129,6 +169,7 @@
 		file_server
 	}
 
+	}
 	log {
 		output stdout
 		import log_redaction

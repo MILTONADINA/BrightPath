@@ -110,6 +110,46 @@ limit (120 provider-bound attempts at planning values) can fall across a
 window boundary. A morning rush of staff behind one school NAT must reach the
 credential check; a single identifier stays bounded.
 
+### 1.2.1 Provider-direct Auth controls (SEC-058..065)
+
+Native password and refresh grants remain provider-direct; the BFF's counters
+and login events do not cover them. INV-SEC-146 and
+[`PROVIDER_AUTH_SETTINGS.md`](../../ops/PROVIDER_AUTH_SETTINGS.md) define the
+required self-host literals, hosted configuration, outside-in probe, independent
+per-identifier failure alert and residual risks. Provider per-address limits have
+a burst of 30 and are not an account-keyed five-attempt lockout. Before native
+activation, the security-operations owner MUST prove a provider-log alert for
+five failures per normalized identifier in 900 s across addresses, without PII
+or credentials in the alert. An alert detects but does not block distributed
+guessing; its delivery is not established by BFF login telemetry or config tests.
+
+Production Bearer requests MUST consult provider-owned `auth.sessions` by the
+verified subject AND session UUID before business scope, in addition to uncached
+BrightPath revocation. Feature 42 FR-015 prohibits a cross-request positive
+liveness cache. Read failure or a 1000 ms application wait timeout denies access;
+provider-only logout is refused at the next check, not at JWT expiry. Native
+logout keeps using the backend cutoff before provider I/O (ADR-012 F10).
+The O2 recorded access lifetime remains 3600 s; it is not a revocation control.
+
+Self-host public Auth MUST be an exact method/path allowlist for native token,
+logout and user hydration, verification JWKS and deployment settings only.
+Recovery/OTP/factor/admin ceremonies go through NestJS and its private provider
+transport; public provider password update is refused. Case variants/unknown
+routes MUST NOT reach a dashboard or a Basic-auth challenge. Foreign and literal
+null Origins on Auth/Storage are refused without CORS grants; absent Origin
+preserves native HTTP and the exact portal origin preserves same-origin byte
+capabilities. Hosted uniform recovery replies and CORS restrictions are not
+claimed when the provider exposes no supported setting. Hosted enumeration,
+distributed guessing and provider refresh-parent reuse exceptions remain named
+owner-gated residuals; CAPTCHA cannot be claimed without an approved native flow.
+Provider MFA-level claims alone MUST NOT establish backend step-up (section 1.6).
+
+Acceptance: parsed compose/Envoy tests plus real isolated Caddy HTTP tests,
+the bounded probe/parser suite, production bearer liveness and provider-only
+MFA-claim tests MUST fail when each respective protection is removed. Stack-only
+behavior, provider alert delivery and p50/p95 added latency require the exact
+synthetic-principal probes in the settings runbook before release.
+
 ### 1.3 Surface-Specific Session and CSRF Boundary
 
 Flutter and authorized non-browser clients use an explicit `Authorization:

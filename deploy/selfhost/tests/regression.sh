@@ -1136,10 +1136,14 @@ portal_get() { # $1 = request path, $2 = result name, then optional extra "Name:
   local path="$1" name="$2" h
   shift 2
   local args=()
+  # SEC-060: password grants are POST-only; a legitimate limiter probe uses POST.
+  if [ "${PORTAL_POST:-0}" = 1 ]; then args+=(--post-data=''); fi
   for h in "$@"; do args+=(--header "$h"); done
   docker exec "$PORTAL_CID" wget -q -S -O - -T 5 ${args[@]+"${args[@]}"} "http://127.0.0.1:8080$path" \
     > "$WORK/$name.body" 2> "$WORK/$name.headers"
 }
+
+portal_post() { PORTAL_POST=1 portal_get "$@"; }
 
 portal_header() { # $1 = result name, $2 = header name; prints the value with CR stripped
   awk -v h="$2" '{
@@ -1248,8 +1252,12 @@ test_portal_api_routes_to_backend() {
   fi
   portal_get /api api-bare
   grep -q 'API-STUB /api' "$WORK/api-bare.body"
-  portal_get /auth/v1/health auth 'CF-Connecting-IP: 203.0.113.9'
-  grep -q 'GOTRUE-STUB /auth/v1/health' "$WORK/auth.body"
+  portal_get /auth/v1/settings auth 'CF-Connecting-IP: 203.0.113.9'
+  grep -q 'GOTRUE-STUB /auth/v1/settings' "$WORK/auth.body"
+  if portal_get /auth/v1/health auth-health 'CF-Connecting-IP: 203.0.113.9'; then
+    echo "unused provider health route was proxied" >&2; return 1
+  fi
+  grep -q 'HTTP/1.1 404' "$WORK/auth-health.headers"
 }
 
 test_portal_headers_present() {
@@ -1306,18 +1314,18 @@ test_sec_f12_auth_requires_client_ip() {
   trap portal_probe_stop EXIT
   portal_probe_start || { echo "portal probe did not become ready" >&2; return 1; }
   # The password grant with no client address: refused at Caddy, GoTrue never sees it.
-  if portal_get '/auth/v1/token?grant_type=password' f12-nocf; then
+  if portal_post '/auth/v1/token?grant_type=password' f12-nocf; then
     echo "password grant without CF-Connecting-IP was proxied" >&2; return 1
   fi
   grep -q 'HTTP/1.1 403' "$WORK/f12-nocf.headers"
   if grep -q 'GOTRUE-STUB' "$WORK/f12-nocf.body"; then echo "request reached GoTrue" >&2; return 1; fi
   # An empty or non-IP CF-Connecting-IP is refused the same way.
-  if portal_get '/auth/v1/token?grant_type=password' f12-junk 'CF-Connecting-IP: not-an-ip'; then
+  if portal_post '/auth/v1/token?grant_type=password' f12-junk 'CF-Connecting-IP: not-an-ip'; then
     echo "non-IP CF-Connecting-IP was proxied" >&2; return 1
   fi
   grep -q 'HTTP/1.1 403' "$WORK/f12-junk.headers"
   # A client-chosen limiter key is overwritten with the Cloudflare client address.
-  portal_get '/auth/v1/token?grant_type=password' f12-spoof 'CF-Connecting-IP: 203.0.113.7' 'X-BP-Client-IP: 198.51.100.1'
+  portal_post '/auth/v1/token?grant_type=password' f12-spoof 'CF-Connecting-IP: 203.0.113.7' 'X-BP-Client-IP: 198.51.100.1'
   grep -q 'GOTRUE-STUB /auth/v1/token limiter-key=\[203.0.113.7\]' "$WORK/f12-spoof.body" || { cat "$WORK/f12-spoof.body" >&2; return 1; }
   # Storage keeps its own (capability-scoped) access path and is not affected.
   portal_get /storage/v1/object/x f12-storage

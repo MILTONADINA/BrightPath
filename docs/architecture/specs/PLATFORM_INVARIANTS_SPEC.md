@@ -8447,6 +8447,40 @@ exfiltration path until the target policy is enforced (INV-SEC-002 step 6).
 `apps/portal/src/tests/lib/security/cspPolicy.test.ts`; header parity by
 `apps/portal/src/tests/deploy/pages-headers-parity.test.ts` (INV-SEC-048)
 
+### INV-SEC-146 — Provider-direct credentials MUST retain independent abuse, revocation and ceremony boundaries
+
+**Applies to:** self-host/hosted Auth settings, public Auth/Storage proxy, native
+Bearer intake and backend provider ceremonies (SEC-058..065).
+
+**Normative:** Required provider settings MUST be explicit and no weaker than
+SECURITY_SPEC 1.2.1 and `docs/ops/PROVIDER_AUTH_SETTINGS.md`: address-keyed
+token/verify/OTP limits, closed signup/anonymous/autoconfirm, minimum password 12,
+refresh rotation with zero reuse interval and always-allow-reuse off. The public
+self-host Auth edge MUST forward only the exact needed methods/paths and MUST
+refuse recovery/OTP/factor/admin/password-update routes. Unknown or case-variant
+paths MUST NOT reach a dashboard. Foreign/null browser origins MUST receive no
+provider CORS grant; no-Origin native sign-in/refresh/logout must still work.
+Production Bearer requests MUST check provider subject/session liveness before
+business scope without a positive cross-request cache, fail closed on error or
+1000 ms application timeout, and still honor durable backend cutoffs immediately.
+Provider `aal2` alone MUST NOT satisfy backend step-up. Hosted limitations,
+provider parent-token exceptions, independent per-account failure-alert delivery
+and stack-only measurements MUST remain explicit release prerequisites, never
+reported as closed by configuration/unit tests.
+
+**Falsified by:** a weaker/missing literal, a public unused ceremony or dashboard
+challenge, foreign-Origin grant, revoked provider session accepted in production,
+provider-only MFA claim admitted as step-up, or an unsupported closure claim.
+
+**Why:** round1b provider-edge findings show direct native Auth bypassing BFF-only
+controls; preserving that credential channel must not preserve these bypasses.
+
+**Enforced by:** gate `[71]` runs `deploy/selfhost/tests/provider-edge.test.mjs`
+and `scripts/probe-provider-auth.test.mjs`; backend Jest discovers
+`provider-edge-liveness.spec.ts`, `provider-internal-transport.helper.spec.ts`,
+`auth.module.cov.spec.ts` and `mfa-policy.guard.spec.ts`. The settings runbook
+defines owned deployment receipts, external retests, alert and containment.
+
 ### INV-SEC-003 — A guard MUST have preservation tests
 
 **Applies to:** backend — every guard module under `backend/src/**/*.guard.ts`

@@ -2302,6 +2302,7 @@ for selfhost_f in $selfhost_files; do
     deploy/selfhost/tests/edge-functions-profile.test.mjs) ;; # optional edge runtime profile, floor below
     deploy/selfhost/tests/image-pins.test.mjs) ;; # F02 immutable inputs and source-discovery regressions, floor below
     deploy/selfhost/tests/file-bucket-bootstrap.test.mjs) ;; # INV-STORAGE-030, floor below
+    deploy/selfhost/tests/provider-edge.test.mjs) ;; # INV-SEC-146, floor below
     *) echo "FAIL: $selfhost_f is not run by gate [71]; add it with its literal path."; fail=1 ;;
   esac
 done
@@ -2320,6 +2321,10 @@ node_test_floor 'self-host immutable image pins and source discovery' deploy/sel
 node_test_floor 'private bucket bootstrap planning and refusal probes (INV-STORAGE-030)' deploy/selfhost/tests/file-bucket-bootstrap.test.mjs 23
 [ $? -ne 0 ] && fail=1
 node scripts/run-file-bucket-bootstrap-proof.mjs
+[ $? -ne 0 ] && fail=1
+node_test_floor 'provider edge public routing, origin and provider settings (INV-SEC-146)' deploy/selfhost/tests/provider-edge.test.mjs 7
+[ $? -ne 0 ] && fail=1
+node_test_floor 'bounded provider auth outside-in probe parser (INV-SEC-146)' scripts/probe-provider-auth.test.mjs 6
 [ $? -ne 0 ] && fail=1
 # The backup -> fresh-restore proof needs a database container and SKIPS without one; a skip is
 # not an executed test (INV-VERIFY-086). The runner owns a disposable container of the pinned

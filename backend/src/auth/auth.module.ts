@@ -7,6 +7,7 @@ import { NativeSessionChannelGuard } from './native-session-channel-guard';
 import { PassportModule } from '@nestjs/passport';
 import { SupabaseStrategy } from './supabase.strategy';
 import { createClient } from '@supabase/supabase-js';
+import { resolveSupabaseInternalUrl } from '../config/supabase-internal-url.config';
 import { RolesController } from './roles.controller';
 import { RolesPermissionsController } from './roles-permissions.controller';
 import { RolesContextsController } from './roles-contexts.controller';
@@ -206,7 +207,8 @@ const authDevRoutes =
       provide: 'SUPABASE_CLIENT',
       useFactory: () => {
         return createClient(
-          process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '',
+          resolveSupabaseInternalUrl(process.env.SUPABASE_INTERNAL_URL) ??
+            (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || ''),
           process.env.SUPABASE_SERVICE_ROLE_KEY || '',
         );
       },

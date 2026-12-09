@@ -751,7 +751,9 @@ export const TRIAGE_CLASSES = Object.freeze([
 // hash re-measured from the merged triage file.
 export const TRIAGE_SIZE = 299;
 // AUTH-004 (SEC-003): two invitation-acceptance citations move line numbers only; identities unchanged.
-export const TRIAGE_SHA256 = '88acc2a581922689f7c0d5c5691b911bcae4f80f0c8eb06244d2e0526ad761bc';
+// SEC-059: snapshot provider-liveness precheck moves one query citation only;
+// the combined 299 identities, classifications and scope rationales remain pinned.
+export const TRIAGE_SHA256 = 'a026f509ae67a492833bf129ca820bd2de1f8095d9b573aa204bf2fb0a8900e2';
 const MIN_TRIAGE_REASON = 60;
 const TRIAGE_ROW = /^(TENANCY-00[123]\|[^|\n]+\|[^|\n]+\|[^|\n]+) \| ([A-Z_]+) \| (.+)$/;
 const TRIAGE_CITATION = /\b[\w./-]+\.(?:ts|tsx|dart|mjs):\d+\b/;

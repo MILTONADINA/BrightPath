@@ -47,6 +47,7 @@ import {
 import { SessionCreationGate } from './session-creation.gate';
 import { PostgresThrottlerStorage } from '../../cache/postgres-throttler.storage';
 import { liftUnfamiliarCeilingForUser } from '../../common/session-custody/login-ceiling-lift.helper';
+import { providerInternalTransport } from '../provider-internal-transport.helper';
 
 /** Injection token. Null unless BFF_WEB_SESSION_ENABLED and BFF_CEREMONIES_ENABLED are both true. */
 export const WEB_CEREMONIES_RUNTIME = 'WEB_CEREMONIES_RUNTIME';
@@ -109,12 +110,14 @@ export function createWebCeremoniesRuntime(
           custody,
           validator,
           { serviceRoleKey, mail: mailer },
+          providerInternalTransport(env),
         )
       : new GoTrueMfaProvider(
           env.SUPABASE_URL ?? '',
           env.SUPABASE_ANON_KEY ?? '',
           custody,
           validator,
+          providerInternalTransport(env),
         );
   const origin = env.BFF_PORTAL_ORIGIN ?? '';
   const sessions = new BffSessionStore(prisma, crypto);

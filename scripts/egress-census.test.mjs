@@ -187,6 +187,11 @@ export const ALLOWLIST = {
   ),
   'backend/src/auth/bff-provider-exchange.helper.ts': e(1, 'platform-config', GOTRUE),
   'backend/src/auth/native-provider-revocation-helper.ts': e(1, 'platform-config', GOTRUE),
+  'backend/src/auth/provider-internal-transport.helper.ts': e(
+    1,
+    'platform-config',
+    `${GOTRUE}; backend ceremonies use the validated operator internal origin and only public Auth paths`
+  ),
   'backend/src/auth/supabase-jwks.helper.ts': e(
     1,
     'platform-config',

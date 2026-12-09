@@ -72,7 +72,7 @@ portal launch. Costs are USD unless marked. "NE" = NOT ESTABLISHED.
 | 5 | **D-U-N-S number** (release 2; start early) | Required for organisation accounts on Apple and Google Play | Free from Dun & Bradstreet | 0 | 0 | Up to 30 days (Google); Apple: up to 5 + 2 business days | 3 | Look the company up with Apple's D-U-N-S lookup. If it is not listed, submit the request with the exact legal name. Do not pay for expediting. |
 | 6 | **Domain: one `.com` at Cloudflare Registrar** (v1) | One origin for the portal and its `/api`; email authentication cannot be set on a `vercel.app` name (`LB-29-DOMAIN-DNS.md:17-23`). Recorded as Option A (`OWNER_DECISIONS_2026-10-07.md:1524`); no repo record of purchase | Cloudflare Registrar | 0 | ~10.46–11.17/yr (unofficial) | About 30 seconds | Brand name | Create or secure the Cloudflare account with a passkey or hardware-key MFA. Buy the domain. Turn on DNSSEC and auto-renew, and confirm registrar lock is on. |
 | 7 | **DNS zone on Cloudflare Free** (v1) | Records for the portal, marketing, email sender and a CAA record (`OWNER_DECISIONS_2026-10-07.md:1524`) | Cloudflare DNS Free | 0 | 0 | Minutes; up to 72 h to propagate | 6 | Paste the records engineering prepares (hosting, Resend SPF/DKIM/MX, DMARC, CAA allowing `letsencrypt.org`). |
-| 8 | **Resend account and verified sending subdomain** (v1) | The backend sends invitation and recovery mail through Resend (`backend/src/communication/email/email-resend-transport.helper.ts:33`) | Resend Free for staging now | 0 | 0 | Usually ~15 min; up to 72 h | 7 | Create the account with MFA. Add `mail.<domain>` and paste the generated records into DNS until it shows Verified. Create sending-only keys for staging and production. |
+| 8 | **Resend account and verified sending subdomain** (v1) | Recorded email-provider choice; the implemented Resend transport is sandbox-only, not production delivery (`backend/src/communication/email/email-resend-transport.helper.ts:54-74`; configuration names in §3.3) | Resend Free for staging now | 0 | 0 | Usually ~15 min; up to 72 h | 7 | Create the account with MFA. Add `mail.<domain>` and paste the generated records into DNS until it shows Verified. Create sending-only keys for staging and production. |
 | 9 | **Role mailboxes (contact@, privacy@, security@, dmarc@)** (v1) | Replace the personal email address shown on the public site (`LB-29-DOMAIN-DNS.md:31`; `OWNER_DECISIONS_2026-10-07.md:1524`) | Cloudflare Email Routing, forwarding to the owner | 0 (price NE) | 0 | Minutes | 7 | Create the four routes and confirm the destination address. Approve the marketing change that removes the personal address. |
 | 10 | **DMARC policy** (v1) | Recorded plan: start at `p=none` with reports, move to `p=quarantine` after two clean weeks (`OWNER_DECISIONS_2026-10-07.md:1524`) | DMARC TXT record, reports to a routed mailbox | 0 | 0 | 2 weeks of reports | 8, 9 | Publish the DMARC record. Read the reports for two weeks, or have ops read them, then tighten the policy. |
 | 11 | **GitHub plan check** (v1) | The branch ruleset on the private repository needs a qualifying plan (`docs/ops/BRANCHING_STRATEGY.md:72,105`) | Keep the current plan if it qualifies; otherwise GitHub Pro | NE (0 if it qualifies) | 0 | Minutes | — | Open GitHub billing settings and note the plan name. If Free, upgrade. Confirm the "BrightPath protected branches" ruleset shows as enforced. |
@@ -91,7 +91,7 @@ portal launch. Costs are USD unless marked. "NE" = NOT ESTABLISHED.
 | 24 | **Retention and auth-hook values** (v1) | "NO decided value and no default"; unset refuses writes (`deploy/selfhost/.env.example:97-111`) | Owner decides each value | 0 | 0 | Owner time | 23 | Decide each value and record the decision next to the number. |
 | 25 | **Sentry error reports, backend only** (v1) | The backend sends crash reports only when `SENTRY_DSN` is set (`backend/src/common/monitoring/sentry.service.ts:5-11`). Portal Sentry stays off (`apps/portal/.env.example:22`) | Sentry Developer (free) | 0 (Team 26–29) | 0 | Minutes | 14, LB-26 | Create the organisation with MFA and one Node project. Put the DSN only in the backend's environment. Set alert rules to reach you. |
 | 26 | **Uptime monitor, login canary, phone alerts** (v1) | Recorded: Checkly plus Pushover; "A free tier is not used to watch a live school" (`OWNER_DECISIONS_2026-10-07.md:1411`) | Checkly Hobby on staging, Starter for production; Pushover | 24 (≈288/yr upfront) | 4.99 | Minutes | 6, 14 | Create Checkly on Hobby and run the capability test. Buy and install Pushover. Before go-live, upgrade to Starter (annual card charge). Switch to Better Stack Responder ($29–34) if the test fails. |
-| 27 | **Upgrade Resend to Pro** (v1) | Free caps at 100 emails a day; the recorded decision says no free tier for production (`OWNER_DECISIONS_2026-10-07.md:855`) | Resend Pro 50,000 | 20 | 0 | Minutes | 8 | Upgrade before the first production invitation. |
+| 27 | **Upgrade Resend to Pro** (v1) | Free caps at 100 emails a day; the recorded decision says no free tier for production (`OWNER_DECISIONS_2026-10-07.md:855`). This commercial plan choice does not admit the runtime transport (§3.3) | Resend Pro 50,000 | 20 | 0 | Minutes | 8 | Upgrade before the first production invitation. |
 | 28 | **Privacy notice, terms, school DPA** (v1, legal checklist) | Repo templates are "generic and unreviewed"; live pages claim things that are not enabled (`LB-08-LEGAL-PRIVACY.md:65-75`) | Drafted or approved by local counsel | 0 | NE | NE | 4 | Approve counsel's versions. Sign the DPA with each school before any real data. |
 | 29 | **Data-protection registration** (v1, legal checklist) | Registration duties depend on the country (see §3.6) | As counsel directs | 0 | Kenya KSh 4,000 (micro/small); others NE | NE | 2, 3, 4 | File the registration counsel confirms, pay the fee and diarise the renewal. |
 | 30 | **First-school controlled-release agreement** (v1) | One written agreement on scope, data, support, the observation window and exit (`OWNER-COMMERCIAL-001.md:19`) | No-charge agreement reviewed by counsel | 0 | Counsel fees NE | NE | 4, 28 | Send the term sheet to counsel. Sign before any real data. |
@@ -282,11 +282,8 @@ Lighthouse (`docs/ops/LOCAL_ACTIONS_RUNNER.md:129-176`).
   $0, 3,000 a month, 100 a day. Pro $20 for 50,000 a month or $35 for 100,000,
   overage $0.90 per 1,000. Scale from $90. Domain verification usually about
   15 minutes, up to 72 hours (https://resend.com/docs/add-a-domain, read
-  2026-11-27). Engineering must confirm the environment-variable names: the
-  decision text names `TRANSACTIONAL_MAIL_PROVIDER` and
-  `TRANSACTIONAL_MAIL_FROM` (`OWNER_DECISIONS_2026-10-07.md:861`), while the
-  code reads `RESEND_API_KEY`, `MAIL_FROM` and `SYSTEM_EMAIL_*`
-  (`backend/.env.example:38-62`).
+  2026-11-27). **Configuration names are resolved from backend source below;
+  runtime limits and production admission remain open (question 49).**
 - **Role mailboxes (row 9):** Cloudflare Email Routing forwards inbound mail
   only; "Available on Free and Paid plans", but no price is stated
   (https://developers.cloudflare.com/email-routing/, read 2026-11-27). If
@@ -305,6 +302,113 @@ Lighthouse (`docs/ops/LOCAL_ACTIONS_RUNNER.md:129-176`).
   platform (https://pushover.net/pricing). Better Stack Responder $34 monthly
   or $29 yearly, with phone and SMS (https://betterstack.com/pricing). All read
   2026-11-27.
+
+#### Email configuration names — source resolution for question 49
+
+**Roadmap item 50, task L: names only.** Source inspected at
+`5ffa0132fdea2b6b1c4bfa26911a780f1cbb98e1` on 2026-12-07. This resolves the
+names subquestion in §4 question 49 and clarifies ordered-table rows 8 and 27;
+it does not complete those purchase/setup rows, row 20 (hosted Auth SMTP), or
+roadmap item 50 as a whole. No preflight, register or requirement row is marked
+met by this documentation change.
+
+| Purpose                              | Canonical runtime names and behaviour                                                                                                                                                                                                                                                                                                                                                                                                              | Source reader / consumer                                                                                                                                                                                                                             |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Select the sandbox Resend transport  | `EMAIL_TRANSPORT` must equal `resend` exactly. It is not selected by `TRANSACTIONAL_MAIL_PROVIDER`.                                                                                                                                                                                                                                                                                                                                                | `isResendTransportSelected`, `backend/src/communication/email/email-resend-transport.helper.ts:30-32,54-57`                                                                                                                                          |
+| Supply the Resend credential         | `RESEND_API_KEY`; missing, empty or whitespace-only gives no transport configuration. Explicit Resend selection with no usable key rejects without falling back to SMTP. No key value is recorded here.                                                                                                                                                                                                                                            | `resendTransportConfig`, `backend/src/communication/email/email-resend-transport.helper.ts:67-74`; `SystemEmailSinkProvider.initiate`, `backend/src/communication/email/system-email/system-email-provider.adapter.ts:98-109`                        |
+| Set the system identity sender       | `SYSTEM_EMAIL_SENDER` is a required single bare mailbox. The system envelope uses the admitted policy sender, not the generic sender fallback.                                                                                                                                                                                                                                                                                                     | `loadSystemEmailPolicy`, `backend/src/communication/email/system-email/system-email-config.helper.ts:53,164-167`; `buildSystemEnvelope`, `backend/src/communication/email/system-email/system-email-envelope-helper.ts:87-93`                        |
+| Set the generic email sender default | For non-system dispatch: explicit `options.from`, otherwise `MAIL_FROM`, then `EMAIL_FROM`, then the fixed code fallback. These are not aliases for `SYSTEM_EMAIL_SENDER` or `TRANSACTIONAL_MAIL_FROM`, and a default sender does not authorize delivery.                                                                                                                                                                                          | `EmailSenderService`, `backend/src/communication/email/email-sender.service.ts:47-50,57-64,97-104`                                                                                                                                                   |
+| Admit the system-email policy        | `SYSTEM_EMAIL_ENABLED` must equal `true` exactly; also required: `SYSTEM_EMAIL_NAMESPACE`, `SYSTEM_EMAIL_PROVIDER_ACCOUNT`, `SYSTEM_EMAIL_APPROVED_ORIGINS`, `SYSTEM_EMAIL_TEMPLATE_VERSIONS`, `SYSTEM_EMAIL_MAX_PAYLOAD_BYTES`, `SYSTEM_EMAIL_FINGERPRINT_KEY`, `SYSTEM_EMAIL_ISSUANCE_WINDOW_SECONDS`, and every purpose ceiling listed below. `SYSTEM_EMAIL_PROVIDER_ACCOUNT` is policy metadata, not the transport selector or API credential. | `SYSTEM_EMAIL_ENV` / `loadSystemEmailPolicy`, `backend/src/communication/email/system-email/system-email-config.helper.ts:27-43,137-203,223-244`                                                                                                     |
+| Set every purpose ceiling            | `SYSTEM_EMAIL_MAX_PASSWORD_RECOVERY_LINK`, `SYSTEM_EMAIL_MAX_ACCOUNT_SETUP_LINK`, `SYSTEM_EMAIL_MAX_SIGNUP_RESUME_LINK`, `SYSTEM_EMAIL_MAX_SIGNUP_VERIFICATION_CODE`, `SYSTEM_EMAIL_MAX_ONBOARDING_VERIFICATION_CODE`. No purpose has a default.                                                                                                                                                                                                   | `systemEmailCeilingEnv` / `loadSystemEmailPolicy`, `backend/src/communication/email/system-email/system-email-config.helper.ts:41-43,191-221`; purpose catalogue, `backend/src/communication/email/system-email/system-email-issuance.types.ts:8-14` |
+| Use the local SMTP catcher instead   | `MAIL_SINK_ENABLED` must equal `true` exactly, with valid `SMTP_HOST` and `SMTP_PORT`; `SMTP_USER` and `SMTP_PASS` are optional, with authentication supplied only for a configured user. This is the local sink, not hosted Supabase Auth SMTP (row 20), and is not a fallback after explicit Resend selection fails.                                                                                                                             | `smtpSinkConfig`, `backend/src/communication/email/email-smtp-sink.helper.ts:46-60`; provider branch, `backend/src/communication/email/system-email/system-email-provider.adapter.ts:98-109`                                                         |
+
+**Decision vocabulary is not an environment alias.** The recorded
+`OWNER-PROVIDER-001` decision names `TRANSACTIONAL_MAIL_PROVIDER=resend` and
+`TRANSACTIONAL_MAIL_FROM`
+(`docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md:855,861`). The
+selector and sender readers cited above instead consume `EMAIL_TRANSPORT`,
+`SYSTEM_EMAIL_SENDER`, `MAIL_FROM` and `EMAIL_FROM`; do not treat the decision's
+names as working configuration aliases. The recorded staging/free versus
+production/paid plan choice (row 27) is a commercial decision, not a selector,
+issuance budget or permission to send. The decision record itself enables
+nothing without its signed receipts
+(`docs/product/owner-decisions/OWNER_DECISION_QUEUE.md:13-17`). No price or
+account status is re-established by this source-only update.
+
+**Sandbox transport is not production enablement.** The system provider requires
+an explicit development/test runtime
+(`backend/src/communication/email/system-email/system-email-provider.adapter.ts:87-109`).
+The release-runtime predicate restricts any other `NODE_ENV`, `VERCEL=1`, or any
+defined `VERCEL_ENV`
+(`backend/src/common/guards/release-admission.guard.ts:174-187`;
+`backend/src/common/runtime-environment.ts:10-14`). With Resend selected, the
+boot guard throws in a restricted runtime and its config reader returns null
+(`backend/src/communication/email/email-resend-transport.helper.ts:59-74`); the
+SMTP sink has the corresponding guard
+(`backend/src/communication/email/email-smtp-sink.helper.ts:36-51`). Both boot
+guards are called by `EmailSenderService`
+(`backend/src/communication/email/email-sender.service.ts:43-46`). Buying a plan
+or setting these names does not remove those restrictions.
+
+**Runtime values are still unapproved here.** No production value is supplied or
+approved for the payload ceiling, issuance window, per-purpose ceilings, sender,
+origins, templates, namespace, provider-account binding or fingerprint key. Code
+validation bounds are not recommended limits or production defaults
+(`backend/src/communication/email/system-email/system-email-config.helper.ts:4-14,46-54,191-221`).
+The policy loader denies disabled, missing, invalid and release-restricted
+configuration; the wiring reads it again for each initiation
+(`backend/src/communication/email/system-email/system-email-config.helper.ts:137-148,205-221`;
+`backend/src/communication/email/system-email/system-email-wiring.helper.ts:36-51`;
+module integration, `backend/src/communication/email/email.module.ts:58-69`).
+Owner-approved runtime values, provider/release admission and a separately
+authorized delivery rehearsal remain outside this names-only resolution.
+
+**Local evidence (task L; not a release receipt).** Evidence is retained in this
+file to keep the change scoped to `docs/ops/LAUNCH_PACKET.md`. The source commit
+above was returned by `git rev-parse HEAD` before edits. No `.env` file was
+read, no network/provider call or Docker command was run, and no runtime
+configuration or production state was changed. Focused transport tests use
+mocked HTTP/SMTP and fixture databases; they do not prove actual mail delivery,
+account setup, approved limits or release readiness.
+
+From `backend/`, the focused command was:
+
+```sh
+env -i HOME="$HOME" PATH="$PATH" TMPDIR="$TMPDIR" NODE_ENV=test NODE_PATH="$PWD/../node_modules/.pnpm/tslib@2.8.1/node_modules" ./node_modules/.bin/jest --runTestsByPath src/communication/email/email-resend-transport.helper.spec.ts src/communication/email/email-smtp-sink.helper.spec.ts src/communication/email/email-sender.service.spec.ts src/communication/email/email-system-dispatch.spec.ts src/communication/email/system-email/system-email-config.helper.spec.ts src/communication/email/system-email/system-email-provider.adapter.spec.ts src/communication/email/system-email/system-email-wiring.helper.spec.ts --maxWorkers=3
+```
+
+Observed in this session: `Test Suites: 7 passed, 7 total`,
+`Tests:       92 passed, 92 total`, `Snapshots:   0 total`;
+`FOCUSED_EMAIL_EXIT_CODE=0`. The suites exercise exact transport selection,
+missing-key non-delivery without fallback, sender precedence, system-context
+dispatch, required policy variables, the kill switch and restricted-runtime
+denial. These are focused unit results, not canonical backend coverage,
+typecheck/build evidence or preflight closure.
+
+Additional local checks ran from the repository root with the environment
+cleared by `env -i HOME="$HOME" PATH="$PATH" TMPDIR="$TMPDIR"`:
+
+- `node scripts/check-spec-traceability.mjs`: `PASS`;
+  `SPEC_TRACEABILITY_EXIT_CODE=0`. Reported:
+  `spec traceability: 405 clauses, 104 gates, 390 mechanical, 13 PROCESS, 0 UNENFORCED, 403 falsifiable / 0 not, 403 justified`.
+- `node scripts/check-tenancy-invariants.mjs`: `TENANCY_INVARIANTS_EXIT_CODE=0`.
+  Reported:
+  `tenancy invariants: 537 findings (TENANCY-001=530, TENANCY-002=7); 210 current / 210 recorded identities; 11 sanctioned IDENTITY_LIFECYCLE decisions; 316 triaged BASELINE; 9236 tenant-scoped calls scanned`.
+  This matches its existing debt ratchet; it is not a zero-findings claim.
+- `node scripts/check-openapi-breaking.mjs`:
+  `PASS: openapi backward compatible (1407 released paths, 1740 operations, 869 reviewed exception(s))`;
+  `OPENAPI_BREAKING_EXIT_CODE=0`.
+- `node scripts/check-openapi-response-schemas.mjs`:
+  `PASS: 3196 operations / 3146 success responses; 1361 schema omissions (exact baseline sealed)`;
+  `OPENAPI_RESPONSE_SCHEMAS_EXIT_CODE=0`. Existing omissions remain recorded
+  debt, not a complete-response-schema claim.
+- `node scripts/check-openapi-freshness.mjs`, with the same cleared environment
+  plus
+  `NODE_PATH="$PWD/backend/node_modules:$PWD/node_modules/.pnpm/tslib@2.8.1/node_modules"`:
+  `PASS: backend/openapi.json exactly matches a fresh deterministic export`;
+  `OPENAPI_FRESHNESS_EXIT_CODE=0`. The export is isolated outside the repository
+  by the checker; this is not a production deployment or a canonical backend
+  coverage receipt.
 
 ### 3.4 Payments and messaging (outside v1 unless OWNER-PROVIDER-001 is amended)
 
@@ -509,8 +613,13 @@ Each of these is unknown today. None is filled with a guess.
     with the coded integration.
 47. Whether GitHub will bring back the postponed self-hosted runner fee.
 48. Whether a payment method is required for GitHub Actions overage.
-49. Which email environment-variable names are canonical; no production values
-    for the `SYSTEM_EMAIL_*` limits are approved (`backend/.env.example:46-47`).
+49. **Names resolved in §3.3 (roadmap item 50, task L); runtime values and
+    production admission remain open.** The source readers identify
+    `EMAIL_TRANSPORT`, `RESEND_API_KEY`, `SYSTEM_EMAIL_SENDER`, the separate
+    generic `MAIL_FROM` / `EMAIL_FROM` defaults, and the required
+    `SYSTEM_EMAIL_*` policy variables. No production limits are approved by
+    this resolution; code bounds and test fixtures are not approved values
+    (`backend/src/communication/email/system-email/system-email-config.helper.ts:4-14,46-54,191-221`).
 50. Whether LB-26 (telemetry) is final, and whether Flutter Sentry may be
     enabled; Sentry data-region options.
 51. Whether the first school needs a country-code domain or its own mail domain.

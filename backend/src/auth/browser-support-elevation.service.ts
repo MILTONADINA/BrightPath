@@ -115,7 +115,7 @@ export class BrowserSupportElevationService {
       return { row: rows[0], created: true };
     });
     if (result.created)
-      emitSupportElevationStartedAlert(
+      void emitSupportElevationStartedAlert(
         this.logger,
         result.row.id,
         result.row.expires_at,

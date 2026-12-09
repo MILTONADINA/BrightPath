@@ -13,14 +13,19 @@ export const ProviderReceiver = (
   mode: 'provider' | 'provider-ack' = 'provider',
 ) => SetMetadata(PROVIDER_RECEIVER_KEY, mode);
 
+function declaredGuards(target: object): unknown[] {
+  const declared: unknown = Reflect.getMetadata(GUARDS_METADATA, target);
+  return Array.isArray(declared) ? (declared as unknown[]) : [];
+}
+
 /** Guard metadata is the catalogue for bearer machines; receivers opt in explicitly. */
 export function machineRouteClass(
   controller: object,
   handler: object,
 ): MachineRouteClass | null {
   const guards: unknown[] = [
-    ...(Reflect.getMetadata(GUARDS_METADATA, controller) ?? []),
-    ...(Reflect.getMetadata(GUARDS_METADATA, handler) ?? []),
+    ...declaredGuards(controller),
+    ...declaredGuards(handler),
   ];
   const classes: MachineRouteClass[] = [];
   if (guards.includes(CronSecretGuard)) classes.push('cron');

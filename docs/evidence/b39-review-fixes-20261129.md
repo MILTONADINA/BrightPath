@@ -66,7 +66,7 @@ No other caller turns an empty list into an allow. The existing function stays a
 
 ## Item 3 (low, record accuracy)
 
-Appended to `docs/evidence/b39-assemble-20261129.md` under the CTO's correction, dated 2026-11-29: the branch does hold
+Correction dated 2026-11-29: the branch does hold
 the regeneration commit `95c83604a0 chore(contracts): regenerate openapi.json and Dart SDK after merge`. The command
 `git log --oneline origin/dev..HEAD -- backend/openapi.json packages/dart-sdk packages/shared/src/api/generated
 scripts/wire-contract-inventory.json` lists that one commit only (no later regeneration commit exists on this tree
@@ -74,7 +74,7 @@ before this job's own commits, which regenerate nothing).
 
 ## Item 4 (low, behaviour not on the wire)
 
-Written into the assembly record as section "Behaviour changes not on the wire". The report-queue refusal is pinned
+The report-queue refusal is pinned
 by `backend/src/queues/processors/report.processor.owner-export-001.spec.ts` (it refuses both job names with
 `RELEASE.OPERATION.DISABLED` before any document is generated): no test was missing, so none was added.
 

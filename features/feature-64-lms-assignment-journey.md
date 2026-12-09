@@ -8,7 +8,7 @@
 **Input:** Staff publish an assignment to a server-derived class audience, learners submit work with truthful transfer/quarantine/submission states, graders return versioned results, and lateness is recorded as facts without automatic penalties.
 **Graph tasks:** PRODUCT-D1-BPB-LMS-ASSIGNMENT-JOURNEY (spec) · PRODUCT-D2..D5-BPB-LMS-ASSIGNMENT-JOURNEY (implementation)
 **Depends on:** Graph `requires` (generated from `docs/product/PRODUCT_DEVELOPMENT_TASKS.json`; a named D3 must be proved first): no cross-feature edge; always GRAPH-SETUP, BLUEPRINT-SEMANTICS and this feature's own D1 to D2 to D3 chain. Functional context (informative, not graph edges): [Feature 65 — LMS Assignment Model](feature-65-lms-assignment-model.md) (versioned assignment, audience and attempt entities this journey runs on); the private-file lifecycle features (BP-FILE-RESERVE/CONFIRM/SCAN/ATTACH, OWNER-FILE-001) for the attachment steps; the grade-lifecycle rows `BP-GRADE-*` for the review/publish rule
-**Related:** PRODUCT_SPEC `BP-BLUEPRINT-0653-001`, `BP-BLUEPRINT-0654-001`, `BP-BLUEPRINT-0655-001`, `BP-BLUEPRINT-0656-001`; BLUEPRINT.md "Assignment Workflow" (lines 6379-6420); ADR-005/006/007; owner decisions OWNER-FILE-001, OWNER-COMMS-001, LB-18, LB-07-ACADEMIC; `LMS_LESSONS_CANVAS_BLACKBOARD_2026-10-09.md` sections 3.4, 3.5, 4.1-4.3 (concepts only)
+**Related:** PRODUCT_SPEC `BP-BLUEPRINT-0653-001`, `BP-BLUEPRINT-0654-001`, `BP-BLUEPRINT-0655-001`, `BP-BLUEPRINT-0656-001`; BLUEPRINT.md "Assignment Workflow" (lines 6379-6420); ADR-005/006/007; owner decisions OWNER-FILE-001, OWNER-COMMS-001, LB-18, LB-07-ACADEMIC
 
 ---
 
@@ -675,7 +675,7 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 
 **1. Specification integrity** - evidence that this spec is the correct, current, complete-enough expression of the intended outcome, and what would prove it wrong.
 
-- The four PRODUCT_SPEC requirements trace to BLUEPRINT.md "Assignment Workflow" (lines 6379-6411) and are consistent with the Canvas/Blackboard lessons (concepts only): publication as one event, numbered immutable attempts, reserve-transfer-confirm, lateness kept out of the mark.
+- The four PRODUCT_SPEC requirements trace to BLUEPRINT.md "Assignment Workflow" (lines 6379-6411): publication as one event makes visibility explicit, numbered immutable attempts retain submission history, reserve-transfer-confirm verifies attachments before use, and keeping lateness out of the mark preserves the teacher-entered result.
 - Observed code reality was read in the live repo: publish flips `is_published`, two parallel submit paths, `file_urls` JSON, `late_penalty_percent` used downstream, multipart upload - each is called out as a gap with the clause that closes it.
 - Owner decisions OWNER-FILE-001 (no files), OWNER-COMMS-001 (no messaging) and the release profile (no learners) show the journey cannot be exercised in the first-school release, so the spec states the truthful release status instead of implying value now.
 

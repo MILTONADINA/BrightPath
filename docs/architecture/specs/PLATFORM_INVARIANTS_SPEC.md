@@ -8244,51 +8244,55 @@ that its lockfile does not record.
 
 ### INV-STRUCT-011 — Third-party source text MUST NOT enter the repository
 
-**Applies to:** every tracked Markdown document, and in particular any document
-that studies a third-party product's source code or clients (`docs/product/`,
-`docs/architecture/`), including the fenced evidence receipts those studies
-carry
+**Applies to:** every tracked text file and path, including worker instructions
+in dot-folders. Source-shape detection applies to every tracked Markdown
+document, including fenced evidence receipts in `docs/product/` and
+`docs/architecture/`.
 
-**Normative:** BrightPath may learn BEHAVIOUR from third-party software whose
-licence does not permit reuse of its expression (Canvas LMS and the Canvas
-mobile clients are AGPL-3.0 / GPL-3.0; Blackboard is proprietary). A study,
-plan or decision record MUST describe what the product does, which rules it
-enforces and which states exist, in BrightPath's own words, and MAY cite a
-path and line range as evidence that the behaviour exists. It MUST NOT carry
-the third-party source statement, schema, migration, grep output, fenced
+**Normative:** BrightPath requirements MUST describe its own behaviour, rules,
+states and justification in BrightPath's own words. External reference sources
+and study documents MUST remain outside the repository; tracked text and paths
+MUST NOT name reference products or vendors. Drawing-surface, dependency and
+off-screen-panel uses of an otherwise matching word are not product references.
+Learning behaviour never permits reuse of external expression. A plan or
+decision record MUST NOT carry the third-party source statement, schema,
+migration, grep output, fenced
 source block, UI string, translation or asset found at that location, and a
-checked-in evidence receipt MUST reduce such a line to its `path:line`
-citation. A name proposed for a BrightPath table, column, endpoint or state
-MUST NOT coincide with the studied product's identifier for the same concept.
-A study MUST record the checkout identity it read (repository, commit, date)
-and who read it, so that a later implementer can be shown not to have; for the
-Canvas studies those records are `docs/product/canvas-parity/PROVENANCE.md`
-and `docs/product/canvas-parity/CLEAN_ROOM.md`, and a work package drawn from
-them MUST carry the attestation that file templates.
+checked-in evidence receipt MUST NOT reproduce such a line. A name proposed
+for a BrightPath table, column, endpoint or state MUST NOT coincide with the
+studied product's identifier for the same concept.
+Any external study MUST record its source identity (repository, commit, date)
+and reader outside the product tree, so that a later implementer can be shown
+not to have read source expression. A work package MUST attest that it uses
+only independently worded BrightPath requirements, not external expression;
+it MUST NOT point workers to external reference sources or studies.
 
 **Falsified by:** a tracked Markdown line of the form `path.rb:NN:` or
 `path.kt:NN:` followed by code; a fenced block whose info string names Ruby,
 ERB, Kotlin, Java, Swift or CoffeeScript; a Ruby or Kotlin statement shape
 (method or class definition, model macro, word-array literal, double-quoted
 or numeric ALL_CAPS constant, `fun`/`val` declaration) inside a document that
-names a studied checkout or vendor; or a study with no recorded checkout
-commit and reader.
+names a studied checkout or vendor; a reference-product name in tracked text
+or a path; a checked-in external study; or an external study with no recorded
+checkout commit and reader.
 
-**Why:** PR #343 (2026-10-29) added six Canvas parity studies whose fenced
-`evidence_log_line` receipts quoted ten verbatim Ruby lines from canvas-lms,
-including a constant that carried a Canvas UI string, while the PR description
-asserted that no Canvas code or UI strings were copied. The existing LMS
-lessons document had set the precedent of public-documentation-only research;
+**Why:** PR #343 (2026-10-29) added six external studies whose fenced
+`evidence_log_line` receipts quoted ten verbatim Ruby lines,
+including a constant that carried an external UI string, while the PR description
+asserted that no external code or UI strings were copied. Earlier
+research had been limited to public documentation;
 nothing mechanical distinguished a `path:line` citation from the source line
 beside it, so the regression was visible only to a human reading 3,207 lines.
 
 **Enforced by:** gate `[68]`,
 `scripts/check-third-party-source-text.mjs` (shape detector with a MIN_FILES
-corpus floor and a positive/negative fixture selftest) and its mutation proof
+corpus floor, hashed whole-token name detection across tracked text and paths,
+and a positive/negative fixture selftest) and its mutation proof
 `scripts/check-third-party-source-text.test.mjs`, which also runs the detector
-over the tracked tree. The detector covers the source-text sentences only; the
-name-coincidence and checkout/reader-record sentences are checked at review
-against the per-work-package attestation and are not mechanically detected.
+over the tracked tree. The detector covers source-text shapes, study markers
+and reference names; semantic copying, identifier coincidence and external
+checkout/reader records still require independent review of the work-package
+attestation. Hashes are SHA-256 of lower-cased whole tokens, not readable names.
 
 ## INV-SEC — secrets, headers, guards
 

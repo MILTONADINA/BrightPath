@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# BRIGHTPATH-GRAPH-PROOF-TEST: scripts.masterpiece.test_third_party_source_text.ThirdPartySourceTextProof.test_canvas_study_reproduction_is_flagged
+# BRIGHTPATH-GRAPH-PROOF-TEST: scripts.masterpiece.test_third_party_source_text.ThirdPartySourceTextProof.test_fictional_study_reproduction_is_flagged
 """Graph proof for the third-party source-text detector (INV-STRUCT-011).
 
 Drives scripts/check-third-party-source-text.mjs through its real CLI, so the
@@ -17,10 +17,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DETECTOR = ROOT / "scripts" / "check-third-party-source-text.mjs"
 
-# The exact reproduction from the PR #390 review: a Canvas LMS study, with no
-# Instructure mention, carrying Ruby statements in a fenced block.
-CANVAS_STUDY = (
-    "# Study of Canvas LMS\n"
+# Synthetic study with no vendor mention, carrying Ruby statement shapes.
+FICTIONAL_STUDY = (
+    "# Study of FableLearn LMS\n"
     "\n"
     "```text\n"
     "def reserve_for(participant)\n"
@@ -44,17 +43,17 @@ def run_detector(text):
 
 
 class ThirdPartySourceTextProof(unittest.TestCase):
-    def test_canvas_study_reproduction_is_flagged(self):
-        result = run_detector(CANVAS_STUDY)
+    def test_fictional_study_reproduction_is_flagged(self):
+        result = run_detector(FICTIONAL_STUDY)
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn("INV-STRUCT-011", result.stderr)
         self.assertIn("[ruby-definition]", result.stderr)
         self.assertIn("[ruby-style-constant]", result.stderr)
 
-    def test_plain_english_canvas_is_not_a_third_party_study(self):
-        # Without a Canvas product name the document is BrightPath's own, so
+    def test_drawing_surface_is_not_a_third_party_study(self):
+        # Without a study marker the document is BrightPath's own, so
         # the third-party statement rules do not apply and it passes.
-        text = CANVAS_STUDY.replace("Study of Canvas LMS", "Notes on the HTML canvas")
+        text = FICTIONAL_STUDY.replace("Study of FableLearn LMS", "Notes on the HTML canvas")
         result = run_detector(text)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("PASS", result.stdout)

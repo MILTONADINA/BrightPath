@@ -235,28 +235,56 @@ export class CeremonyLinkStore {
       return { outcome: 'INVALID', linkId: row.id, reason: 'EXPIRED' };
     // One in-flight claim: another intent may take over only after the lease.
     const linkId = row.id;
+    const userId = row.user_id;
+    const issuedAt = row.created_at;
+    let siblingBlocked = false;
     const reserved = await this.cas(() =>
-      this.db.bff_ceremony_links.updateMany({
-        where: {
-          id: linkId,
-          consumed_at: null,
-          invalidated_at: null,
-          expires_at: { gt: now },
-          claim_attempts: { lt: claimAttempts },
-          OR: [
-            { claim_intent_id: null },
-            { claim_intent_id: intentId },
-            { claim_lease_until: { lte: now } },
-          ],
-        },
-        data: {
-          claim_attempts: { increment: 1 },
-          claim_intent_id: intentId,
-          claim_lease_until: new Date(nowMs + CLAIM_LEASE_MS),
-        },
+      this.db.$transaction(async (tx: Tx) => {
+        // INV-SEC-165: reserve across links, not just intents on one link.
+        // A consumed sibling closes the gap before retirement finishes.
+        await tx.$executeRaw(Prisma.sql`
+          SELECT pg_advisory_xact_lock(hashtextextended(${`ceremony-link:${userId}:${purpose}`}::text, 0))`);
+        const siblings = await tx.bff_ceremony_links.findMany({
+          where: {
+            user_id: userId,
+            purpose,
+            id: { not: linkId },
+            OR: [
+              { consumed_at: { gte: issuedAt } },
+              { consumed_at: null, claim_lease_until: { gt: now } },
+            ],
+          },
+          select: { id: true },
+          take: 1,
+        });
+        if (siblings.length > 0) {
+          siblingBlocked = true;
+          return { count: 0 };
+        }
+        return tx.bff_ceremony_links.updateMany({
+          where: {
+            id: linkId,
+            consumed_at: null,
+            invalidated_at: null,
+            expires_at: { gt: now },
+            claim_attempts: { lt: claimAttempts },
+            OR: [
+              { claim_intent_id: null },
+              { claim_intent_id: intentId },
+              { claim_lease_until: { lte: now } },
+            ],
+          },
+          data: {
+            claim_attempts: { increment: 1 },
+            claim_intent_id: intentId,
+            claim_lease_until: new Date(nowMs + CLAIM_LEASE_MS),
+          },
+        });
       }),
     );
     if (!reserved) {
+      if (siblingBlocked)
+        return { outcome: 'INVALID', linkId, reason: 'CONCURRENT_CLAIM' };
       const live = row.claim_attempts + 1 < claimAttempts;
       if (live)
         return {

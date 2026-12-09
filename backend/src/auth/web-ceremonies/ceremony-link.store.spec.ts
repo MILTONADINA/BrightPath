@@ -1,3 +1,4 @@
+import type { LinkCeremony } from './ceremony-catalogue';
 import { CeremonyLinkStore } from './ceremony-link.store';
 import type { WebCeremonyLimits } from './ceremony-limits.config';
 import type { bff_ceremony_links } from '@prisma/client';
@@ -410,6 +411,56 @@ describe('CeremonyLinkStore', () => {
         reason: 'CONCURRENT_CLAIM',
       });
     });
+
+    const ceremonies: LinkCeremony[] = ['PASSWORD_RECOVERY', 'ACCOUNT_SETUP'];
+    it.each(ceremonies)(
+      '%s refuses a sibling lease, admits after 30 seconds, and refuses after completion',
+      async (ceremony) => {
+        const t = build();
+        const purpose = ceremony === 'ACCOUNT_SETUP' ? 'SETUP' : 'RECOVERY';
+        t.links.findUnique.mockResolvedValue(linkRow({ purpose }));
+        t.links.findMany.mockResolvedValue([
+          linkRow({ id: 'sibling', purpose }),
+        ]);
+        const claimAt = (at: number) =>
+          t.store.claim(ceremony, 'tok', 'https://app.example', 'i', at);
+        await expect(claimAt(NOW)).resolves.toMatchObject({
+          reason: 'CONCURRENT_CLAIM',
+        });
+        expect(t.links.updateMany).not.toHaveBeenCalled();
+        expect(t.links.findMany).toHaveBeenCalledWith({
+          where: {
+            user_id: 'u1',
+            purpose,
+            id: { not: 'l1' },
+            OR: [
+              { consumed_at: { gte: new Date(NOW) } },
+              { consumed_at: null, claim_lease_until: { gt: new Date(NOW) } },
+            ],
+          },
+          select: { id: true },
+          take: 1,
+        });
+        expect(t.tx.$executeRaw.mock.calls[0][0]).toMatchObject({
+          values: [`ceremony-link:u1:${purpose}`],
+        });
+        t.links.findMany.mockResolvedValue([]);
+        await expect(claimAt(NOW + 30_000)).resolves.toMatchObject({
+          outcome: 'CLAIMED',
+        });
+        expect(
+          t.links.updateMany.mock.calls[0][0].data.claim_lease_until,
+        ).toEqual(new Date(NOW + 60_000));
+        t.links.updateMany.mockClear();
+        t.links.findMany.mockResolvedValue([
+          linkRow({ id: 'sibling', consumed_at: new Date(NOW + 1) }),
+        ]);
+        await expect(claimAt(NOW + 31_000)).resolves.toMatchObject({
+          reason: 'CONCURRENT_CLAIM',
+        });
+        expect(t.links.updateMany).not.toHaveBeenCalled();
+      },
+    );
 
     it('a lost reservation on the last attempt exhausts and invalidates the link', async () => {
       const t = build();

@@ -1,5 +1,5 @@
 import type { PrismaService } from '../prisma/prisma.service';
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { assertErasureSubjectInTenant } from './gdpr-erasure-subject.guard';
 import {
   admitErasureCase,
@@ -55,13 +55,21 @@ export async function admitAuthorizedErasureCase(
       throw error;
     // admitErasureCase locks and validates the exact tenant, subject and
     // caller's current school scope before returning the immutable outcome.
-    const recorded = await admitErasureCase(
-      prisma,
-      tenantId,
-      userId,
-      caseId,
-      actor,
-    );
+    let recorded: Awaited<ReturnType<typeof admitErasureCase>>;
+    try {
+      recorded = await admitErasureCase(
+        prisma,
+        tenantId,
+        userId,
+        caseId,
+        actor,
+      );
+    } catch (refusal) {
+      // No existence oracle: the live guard already answered "not found", so a
+      // scope or approval refusal on the recorded case gets that same answer.
+      if (refusal instanceof ForbiddenException) throw error;
+      throw refusal;
+    }
     if (!recorded) throw error;
     return recorded;
   }

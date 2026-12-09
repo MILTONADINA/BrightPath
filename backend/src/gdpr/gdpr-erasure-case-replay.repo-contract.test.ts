@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { Test } from '@nestjs/testing';
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { GdprErasureService } from './gdpr-erasure.service';
 import { GdprDataService } from './gdpr-data.service';
@@ -581,6 +581,8 @@ describe('erasure of a learner with restricted clinical history: run twice, then
   });
 
   it('a recorded outcome grants no replay or export across tenant, subject or school boundaries', async () => {
+    // Another school of the same tenant must not learn that the case or the subject exists:
+    // its refusal is the same 404 and message a caller gets for a subject that never existed.
     const before = await auditRows();
     const schoolActor = {
       actorUserId: ids.admin,
@@ -594,7 +596,10 @@ describe('erasure of a learner with restricted clinical history: run twice, then
         schoolActor,
         ids.case,
       ),
-    ).rejects.toBeInstanceOf(ForbiddenException);
+    ).rejects.toMatchObject({
+      status: 404,
+      message: 'User not found in this tenant',
+    });
     await expect(
       service.requestDataErasure(
         ids.admin,
@@ -606,7 +611,10 @@ describe('erasure of a learner with restricted clinical history: run twice, then
     ).rejects.toBeInstanceOf(NotFoundException);
     await expect(
       exporter.requestDataExport(ids.subject, 'json', ids.tenant, schoolActor),
-    ).rejects.toBeInstanceOf(ForbiddenException);
+    ).rejects.toMatchObject({
+      status: 404,
+      message: 'User not found in this tenant',
+    });
     await expect(
       exporter.requestDataExport(ids.admin, 'json', ids.tenant, {
         actorUserId: ids.subject,

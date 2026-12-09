@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service';
 import { readCompleteGdprRows } from './gdpr-complete-read.helper';
 import { assertApprovedErasureCase } from './gdpr-erasure-case.guard';
@@ -48,13 +48,20 @@ export async function assertErasedSubjectReceiptAuthority(
     if (typeof caseId !== 'string')
       throw new NotFoundException('User not found in this tenant');
     parseRecordedCounts(metadata);
-    await assertApprovedErasureCase(
-      prisma,
-      tenantId,
-      subjectUserId,
-      caseId,
-      actor,
-    );
+    try {
+      await assertApprovedErasureCase(
+        prisma,
+        tenantId,
+        subjectUserId,
+        caseId,
+        actor,
+      );
+    } catch (refusal) {
+      // No existence oracle: wrong school and unapproved case read as absent.
+      if (refusal instanceof ForbiddenException)
+        throw new NotFoundException('User not found in this tenant');
+      throw refusal;
+    }
   }
 }
 

@@ -106,13 +106,11 @@ describe('CeremonyLinkStore', () => {
 
     it('a request from another client never retires a live, unexpired link while under the live bound', async () => {
       const t = build();
-      // First count: issues in the window. Second count: live links.
-      t.links.count.mockResolvedValueOnce(0).mockResolvedValueOnce(1);
+      t.links.findMany.mockResolvedValue([linkRow({ id: 'owner-link' })]);
       await t.store.issue('u1', 'PASSWORD_RECOVERY', 'o', NOW, '203.0.113.9');
       expect(t.links.updateMany).not.toHaveBeenCalled();
-      expect(t.links.findMany).not.toHaveBeenCalled();
       expect(t.links.create).toHaveBeenCalledTimes(1);
-      expect(t.links.count.mock.calls[1][0]?.where).toMatchObject({
+      expect(t.links.findMany.mock.calls[0][0]?.where).toMatchObject({
         consumed_at: null,
         invalidated_at: null,
         expires_at: { gt: new Date(NOW) },
@@ -121,49 +119,68 @@ describe('CeremonyLinkStore', () => {
 
     it('retires only the oldest links beyond the live bound (issue limit)', async () => {
       const t = build();
-      t.links.count.mockResolvedValueOnce(0).mockResolvedValueOnce(3);
-      t.links.findMany.mockResolvedValue([linkRow({ id: 'a' })]);
+      t.links.findMany.mockResolvedValue([
+        linkRow({ id: 'a' }),
+        linkRow({ id: 'b' }),
+        linkRow({ id: 'c' }),
+      ]);
       await t.store.issue('u1', 'PASSWORD_RECOVERY', 'o', NOW);
-      const query = t.links.findMany.mock.calls[0][0];
-      expect(query?.take).toBe(1);
-      expect(query?.orderBy).toEqual({ created_at: 'asc' });
       expect(t.links.updateMany).toHaveBeenCalledWith({
         where: { id: { in: ['a'] } },
         data: { invalidated_at: new Date(NOW) },
       });
     });
 
-    it('an account far over the bound retires a bounded batch of its oldest links per issue', async () => {
+    it('reads the live links oldest first, bounded by the links kept plus one retirement batch', async () => {
       const t = build();
-      t.links.count.mockResolvedValueOnce(0).mockResolvedValueOnce(150);
       await t.store.issue('u1', 'PASSWORD_RECOVERY', 'o', NOW);
       const query = t.links.findMany.mock.calls[0][0];
-      expect(query?.take).toBe(100);
+      expect(query?.take).toBe(LIMITS.issueLimit - 1 + 100);
       expect(query?.orderBy).toEqual({ created_at: 'asc' });
-      expect(t.links.updateMany).toHaveBeenCalledTimes(1);
     });
 
-    it('still retires the excess when the configured issue limit is above the batch size', async () => {
+    it('still retires the oldest excess when the configured issue limit is above the batch size', async () => {
       const t = build();
       const store = new CeremonyLinkStore(t.db, { ...LIMITS, issueLimit: 101 });
-      t.links.count.mockResolvedValueOnce(0).mockResolvedValueOnce(150);
+      t.links.findMany.mockResolvedValue(
+        Array.from({ length: 150 }, (_, i) => linkRow({ id: `l${i}` })),
+      );
       await store.issue('u1', 'PASSWORD_RECOVERY', 'o', NOW);
-      // 150 live against a bound of 100 kept: the 50 oldest are retired.
-      expect(t.links.findMany.mock.calls[0][0]?.take).toBe(50);
-      expect(t.links.updateMany).toHaveBeenCalledTimes(1);
+      expect(t.links.findMany.mock.calls[0][0]?.take).toBe(200);
+      // 150 live against 100 kept: the 50 oldest are retired, none newer.
+      expect(t.links.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: { in: Array.from({ length: 50 }, (_, i) => `l${i}`) },
+        },
+        data: { invalidated_at: new Date(NOW) },
+      });
     });
 
     it('converges to the live bound from a state far over it, for any configured issue limit', async () => {
       for (const issueLimit of [1, 3, 100, 101, 250]) {
         const t = build();
         const store = new CeremonyLinkStore(t.db, { ...LIMITS, issueLimit });
-        let live = 400;
-        for (let round = 0; round < 12; round += 1) {
-          t.links.findMany.mockClear();
-          t.links.count.mockResolvedValueOnce(0).mockResolvedValueOnce(live);
+        let live = 1000;
+        for (let round = 0; round < 14; round += 1) {
+          t.links.updateMany.mockClear();
+          // What the database returns for the store's bounded, oldest-first read.
+          const page = Math.min(live, issueLimit - 1 + 100);
+          t.links.findMany.mockResolvedValue(
+            Array.from({ length: page }, (_, i) => linkRow({ id: `l${i}` })),
+          );
           await store.issue('u1', 'PASSWORD_RECOVERY', 'o', NOW);
-          // The store retires exactly the rows it asked for; one link is added.
-          const retired = t.links.findMany.mock.calls[0]?.[0]?.take ?? 0;
+          const retired = Math.max(0, page - (issueLimit - 1));
+          if (retired > 0) {
+            // The store retires exactly the oldest `retired` rows of the page.
+            expect(t.links.updateMany).toHaveBeenCalledWith({
+              where: {
+                id: { in: Array.from({ length: retired }, (_, i) => `l${i}`) },
+              },
+              data: { invalidated_at: new Date(NOW) },
+            });
+          } else {
+            expect(t.links.updateMany).not.toHaveBeenCalled();
+          }
           const next = live - retired + 1;
           if (live > issueLimit) expect(next).toBeLessThan(live);
           live = next;

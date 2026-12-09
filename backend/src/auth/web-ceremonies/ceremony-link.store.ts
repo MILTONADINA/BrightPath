@@ -153,29 +153,28 @@ export class CeremonyLinkStore {
         // sent (feature 42 FR-013 gives no one-live-link rule, only the issue
         // limit): at most `issueLimit` links stay live, and only the oldest
         // beyond that bound is retired.
-        const liveWhere = {
-          user_id: userId,
-          purpose,
-          consumed_at: null,
-          invalidated_at: null,
-          expires_at: { gt: now },
-        };
-        const live = await tx.bff_ceremony_links.count({ where: liveWhere });
-        const excess = live - (limits.issueLimit - 1);
+        const live = await tx.bff_ceremony_links.findMany({
+          where: {
+            user_id: userId,
+            purpose,
+            consumed_at: null,
+            invalidated_at: null,
+            expires_at: { gt: now },
+          },
+          orderBy: { created_at: 'asc' },
+          select: { id: true },
+          // Bounded read, oldest first: the links that stay live plus one
+          // retirement batch. Every issue leaves at most `issueLimit` live
+          // links, so a reachable account is read whole. Rows that predate
+          // this rule can exceed any configured limit: each issue then
+          // retires a full batch while adding one link, so the live count
+          // falls to the bound whatever the limit is.
+          take: limits.issueLimit - 1 + LIVE_LINK_RETIRE_BATCH,
+        });
+        const excess = live.length - (limits.issueLimit - 1);
         if (excess > 0) {
-          // Oldest first, in a bounded batch. Every issue leaves at most
-          // `issueLimit` live links, so a reachable account has an excess of
-          // one. Rows that predate this rule can exceed any configured limit:
-          // each issue then retires up to the batch size while adding one, so
-          // the live count falls to the bound whatever the limit is.
-          const oldest = await tx.bff_ceremony_links.findMany({
-            where: liveWhere,
-            orderBy: { created_at: 'asc' },
-            select: { id: true },
-            take: Math.min(excess, LIVE_LINK_RETIRE_BATCH),
-          });
           await tx.bff_ceremony_links.updateMany({
-            where: { id: { in: oldest.map((l) => l.id) } },
+            where: { id: { in: live.slice(0, excess).map((l) => l.id) } },
             data: { invalidated_at: now },
           });
         }

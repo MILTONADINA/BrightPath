@@ -2,6 +2,8 @@
 // executes. The third field is `pass`, a pinned annotated pass
 // (`pass_bff_build_unconfirmed`, `pass_ux_responsive_report`), or the precise
 // NOT-VERIFIED precondition whose annotation the report must carry.
+// Since b80a69716c, selfhost-headers.spec.ts runs only under gate [71]'s
+// dedicated config and 12-pass floor, not this default-discovery inventory.
 export const EXPECTED_E2E_TESTS = Object.freeze([
   Object.freeze([
     'academic.spec.ts',
@@ -661,67 +663,5 @@ export const EXPECTED_E2E_TESTS = Object.freeze([
     'ux-responsive-layout.spec.ts',
     'BPA-UX-ACCESSIBILITY D3 real portal routes (responsive) › public sign-in page reflows at every approved width and text scale',
     'pass_ux_responsive_report',
-  ]),
-  // Both real host policies, with the same identities exercised by the
-  // isolated selfhost lane. The full lane must not silently omit this suite.
-  Object.freeze([
-    'selfhost-headers.spec.ts',
-    'deploy/selfhost/Caddyfile › T01 observed step-5 response retains both policies',
-    'pass',
-  ]),
-  Object.freeze([
-    'selfhost-headers.spec.ts',
-    'deploy/selfhost/Caddyfile › T01 enforced-target loading shell remains styled before JavaScript',
-    'pass',
-  ]),
-  Object.freeze([
-    'selfhost-headers.spec.ts',
-    'deploy/selfhost/Caddyfile › T01 login and hash-compatible Emotion CSSOM styles survive target enforcement',
-    'pass',
-  ]),
-  Object.freeze([
-    'selfhost-headers.spec.ts',
-    'deploy/selfhost/Caddyfile › T01 real LTR/RTL caches preserve mirrored styles and deny injected nonempty style',
-    'pass',
-  ]),
-  Object.freeze([
-    'selfhost-headers.spec.ts',
-    'deploy/selfhost/Caddyfile › T02 adverse font network still renders readable login without Google requests',
-    'pass',
-  ]),
-  Object.freeze([
-    'selfhost-headers.spec.ts',
-    'deploy/selfhost/Caddyfile › T02 noscript shell is readable with fonts unavailable',
-    'pass',
-  ]),
-  Object.freeze([
-    'selfhost-headers.spec.ts',
-    'deploy/selfhost/staging/Caddyfile.staging › T01 observed step-5 response retains both policies',
-    'pass',
-  ]),
-  Object.freeze([
-    'selfhost-headers.spec.ts',
-    'deploy/selfhost/staging/Caddyfile.staging › T01 enforced-target loading shell remains styled before JavaScript',
-    'pass',
-  ]),
-  Object.freeze([
-    'selfhost-headers.spec.ts',
-    'deploy/selfhost/staging/Caddyfile.staging › T01 login and hash-compatible Emotion CSSOM styles survive target enforcement',
-    'pass',
-  ]),
-  Object.freeze([
-    'selfhost-headers.spec.ts',
-    'deploy/selfhost/staging/Caddyfile.staging › T01 real LTR/RTL caches preserve mirrored styles and deny injected nonempty style',
-    'pass',
-  ]),
-  Object.freeze([
-    'selfhost-headers.spec.ts',
-    'deploy/selfhost/staging/Caddyfile.staging › T02 adverse font network still renders readable login without Google requests',
-    'pass',
-  ]),
-  Object.freeze([
-    'selfhost-headers.spec.ts',
-    'deploy/selfhost/staging/Caddyfile.staging › T02 noscript shell is readable with fonts unavailable',
-    'pass',
   ]),
 ]);

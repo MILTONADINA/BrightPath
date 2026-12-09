@@ -749,8 +749,8 @@ test('portal full-suite wiring rejects production-mode and suite-narrowing mutat
 function assertPortalReportContract(verifier, manifest, config) {
   assert.equal(
     manifest.match(/^ {2}Object\.freeze\(\[/gm)?.length,
-    147,
-    'the exact portal E2E manifest must bind all 147 tests, including the 12 selfhost cases'
+    135,
+    'the exact portal E2E manifest must bind all 135 default-discovery tests; gate [71] owns the 12 selfhost cases (b80a69716c)'
   );
   assert.match(verifier, /import \{ EXPECTED_E2E_TESTS \} from '\.\/portal-e2e-manifest\.mjs'/);
   assert.match(
@@ -809,7 +809,7 @@ test('portal report wiring rejects parser, manifest, category, and retry mutatio
     ],
     [
       portalE2EReportVerifier,
-      portalE2EManifest.replace(/^ {2}Object\.freeze\(\[[^\n]+\),\n/m, ''),
+      portalE2EManifest.replace(/^ {2}Object\.freeze\(\[\n[\s\S]*?^ {2}\]\),\n/m, ''),
       portalPlaywrightConfig,
     ],
     [
@@ -827,6 +827,11 @@ test('portal report wiring rejects parser, manifest, category, and retry mutatio
     ],
   ];
   for (const [verifier, manifest, config] of mutations) {
+    assert.notDeepEqual(
+      [verifier, manifest, config],
+      [portalE2EReportVerifier, portalE2EManifest, portalPlaywrightConfig],
+      'each mutation must change the contract it is meant to challenge'
+    );
     assert.throws(() => assertPortalReportContract(verifier, manifest, config));
   }
 });

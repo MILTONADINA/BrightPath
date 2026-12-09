@@ -137,49 +137,61 @@ class _$BoardingOccupancyEntryViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'bed_allocation_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.bedAllocationId = valueDes;
           break;
         case r'learner_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.learnerId = valueDes;
           break;
         case r'physical_state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              BoardingOccupancyEntryViewPhysicalStateEnum,
-            ),
-          ) as BoardingOccupancyEntryViewPhysicalStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      BoardingOccupancyEntryViewPhysicalStateEnum,
+                    ),
+                  )
+                  as BoardingOccupancyEntryViewPhysicalStateEnum;
           result.physicalState = valueDes;
           break;
         case r'location':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.location = valueDes;
           break;
         case r'observed_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(DateTime),
-          ) as DateTime?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(DateTime),
+                  )
+                  as DateTime?;
           if (valueDes == null) continue;
           result.observedAt = valueDes;
           break;
         case r'observed_by':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.observedBy = valueDes;
           break;

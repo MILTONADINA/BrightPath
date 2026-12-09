@@ -118,33 +118,45 @@ class _$LearnerOnboardResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'mode':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(LearnerOnboardResultDtoModeEnum),
-          ) as LearnerOnboardResultDtoModeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      LearnerOnboardResultDtoModeEnum,
+                    ),
+                  )
+                  as LearnerOnboardResultDtoModeEnum;
           result.mode = valueDes;
           break;
         case r'outcome':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(LearnerOnboardResultDtoOutcomeEnum),
-          ) as LearnerOnboardResultDtoOutcomeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      LearnerOnboardResultDtoOutcomeEnum,
+                    ),
+                  )
+                  as LearnerOnboardResultDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
         case r'learner_action':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              LearnerOnboardResultDtoLearnerActionEnum,
-            ),
-          ) as LearnerOnboardResultDtoLearnerActionEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      LearnerOnboardResultDtoLearnerActionEnum,
+                    ),
+                  )
+                  as LearnerOnboardResultDtoLearnerActionEnum;
           result.learnerAction = valueDes;
           break;
         case r'learner_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.learnerId = valueDes;
           break;

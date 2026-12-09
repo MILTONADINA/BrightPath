@@ -85,10 +85,12 @@ class _$FinanceCollectionProviderCallbackAckDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'received':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.received = valueDes;
           break;
         default:

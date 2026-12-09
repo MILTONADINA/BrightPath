@@ -124,42 +124,54 @@ class _$AssessmentPreviewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'preview':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.preview = valueDes;
           break;
         case r'outcome':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(AssessmentPreviewDtoOutcomeEnum),
-          ) as AssessmentPreviewDtoOutcomeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AssessmentPreviewDtoOutcomeEnum,
+                    ),
+                  )
+                  as AssessmentPreviewDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
         case r'contribution':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.contribution = valueDes;
           break;
         case r'rounded_contribution':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.roundedContribution = valueDes;
           break;
         case r'rounding_policy':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AssessmentPreviewDtoRoundingPolicyEnum,
-            ),
-          ) as AssessmentPreviewDtoRoundingPolicyEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AssessmentPreviewDtoRoundingPolicyEnum,
+                    ),
+                  )
+                  as AssessmentPreviewDtoRoundingPolicyEnum;
           result.roundingPolicy = valueDes;
           break;
         default:

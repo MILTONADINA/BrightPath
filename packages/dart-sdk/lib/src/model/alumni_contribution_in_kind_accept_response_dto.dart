@@ -141,49 +141,58 @@ class _$AlumniContributionInKindAcceptResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.id = valueDes;
           break;
         case r'acceptance_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.acceptanceId = valueDes;
           break;
         case r'acceptance_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.acceptanceVersion = valueDes;
           break;
         case r'state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AlumniContributionInKindAcceptResponseDtoStateEnum,
-            ),
-          ) as AlumniContributionInKindAcceptResponseDtoStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AlumniContributionInKindAcceptResponseDtoStateEnum,
+                    ),
+                  )
+                  as AlumniContributionInKindAcceptResponseDtoStateEnum;
           result.state = valueDes;
           break;
         case r'custody_outcome':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.custodyOutcome = valueDes;
           break;
         case r'monetary_amount':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              AlumniContributionInKindAcceptResponseDtoMonetaryAmountEnum,
-            ),
-          ) as AlumniContributionInKindAcceptResponseDtoMonetaryAmountEnum?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      AlumniContributionInKindAcceptResponseDtoMonetaryAmountEnum,
+                    ),
+                  )
+                  as AlumniContributionInKindAcceptResponseDtoMonetaryAmountEnum?;
           if (valueDes == null) continue;
           result.monetaryAmount = valueDes;
           break;

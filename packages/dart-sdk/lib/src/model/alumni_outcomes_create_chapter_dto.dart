@@ -157,61 +157,77 @@ class _$AlumniOutcomesCreateChapterDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'organization_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.organizationId = valueDes;
           break;
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.name = valueDes;
           break;
         case r'region_level':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AlumniOutcomesCreateChapterDtoRegionLevelEnum,
-            ),
-          ) as AlumniOutcomesCreateChapterDtoRegionLevelEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AlumniOutcomesCreateChapterDtoRegionLevelEnum,
+                    ),
+                  )
+                  as AlumniOutcomesCreateChapterDtoRegionLevelEnum;
           result.regionLevel = valueDes;
           break;
         case r'region_code':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.regionCode = valueDes;
           break;
         case r'international':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.international = valueDes;
           break;
         case r'purpose_grant_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.purposeGrantRef = valueDes;
           break;
         case r'cohort_grant_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.cohortGrantRef = valueDes;
           break;
         default:

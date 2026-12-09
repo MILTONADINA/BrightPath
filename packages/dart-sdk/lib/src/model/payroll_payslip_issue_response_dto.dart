@@ -126,40 +126,44 @@ class _$PayrollPayslipIssueResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'runId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.runId = valueDes;
           break;
         case r'runVersion':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.runVersion = valueDes;
           break;
         case r'issued':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.issued = valueDes;
           break;
         case r'payslips':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PayrollPayslipIssueItemResponseDto),
-            ]),
-          ) as BuiltList<PayrollPayslipIssueItemResponseDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(PayrollPayslipIssueItemResponseDto),
+                    ]),
+                  )
+                  as BuiltList<PayrollPayslipIssueItemResponseDto>;
           result.payslips.replace(valueDes);
           break;
         case r'notice':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.notice = valueDes;
           break;
         default:

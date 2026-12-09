@@ -185,84 +185,106 @@ class _$TertiaryIssueNoticeDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'learner_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.learnerId = valueDes;
           break;
         case r'cohort_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.cohortId = valueDes;
           break;
         case r'projection_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.projectionVersion = valueDes;
           break;
         case r'policy_rule_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.policyRuleId = valueDes;
           break;
         case r'wording_key':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.wordingKey = valueDes;
           break;
         case r'locale':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.locale = valueDes;
           break;
         case r'audiences':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryIssueNoticeDtoAudiencesEnum),
-            ]),
-          ) as BuiltList<TertiaryIssueNoticeDtoAudiencesEnum>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(TertiaryIssueNoticeDtoAudiencesEnum),
+                    ]),
+                  )
+                  as BuiltList<TertiaryIssueNoticeDtoAudiencesEnum>;
           result.audiences.replace(valueDes);
           break;
         case r'channels':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryIssueNoticeDtoChannelsEnum),
-            ]),
-          ) as BuiltList<TertiaryIssueNoticeDtoChannelsEnum>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(TertiaryIssueNoticeDtoChannelsEnum),
+                    ]),
+                  )
+                  as BuiltList<TertiaryIssueNoticeDtoChannelsEnum>;
           result.channels.replace(valueDes);
           break;
         case r'carries_sensitive_percentage':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.carriesSensitivePercentage = valueDes;
           break;
         case r'corrects_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.correctsId = valueDes;
           break;
         default:

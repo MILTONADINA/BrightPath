@@ -118,33 +118,38 @@ class _$AlumniProfileConsentAwardProjectionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.id = valueDes;
           break;
         case r'award_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.awardRef = valueDes;
           break;
         case r'award_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.awardVersion = valueDes;
           break;
         case r'projection':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              AlumniProfileConsentAwardLabelDto,
-            ),
-          ) as AlumniProfileConsentAwardLabelDto?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      AlumniProfileConsentAwardLabelDto,
+                    ),
+                  )
+                  as AlumniProfileConsentAwardLabelDto?;
           if (valueDes == null) continue;
           result.projection.replace(valueDes);
           break;

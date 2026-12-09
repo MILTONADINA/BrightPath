@@ -74,10 +74,12 @@ class _$FollowUpDtoSerializer implements PrimitiveSerializer<FollowUpDto> {
       final value = serializedList[i + 1];
       switch (key) {
         case r'followUpDate':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.followUpDate = valueDes;
           break;
         default:

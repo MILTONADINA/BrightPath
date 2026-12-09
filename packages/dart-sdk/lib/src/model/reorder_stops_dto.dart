@@ -80,12 +80,14 @@ class _$ReorderStopsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'stops':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(StopOrderItemDto),
-            ]),
-          ) as BuiltList<StopOrderItemDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(StopOrderItemDto),
+                    ]),
+                  )
+                  as BuiltList<StopOrderItemDto>;
           result.stops.replace(valueDes);
           break;
         default:

@@ -560,11 +560,12 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                CommDispatchStateControllerRead200Response,
-              ),
-            ) as CommDispatchStateControllerRead200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    CommDispatchStateControllerRead200Response,
+                  ),
+                )
+                as CommDispatchStateControllerRead200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -665,11 +666,12 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                CommEmergencyControllerConfirm200Response,
-              ),
-            ) as CommEmergencyControllerConfirm200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    CommEmergencyControllerConfirm200Response,
+                  ),
+                )
+                as CommEmergencyControllerConfirm200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -770,11 +772,12 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                CommEmergencyControllerConfirm200Response,
-              ),
-            ) as CommEmergencyControllerConfirm200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    CommEmergencyControllerConfirm200Response,
+                  ),
+                )
+                as CommEmergencyControllerConfirm200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -875,11 +878,12 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                CommEmergencyControllerConfirm200Response,
-              ),
-            ) as CommEmergencyControllerConfirm200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    CommEmergencyControllerConfirm200Response,
+                  ),
+                )
+                as CommEmergencyControllerConfirm200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -980,11 +984,12 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                CommEmergencyControllerConfirm200Response,
-              ),
-            ) as CommEmergencyControllerConfirm200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    CommEmergencyControllerConfirm200Response,
+                  ),
+                )
+                as CommEmergencyControllerConfirm200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1085,11 +1090,12 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                CommEmergencyControllerConfirm200Response,
-              ),
-            ) as CommEmergencyControllerConfirm200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    CommEmergencyControllerConfirm200Response,
+                  ),
+                )
+                as CommEmergencyControllerConfirm200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1190,11 +1196,12 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                CommEmergencyControllerConfirm200Response,
-              ),
-            ) as CommEmergencyControllerConfirm200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    CommEmergencyControllerConfirm200Response,
+                  ),
+                )
+                as CommEmergencyControllerConfirm200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1288,11 +1295,12 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                CommEmergencyControllerInitiate201Response,
-              ),
-            ) as CommEmergencyControllerInitiate201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    CommEmergencyControllerInitiate201Response,
+                  ),
+                )
+                as CommEmergencyControllerInitiate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1385,11 +1393,12 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                CommModerationCasesControllerList200Response,
-              ),
-            ) as CommModerationCasesControllerList200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    CommModerationCasesControllerList200Response,
+                  ),
+                )
+                as CommModerationCasesControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1495,11 +1504,12 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                CommModerationControllerTriage200Response,
-              ),
-            ) as CommModerationControllerTriage200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    CommModerationControllerTriage200Response,
+                  ),
+                )
+                as CommModerationControllerTriage200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1605,11 +1615,12 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                CommModerationControllerTriage200Response,
-              ),
-            ) as CommModerationControllerTriage200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    CommModerationControllerTriage200Response,
+                  ),
+                )
+                as CommModerationControllerTriage200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1716,11 +1727,12 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                CommModerationControllerTriage200Response,
-              ),
-            ) as CommModerationControllerTriage200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    CommModerationControllerTriage200Response,
+                  ),
+                )
+                as CommModerationControllerTriage200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1826,11 +1838,12 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                CommModerationControllerTriage200Response,
-              ),
-            ) as CommModerationControllerTriage200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    CommModerationControllerTriage200Response,
+                  ),
+                )
+                as CommModerationControllerTriage200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1915,11 +1928,12 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                CommModerationControllerView200Response,
-              ),
-            ) as CommModerationControllerView200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    CommModerationControllerView200Response,
+                  ),
+                )
+                as CommModerationControllerView200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2026,11 +2040,12 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                CommModerationDecisionsControllerRestore201Response,
-              ),
-            ) as CommModerationDecisionsControllerRestore201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    CommModerationDecisionsControllerRestore201Response,
+                  ),
+                )
+                as CommModerationDecisionsControllerRestore201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2137,11 +2152,12 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                CommModerationDecisionsControllerRestrict201Response,
-              ),
-            ) as CommModerationDecisionsControllerRestrict201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    CommModerationDecisionsControllerRestrict201Response,
+                  ),
+                )
+                as CommModerationDecisionsControllerRestrict201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2235,11 +2251,12 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                CommOutboxControllerEnqueue200Response,
-              ),
-            ) as CommOutboxControllerEnqueue200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    CommOutboxControllerEnqueue200Response,
+                  ),
+                )
+                as CommOutboxControllerEnqueue200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2339,11 +2356,12 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                CommOutboxControllerList200Response,
-              ),
-            ) as CommOutboxControllerList200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    CommOutboxControllerList200Response,
+                  ),
+                )
+                as CommOutboxControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2427,11 +2445,12 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                CommPreferenceControllerCurrent200Response,
-              ),
-            ) as CommPreferenceControllerCurrent200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    CommPreferenceControllerCurrent200Response,
+                  ),
+                )
+                as CommPreferenceControllerCurrent200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2525,11 +2544,12 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                CommPreferenceControllerSet200Response,
-              ),
-            ) as CommPreferenceControllerSet200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    CommPreferenceControllerSet200Response,
+                  ),
+                )
+                as CommPreferenceControllerSet200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3457,11 +3477,12 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                CommunicationConfigControllerAllowedRecipients200Response,
-              ),
-            ) as CommunicationConfigControllerAllowedRecipients200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    CommunicationConfigControllerAllowedRecipients200Response,
+                  ),
+                )
+                as CommunicationConfigControllerAllowedRecipients200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -4297,11 +4318,12 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                CommunicationLocaleControllerActivateLanguage201Response,
-              ),
-            ) as CommunicationLocaleControllerActivateLanguage201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    CommunicationLocaleControllerActivateLanguage201Response,
+                  ),
+                )
+                as CommunicationLocaleControllerActivateLanguage201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -4395,11 +4417,12 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                CommunicationLocaleControllerRecordTemplate201Response,
-              ),
-            ) as CommunicationLocaleControllerRecordTemplate201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    CommunicationLocaleControllerRecordTemplate201Response,
+                  ),
+                )
+                as CommunicationLocaleControllerRecordTemplate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -4497,11 +4520,12 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                CommunicationLocaleControllerRenderTemplate200Response,
-              ),
-            ) as CommunicationLocaleControllerRenderTemplate200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    CommunicationLocaleControllerRenderTemplate200Response,
+                  ),
+                )
+                as CommunicationLocaleControllerRenderTemplate200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -4658,11 +4682,12 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                CommunicationMessagesReadControllerGetMessages200Response,
-              ),
-            ) as CommunicationMessagesReadControllerGetMessages200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    CommunicationMessagesReadControllerGetMessages200Response,
+                  ),
+                )
+                as CommunicationMessagesReadControllerGetMessages200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -4756,11 +4781,12 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                CommunicationPreviewCheckControllerRecordCheck201Response,
-              ),
-            ) as CommunicationPreviewCheckControllerRecordCheck201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    CommunicationPreviewCheckControllerRecordCheck201Response,
+                  ),
+                )
+                as CommunicationPreviewCheckControllerRecordCheck201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -5810,11 +5836,12 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                EvidenceHoldControllerPlace200Response,
-              ),
-            ) as EvidenceHoldControllerPlace200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    EvidenceHoldControllerPlace200Response,
+                  ),
+                )
+                as EvidenceHoldControllerPlace200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -5899,11 +5926,12 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                EvidenceHoldControllerReadSnapshot200Response,
-              ),
-            ) as EvidenceHoldControllerReadSnapshot200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    EvidenceHoldControllerReadSnapshot200Response,
+                  ),
+                )
+                as EvidenceHoldControllerReadSnapshot200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -5997,11 +6025,12 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                MessageReportControllerCreate200Response,
-              ),
-            ) as MessageReportControllerCreate200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    MessageReportControllerCreate200Response,
+                  ),
+                )
+                as MessageReportControllerCreate200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -6081,11 +6110,12 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                MessageReportControllerCreate200Response,
-              ),
-            ) as MessageReportControllerCreate200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    MessageReportControllerCreate200Response,
+                  ),
+                )
+                as MessageReportControllerCreate200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -6186,11 +6216,12 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecipientLinkControllerEstablish200Response,
-              ),
-            ) as RecipientLinkControllerEstablish200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecipientLinkControllerEstablish200Response,
+                  ),
+                )
+                as RecipientLinkControllerEstablish200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -6288,11 +6319,12 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecipientLinkControllerDispatchable200Response,
-              ),
-            ) as RecipientLinkControllerDispatchable200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecipientLinkControllerDispatchable200Response,
+                  ),
+                )
+                as RecipientLinkControllerDispatchable200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -6386,11 +6418,12 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecipientLinkControllerEstablish200Response,
-              ),
-            ) as RecipientLinkControllerEstablish200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecipientLinkControllerEstablish200Response,
+                  ),
+                )
+                as RecipientLinkControllerEstablish200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -6481,11 +6514,12 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UserBlockControllerBlock200Response,
-              ),
-            ) as UserBlockControllerBlock200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UserBlockControllerBlock200Response,
+                  ),
+                )
+                as UserBlockControllerBlock200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -6586,11 +6620,12 @@ class CommunicationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UserBlockControllerBlock200Response,
-              ),
-            ) as UserBlockControllerBlock200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UserBlockControllerBlock200Response,
+                  ),
+                )
+                as UserBlockControllerBlock200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

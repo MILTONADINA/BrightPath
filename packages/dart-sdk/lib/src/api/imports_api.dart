@@ -93,11 +93,12 @@ class ImportsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                BulkImportControllerCreate202Response,
-              ),
-            ) as BulkImportControllerCreate202Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    BulkImportControllerCreate202Response,
+                  ),
+                )
+                as BulkImportControllerCreate202Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -191,11 +192,12 @@ class ImportsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                BulkImportControllerCreate202Response,
-              ),
-            ) as BulkImportControllerCreate202Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    BulkImportControllerCreate202Response,
+                  ),
+                )
+                as BulkImportControllerCreate202Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -299,11 +301,12 @@ class ImportsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                BulkImportControllerErrors200Response,
-              ),
-            ) as BulkImportControllerErrors200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    BulkImportControllerErrors200Response,
+                  ),
+                )
+                as BulkImportControllerErrors200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -387,11 +390,12 @@ class ImportsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                BulkImportControllerCreate202Response,
-              ),
-            ) as BulkImportControllerCreate202Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    BulkImportControllerCreate202Response,
+                  ),
+                )
+                as BulkImportControllerCreate202Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -464,11 +468,12 @@ class ImportsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                BulkImportControllerOrganizations200Response,
-              ),
-            ) as BulkImportControllerOrganizations200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    BulkImportControllerOrganizations200Response,
+                  ),
+                )
+                as BulkImportControllerOrganizations200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -552,11 +557,12 @@ class ImportsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                BulkImportControllerCreate202Response,
-              ),
-            ) as BulkImportControllerCreate202Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    BulkImportControllerCreate202Response,
+                  ),
+                )
+                as BulkImportControllerCreate202Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -650,11 +656,12 @@ class ImportsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                BulkImportControllerValidate200Response,
-              ),
-            ) as BulkImportControllerValidate200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    BulkImportControllerValidate200Response,
+                  ),
+                )
+                as BulkImportControllerValidate200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

@@ -116,31 +116,38 @@ class _$DurableProcessFileReservationResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'reservation_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.reservationRef = valueDes;
           break;
         case r'capability':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DurableProcessFileCapabilityDto),
-          ) as DurableProcessFileCapabilityDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      DurableProcessFileCapabilityDto,
+                    ),
+                  )
+                  as DurableProcessFileCapabilityDto;
           result.capability.replace(valueDes);
           break;
         case r'offset':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.offset = valueDes;
           break;
         case r'expires_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.expiresAt = valueDes;
           break;
         default:

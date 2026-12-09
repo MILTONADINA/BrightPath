@@ -150,53 +150,67 @@ class _$RecordBoundariesAttendanceCourseProjectionPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'items':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RecordBoundariesAttendanceCourseProjectionDto),
-            ]),
-          ) as BuiltList<RecordBoundariesAttendanceCourseProjectionDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(RecordBoundariesAttendanceCourseProjectionDto),
+                    ]),
+                  )
+                  as BuiltList<RecordBoundariesAttendanceCourseProjectionDto>;
           result.items.replace(valueDes);
           break;
         case r'next_cursor':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;
         case r'period':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(RecordBoundariesAttendancePeriodDto),
-          ) as RecordBoundariesAttendancePeriodDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordBoundariesAttendancePeriodDto,
+                    ),
+                  )
+                  as RecordBoundariesAttendancePeriodDto;
           result.period.replace(valueDes);
           break;
         case r'timezone':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.timezone = valueDes;
           break;
         case r'policy_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              RecordBoundariesAttendancePolicyVersionDto,
-            ),
-          ) as RecordBoundariesAttendancePolicyVersionDto?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      RecordBoundariesAttendancePolicyVersionDto,
+                    ),
+                  )
+                  as RecordBoundariesAttendancePolicyVersionDto?;
           if (valueDes == null) continue;
           result.policyVersion.replace(valueDes);
           break;
         case r'decision_use':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              RecordBoundariesAttendanceCourseProjectionPageDtoDecisionUseEnum,
-            ),
-          ) as RecordBoundariesAttendanceCourseProjectionPageDtoDecisionUseEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordBoundariesAttendanceCourseProjectionPageDtoDecisionUseEnum,
+                    ),
+                  )
+                  as RecordBoundariesAttendanceCourseProjectionPageDtoDecisionUseEnum;
           result.decisionUse = valueDes;
           break;
         default:

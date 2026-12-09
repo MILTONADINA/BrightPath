@@ -204,100 +204,126 @@ class _$TranscriptDeliveryRecordResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.id = valueDes;
           break;
         case r'tenant_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.tenantId = valueDes;
           break;
         case r'request_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.requestId = valueDes;
           break;
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'purpose_code':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.purposeCode = valueDes;
           break;
         case r'recipient_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.recipientId = valueDes;
           break;
         case r'delivered_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.deliveredAt = valueDes;
           break;
         case r'claim':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              TranscriptDeliveryRecordResponseDtoClaimEnum,
-            ),
-          ) as TranscriptDeliveryRecordResponseDtoClaimEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TranscriptDeliveryRecordResponseDtoClaimEnum,
+                    ),
+                  )
+                  as TranscriptDeliveryRecordResponseDtoClaimEnum;
           result.claim = valueDes;
           break;
         case r'outcome_status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              TranscriptDeliveryRecordResponseDtoOutcomeStatusEnum,
-            ),
-          ) as TranscriptDeliveryRecordResponseDtoOutcomeStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TranscriptDeliveryRecordResponseDtoOutcomeStatusEnum,
+                    ),
+                  )
+                  as TranscriptDeliveryRecordResponseDtoOutcomeStatusEnum;
           result.outcomeStatus = valueDes;
           break;
         case r'outcome_evidence_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.outcomeEvidenceId = valueDes;
           break;
         case r'outcome_observed_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(DateTime),
-          ) as DateTime?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(DateTime),
+                  )
+                  as DateTime?;
           if (valueDes == null) continue;
           result.outcomeObservedAt = valueDes;
           break;
         case r'recorded_by':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.recordedBy = valueDes;
           break;
         case r'recorded_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.recordedAt = valueDes;
           break;
         default:

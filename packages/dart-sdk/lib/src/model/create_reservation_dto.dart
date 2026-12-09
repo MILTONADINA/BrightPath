@@ -91,17 +91,21 @@ class _$CreateReservationDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'bookId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.bookId = valueDes;
           break;
         case r'studentId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.studentId = valueDes;
           break;
         default:

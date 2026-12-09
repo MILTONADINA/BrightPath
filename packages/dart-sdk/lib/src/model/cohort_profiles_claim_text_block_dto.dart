@@ -97,19 +97,23 @@ class _$CohortProfilesClaimTextBlockDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'surface':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              CohortProfilesClaimTextBlockDtoSurfaceEnum,
-            ),
-          ) as CohortProfilesClaimTextBlockDtoSurfaceEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CohortProfilesClaimTextBlockDtoSurfaceEnum,
+                    ),
+                  )
+                  as CohortProfilesClaimTextBlockDtoSurfaceEnum;
           result.surface = valueDes;
           break;
         case r'text':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.text = valueDes;
           break;
         default:

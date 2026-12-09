@@ -141,47 +141,61 @@ class _$ProviderDataExchangeCreateExportSnapshotDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'dataset':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              ProviderDataExchangeCreateExportSnapshotDtoDatasetEnum,
-            ),
-          ) as ProviderDataExchangeCreateExportSnapshotDtoDatasetEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      ProviderDataExchangeCreateExportSnapshotDtoDatasetEnum,
+                    ),
+                  )
+                  as ProviderDataExchangeCreateExportSnapshotDtoDatasetEnum;
           result.dataset = valueDes;
           break;
         case r'purpose':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.purpose = valueDes;
           break;
         case r'recipient_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.recipientId = valueDes;
           break;
         case r'columns':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.columns.replace(valueDes);
           break;
         case r'acknowledge_irreversible':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.acknowledgeIrreversible = valueDes;
           break;
         default:

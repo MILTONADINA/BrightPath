@@ -159,63 +159,79 @@ class _$ConductProtectiveMeasureReviewedViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.id = valueDes;
           break;
         case r'action':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.action = valueDes;
           break;
         case r'safety_authority_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.safetyAuthorityId = valueDes;
           break;
         case r'created_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.createdAt = valueDes;
           break;
         case r'review_by':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.reviewBy = valueDes;
           break;
         case r'expires_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.expiresAt = valueDes;
           break;
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              ConductProtectiveMeasureReviewedViewStatusEnum,
-            ),
-          ) as ConductProtectiveMeasureReviewedViewStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      ConductProtectiveMeasureReviewedViewStatusEnum,
+                    ),
+                  )
+                  as ConductProtectiveMeasureReviewedViewStatusEnum;
           result.status = valueDes;
           break;
         case r'last_review_decision':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              ConductProtectiveMeasureReviewedViewLastReviewDecisionEnum,
-            ),
-          ) as ConductProtectiveMeasureReviewedViewLastReviewDecisionEnum?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      ConductProtectiveMeasureReviewedViewLastReviewDecisionEnum,
+                    ),
+                  )
+                  as ConductProtectiveMeasureReviewedViewLastReviewDecisionEnum?;
           if (valueDes == null) continue;
           result.lastReviewDecision = valueDes;
           break;

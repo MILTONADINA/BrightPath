@@ -124,33 +124,43 @@ class _$InstitutionRulesCompositionComponentDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'evidence':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              InstitutionRulesCompositionComponentDtoEvidenceEnum,
-            ),
-          ) as InstitutionRulesCompositionComponentDtoEvidenceEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      InstitutionRulesCompositionComponentDtoEvidenceEnum,
+                    ),
+                  )
+                  as InstitutionRulesCompositionComponentDtoEvidenceEnum;
           result.evidence = valueDes;
           break;
         case r'satisfying_terms':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.satisfyingTerms.replace(valueDes);
           break;
         case r'minimum_score':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.minimumScore = valueDes;
           break;
         case r'maximum_score':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.maximumScore = valueDes;
           break;
         default:

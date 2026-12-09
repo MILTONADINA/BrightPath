@@ -94,17 +94,21 @@ class _$LmsUnlockingOverrideCursorResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'after_created_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.afterCreatedAt = valueDes;
           break;
         case r'after_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.afterId = valueDes;
           break;
         default:

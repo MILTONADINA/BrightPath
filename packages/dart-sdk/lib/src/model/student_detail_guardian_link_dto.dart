@@ -113,31 +113,39 @@ class _$StudentDetailGuardianLinkDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.id = valueDes;
           break;
         case r'relationship':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.relationship = valueDes;
           break;
         case r'is_primary_contact':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.isPrimaryContact = valueDes;
           break;
         case r'guardians':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(StudentDetailGuardianRefDto),
-          ) as StudentDetailGuardianRefDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(StudentDetailGuardianRefDto),
+                  )
+                  as StudentDetailGuardianRefDto;
           result.guardians.replace(valueDes);
           break;
         default:

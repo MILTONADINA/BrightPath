@@ -96,17 +96,25 @@ class _$CommModerationRestrictionResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'step':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(CommModerationStepResponseDto),
-          ) as CommModerationStepResponseDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CommModerationStepResponseDto,
+                    ),
+                  )
+                  as CommModerationStepResponseDto;
           result.step.replace(valueDes);
           break;
         case r'restriction':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(CommModerationRestrictionItemDto),
-          ) as CommModerationRestrictionItemDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CommModerationRestrictionItemDto,
+                    ),
+                  )
+                  as CommModerationRestrictionItemDto;
           result.restriction.replace(valueDes);
           break;
         default:

@@ -94,11 +94,12 @@ class RecordBoundariesMessagesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecordBoundariesMessagesReadControllerInbox200Response,
-              ),
-            ) as RecordBoundariesMessagesReadControllerInbox200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecordBoundariesMessagesReadControllerInbox200Response,
+                  ),
+                )
+                as RecordBoundariesMessagesReadControllerInbox200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -178,11 +179,12 @@ class RecordBoundariesMessagesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecordBoundariesMessagesReadControllerMarkRead200Response,
-              ),
-            ) as RecordBoundariesMessagesReadControllerMarkRead200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecordBoundariesMessagesReadControllerMarkRead200Response,
+                  ),
+                )
+                as RecordBoundariesMessagesReadControllerMarkRead200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -282,11 +284,12 @@ class RecordBoundariesMessagesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecordBoundariesMessagesReadControllerOperation200Response,
-              ),
-            ) as RecordBoundariesMessagesReadControllerOperation200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecordBoundariesMessagesReadControllerOperation200Response,
+                  ),
+                )
+                as RecordBoundariesMessagesReadControllerOperation200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -386,11 +389,12 @@ class RecordBoundariesMessagesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecordBoundariesMessagesSendControllerSendClass202Response,
-              ),
-            ) as RecordBoundariesMessagesSendControllerSendClass202Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecordBoundariesMessagesSendControllerSendClass202Response,
+                  ),
+                )
+                as RecordBoundariesMessagesSendControllerSendClass202Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -490,11 +494,12 @@ class RecordBoundariesMessagesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecordBoundariesMessagesSendControllerSendClass202Response,
-              ),
-            ) as RecordBoundariesMessagesSendControllerSendClass202Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecordBoundariesMessagesSendControllerSendClass202Response,
+                  ),
+                )
+                as RecordBoundariesMessagesSendControllerSendClass202Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -594,11 +599,12 @@ class RecordBoundariesMessagesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecordBoundariesMessagesSendControllerSendClass202Response,
-              ),
-            ) as RecordBoundariesMessagesSendControllerSendClass202Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecordBoundariesMessagesSendControllerSendClass202Response,
+                  ),
+                )
+                as RecordBoundariesMessagesSendControllerSendClass202Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

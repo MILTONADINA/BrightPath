@@ -123,38 +123,47 @@ class _$VerifyTranscriptDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'issuer_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.issuerId = valueDes;
           break;
         case r'key_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.keyVersion = valueDes;
           break;
         case r'algorithm':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(VerifyTranscriptDtoAlgorithmEnum),
-          ) as VerifyTranscriptDtoAlgorithmEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      VerifyTranscriptDtoAlgorithmEnum,
+                    ),
+                  )
+                  as VerifyTranscriptDtoAlgorithmEnum;
           result.algorithm = valueDes;
           break;
         case r'document_base64':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.documentBase64 = valueDes;
           break;
         case r'signature_base64':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.signatureBase64 = valueDes;
           break;
         default:

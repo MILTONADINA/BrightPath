@@ -187,11 +187,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AcademicStandingAppealControllerFile201Response,
-              ),
-            ) as AcademicStandingAppealControllerFile201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AcademicStandingAppealControllerFile201Response,
+                  ),
+                )
+                as AcademicStandingAppealControllerFile201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -297,11 +298,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AcademicStandingAppealControllerFile201Response,
-              ),
-            ) as AcademicStandingAppealControllerFile201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AcademicStandingAppealControllerFile201Response,
+                  ),
+                )
+                as AcademicStandingAppealControllerFile201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -395,11 +397,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AcademicStandingDecisionControllerDecide201Response,
-              ),
-            ) as AcademicStandingDecisionControllerDecide201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AcademicStandingDecisionControllerDecide201Response,
+                  ),
+                )
+                as AcademicStandingDecisionControllerDecide201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -483,11 +486,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AcademicStandingDecisionControllerStanding200Response,
-              ),
-            ) as AcademicStandingDecisionControllerStanding200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AcademicStandingDecisionControllerStanding200Response,
+                  ),
+                )
+                as AcademicStandingDecisionControllerStanding200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -581,11 +585,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AwardProjectionControllerActivateRule201Response,
-              ),
-            ) as AwardProjectionControllerActivateRule201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AwardProjectionControllerActivateRule201Response,
+                  ),
+                )
+                as AwardProjectionControllerActivateRule201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -670,11 +675,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AwardProjectionControllerList200Response,
-              ),
-            ) as AwardProjectionControllerList200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AwardProjectionControllerList200Response,
+                  ),
+                )
+                as AwardProjectionControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -768,11 +774,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AwardProjectionControllerPublish201Response,
-              ),
-            ) as AwardProjectionControllerPublish201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AwardProjectionControllerPublish201Response,
+                  ),
+                )
+                as AwardProjectionControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -878,11 +885,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                EnrollmentPublicationControllerPublish201Response,
-              ),
-            ) as EnrollmentPublicationControllerPublish201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    EnrollmentPublicationControllerPublish201Response,
+                  ),
+                )
+                as EnrollmentPublicationControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -967,11 +975,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                GpaProjectionControllerPublish201Response,
-              ),
-            ) as GpaProjectionControllerPublish201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    GpaProjectionControllerPublish201Response,
+                  ),
+                )
+                as GpaProjectionControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1077,11 +1086,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                GpaProjectionControllerPublish201Response,
-              ),
-            ) as GpaProjectionControllerPublish201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    GpaProjectionControllerPublish201Response,
+                  ),
+                )
+                as GpaProjectionControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1175,11 +1185,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                GpaRuleControllerActivateRule201Response,
-              ),
-            ) as GpaRuleControllerActivateRule201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    GpaRuleControllerActivateRule201Response,
+                  ),
+                )
+                as GpaRuleControllerActivateRule201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1252,11 +1263,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                GpaRuleControllerCurrentRule200Response,
-              ),
-            ) as GpaRuleControllerCurrentRule200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    GpaRuleControllerCurrentRule200Response,
+                  ),
+                )
+                as GpaRuleControllerCurrentRule200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2165,11 +2177,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                GradesControllerGetStudentDetailed200Response,
-              ),
-            ) as GradesControllerGetStudentDetailed200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    GradesControllerGetStudentDetailed200Response,
+                  ),
+                )
+                as GradesControllerGetStudentDetailed200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2543,11 +2556,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                GradesEnrollmentsControllerListEnrollments200Response,
-              ),
-            ) as GradesEnrollmentsControllerListEnrollments200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    GradesEnrollmentsControllerListEnrollments200Response,
+                  ),
+                )
+                as GradesEnrollmentsControllerListEnrollments200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3464,11 +3478,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                GradesRevisionControllerRequestRevision201Response,
-              ),
-            ) as GradesRevisionControllerRequestRevision201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    GradesRevisionControllerRequestRevision201Response,
+                  ),
+                )
+                as GradesRevisionControllerRequestRevision201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3560,11 +3575,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                GradesRevisionControllerListRevisions200Response,
-              ),
-            ) as GradesRevisionControllerListRevisions200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    GradesRevisionControllerListRevisions200Response,
+                  ),
+                )
+                as GradesRevisionControllerListRevisions200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3665,11 +3681,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                GradesRevisionControllerRequestRevision201Response,
-              ),
-            ) as GradesRevisionControllerRequestRevision201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    GradesRevisionControllerRequestRevision201Response,
+                  ),
+                )
+                as GradesRevisionControllerRequestRevision201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -4826,11 +4843,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                GradingScaleVersionControllerActivateVersion201Response,
-              ),
-            ) as GradingScaleVersionControllerActivateVersion201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    GradingScaleVersionControllerActivateVersion201Response,
+                  ),
+                )
+                as GradingScaleVersionControllerActivateVersion201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -4917,11 +4935,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                GradingScaleVersionControllerBandFor200Response,
-              ),
-            ) as GradingScaleVersionControllerBandFor200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    GradingScaleVersionControllerBandFor200Response,
+                  ),
+                )
+                as GradingScaleVersionControllerBandFor200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -4994,11 +5013,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                GradingScaleVersionControllerActivateVersion201Response,
-              ),
-            ) as GradingScaleVersionControllerActivateVersion201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    GradingScaleVersionControllerActivateVersion201Response,
+                  ),
+                )
+                as GradingScaleVersionControllerActivateVersion201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -5082,11 +5102,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ResultMappingControllerListMappings200Response,
-              ),
-            ) as ResultMappingControllerListMappings200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ResultMappingControllerListMappings200Response,
+                  ),
+                )
+                as ResultMappingControllerListMappings200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -5191,11 +5212,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ResultMappingControllerMapResult201Response,
-              ),
-            ) as ResultMappingControllerMapResult201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ResultMappingControllerMapResult201Response,
+                  ),
+                )
+                as ResultMappingControllerMapResult201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -5289,11 +5311,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                SupportGrantControllerGrant201Response,
-              ),
-            ) as SupportGrantControllerGrant201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    SupportGrantControllerGrant201Response,
+                  ),
+                )
+                as SupportGrantControllerGrant201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -5373,11 +5396,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                SupportGrantControllerReadPlan200Response,
-              ),
-            ) as SupportGrantControllerReadPlan200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    SupportGrantControllerReadPlan200Response,
+                  ),
+                )
+                as SupportGrantControllerReadPlan200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -5471,11 +5495,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                SupportGrantControllerRecordPlan201Response,
-              ),
-            ) as SupportGrantControllerRecordPlan201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    SupportGrantControllerRecordPlan201Response,
+                  ),
+                )
+                as SupportGrantControllerRecordPlan201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -5555,11 +5580,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                SupportGrantControllerGrant201Response,
-              ),
-            ) as SupportGrantControllerGrant201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    SupportGrantControllerGrant201Response,
+                  ),
+                )
+                as SupportGrantControllerGrant201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -5632,11 +5658,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TranscriptActivationEvidenceControllerReport200Response,
-              ),
-            ) as TranscriptActivationEvidenceControllerReport200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TranscriptActivationEvidenceControllerReport200Response,
+                  ),
+                )
+                as TranscriptActivationEvidenceControllerReport200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -5742,11 +5769,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TranscriptDeliveryControllerRecordDelivery201Response,
-              ),
-            ) as TranscriptDeliveryControllerRecordDelivery201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TranscriptDeliveryControllerRecordDelivery201Response,
+                  ),
+                )
+                as TranscriptDeliveryControllerRecordDelivery201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -5840,11 +5868,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TranscriptDisclosureControllerRecordGrant201Response,
-              ),
-            ) as TranscriptDisclosureControllerRecordGrant201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TranscriptDisclosureControllerRecordGrant201Response,
+                  ),
+                )
+                as TranscriptDisclosureControllerRecordGrant201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -5950,11 +5979,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TranscriptDisclosureControllerSelectForRequest201Response,
-              ),
-            ) as TranscriptDisclosureControllerSelectForRequest201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TranscriptDisclosureControllerSelectForRequest201Response,
+                  ),
+                )
+                as TranscriptDisclosureControllerSelectForRequest201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -6040,11 +6070,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TranscriptFeeControllerRecordObligation201Response,
-              ),
-            ) as TranscriptFeeControllerRecordObligation201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TranscriptFeeControllerRecordObligation201Response,
+                  ),
+                )
+                as TranscriptFeeControllerRecordObligation201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -6130,11 +6161,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TranscriptFeeControllerFeeTotal200Response,
-              ),
-            ) as TranscriptFeeControllerFeeTotal200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TranscriptFeeControllerFeeTotal200Response,
+                  ),
+                )
+                as TranscriptFeeControllerFeeTotal200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -6240,11 +6272,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TranscriptFeeControllerRecordObligation201Response,
-              ),
-            ) as TranscriptFeeControllerRecordObligation201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TranscriptFeeControllerRecordObligation201Response,
+                  ),
+                )
+                as TranscriptFeeControllerRecordObligation201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -6340,11 +6373,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TranscriptFeeControllerRetrievalAccess200Response,
-              ),
-            ) as TranscriptFeeControllerRetrievalAccess200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TranscriptFeeControllerRetrievalAccess200Response,
+                  ),
+                )
+                as TranscriptFeeControllerRetrievalAccess200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -6445,11 +6479,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TranscriptIssuanceControllerIssue201Response,
-              ),
-            ) as TranscriptIssuanceControllerIssue201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TranscriptIssuanceControllerIssue201Response,
+                  ),
+                )
+                as TranscriptIssuanceControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -6529,11 +6564,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TranscriptIssuanceRecordControllerRecord200Response,
-              ),
-            ) as TranscriptIssuanceRecordControllerRecord200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TranscriptIssuanceRecordControllerRecord200Response,
+                  ),
+                )
+                as TranscriptIssuanceRecordControllerRecord200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -6627,11 +6663,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TranscriptIssuerControllerApproveSchema201Response,
-              ),
-            ) as TranscriptIssuerControllerApproveSchema201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TranscriptIssuerControllerApproveSchema201Response,
+                  ),
+                )
+                as TranscriptIssuerControllerApproveSchema201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -6725,11 +6762,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TranscriptIssuerControllerIssueMinimized201Response,
-              ),
-            ) as TranscriptIssuerControllerIssueMinimized201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TranscriptIssuerControllerIssueMinimized201Response,
+                  ),
+                )
+                as TranscriptIssuerControllerIssueMinimized201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -6814,11 +6852,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TranscriptIssuerKeyControllerList200Response,
-              ),
-            ) as TranscriptIssuerKeyControllerList200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TranscriptIssuerKeyControllerList200Response,
+                  ),
+                )
+                as TranscriptIssuerKeyControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -6912,11 +6951,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TranscriptIssuerKeyControllerRegister201Response,
-              ),
-            ) as TranscriptIssuerKeyControllerRegister201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TranscriptIssuerKeyControllerRegister201Response,
+                  ),
+                )
+                as TranscriptIssuerKeyControllerRegister201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -6967,27 +7007,28 @@ class GradesApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/api/v1/grades/transcript-issuer-keys/{issuerId}/versions/{keyVersion}/revoke'
-        .replaceAll(
-          '{'
-          r'issuerId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            issuerId,
-            const FullType(String),
-          ).toString(),
-        )
-        .replaceAll(
-          '{'
-          r'keyVersion'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            keyVersion,
-            const FullType(num),
-          ).toString(),
-        );
+    final _path =
+        r'/api/v1/grades/transcript-issuer-keys/{issuerId}/versions/{keyVersion}/revoke'
+            .replaceAll(
+              '{'
+              r'issuerId'
+              '}',
+              encodeQueryParameter(
+                _serializers,
+                issuerId,
+                const FullType(String),
+              ).toString(),
+            )
+            .replaceAll(
+              '{'
+              r'keyVersion'
+              '}',
+              encodeQueryParameter(
+                _serializers,
+                keyVersion,
+                const FullType(num),
+              ).toString(),
+            );
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{...?headers},
@@ -7034,11 +7075,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TranscriptIssuerKeyControllerRevoke201Response,
-              ),
-            ) as TranscriptIssuerKeyControllerRevoke201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TranscriptIssuerKeyControllerRevoke201Response,
+                  ),
+                )
+                as TranscriptIssuerKeyControllerRevoke201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -7139,11 +7181,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TranscriptLabelControllerRecordLabels201Response,
-              ),
-            ) as TranscriptLabelControllerRecordLabels201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TranscriptLabelControllerRecordLabels201Response,
+                  ),
+                )
+                as TranscriptLabelControllerRecordLabels201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -7239,11 +7282,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TranscriptReadinessControllerCheck200Response,
-              ),
-            ) as TranscriptReadinessControllerCheck200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TranscriptReadinessControllerCheck200Response,
+                  ),
+                )
+                as TranscriptReadinessControllerCheck200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -7340,11 +7384,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TranscriptRecognitionControllerApproveDisclosurePolicy201Response,
-              ),
-            ) as TranscriptRecognitionControllerApproveDisclosurePolicy201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TranscriptRecognitionControllerApproveDisclosurePolicy201Response,
+                  ),
+                )
+                as TranscriptRecognitionControllerApproveDisclosurePolicy201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -7442,11 +7487,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TranscriptRecognitionControllerRecognitionFields200Response,
-              ),
-            ) as TranscriptRecognitionControllerRecognitionFields200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TranscriptRecognitionControllerRecognitionFields200Response,
+                  ),
+                )
+                as TranscriptRecognitionControllerRecognitionFields200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -7545,11 +7591,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TranscriptRecognitionControllerRecordAwardDecision201Response,
-              ),
-            ) as TranscriptRecognitionControllerRecordAwardDecision201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TranscriptRecognitionControllerRecordAwardDecision201Response,
+                  ),
+                )
+                as TranscriptRecognitionControllerRecordAwardDecision201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -7636,11 +7683,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TranscriptRetrievalControllerDownload200Response,
-              ),
-            ) as TranscriptRetrievalControllerDownload200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TranscriptRetrievalControllerDownload200Response,
+                  ),
+                )
+                as TranscriptRetrievalControllerDownload200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -7746,11 +7794,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TranscriptRetrievalControllerMint201Response,
-              ),
-            ) as TranscriptRetrievalControllerMint201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TranscriptRetrievalControllerMint201Response,
+                  ),
+                )
+                as TranscriptRetrievalControllerMint201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -7856,11 +7905,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TranscriptRetrievalControllerRecordCustody201Response,
-              ),
-            ) as TranscriptRetrievalControllerRecordCustody201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TranscriptRetrievalControllerRecordCustody201Response,
+                  ),
+                )
+                as TranscriptRetrievalControllerRecordCustody201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -7954,11 +8004,12 @@ class GradesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TranscriptVerifyControllerVerify201Response,
-              ),
-            ) as TranscriptVerifyControllerVerify201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TranscriptVerifyControllerVerify201Response,
+                  ),
+                )
+                as TranscriptVerifyControllerVerify201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

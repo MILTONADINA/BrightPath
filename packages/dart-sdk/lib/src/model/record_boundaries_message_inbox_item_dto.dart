@@ -177,78 +177,100 @@ class _$RecordBoundariesMessageInboxItemDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'operation_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.operationId = valueDes;
           break;
         case r'message_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.messageId = valueDes;
           break;
         case r'kind':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              RecordBoundariesMessageInboxItemDtoKindEnum,
-            ),
-          ) as RecordBoundariesMessageInboxItemDtoKindEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordBoundariesMessageInboxItemDtoKindEnum,
+                    ),
+                  )
+                  as RecordBoundariesMessageInboxItemDtoKindEnum;
           result.kind = valueDes;
           break;
         case r'sender_user_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.senderUserId = valueDes;
           break;
         case r'class_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.classId = valueDes;
           break;
         case r'body':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.body = valueDes;
           break;
         case r'attachment_file_ids':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.attachmentFileIds.replace(valueDes);
           break;
         case r'dispatched_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.dispatchedAt = valueDes;
           break;
         case r'read_state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              RecordBoundariesMessageInboxItemDtoReadStateEnum,
-            ),
-          ) as RecordBoundariesMessageInboxItemDtoReadStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordBoundariesMessageInboxItemDtoReadStateEnum,
+                    ),
+                  )
+                  as RecordBoundariesMessageInboxItemDtoReadStateEnum;
           result.readState = valueDes;
           break;
         case r'read_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(DateTime),
-          ) as DateTime?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(DateTime),
+                  )
+                  as DateTime?;
           if (valueDes == null) continue;
           result.readAt = valueDes;
           break;

@@ -144,54 +144,67 @@ class _$AssetJourneyDisposalRequestDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'organizationId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.organizationId = valueDes;
           break;
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'assetId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.assetId = valueDes;
           break;
         case r'method':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AssetJourneyDisposalRequestDtoMethodEnum,
-            ),
-          ) as AssetJourneyDisposalRequestDtoMethodEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AssetJourneyDisposalRequestDtoMethodEnum,
+                    ),
+                  )
+                  as AssetJourneyDisposalRequestDtoMethodEnum;
           result.method = valueDes;
           break;
         case r'reason':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.reason = valueDes;
           break;
         case r'review':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(AssetJourneyDisposalReviewDto),
-          ) as AssetJourneyDisposalReviewDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AssetJourneyDisposalReviewDto,
+                    ),
+                  )
+                  as AssetJourneyDisposalReviewDto;
           result.review.replace(valueDes);
           break;
         case r'baseCustodyVersion':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.baseCustodyVersion = valueDes;
           break;
         default:

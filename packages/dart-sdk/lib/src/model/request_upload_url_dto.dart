@@ -125,38 +125,47 @@ class _$RequestUploadUrlDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'filename':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.filename = valueDes;
           break;
         case r'mimeType':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.mimeType = valueDes;
           break;
         case r'fileSize':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.fileSize = valueDes;
           break;
         case r'category':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(RequestUploadUrlDtoCategoryEnum),
-          ) as RequestUploadUrlDtoCategoryEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RequestUploadUrlDtoCategoryEnum,
+                    ),
+                  )
+                  as RequestUploadUrlDtoCategoryEnum;
           result.category = valueDes;
           break;
         case r'organizationId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.organizationId = valueDes;
           break;

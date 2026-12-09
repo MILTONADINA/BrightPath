@@ -367,213 +367,242 @@ class _$RecordBoundariesAttendanceProjectionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'present':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.present = valueDes;
           break;
         case r'absent':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.absent = valueDes;
           break;
         case r'late':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.late_ = valueDes;
           break;
         case r'excused':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.excused = valueDes;
           break;
         case r'total':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.total = valueDes;
           break;
         case r'numerator':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.numerator = valueDes;
           break;
         case r'denominator':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.denominator = valueDes;
           break;
         case r'exclusions':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.exclusions = valueDes;
           break;
         case r'exclusionBasis':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              RecordBoundariesAttendanceProjectionDtoExclusionBasisEnum,
-            ),
-          ) as RecordBoundariesAttendanceProjectionDtoExclusionBasisEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordBoundariesAttendanceProjectionDtoExclusionBasisEnum,
+                    ),
+                  )
+                  as RecordBoundariesAttendanceProjectionDtoExclusionBasisEnum;
           result.exclusionBasis = valueDes;
           break;
         case r'attendanceRate':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.attendanceRate = valueDes;
           break;
         case r'labelledRate':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(num),
-          ) as num?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(num),
+                  )
+                  as num?;
           if (valueDes == null) continue;
           result.labelledRate = valueDes;
           break;
         case r'rateState':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              RecordBoundariesAttendanceProjectionDtoRateStateEnum,
-            ),
-          ) as RecordBoundariesAttendanceProjectionDtoRateStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordBoundariesAttendanceProjectionDtoRateStateEnum,
+                    ),
+                  )
+                  as RecordBoundariesAttendanceProjectionDtoRateStateEnum;
           result.rateState = valueDes;
           break;
         case r'rateBasis':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              RecordBoundariesAttendanceProjectionDtoRateBasisEnum,
-            ),
-          ) as RecordBoundariesAttendanceProjectionDtoRateBasisEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordBoundariesAttendanceProjectionDtoRateBasisEnum,
+                    ),
+                  )
+                  as RecordBoundariesAttendanceProjectionDtoRateBasisEnum;
           result.rateBasis = valueDes;
           break;
         case r'period':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(RecordBoundariesAttendancePeriodDto),
-          ) as RecordBoundariesAttendancePeriodDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordBoundariesAttendancePeriodDto,
+                    ),
+                  )
+                  as RecordBoundariesAttendancePeriodDto;
           result.period.replace(valueDes);
           break;
         case r'timezone':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.timezone = valueDes;
           break;
         case r'policyVersion':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              RecordBoundariesAttendancePolicyVersionDto,
-            ),
-          ) as RecordBoundariesAttendancePolicyVersionDto?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      RecordBoundariesAttendancePolicyVersionDto,
+                    ),
+                  )
+                  as RecordBoundariesAttendancePolicyVersionDto?;
           if (valueDes == null) continue;
           result.policyVersion.replace(valueDes);
           break;
         case r'policyState':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              RecordBoundariesAttendanceProjectionDtoPolicyStateEnum,
-            ),
-          ) as RecordBoundariesAttendanceProjectionDtoPolicyStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordBoundariesAttendanceProjectionDtoPolicyStateEnum,
+                    ),
+                  )
+                  as RecordBoundariesAttendanceProjectionDtoPolicyStateEnum;
           result.policyState = valueDes;
           break;
         case r'completeness':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              RecordBoundariesAttendanceProjectionDtoCompletenessEnum,
-            ),
-          ) as RecordBoundariesAttendanceProjectionDtoCompletenessEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordBoundariesAttendanceProjectionDtoCompletenessEnum,
+                    ),
+                  )
+                  as RecordBoundariesAttendanceProjectionDtoCompletenessEnum;
           result.completeness = valueDes;
           break;
         case r'incompleteReasons':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.incompleteReasons.replace(valueDes);
           break;
         case r'sessionAggregation':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              RecordBoundariesAttendanceProjectionDtoSessionAggregationEnum,
-            ),
-          ) as RecordBoundariesAttendanceProjectionDtoSessionAggregationEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordBoundariesAttendanceProjectionDtoSessionAggregationEnum,
+                    ),
+                  )
+                  as RecordBoundariesAttendanceProjectionDtoSessionAggregationEnum;
           result.sessionAggregation = valueDes;
           break;
         case r'unmarkedTreatment':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              RecordBoundariesAttendanceProjectionDtoUnmarkedTreatmentEnum,
-            ),
-          ) as RecordBoundariesAttendanceProjectionDtoUnmarkedTreatmentEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordBoundariesAttendanceProjectionDtoUnmarkedTreatmentEnum,
+                    ),
+                  )
+                  as RecordBoundariesAttendanceProjectionDtoUnmarkedTreatmentEnum;
           result.unmarkedTreatment = valueDes;
           break;
         case r'excusedTreatment':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              RecordBoundariesAttendanceProjectionDtoExcusedTreatmentEnum,
-            ),
-          ) as RecordBoundariesAttendanceProjectionDtoExcusedTreatmentEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordBoundariesAttendanceProjectionDtoExcusedTreatmentEnum,
+                    ),
+                  )
+                  as RecordBoundariesAttendanceProjectionDtoExcusedTreatmentEnum;
           result.excusedTreatment = valueDes;
           break;
         case r'excusedAppliedBasis':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              RecordBoundariesAttendanceProjectionDtoExcusedAppliedBasisEnum,
-            ),
-          ) as RecordBoundariesAttendanceProjectionDtoExcusedAppliedBasisEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordBoundariesAttendanceProjectionDtoExcusedAppliedBasisEnum,
+                    ),
+                  )
+                  as RecordBoundariesAttendanceProjectionDtoExcusedAppliedBasisEnum;
           result.excusedAppliedBasis = valueDes;
           break;
         case r'weightedCredit':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              RecordBoundariesAttendanceProjectionDtoWeightedCreditEnum,
-            ),
-          ) as RecordBoundariesAttendanceProjectionDtoWeightedCreditEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordBoundariesAttendanceProjectionDtoWeightedCreditEnum,
+                    ),
+                  )
+                  as RecordBoundariesAttendanceProjectionDtoWeightedCreditEnum;
           result.weightedCredit = valueDes;
           break;
         case r'accommodation':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              RecordBoundariesAttendanceProjectionDtoAccommodationEnum,
-            ),
-          ) as RecordBoundariesAttendanceProjectionDtoAccommodationEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordBoundariesAttendanceProjectionDtoAccommodationEnum,
+                    ),
+                  )
+                  as RecordBoundariesAttendanceProjectionDtoAccommodationEnum;
           result.accommodation = valueDes;
           break;
         case r'decisionUse':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              RecordBoundariesAttendanceProjectionDtoDecisionUseEnum,
-            ),
-          ) as RecordBoundariesAttendanceProjectionDtoDecisionUseEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordBoundariesAttendanceProjectionDtoDecisionUseEnum,
+                    ),
+                  )
+                  as RecordBoundariesAttendanceProjectionDtoDecisionUseEnum;
           result.decisionUse = valueDes;
           break;
         default:

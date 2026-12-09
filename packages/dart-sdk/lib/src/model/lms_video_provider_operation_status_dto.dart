@@ -153,58 +153,72 @@ class _$LmsVideoProviderOperationStatusDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'operation':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              LmsVideoProviderOperationStatusDtoOperationEnum,
-            ),
-          ) as LmsVideoProviderOperationStatusDtoOperationEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      LmsVideoProviderOperationStatusDtoOperationEnum,
+                    ),
+                  )
+                  as LmsVideoProviderOperationStatusDtoOperationEnum;
           result.operation = valueDes;
           break;
         case r'enabled':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.enabled = valueDes;
           break;
         case r'evidence_recorded':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.evidenceRecorded = valueDes;
           break;
         case r'release_profile_listed':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.releaseProfileListed = valueDes;
           break;
         case r'kill_switch_tripped':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.killSwitchTripped = valueDes;
           break;
         case r'missing':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsVideoProviderOperationStatusDtoMissingEnum),
-            ]),
-          ) as BuiltList<LmsVideoProviderOperationStatusDtoMissingEnum>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(LmsVideoProviderOperationStatusDtoMissingEnum),
+                    ]),
+                  )
+                  as BuiltList<LmsVideoProviderOperationStatusDtoMissingEnum>;
           result.missing.replace(valueDes);
           break;
         case r'present':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsVideoProviderOperationStatusDtoPresentEnum),
-            ]),
-          ) as BuiltList<LmsVideoProviderOperationStatusDtoPresentEnum>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(LmsVideoProviderOperationStatusDtoPresentEnum),
+                    ]),
+                  )
+                  as BuiltList<LmsVideoProviderOperationStatusDtoPresentEnum>;
           result.present.replace(valueDes);
           break;
         default:

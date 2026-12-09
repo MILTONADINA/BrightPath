@@ -154,54 +154,70 @@ class _$VerifyPasskeyRegistrationDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'ceremonyId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.ceremonyId = valueDes;
           break;
         case r'credentialId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.credentialId = valueDes;
           break;
         case r'clientDataJSON':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.clientDataJSON = valueDes;
           break;
         case r'attestationObject':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.attestationObject = valueDes;
           break;
         case r'authenticatorAttachment':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              VerifyPasskeyRegistrationDtoAuthenticatorAttachmentEnum,
-            ),
-          ) as VerifyPasskeyRegistrationDtoAuthenticatorAttachmentEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      VerifyPasskeyRegistrationDtoAuthenticatorAttachmentEnum,
+                    ),
+                  )
+                  as VerifyPasskeyRegistrationDtoAuthenticatorAttachmentEnum;
           result.authenticatorAttachment = valueDes;
           break;
         case r'transports':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.transports.replace(valueDes);
           break;
         case r'clientExtensionResults':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(JsonObject),
-          ) as JsonObject;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(JsonObject),
+                  )
+                  as JsonObject;
           result.clientExtensionResults = valueDes;
           break;
         default:

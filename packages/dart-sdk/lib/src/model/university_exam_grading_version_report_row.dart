@@ -108,26 +108,31 @@ class _$UniversityExamGradingVersionReportRowSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'source':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              UniversityExamGradingVersionReportRowSource_Enum,
-            ),
-          ) as UniversityExamGradingVersionReportRowSource_Enum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      UniversityExamGradingVersionReportRowSource_Enum,
+                    ),
+                  )
+                  as UniversityExamGradingVersionReportRowSource_Enum;
           result.source_ = valueDes;
           break;
         case r'version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.version = valueDes;
           break;
         case r'count':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(UniversityExamSuppressibleCellView),
-          ) as UniversityExamSuppressibleCellView;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      UniversityExamSuppressibleCellView,
+                    ),
+                  )
+                  as UniversityExamSuppressibleCellView;
           result.count.replace(valueDes);
           break;
         default:

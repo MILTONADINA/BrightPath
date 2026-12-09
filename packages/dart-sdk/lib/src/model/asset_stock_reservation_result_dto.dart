@@ -96,17 +96,21 @@ class _$AssetStockReservationResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'reservation':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(AssetStockReservationRowDto),
-          ) as AssetStockReservationRowDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(AssetStockReservationRowDto),
+                  )
+                  as AssetStockReservationRowDto;
           result.reservation.replace(valueDes);
           break;
         case r'replayed':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.replayed = valueDes;
           break;
         default:

@@ -120,35 +120,45 @@ class _$BackupRestoreNotUndoneItemDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'effectClass':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              BackupRestoreNotUndoneItemDtoEffectClassEnum,
-            ),
-          ) as BackupRestoreNotUndoneItemDtoEffectClassEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      BackupRestoreNotUndoneItemDtoEffectClassEnum,
+                    ),
+                  )
+                  as BackupRestoreNotUndoneItemDtoEffectClassEnum;
           result.effectClass = valueDes;
           break;
         case r'description':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.description = valueDes;
           break;
         case r'tables':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.tables.replace(valueDes);
           break;
         case r'remedy':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              BackupRestoreNotUndoneItemDtoRemedyEnum,
-            ),
-          ) as BackupRestoreNotUndoneItemDtoRemedyEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      BackupRestoreNotUndoneItemDtoRemedyEnum,
+                    ),
+                  )
+                  as BackupRestoreNotUndoneItemDtoRemedyEnum;
           result.remedy = valueDes;
           break;
         default:

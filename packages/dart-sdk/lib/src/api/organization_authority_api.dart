@@ -124,11 +124,12 @@ class OrganizationAuthorityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                OrganizationCommunicationCompositionsControllerAudience200Response,
-              ),
-            ) as OrganizationCommunicationCompositionsControllerAudience200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    OrganizationCommunicationCompositionsControllerAudience200Response,
+                  ),
+                )
+                as OrganizationCommunicationCompositionsControllerAudience200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -233,11 +234,12 @@ class OrganizationAuthorityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                OrganizationCommunicationCompositionsControllerCompose201Response,
-              ),
-            ) as OrganizationCommunicationCompositionsControllerCompose201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    OrganizationCommunicationCompositionsControllerCompose201Response,
+                  ),
+                )
+                as OrganizationCommunicationCompositionsControllerCompose201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -354,11 +356,12 @@ class OrganizationAuthorityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                OrganizationCommunicationCompositionsControllerDispatch201Response,
-              ),
-            ) as OrganizationCommunicationCompositionsControllerDispatch201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    OrganizationCommunicationCompositionsControllerDispatch201Response,
+                  ),
+                )
+                as OrganizationCommunicationCompositionsControllerDispatch201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -472,11 +475,12 @@ class OrganizationAuthorityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                OrganizationMerchantBindingsControllerPropose201Response,
-              ),
-            ) as OrganizationMerchantBindingsControllerPropose201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    OrganizationMerchantBindingsControllerPropose201Response,
+                  ),
+                )
+                as OrganizationMerchantBindingsControllerPropose201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -577,11 +581,12 @@ class OrganizationAuthorityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                OrganizationMerchantBindingsControllerList200Response,
-              ),
-            ) as OrganizationMerchantBindingsControllerList200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    OrganizationMerchantBindingsControllerList200Response,
+                  ),
+                )
+                as OrganizationMerchantBindingsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -681,11 +686,12 @@ class OrganizationAuthorityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                OrganizationMerchantBindingsControllerPropose201Response,
-              ),
-            ) as OrganizationMerchantBindingsControllerPropose201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    OrganizationMerchantBindingsControllerPropose201Response,
+                  ),
+                )
+                as OrganizationMerchantBindingsControllerPropose201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -796,11 +802,12 @@ class OrganizationAuthorityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                OrganizationMerchantBindingsControllerPropose201Response,
-              ),
-            ) as OrganizationMerchantBindingsControllerPropose201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    OrganizationMerchantBindingsControllerPropose201Response,
+                  ),
+                )
+                as OrganizationMerchantBindingsControllerPropose201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -896,11 +903,12 @@ class OrganizationAuthorityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                OrganizationNetworkReportsControllerReport200Response,
-              ),
-            ) as OrganizationNetworkReportsControllerReport200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    OrganizationNetworkReportsControllerReport200Response,
+                  ),
+                )
+                as OrganizationNetworkReportsControllerReport200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1000,11 +1008,12 @@ class OrganizationAuthorityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                OrganizationStaffAssignmentsControllerCreate201Response,
-              ),
-            ) as OrganizationStaffAssignmentsControllerCreate201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    OrganizationStaffAssignmentsControllerCreate201Response,
+                  ),
+                )
+                as OrganizationStaffAssignmentsControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1104,11 +1113,12 @@ class OrganizationAuthorityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                OrganizationStaffAssignmentsControllerList200Response,
-              ),
-            ) as OrganizationStaffAssignmentsControllerList200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    OrganizationStaffAssignmentsControllerList200Response,
+                  ),
+                )
+                as OrganizationStaffAssignmentsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1219,11 +1229,12 @@ class OrganizationAuthorityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                OrganizationStaffAssignmentsControllerCreate201Response,
-              ),
-            ) as OrganizationStaffAssignmentsControllerCreate201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    OrganizationStaffAssignmentsControllerCreate201Response,
+                  ),
+                )
+                as OrganizationStaffAssignmentsControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

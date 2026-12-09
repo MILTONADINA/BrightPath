@@ -105,26 +105,32 @@ class _$RecruitmentOfferPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RecruitmentOfferViewDto),
-            ]),
-          ) as BuiltList<RecruitmentOfferViewDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(RecruitmentOfferViewDto),
+                    ]),
+                  )
+                  as BuiltList<RecruitmentOfferViewDto>;
           result.data.replace(valueDes);
           break;
         case r'has_more':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.hasMore = valueDes;
           break;
         case r'next_after':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.nextAfter = valueDes;
           break;

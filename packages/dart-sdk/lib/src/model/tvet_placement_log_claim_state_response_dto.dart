@@ -145,55 +145,66 @@ class _$TvetPlacementLogClaimStateResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'entry_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.entryId = valueDes;
           break;
         case r'entry_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.entryVersion = valueDes;
           break;
         case r'claim_state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              TvetPlacementLogClaimStateResponseDtoClaimStateEnum,
-            ),
-          ) as TvetPlacementLogClaimStateResponseDtoClaimStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TvetPlacementLogClaimStateResponseDtoClaimStateEnum,
+                    ),
+                  )
+                  as TvetPlacementLogClaimStateResponseDtoClaimStateEnum;
           result.claimState = valueDes;
           break;
         case r'learner_attested':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.learnerAttested = valueDes;
           break;
         case r'supervisor_attested':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.supervisorAttested = valueDes;
           break;
         case r'open_dispute_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.openDisputeId = valueDes;
           break;
         case r'supervisor_attestation_pending':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.supervisorAttestationPending = valueDes;
           break;
         default:

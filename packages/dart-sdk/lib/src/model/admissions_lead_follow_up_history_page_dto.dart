@@ -109,26 +109,32 @@ class _$AdmissionsLeadFollowUpHistoryPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AdmissionsLeadFollowUpHistoryItemDto),
-            ]),
-          ) as BuiltList<AdmissionsLeadFollowUpHistoryItemDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(AdmissionsLeadFollowUpHistoryItemDto),
+                    ]),
+                  )
+                  as BuiltList<AdmissionsLeadFollowUpHistoryItemDto>;
           result.data.replace(valueDes);
           break;
         case r'opted_out':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.optedOut = valueDes;
           break;
         case r'meta':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(AdmissionsPageMetaDto),
-          ) as AdmissionsPageMetaDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(AdmissionsPageMetaDto),
+                  )
+                  as AdmissionsPageMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

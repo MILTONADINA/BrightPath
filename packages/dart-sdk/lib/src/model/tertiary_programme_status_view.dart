@@ -107,25 +107,33 @@ class _$TertiaryProgrammeStatusViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(TertiaryProgrammeStatusViewStateEnum),
-          ) as TertiaryProgrammeStatusViewStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TertiaryProgrammeStatusViewStateEnum,
+                    ),
+                  )
+                  as TertiaryProgrammeStatusViewStateEnum;
           result.state = valueDes;
           break;
         case r'effective_from':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(Date),
-          ) as Date?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(Date),
+                  )
+                  as Date?;
           if (valueDes == null) continue;
           result.effectiveFrom = valueDes;
           break;
         case r'effective_to':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(Date),
-          ) as Date?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(Date),
+                  )
+                  as Date?;
           if (valueDes == null) continue;
           result.effectiveTo = valueDes;
           break;

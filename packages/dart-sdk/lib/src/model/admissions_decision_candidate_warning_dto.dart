@@ -109,26 +109,34 @@ class _$AdmissionsDecisionCandidateWarningDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'evaluated':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.evaluated = valueDes;
           break;
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AdmissionsDecisionCandidateWarningDtoStatusEnum,
-            ),
-          ) as AdmissionsDecisionCandidateWarningDtoStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AdmissionsDecisionCandidateWarningDtoStatusEnum,
+                    ),
+                  )
+                  as AdmissionsDecisionCandidateWarningDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'candidate_application_ids':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.candidateApplicationIds.replace(valueDes);
           break;
         default:

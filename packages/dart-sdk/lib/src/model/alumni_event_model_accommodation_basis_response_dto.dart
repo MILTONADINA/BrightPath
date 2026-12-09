@@ -101,19 +101,27 @@ class _$AlumniEventModelAccommodationBasisResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'reservation_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.reservationId = valueDes;
           break;
         case r'items':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AlumniEventModelAccommodationBasisItemResponseDto),
-            ]),
-          ) as BuiltList<AlumniEventModelAccommodationBasisItemResponseDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(
+                        AlumniEventModelAccommodationBasisItemResponseDto,
+                      ),
+                    ]),
+                  )
+                  as BuiltList<
+                    AlumniEventModelAccommodationBasisItemResponseDto
+                  >;
           result.items.replace(valueDes);
           break;
         default:

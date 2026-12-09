@@ -182,78 +182,96 @@ class _$SurfaceContractsReleaseMemberDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'kind':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.kind = valueDes;
           break;
         case r'name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.name = valueDes;
           break;
         case r'mediaType':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.mediaType = valueDes;
           break;
         case r'digest':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.digest = valueDes;
           break;
         case r'provenance':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              SurfaceContractsReleaseProvenanceDto,
-            ),
-          ) as SurfaceContractsReleaseProvenanceDto?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      SurfaceContractsReleaseProvenanceDto,
+                    ),
+                  )
+                  as SurfaceContractsReleaseProvenanceDto?;
           if (valueDes == null) continue;
           result.provenance.replace(valueDes);
           break;
         case r'compatibility':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              SurfaceContractsReleaseCompatibilityDto,
-            ),
-          ) as SurfaceContractsReleaseCompatibilityDto?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      SurfaceContractsReleaseCompatibilityDto,
+                    ),
+                  )
+                  as SurfaceContractsReleaseCompatibilityDto?;
           if (valueDes == null) continue;
           result.compatibility.replace(valueDes);
           break;
         case r'environment':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.environment = valueDes;
           break;
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              SurfaceContractsReleaseMemberDtoStatusEnum,
-            ),
-          ) as SurfaceContractsReleaseMemberDtoStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      SurfaceContractsReleaseMemberDtoStatusEnum,
+                    ),
+                  )
+                  as SurfaceContractsReleaseMemberDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'naReceipt':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.naReceipt = valueDes;
           break;

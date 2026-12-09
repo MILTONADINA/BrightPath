@@ -96,19 +96,23 @@ class _$TvetPlacementOutcomeEvidenceRefDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'kind':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              TvetPlacementOutcomeEvidenceRefDtoKindEnum,
-            ),
-          ) as TvetPlacementOutcomeEvidenceRefDtoKindEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TvetPlacementOutcomeEvidenceRefDtoKindEnum,
+                    ),
+                  )
+                  as TvetPlacementOutcomeEvidenceRefDtoKindEnum;
           result.kind = valueDes;
           break;
         case r'id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.id = valueDes;
           break;
         default:

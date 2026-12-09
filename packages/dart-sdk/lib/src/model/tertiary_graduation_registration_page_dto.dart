@@ -110,27 +110,33 @@ class _$TertiaryGraduationRegistrationPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryGraduationRegistrationDto),
-            ]),
-          ) as BuiltList<TertiaryGraduationRegistrationDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(TertiaryGraduationRegistrationDto),
+                    ]),
+                  )
+                  as BuiltList<TertiaryGraduationRegistrationDto>;
           result.data.replace(valueDes);
           break;
         case r'next_cursor':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;
         case r'history_truncated':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.historyTruncated = valueDes;
           break;
         default:

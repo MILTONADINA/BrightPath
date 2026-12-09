@@ -129,40 +129,50 @@ class _$WorkLeaveRecordRelationshipDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'contract_evidence_kind':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              WorkLeaveRecordRelationshipDtoContractEvidenceKindEnum,
-            ),
-          ) as WorkLeaveRecordRelationshipDtoContractEvidenceKindEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      WorkLeaveRecordRelationshipDtoContractEvidenceKindEnum,
+                    ),
+                  )
+                  as WorkLeaveRecordRelationshipDtoContractEvidenceKindEnum;
           result.contractEvidenceKind = valueDes;
           break;
         case r'contract_evidence_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.contractEvidenceRef = valueDes;
           break;
         case r'starts_on':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.startsOn = valueDes;
           break;
         case r'ends_on':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.endsOn = valueDes;
           break;
         default:

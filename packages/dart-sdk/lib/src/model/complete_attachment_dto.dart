@@ -82,10 +82,9 @@ class _$CompleteAttachmentDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'evaluationScore':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.evaluationScore = valueDes;
           break;
         default:

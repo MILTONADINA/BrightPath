@@ -106,11 +106,12 @@ class TimetableVersionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TimetableVersionDraftControllerCreate200Response,
-              ),
-            ) as TimetableVersionDraftControllerCreate200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TimetableVersionDraftControllerCreate200Response,
+                  ),
+                )
+                as TimetableVersionDraftControllerCreate200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -190,11 +191,12 @@ class TimetableVersionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TimetableVersionDraftControllerCreate200Response,
-              ),
-            ) as TimetableVersionDraftControllerCreate200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TimetableVersionDraftControllerCreate200Response,
+                  ),
+                )
+                as TimetableVersionDraftControllerCreate200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -295,11 +297,12 @@ class TimetableVersionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TimetableVersionDraftControllerCreate200Response,
-              ),
-            ) as TimetableVersionDraftControllerCreate200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TimetableVersionDraftControllerCreate200Response,
+                  ),
+                )
+                as TimetableVersionDraftControllerCreate200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -379,11 +382,12 @@ class TimetableVersionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TimetableVersionDraftControllerCreate200Response,
-              ),
-            ) as TimetableVersionDraftControllerCreate200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TimetableVersionDraftControllerCreate200Response,
+                  ),
+                )
+                as TimetableVersionDraftControllerCreate200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -484,11 +488,12 @@ class TimetableVersionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TimetableVersionExceptionControllerRecord201Response,
-              ),
-            ) as TimetableVersionExceptionControllerRecord201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TimetableVersionExceptionControllerRecord201Response,
+                  ),
+                )
+                as TimetableVersionExceptionControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -588,11 +593,12 @@ class TimetableVersionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TimetableVersionListControllerExceptions200Response,
-              ),
-            ) as TimetableVersionListControllerExceptions200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TimetableVersionListControllerExceptions200Response,
+                  ),
+                )
+                as TimetableVersionListControllerExceptions200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -701,11 +707,12 @@ class TimetableVersionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TimetableVersionListControllerList200Response,
-              ),
-            ) as TimetableVersionListControllerList200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TimetableVersionListControllerList200Response,
+                  ),
+                )
+                as TimetableVersionListControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -799,11 +806,12 @@ class TimetableVersionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TimetableVersionPolicyControllerCreate200Response,
-              ),
-            ) as TimetableVersionPolicyControllerCreate200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TimetableVersionPolicyControllerCreate200Response,
+                  ),
+                )
+                as TimetableVersionPolicyControllerCreate200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -876,11 +884,12 @@ class TimetableVersionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TimetableVersionPolicyControllerCurrent200Response,
-              ),
-            ) as TimetableVersionPolicyControllerCurrent200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TimetableVersionPolicyControllerCurrent200Response,
+                  ),
+                )
+                as TimetableVersionPolicyControllerCurrent200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -980,11 +989,12 @@ class TimetableVersionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TimetableVersionPublishControllerDeliveries200Response,
-              ),
-            ) as TimetableVersionPublishControllerDeliveries200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TimetableVersionPublishControllerDeliveries200Response,
+                  ),
+                )
+                as TimetableVersionPublishControllerDeliveries200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1085,11 +1095,12 @@ class TimetableVersionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TimetableVersionPublishControllerPublish200Response,
-              ),
-            ) as TimetableVersionPublishControllerPublish200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TimetableVersionPublishControllerPublish200Response,
+                  ),
+                )
+                as TimetableVersionPublishControllerPublish200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1214,11 +1225,12 @@ class TimetableVersionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TimetableVersionViewControllerCurrent200Response,
-              ),
-            ) as TimetableVersionViewControllerCurrent200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TimetableVersionViewControllerCurrent200Response,
+                  ),
+                )
+                as TimetableVersionViewControllerCurrent200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1314,11 +1326,12 @@ class TimetableVersionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TimetableVersionViewControllerProjectStudent200Response,
-              ),
-            ) as TimetableVersionViewControllerProjectStudent200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TimetableVersionViewControllerProjectStudent200Response,
+                  ),
+                )
+                as TimetableVersionViewControllerProjectStudent200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1408,11 +1421,12 @@ class TimetableVersionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TimetableVersionViewControllerUtilizationReport200Response,
-              ),
-            ) as TimetableVersionViewControllerUtilizationReport200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TimetableVersionViewControllerUtilizationReport200Response,
+                  ),
+                )
+                as TimetableVersionViewControllerUtilizationReport200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1513,11 +1527,12 @@ class TimetableVersionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TimetableVersionWithdrawControllerWithdraw201Response,
-              ),
-            ) as TimetableVersionWithdrawControllerWithdraw201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TimetableVersionWithdrawControllerWithdraw201Response,
+                  ),
+                )
+                as TimetableVersionWithdrawControllerWithdraw201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

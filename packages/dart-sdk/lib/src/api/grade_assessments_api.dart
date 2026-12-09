@@ -100,11 +100,12 @@ class GradeAssessmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AssessmentsListControllerGetGrades200Response,
-              ),
-            ) as AssessmentsListControllerGetGrades200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AssessmentsListControllerGetGrades200Response,
+                  ),
+                )
+                as AssessmentsListControllerGetGrades200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -334,11 +335,12 @@ class GradeAssessmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AssessmentsListControllerWorkflow200Response,
-              ),
-            ) as AssessmentsListControllerWorkflow200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AssessmentsListControllerWorkflow200Response,
+                  ),
+                )
+                as AssessmentsListControllerWorkflow200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -566,11 +568,12 @@ class GradeAssessmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                GradesAssessmentsControllerFindAll200Response,
-              ),
-            ) as GradesAssessmentsControllerFindAll200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    GradesAssessmentsControllerFindAll200Response,
+                  ),
+                )
+                as GradesAssessmentsControllerFindAll200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

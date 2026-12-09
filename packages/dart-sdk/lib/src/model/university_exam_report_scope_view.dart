@@ -96,19 +96,23 @@ class _$UniversityExamReportScopeViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'tenant_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.tenantId = valueDes;
           break;
         case r'level':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              UniversityExamReportScopeViewLevelEnum,
-            ),
-          ) as UniversityExamReportScopeViewLevelEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      UniversityExamReportScopeViewLevelEnum,
+                    ),
+                  )
+                  as UniversityExamReportScopeViewLevelEnum;
           result.level = valueDes;
           break;
         default:

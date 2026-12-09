@@ -129,45 +129,55 @@ class _$CommModerationRemedyResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'kind':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              CommModerationRemedyResultDtoKindEnum,
-            ),
-          ) as CommModerationRemedyResultDtoKindEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CommModerationRemedyResultDtoKindEnum,
+                    ),
+                  )
+                  as CommModerationRemedyResultDtoKindEnum;
           result.kind = valueDes;
           break;
         case r'target_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.targetRef = valueDes;
           break;
         case r'purpose':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              CommModerationRemedyResultDtoPurposeEnum,
-            ),
-          ) as CommModerationRemedyResultDtoPurposeEnum?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      CommModerationRemedyResultDtoPurposeEnum,
+                    ),
+                  )
+                  as CommModerationRemedyResultDtoPurposeEnum?;
           if (valueDes == null) continue;
           result.purpose = valueDes;
           break;
         case r'result':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              CommModerationRemedyResultDtoResultEnum,
-            ),
-          ) as CommModerationRemedyResultDtoResultEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CommModerationRemedyResultDtoResultEnum,
+                    ),
+                  )
+                  as CommModerationRemedyResultDtoResultEnum;
           result.result = valueDes;
           break;
         case r'checked_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.checkedAt = valueDes;
           break;
         default:

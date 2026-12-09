@@ -128,11 +128,12 @@ class AdmissionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AdmissionsAppealControllerFileAppeal201Response,
-              ),
-            ) as AdmissionsAppealControllerFileAppeal201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AdmissionsAppealControllerFileAppeal201Response,
+                  ),
+                )
+                as AdmissionsAppealControllerFileAppeal201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -233,11 +234,12 @@ class AdmissionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AdmissionsAppealControllerFileAppeal201Response,
-              ),
-            ) as AdmissionsAppealControllerFileAppeal201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AdmissionsAppealControllerFileAppeal201Response,
+                  ),
+                )
+                as AdmissionsAppealControllerFileAppeal201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -328,11 +330,12 @@ class AdmissionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AdmissionsApplicationReadControllerGet200Response,
-              ),
-            ) as AdmissionsApplicationReadControllerGet200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AdmissionsApplicationReadControllerGet200Response,
+                  ),
+                )
+                as AdmissionsApplicationReadControllerGet200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -440,11 +443,12 @@ class AdmissionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AdmissionsApplicationReadControllerList200Response,
-              ),
-            ) as AdmissionsApplicationReadControllerList200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AdmissionsApplicationReadControllerList200Response,
+                  ),
+                )
+                as AdmissionsApplicationReadControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -540,11 +544,12 @@ class AdmissionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AdmissionsApplicationReadControllerReviewPacket200Response,
-              ),
-            ) as AdmissionsApplicationReadControllerReviewPacket200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AdmissionsApplicationReadControllerReviewPacket200Response,
+                  ),
+                )
+                as AdmissionsApplicationReadControllerReviewPacket200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -650,11 +655,12 @@ class AdmissionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AdmissionsCapacityControllerReserve201Response,
-              ),
-            ) as AdmissionsCapacityControllerReserve201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AdmissionsCapacityControllerReserve201Response,
+                  ),
+                )
+                as AdmissionsCapacityControllerReserve201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -760,11 +766,12 @@ class AdmissionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AdmissionsCorrectionControllerCorrectApplication201Response,
-              ),
-            ) as AdmissionsCorrectionControllerCorrectApplication201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AdmissionsCorrectionControllerCorrectApplication201Response,
+                  ),
+                )
+                as AdmissionsCorrectionControllerCorrectApplication201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -867,11 +874,12 @@ class AdmissionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AdmissionsDecisionControllerRecordDecision201Response,
-              ),
-            ) as AdmissionsDecisionControllerRecordDecision201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AdmissionsDecisionControllerRecordDecision201Response,
+                  ),
+                )
+                as AdmissionsDecisionControllerRecordDecision201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -977,11 +985,12 @@ class AdmissionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AdmissionsEvidenceControllerRequestEvidence201Response,
-              ),
-            ) as AdmissionsEvidenceControllerRequestEvidence201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AdmissionsEvidenceControllerRequestEvidence201Response,
+                  ),
+                )
+                as AdmissionsEvidenceControllerRequestEvidence201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1106,11 +1115,12 @@ class AdmissionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AdmissionsEvidenceItemControllerConfirmReceipt200Response,
-              ),
-            ) as AdmissionsEvidenceItemControllerConfirmReceipt200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AdmissionsEvidenceItemControllerConfirmReceipt200Response,
+                  ),
+                )
+                as AdmissionsEvidenceItemControllerConfirmReceipt200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1163,27 +1173,28 @@ class AdmissionsApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/api/v1/admissions/applications/{id}/evidence-requests/{requestId}/items'
-        .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        )
-        .replaceAll(
-          '{'
-          r'requestId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            requestId,
-            const FullType(String),
-          ).toString(),
-        );
+    final _path =
+        r'/api/v1/admissions/applications/{id}/evidence-requests/{requestId}/items'
+            .replaceAll(
+              '{'
+              r'id'
+              '}',
+              encodeQueryParameter(
+                _serializers,
+                id,
+                const FullType(String),
+              ).toString(),
+            )
+            .replaceAll(
+              '{'
+              r'requestId'
+              '}',
+              encodeQueryParameter(
+                _serializers,
+                requestId,
+                const FullType(String),
+              ).toString(),
+            );
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -1233,11 +1244,12 @@ class AdmissionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AdmissionsEvidenceItemControllerReserve201Response,
-              ),
-            ) as AdmissionsEvidenceItemControllerReserve201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AdmissionsEvidenceItemControllerReserve201Response,
+                  ),
+                )
+                as AdmissionsEvidenceItemControllerReserve201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1290,27 +1302,28 @@ class AdmissionsApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/api/v1/admissions/applications/{id}/evidence-items/{itemId}/verifications'
-        .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        )
-        .replaceAll(
-          '{'
-          r'itemId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            itemId,
-            const FullType(String),
-          ).toString(),
-        );
+    final _path =
+        r'/api/v1/admissions/applications/{id}/evidence-items/{itemId}/verifications'
+            .replaceAll(
+              '{'
+              r'id'
+              '}',
+              encodeQueryParameter(
+                _serializers,
+                id,
+                const FullType(String),
+              ).toString(),
+            )
+            .replaceAll(
+              '{'
+              r'itemId'
+              '}',
+              encodeQueryParameter(
+                _serializers,
+                itemId,
+                const FullType(String),
+              ).toString(),
+            );
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -1360,11 +1373,12 @@ class AdmissionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AdmissionsEvidenceItemControllerVerify201Response,
-              ),
-            ) as AdmissionsEvidenceItemControllerVerify201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AdmissionsEvidenceItemControllerVerify201Response,
+                  ),
+                )
+                as AdmissionsEvidenceItemControllerVerify201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1465,11 +1479,12 @@ class AdmissionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AdmissionsLeadControllerConvert201Response,
-              ),
-            ) as AdmissionsLeadControllerConvert201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AdmissionsLeadControllerConvert201Response,
+                  ),
+                )
+                as AdmissionsLeadControllerConvert201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1577,11 +1592,12 @@ class AdmissionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AdmissionsLeadControllerList200Response,
-              ),
-            ) as AdmissionsLeadControllerList200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AdmissionsLeadControllerList200Response,
+                  ),
+                )
+                as AdmissionsLeadControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1682,11 +1698,12 @@ class AdmissionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AdmissionsLeadControllerRecordFollowUp201Response,
-              ),
-            ) as AdmissionsLeadControllerRecordFollowUp201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AdmissionsLeadControllerRecordFollowUp201Response,
+                  ),
+                )
+                as AdmissionsLeadControllerRecordFollowUp201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1793,11 +1810,12 @@ class AdmissionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AdmissionsLeadHistoryControllerHistory200Response,
-              ),
-            ) as AdmissionsLeadHistoryControllerHistory200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AdmissionsLeadHistoryControllerHistory200Response,
+                  ),
+                )
+                as AdmissionsLeadHistoryControllerHistory200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1886,11 +1904,12 @@ class AdmissionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AdmissionsLeadPublicControllerSubmit202Response,
-              ),
-            ) as AdmissionsLeadPublicControllerSubmit202Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AdmissionsLeadPublicControllerSubmit202Response,
+                  ),
+                )
+                as AdmissionsLeadPublicControllerSubmit202Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1988,11 +2007,12 @@ class AdmissionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AdmissionsOfferControllerIssueOffer201Response,
-              ),
-            ) as AdmissionsOfferControllerIssueOffer201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AdmissionsOfferControllerIssueOffer201Response,
+                  ),
+                )
+                as AdmissionsOfferControllerIssueOffer201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2098,11 +2118,12 @@ class AdmissionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AdmissionsOfferResponseControllerRespond201Response,
-              ),
-            ) as AdmissionsOfferResponseControllerRespond201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AdmissionsOfferResponseControllerRespond201Response,
+                  ),
+                )
+                as AdmissionsOfferResponseControllerRespond201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2200,11 +2221,12 @@ class AdmissionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AdmissionsReviewControllerRecordReview201Response,
-              ),
-            ) as AdmissionsReviewControllerRecordReview201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AdmissionsReviewControllerRecordReview201Response,
+                  ),
+                )
+                as AdmissionsReviewControllerRecordReview201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2310,11 +2332,12 @@ class AdmissionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AdmissionsWithdrawalControllerWithdraw201Response,
-              ),
-            ) as AdmissionsWithdrawalControllerWithdraw201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AdmissionsWithdrawalControllerWithdraw201Response,
+                  ),
+                )
+                as AdmissionsWithdrawalControllerWithdraw201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

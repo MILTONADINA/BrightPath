@@ -96,17 +96,21 @@ class _$AssetCustodyHandoverResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'handover':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(AssetCustodyHandoverRowDto),
-          ) as AssetCustodyHandoverRowDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(AssetCustodyHandoverRowDto),
+                  )
+                  as AssetCustodyHandoverRowDto;
           result.handover.replace(valueDes);
           break;
         case r'replayed':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.replayed = valueDes;
           break;
         default:

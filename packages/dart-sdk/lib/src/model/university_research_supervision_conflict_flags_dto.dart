@@ -89,10 +89,12 @@ class _$UniversityResearchSupervisionConflictFlagsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'declared_with_student':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.declaredWithStudent = valueDes;
           break;
         default:

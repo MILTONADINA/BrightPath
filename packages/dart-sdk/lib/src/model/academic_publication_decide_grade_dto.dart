@@ -117,33 +117,41 @@ class _$AcademicPublicationDecideGradeDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'decision':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AcademicPublicationDecideGradeDtoDecisionEnum,
-            ),
-          ) as AcademicPublicationDecideGradeDtoDecisionEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AcademicPublicationDecideGradeDtoDecisionEnum,
+                    ),
+                  )
+                  as AcademicPublicationDecideGradeDtoDecisionEnum;
           result.decision = valueDes;
           break;
         case r'reason':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.reason = valueDes;
           break;
         case r'conflict_declared':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.conflictDeclared = valueDes;
           break;
         default:

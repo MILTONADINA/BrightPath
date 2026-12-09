@@ -86,10 +86,14 @@ class _$TimetableVersionViewLabelsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'dst_transition_dates':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.dstTransitionDates.replace(valueDes);
           break;
         default:

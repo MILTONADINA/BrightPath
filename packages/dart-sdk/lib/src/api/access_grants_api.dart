@@ -95,11 +95,12 @@ class AccessGrantsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                PrincipalCapabilitiesControllerDelegable200Response,
-              ),
-            ) as PrincipalCapabilitiesControllerDelegable200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PrincipalCapabilitiesControllerDelegable200Response,
+                  ),
+                )
+                as PrincipalCapabilitiesControllerDelegable200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -179,11 +180,12 @@ class AccessGrantsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                PrincipalCapabilitiesControllerDeliveries200Response,
-              ),
-            ) as PrincipalCapabilitiesControllerDeliveries200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PrincipalCapabilitiesControllerDeliveries200Response,
+                  ),
+                )
+                as PrincipalCapabilitiesControllerDeliveries200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -278,11 +280,12 @@ class AccessGrantsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                PrincipalCapabilitiesControllerIssue201Response,
-              ),
-            ) as PrincipalCapabilitiesControllerIssue201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PrincipalCapabilitiesControllerIssue201Response,
+                  ),
+                )
+                as PrincipalCapabilitiesControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -390,11 +393,12 @@ class AccessGrantsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                PrincipalCapabilitiesControllerList200Response,
-              ),
-            ) as PrincipalCapabilitiesControllerList200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PrincipalCapabilitiesControllerList200Response,
+                  ),
+                )
+                as PrincipalCapabilitiesControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -496,11 +500,12 @@ class AccessGrantsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                PrincipalCapabilitiesControllerRevoke201Response,
-              ),
-            ) as PrincipalCapabilitiesControllerRevoke201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PrincipalCapabilitiesControllerRevoke201Response,
+                  ),
+                )
+                as PrincipalCapabilitiesControllerRevoke201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -602,11 +607,12 @@ class AccessGrantsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                PrincipalCapabilitiesControllerRevoke201Response,
-              ),
-            ) as PrincipalCapabilitiesControllerRevoke201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PrincipalCapabilitiesControllerRevoke201Response,
+                  ),
+                )
+                as PrincipalCapabilitiesControllerRevoke201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -708,11 +714,12 @@ class AccessGrantsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                PrincipalCapabilitiesControllerRevoke201Response,
-              ),
-            ) as PrincipalCapabilitiesControllerRevoke201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PrincipalCapabilitiesControllerRevoke201Response,
+                  ),
+                )
+                as PrincipalCapabilitiesControllerRevoke201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

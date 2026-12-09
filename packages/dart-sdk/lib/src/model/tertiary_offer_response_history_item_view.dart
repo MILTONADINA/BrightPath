@@ -116,33 +116,41 @@ class _$TertiaryOfferResponseHistoryItemViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.id = valueDes;
           break;
         case r'decision_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.decisionId = valueDes;
           break;
         case r'response':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              TertiaryOfferResponseHistoryItemViewResponseEnum,
-            ),
-          ) as TertiaryOfferResponseHistoryItemViewResponseEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TertiaryOfferResponseHistoryItemViewResponseEnum,
+                    ),
+                  )
+                  as TertiaryOfferResponseHistoryItemViewResponseEnum;
           result.response = valueDes;
           break;
         case r'responded_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.respondedAt = valueDes;
           break;
         default:

@@ -146,58 +146,69 @@ class _$IdentityContactChangeViewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.id = valueDes;
           break;
         case r'state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              IdentityContactChangeViewDtoStateEnum,
-            ),
-          ) as IdentityContactChangeViewDtoStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      IdentityContactChangeViewDtoStateEnum,
+                    ),
+                  )
+                  as IdentityContactChangeViewDtoStateEnum;
           result.state = valueDes;
           break;
         case r'channel':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              IdentityContactChangeViewDtoChannelEnum,
-            ),
-          ) as IdentityContactChangeViewDtoChannelEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      IdentityContactChangeViewDtoChannelEnum,
+                    ),
+                  )
+                  as IdentityContactChangeViewDtoChannelEnum;
           result.channel = valueDes;
           break;
         case r'old_proof_method':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              IdentityContactChangeViewDtoOldProofMethodEnum,
-            ),
-          ) as IdentityContactChangeViewDtoOldProofMethodEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      IdentityContactChangeViewDtoOldProofMethodEnum,
+                    ),
+                  )
+                  as IdentityContactChangeViewDtoOldProofMethodEnum;
           result.oldProofMethod = valueDes;
           break;
         case r'awaiting_second_administrator':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.awaitingSecondAdministrator = valueDes;
           break;
         case r'expires_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.expiresAt = valueDes;
           break;
         case r'version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.version = valueDes;
           break;
         default:

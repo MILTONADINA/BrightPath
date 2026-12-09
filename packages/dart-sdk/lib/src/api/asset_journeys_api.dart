@@ -131,11 +131,12 @@ class AssetJourneysApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AssetJourneyAcquisitionControllerActivateClass201Response,
-              ),
-            ) as AssetJourneyAcquisitionControllerActivateClass201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AssetJourneyAcquisitionControllerActivateClass201Response,
+                  ),
+                )
+                as AssetJourneyAcquisitionControllerActivateClass201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -246,11 +247,12 @@ class AssetJourneysApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AssetJourneyAcquisitionControllerCommit201Response,
-              ),
-            ) as AssetJourneyAcquisitionControllerCommit201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AssetJourneyAcquisitionControllerCommit201Response,
+                  ),
+                )
+                as AssetJourneyAcquisitionControllerCommit201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -350,11 +352,12 @@ class AssetJourneysApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AssetJourneyAcquisitionControllerListAdvisories200Response,
-              ),
-            ) as AssetJourneyAcquisitionControllerListAdvisories200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AssetJourneyAcquisitionControllerListAdvisories200Response,
+                  ),
+                )
+                as AssetJourneyAcquisitionControllerListAdvisories200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -453,11 +456,12 @@ class AssetJourneysApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AssetJourneyAcquisitionControllerReceive201Response,
-              ),
-            ) as AssetJourneyAcquisitionControllerReceive201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AssetJourneyAcquisitionControllerReceive201Response,
+                  ),
+                )
+                as AssetJourneyAcquisitionControllerReceive201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -563,11 +567,12 @@ class AssetJourneysApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AssetJourneyCustodyControllerAcknowledge201Response,
-              ),
-            ) as AssetJourneyCustodyControllerAcknowledge201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AssetJourneyCustodyControllerAcknowledge201Response,
+                  ),
+                )
+                as AssetJourneyCustodyControllerAcknowledge201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -666,11 +671,12 @@ class AssetJourneysApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AssetJourneyCustodyControllerHandover201Response,
-              ),
-            ) as AssetJourneyCustodyControllerHandover201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AssetJourneyCustodyControllerHandover201Response,
+                  ),
+                )
+                as AssetJourneyCustodyControllerHandover201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -776,11 +782,12 @@ class AssetJourneysApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AssetJourneyCustodyControllerReserve201Response,
-              ),
-            ) as AssetJourneyCustodyControllerReserve201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AssetJourneyCustodyControllerReserve201Response,
+                  ),
+                )
+                as AssetJourneyCustodyControllerReserve201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -886,11 +893,12 @@ class AssetJourneysApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AssetJourneyCustodyControllerTransition201Response,
-              ),
-            ) as AssetJourneyCustodyControllerTransition201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AssetJourneyCustodyControllerTransition201Response,
+                  ),
+                )
+                as AssetJourneyCustodyControllerTransition201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -996,11 +1004,12 @@ class AssetJourneysApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AssetJourneyDisposalControllerApprove201Response,
-              ),
-            ) as AssetJourneyDisposalControllerApprove201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AssetJourneyDisposalControllerApprove201Response,
+                  ),
+                )
+                as AssetJourneyDisposalControllerApprove201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1106,11 +1115,12 @@ class AssetJourneysApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AssetJourneyDisposalControllerComplete201Response,
-              ),
-            ) as AssetJourneyDisposalControllerComplete201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AssetJourneyDisposalControllerComplete201Response,
+                  ),
+                )
+                as AssetJourneyDisposalControllerComplete201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1217,11 +1227,12 @@ class AssetJourneysApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AssetJourneyDisposalControllerReverse201Response,
-              ),
-            ) as AssetJourneyDisposalControllerReverse201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AssetJourneyDisposalControllerReverse201Response,
+                  ),
+                )
+                as AssetJourneyDisposalControllerReverse201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1320,11 +1331,12 @@ class AssetJourneysApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AssetJourneyDisposalControllerRequest201Response,
-              ),
-            ) as AssetJourneyDisposalControllerRequest201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AssetJourneyDisposalControllerRequest201Response,
+                  ),
+                )
+                as AssetJourneyDisposalControllerRequest201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1430,11 +1442,12 @@ class AssetJourneysApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AssetJourneyDisposalControllerReverse201Response,
-              ),
-            ) as AssetJourneyDisposalControllerReverse201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AssetJourneyDisposalControllerReverse201Response,
+                  ),
+                )
+                as AssetJourneyDisposalControllerReverse201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1540,11 +1553,12 @@ class AssetJourneysApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AssetJourneyMaintenanceControllerAccept201Response,
-              ),
-            ) as AssetJourneyMaintenanceControllerAccept201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AssetJourneyMaintenanceControllerAccept201Response,
+                  ),
+                )
+                as AssetJourneyMaintenanceControllerAccept201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1643,11 +1657,12 @@ class AssetJourneysApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AssetJourneyMaintenanceControllerIssue201Response,
-              ),
-            ) as AssetJourneyMaintenanceControllerIssue201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AssetJourneyMaintenanceControllerIssue201Response,
+                  ),
+                )
+                as AssetJourneyMaintenanceControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1746,11 +1761,12 @@ class AssetJourneysApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AssetJourneyMaintenanceControllerReportFault201Response,
-              ),
-            ) as AssetJourneyMaintenanceControllerReportFault201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AssetJourneyMaintenanceControllerReportFault201Response,
+                  ),
+                )
+                as AssetJourneyMaintenanceControllerReportFault201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1883,11 +1899,12 @@ class AssetJourneysApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AssetJourneyReportsControllerCustody200Response,
-              ),
-            ) as AssetJourneyReportsControllerCustody200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AssetJourneyReportsControllerCustody200Response,
+                  ),
+                )
+                as AssetJourneyReportsControllerCustody200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2020,11 +2037,12 @@ class AssetJourneysApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AssetJourneyReportsControllerMaintenance200Response,
-              ),
-            ) as AssetJourneyReportsControllerMaintenance200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AssetJourneyReportsControllerMaintenance200Response,
+                  ),
+                )
+                as AssetJourneyReportsControllerMaintenance200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2157,11 +2175,12 @@ class AssetJourneysApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AssetJourneyReportsControllerMissing200Response,
-              ),
-            ) as AssetJourneyReportsControllerMissing200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AssetJourneyReportsControllerMissing200Response,
+                  ),
+                )
+                as AssetJourneyReportsControllerMissing200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2294,11 +2313,12 @@ class AssetJourneysApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AssetJourneyReportsControllerRegister200Response,
-              ),
-            ) as AssetJourneyReportsControllerRegister200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AssetJourneyReportsControllerRegister200Response,
+                  ),
+                )
+                as AssetJourneyReportsControllerRegister200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2397,11 +2417,12 @@ class AssetJourneysApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AssetJourneyReportsControllerScan201Response,
-              ),
-            ) as AssetJourneyReportsControllerScan201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AssetJourneyReportsControllerScan201Response,
+                  ),
+                )
+                as AssetJourneyReportsControllerScan201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2639,11 +2660,12 @@ class AssetJourneysApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AssetJourneyReportsControllerValuation200Response,
-              ),
-            ) as AssetJourneyReportsControllerValuation200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AssetJourneyReportsControllerValuation200Response,
+                  ),
+                )
+                as AssetJourneyReportsControllerValuation200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

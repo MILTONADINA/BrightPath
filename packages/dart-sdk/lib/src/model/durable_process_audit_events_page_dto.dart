@@ -99,19 +99,25 @@ class _$DurableProcessAuditEventsPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(DurableProcessAuditFactDto),
-            ]),
-          ) as BuiltList<DurableProcessAuditFactDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(DurableProcessAuditFactDto),
+                    ]),
+                  )
+                  as BuiltList<DurableProcessAuditFactDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DurableProcessAuditEventsMetaDto),
-          ) as DurableProcessAuditEventsMetaDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      DurableProcessAuditEventsMetaDto,
+                    ),
+                  )
+                  as DurableProcessAuditEventsMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

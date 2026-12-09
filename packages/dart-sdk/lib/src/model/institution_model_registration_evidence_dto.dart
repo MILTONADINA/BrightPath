@@ -130,40 +130,50 @@ class _$InstitutionModelRegistrationEvidenceDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'checklist_item_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.checklistItemId = valueDes;
           break;
         case r'evidence_source':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              InstitutionModelRegistrationEvidenceDtoEvidenceSourceEnum,
-            ),
-          ) as InstitutionModelRegistrationEvidenceDtoEvidenceSourceEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      InstitutionModelRegistrationEvidenceDtoEvidenceSourceEnum,
+                    ),
+                  )
+                  as InstitutionModelRegistrationEvidenceDtoEvidenceSourceEnum;
           result.evidenceSource = valueDes;
           break;
         case r'evidence_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.evidenceRef = valueDes;
           break;
         case r'supersedes_binding_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.supersedesBindingId = valueDes;
           break;

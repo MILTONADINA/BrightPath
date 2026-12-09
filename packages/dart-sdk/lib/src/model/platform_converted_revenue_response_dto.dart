@@ -127,40 +127,52 @@ class _$PlatformConvertedRevenueResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'revenue':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.revenue = valueDes;
           break;
         case r'currency':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.currency = valueDes;
           break;
         case r'byCurrency':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PlatformCurrencyBucketResponseDto),
-            ]),
-          ) as BuiltList<PlatformCurrencyBucketResponseDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(PlatformCurrencyBucketResponseDto),
+                    ]),
+                  )
+                  as BuiltList<PlatformCurrencyBucketResponseDto>;
           result.byCurrency.replace(valueDes);
           break;
         case r'mixedCurrency':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.mixedCurrency = valueDes;
           break;
         case r'unconvertedCurrencies':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.unconvertedCurrencies.replace(valueDes);
           break;
         default:

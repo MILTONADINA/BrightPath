@@ -100,24 +100,30 @@ class _$EmploymentTransferEffectDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'employingSchoolChanged':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.employingSchoolChanged = valueDes;
           break;
         case r'termsChanged':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.termsChanged = valueDes;
           break;
         case r'compensationChanged':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.compensationChanged = valueDes;
           break;
         default:

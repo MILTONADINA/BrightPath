@@ -9,7 +9,6 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'dart:typed_data';
-
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/privacy_appeal_rights_case_dto.dart';
 import 'package:brightpath_api/src/model/privacy_append_correction_dto.dart';
@@ -113,11 +112,12 @@ class PrivacyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ProcessingRestrictionsControllerApply201Response,
-              ),
-            ) as ProcessingRestrictionsControllerApply201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ProcessingRestrictionsControllerApply201Response,
+                  ),
+                )
+                as ProcessingRestrictionsControllerApply201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -206,11 +206,12 @@ class PrivacyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ProcessingRestrictionsControllerCheck200Response,
-              ),
-            ) as ProcessingRestrictionsControllerCheck200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ProcessingRestrictionsControllerCheck200Response,
+                  ),
+                )
+                as ProcessingRestrictionsControllerCheck200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -311,11 +312,12 @@ class PrivacyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ProcessingRestrictionsControllerApply201Response,
-              ),
-            ) as ProcessingRestrictionsControllerApply201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ProcessingRestrictionsControllerApply201Response,
+                  ),
+                )
+                as ProcessingRestrictionsControllerApply201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -419,11 +421,12 @@ class PrivacyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ProcessingRestrictionsControllerList200Response,
-              ),
-            ) as ProcessingRestrictionsControllerList200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ProcessingRestrictionsControllerList200Response,
+                  ),
+                )
+                as ProcessingRestrictionsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -526,11 +529,12 @@ class PrivacyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RightsCaseExportControllerIssue201Response,
-              ),
-            ) as RightsCaseExportControllerIssue201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RightsCaseExportControllerIssue201Response,
+                  ),
+                )
+                as RightsCaseExportControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -631,11 +635,12 @@ class PrivacyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RightsCaseExportControllerPrepare200Response,
-              ),
-            ) as RightsCaseExportControllerPrepare200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RightsCaseExportControllerPrepare200Response,
+                  ),
+                )
+                as RightsCaseExportControllerPrepare200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -822,11 +827,12 @@ class PrivacyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RightsCaseFulfilmentControllerAppendCorrection201Response,
-              ),
-            ) as RightsCaseFulfilmentControllerAppendCorrection201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RightsCaseFulfilmentControllerAppendCorrection201Response,
+                  ),
+                )
+                as RightsCaseFulfilmentControllerAppendCorrection201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -927,11 +933,12 @@ class PrivacyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RightsCaseFulfilmentControllerClose200Response,
-              ),
-            ) as RightsCaseFulfilmentControllerClose200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RightsCaseFulfilmentControllerClose200Response,
+                  ),
+                )
+                as RightsCaseFulfilmentControllerClose200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1050,11 +1057,12 @@ class PrivacyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RightsCaseFulfilmentControllerRecordAttempt200Response,
-              ),
-            ) as RightsCaseFulfilmentControllerRecordAttempt200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RightsCaseFulfilmentControllerRecordAttempt200Response,
+                  ),
+                )
+                as RightsCaseFulfilmentControllerRecordAttempt200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1155,11 +1163,12 @@ class PrivacyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RightsCasesControllerVerify200Response,
-              ),
-            ) as RightsCasesControllerVerify200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RightsCasesControllerVerify200Response,
+                  ),
+                )
+                as RightsCasesControllerVerify200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1260,11 +1269,12 @@ class PrivacyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RightsCasesControllerVerify200Response,
-              ),
-            ) as RightsCasesControllerVerify200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RightsCasesControllerVerify200Response,
+                  ),
+                )
+                as RightsCasesControllerVerify200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1368,11 +1378,12 @@ class PrivacyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RightsCasesControllerList200Response,
-              ),
-            ) as RightsCasesControllerList200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RightsCasesControllerList200Response,
+                  ),
+                )
+                as RightsCasesControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1473,11 +1484,12 @@ class PrivacyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RightsCasesControllerVerify200Response,
-              ),
-            ) as RightsCasesControllerVerify200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RightsCasesControllerVerify200Response,
+                  ),
+                )
+                as RightsCasesControllerVerify200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1545,11 +1557,12 @@ class PrivacyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TelemetrySignalHealthControllerGetHealth200Response,
-              ),
-            ) as TelemetrySignalHealthControllerGetHealth200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TelemetrySignalHealthControllerGetHealth200Response,
+                  ),
+                )
+                as TelemetrySignalHealthControllerGetHealth200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

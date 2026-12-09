@@ -112,28 +112,34 @@ class _$AlumniOutcomesJourneyPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AlumniOutcomesJourneyRowDto),
-            ]),
-          ) as BuiltList<AlumniOutcomesJourneyRowDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(AlumniOutcomesJourneyRowDto),
+                    ]),
+                  )
+                  as BuiltList<AlumniOutcomesJourneyRowDto>;
           result.data.replace(valueDes);
           break;
         case r'claims_on_page':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AlumniOutcomesClaimDecisionDto),
-            ]),
-          ) as BuiltList<AlumniOutcomesClaimDecisionDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(AlumniOutcomesClaimDecisionDto),
+                    ]),
+                  )
+                  as BuiltList<AlumniOutcomesClaimDecisionDto>;
           result.claimsOnPage.replace(valueDes);
           break;
         case r'next_cursor':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;

@@ -95,17 +95,23 @@ class _$StaffPayrollApprovalResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'approval':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(StaffPayrollApprovalRecordDto),
-          ) as StaffPayrollApprovalRecordDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      StaffPayrollApprovalRecordDto,
+                    ),
+                  )
+                  as StaffPayrollApprovalRecordDto;
           result.approval.replace(valueDes);
           break;
         case r'replay':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.replay = valueDes;
           break;
         default:

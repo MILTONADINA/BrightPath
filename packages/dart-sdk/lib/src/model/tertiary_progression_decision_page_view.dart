@@ -111,27 +111,35 @@ class _$TertiaryProgressionDecisionPageViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryProgressionDecisionItemView),
-            ]),
-          ) as BuiltList<TertiaryProgressionDecisionItemView>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(TertiaryProgressionDecisionItemView),
+                    ]),
+                  )
+                  as BuiltList<TertiaryProgressionDecisionItemView>;
           result.data.replace(valueDes);
           break;
         case r'next_cursor':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;
         case r'actions':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(TertiaryProgressionActionsView),
-          ) as TertiaryProgressionActionsView;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TertiaryProgressionActionsView,
+                    ),
+                  )
+                  as TertiaryProgressionActionsView;
           result.actions.replace(valueDes);
           break;
         default:

@@ -82,10 +82,12 @@ class _$ProgramEnrollmentProgramDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'program_name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.programName = valueDes;
           break;
         default:

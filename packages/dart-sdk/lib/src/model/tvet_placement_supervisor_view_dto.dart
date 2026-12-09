@@ -126,40 +126,46 @@ class _$TvetPlacementSupervisorViewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'placement':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(TvetPlacementSupervisorPlacementDto),
-          ) as TvetPlacementSupervisorPlacementDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TvetPlacementSupervisorPlacementDto,
+                    ),
+                  )
+                  as TvetPlacementSupervisorPlacementDto;
           result.placement.replace(valueDes);
           break;
         case r'entries':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TvetPlacementSupervisorEntryDto),
-            ]),
-          ) as BuiltList<TvetPlacementSupervisorEntryDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(TvetPlacementSupervisorEntryDto),
+                    ]),
+                  )
+                  as BuiltList<TvetPlacementSupervisorEntryDto>;
           result.entries.replace(valueDes);
           break;
         case r'page':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.page = valueDes;
           break;
         case r'limit':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.limit = valueDes;
           break;
         case r'has_more':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.hasMore = valueDes;
           break;
         default:

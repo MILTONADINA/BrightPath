@@ -4,7 +4,6 @@
 
 // ignore_for_file: unused_element
 import 'dart:core';
-
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 import 'package:one_of/one_of.dart';
@@ -76,10 +75,9 @@ class _$UpsertSubscriptionPlanDtoFeaturesValueSerializer
     Object? oneOfDataSrc;
     final targetType = const FullType(OneOf, [FullType(bool), FullType(int)]);
     oneOfDataSrc = serialized;
-    result.oneOf = serializers.deserialize(
-      oneOfDataSrc,
-      specifiedType: targetType,
-    ) as OneOf;
+    result.oneOf =
+        serializers.deserialize(oneOfDataSrc, specifiedType: targetType)
+            as OneOf;
     return result.build();
   }
 }

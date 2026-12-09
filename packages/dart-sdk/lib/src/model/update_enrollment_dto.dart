@@ -109,24 +109,32 @@ class _$UpdateEnrollmentDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(UpdateEnrollmentDtoStatusEnum),
-          ) as UpdateEnrollmentDtoStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      UpdateEnrollmentDtoStatusEnum,
+                    ),
+                  )
+                  as UpdateEnrollmentDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'withdrawal_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.withdrawalDate = valueDes;
           break;
         case r'withdrawal_reason':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.withdrawalReason = valueDes;
           break;
         default:

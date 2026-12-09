@@ -96,17 +96,23 @@ class _$AssetAccountingPolicyPublishResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(AssetAccountingPolicyVersionViewDto),
-          ) as AssetAccountingPolicyVersionViewDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AssetAccountingPolicyVersionViewDto,
+                    ),
+                  )
+                  as AssetAccountingPolicyVersionViewDto;
           result.version.replace(valueDes);
           break;
         case r'replayed':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.replayed = valueDes;
           break;
         default:

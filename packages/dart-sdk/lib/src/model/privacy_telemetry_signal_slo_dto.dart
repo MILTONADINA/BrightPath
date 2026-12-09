@@ -110,28 +110,31 @@ class _$PrivacyTelemetrySignalSloDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              PrivacyTelemetrySignalSloDtoStateEnum,
-            ),
-          ) as PrivacyTelemetrySignalSloDtoStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      PrivacyTelemetrySignalSloDtoStateEnum,
+                    ),
+                  )
+                  as PrivacyTelemetrySignalSloDtoStateEnum;
           result.state = valueDes;
           break;
         case r'ratio':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.ratio = valueDes;
           break;
         case r'reason':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              PrivacyTelemetrySignalSloDtoReasonEnum,
-            ),
-          ) as PrivacyTelemetrySignalSloDtoReasonEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      PrivacyTelemetrySignalSloDtoReasonEnum,
+                    ),
+                  )
+                  as PrivacyTelemetrySignalSloDtoReasonEnum;
           result.reason = valueDes;
           break;
         default:

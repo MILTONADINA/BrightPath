@@ -128,45 +128,57 @@ class _$AlumniJcHandoffNoticeDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'posting_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.postingId = valueDes;
           break;
         case r'company':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.company = valueDes;
           break;
         case r'destination_host':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.destinationHost = valueDes;
           break;
         case r'notice':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(AlumniJcHandoffNoticeTextDto),
-          ) as AlumniJcHandoffNoticeTextDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(AlumniJcHandoffNoticeTextDto),
+                  )
+                  as AlumniJcHandoffNoticeTextDto;
           result.notice.replace(valueDes);
           break;
         case r'collects_cv':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.collectsCv = valueDes;
           break;
         case r'tracks_application':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.tracksApplication = valueDes;
           break;
         default:

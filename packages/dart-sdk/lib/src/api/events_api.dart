@@ -90,9 +90,12 @@ class EventsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(EventsControllerList200Response),
-            ) as EventsControllerList200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    EventsControllerList200Response,
+                  ),
+                )
+                as EventsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

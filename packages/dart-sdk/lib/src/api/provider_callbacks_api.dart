@@ -77,11 +77,12 @@ class ProviderCallbacksApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ProviderCallbackControllerReceive200Response,
-              ),
-            ) as ProviderCallbackControllerReceive200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ProviderCallbackControllerReceive200Response,
+                  ),
+                )
+                as ProviderCallbackControllerReceive200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -161,11 +162,12 @@ class ProviderCallbacksApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ProviderCallbackReceiptsControllerGet200Response,
-              ),
-            ) as ProviderCallbackReceiptsControllerGet200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ProviderCallbackReceiptsControllerGet200Response,
+                  ),
+                )
+                as ProviderCallbackReceiptsControllerGet200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -277,11 +279,12 @@ class ProviderCallbacksApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ProviderCallbackReceiptsControllerGet200Response,
-              ),
-            ) as ProviderCallbackReceiptsControllerGet200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ProviderCallbackReceiptsControllerGet200Response,
+                  ),
+                )
+                as ProviderCallbackReceiptsControllerGet200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

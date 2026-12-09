@@ -78,10 +78,14 @@ class _$BulkRiskScoreDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'studentIds':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.studentIds.replace(valueDes);
           break;
         default:

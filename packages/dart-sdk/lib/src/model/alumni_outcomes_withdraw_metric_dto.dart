@@ -118,33 +118,38 @@ class _$AlumniOutcomesWithdrawMetricDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'organization_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.organizationId = valueDes;
           break;
         case r'expected_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.expectedVersion = valueDes;
           break;
         case r'reason_code':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AlumniOutcomesWithdrawMetricDtoReasonCodeEnum,
-            ),
-          ) as AlumniOutcomesWithdrawMetricDtoReasonCodeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AlumniOutcomesWithdrawMetricDtoReasonCodeEnum,
+                    ),
+                  )
+                  as AlumniOutcomesWithdrawMetricDtoReasonCodeEnum;
           result.reasonCode = valueDes;
           break;
         case r'correction_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.correctionRef = valueDes;
           break;
         default:

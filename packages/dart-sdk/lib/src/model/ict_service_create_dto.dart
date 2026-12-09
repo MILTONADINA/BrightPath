@@ -170,73 +170,97 @@ class _$IctServiceCreateDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'approved_reference':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              IctServiceApprovedReferenceDto,
-            ),
-          ) as IctServiceApprovedReferenceDto?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      IctServiceApprovedReferenceDto,
+                    ),
+                  )
+                  as IctServiceApprovedReferenceDto?;
           if (valueDes == null) continue;
           result.approvedReference.replace(valueDes);
           break;
         case r'provider_account_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.providerAccountRef = valueDes;
           break;
         case r'environment':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.environment = valueDes;
           break;
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'organization_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.organizationId = valueDes;
           break;
         case r'name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.name = valueDes;
           break;
         case r'owner_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.ownerId = valueDes;
           break;
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(IctServiceCreateDtoStatusEnum),
-          ) as IctServiceCreateDtoStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      IctServiceCreateDtoStatusEnum,
+                    ),
+                  )
+                  as IctServiceCreateDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'separate_authority_dependencies':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(IctServiceCreateDtoSeparateAuthorityDependenciesEnum),
-            ]),
-          ) as BuiltList<IctServiceCreateDtoSeparateAuthorityDependenciesEnum>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(
+                        IctServiceCreateDtoSeparateAuthorityDependenciesEnum,
+                      ),
+                    ]),
+                  )
+                  as BuiltList<
+                    IctServiceCreateDtoSeparateAuthorityDependenciesEnum
+                  >;
           result.separateAuthorityDependencies.replace(valueDes);
           break;
         default:

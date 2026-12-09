@@ -106,26 +106,32 @@ class _$InstitutionRulesCompetencyDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'code':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.code = valueDes;
           break;
         case r'title':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.title = valueDes;
           break;
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              InstitutionRulesCompetencyDtoStatusEnum,
-            ),
-          ) as InstitutionRulesCompetencyDtoStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      InstitutionRulesCompetencyDtoStatusEnum,
+                    ),
+                  )
+                  as InstitutionRulesCompetencyDtoStatusEnum;
           result.status = valueDes;
           break;
         default:

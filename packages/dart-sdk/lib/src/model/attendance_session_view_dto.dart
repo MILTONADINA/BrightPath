@@ -159,65 +159,87 @@ class _$AttendanceSessionViewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.id = valueDes;
           break;
         case r'date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.date = valueDes;
           break;
         case r'session_type':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.sessionType = valueDes;
           break;
         case r'created_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.createdAt = valueDes;
           break;
         case r'class_sections':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(AttendanceSessionRefDto),
-          ) as AttendanceSessionRefDto?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      AttendanceSessionRefDto,
+                    ),
+                  )
+                  as AttendanceSessionRefDto?;
           if (valueDes == null) continue;
           result.classSections.replace(valueDes);
           break;
         case r'courses':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(AttendanceSessionRefDto),
-          ) as AttendanceSessionRefDto?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      AttendanceSessionRefDto,
+                    ),
+                  )
+                  as AttendanceSessionRefDto?;
           if (valueDes == null) continue;
           result.courses.replace(valueDes);
           break;
         case r'profiles':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(AttendanceSessionMarkerDto),
-          ) as AttendanceSessionMarkerDto?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      AttendanceSessionMarkerDto,
+                    ),
+                  )
+                  as AttendanceSessionMarkerDto?;
           if (valueDes == null) continue;
           result.profiles.replace(valueDes);
           break;
         case r'attendance_records':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AttendanceSessionStatusDto),
-            ]),
-          ) as BuiltList<AttendanceSessionStatusDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(AttendanceSessionStatusDto),
+                    ]),
+                  )
+                  as BuiltList<AttendanceSessionStatusDto>;
           result.attendanceRecords.replace(valueDes);
           break;
         default:

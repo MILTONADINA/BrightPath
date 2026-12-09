@@ -124,38 +124,50 @@ class _$CreateMealPlanDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.date = valueDes;
           break;
         case r'meal_type':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(CreateMealPlanDtoMealTypeEnum),
-          ) as CreateMealPlanDtoMealTypeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CreateMealPlanDtoMealTypeEnum,
+                    ),
+                  )
+                  as CreateMealPlanDtoMealTypeEnum;
           result.mealType = valueDes;
           break;
         case r'main_course':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.mainCourse = valueDes;
           break;
         case r'sides':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.sides = valueDes;
           break;
         case r'dessert':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.dessert = valueDes;
           break;
         default:

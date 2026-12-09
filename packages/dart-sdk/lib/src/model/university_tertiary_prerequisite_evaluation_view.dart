@@ -161,65 +161,72 @@ class _$UniversityTertiaryPrerequisiteEvaluationViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              UniversityTertiaryPrerequisiteEvaluationViewStatusEnum,
-            ),
-          ) as UniversityTertiaryPrerequisiteEvaluationViewStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      UniversityTertiaryPrerequisiteEvaluationViewStatusEnum,
+                    ),
+                  )
+                  as UniversityTertiaryPrerequisiteEvaluationViewStatusEnum;
           result.status = valueDes;
           break;
         case r'decision_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.decisionId = valueDes;
           break;
         case r'course_key':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.courseKey = valueDes;
           break;
         case r'course_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.courseVersion = valueDes;
           break;
         case r'outcome':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              UniversityTertiaryPrerequisiteEvaluationViewOutcomeEnum,
-            ),
-          ) as UniversityTertiaryPrerequisiteEvaluationViewOutcomeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      UniversityTertiaryPrerequisiteEvaluationViewOutcomeEnum,
+                    ),
+                  )
+                  as UniversityTertiaryPrerequisiteEvaluationViewOutcomeEnum;
           result.outcome = valueDes;
           break;
         case r'catalogue_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.catalogueVersion = valueDes;
           break;
         case r'live_catalogue_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.liveCatalogueVersion = valueDes;
           break;
         case r'decisions':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(UniversityTertiaryPrerequisiteDecisionView),
-            ]),
-          ) as BuiltList<UniversityTertiaryPrerequisiteDecisionView>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(UniversityTertiaryPrerequisiteDecisionView),
+                    ]),
+                  )
+                  as BuiltList<UniversityTertiaryPrerequisiteDecisionView>;
           result.decisions.replace(valueDes);
           break;
         default:

@@ -117,30 +117,36 @@ class _$TranscriptReadinessResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              TranscriptReadinessResponseDtoStatusEnum,
-            ),
-          ) as TranscriptReadinessResponseDtoStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TranscriptReadinessResponseDtoStatusEnum,
+                    ),
+                  )
+                  as TranscriptReadinessResponseDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'operation':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              TranscriptReadinessResponseDtoOperationEnum,
-            ),
-          ) as TranscriptReadinessResponseDtoOperationEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TranscriptReadinessResponseDtoOperationEnum,
+                    ),
+                  )
+                  as TranscriptReadinessResponseDtoOperationEnum;
           result.operation = valueDes;
           break;
         case r'missing':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TranscriptReadinessResponseDtoMissingEnum),
-            ]),
-          ) as BuiltList<TranscriptReadinessResponseDtoMissingEnum>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(TranscriptReadinessResponseDtoMissingEnum),
+                    ]),
+                  )
+                  as BuiltList<TranscriptReadinessResponseDtoMissingEnum>;
           result.missing.replace(valueDes);
           break;
         default:

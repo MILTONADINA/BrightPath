@@ -100,24 +100,34 @@ class _$GenerateSeatingDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'exam_timetable_entry_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.examTimetableEntryId = valueDes;
           break;
         case r'student_ids':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.studentIds.replace(valueDes);
           break;
         case r'rooms':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(RoomDto)]),
-          ) as BuiltList<RoomDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(RoomDto),
+                    ]),
+                  )
+                  as BuiltList<RoomDto>;
           result.rooms.replace(valueDes);
           break;
         default:

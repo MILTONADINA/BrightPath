@@ -150,49 +150,61 @@ class _$UpdateGuardianLinkDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'relationship':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              UpdateGuardianLinkDtoRelationshipEnum,
-            ),
-          ) as UpdateGuardianLinkDtoRelationshipEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      UpdateGuardianLinkDtoRelationshipEnum,
+                    ),
+                  )
+                  as UpdateGuardianLinkDtoRelationshipEnum;
           result.relationship = valueDes;
           break;
         case r'is_primary_contact':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.isPrimaryContact = valueDes;
           break;
         case r'is_emergency_contact':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.isEmergencyContact = valueDes;
           break;
         case r'can_pickup':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.canPickup = valueDes;
           break;
         case r'custody_rights':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              UpdateGuardianLinkDtoCustodyRightsEnum,
-            ),
-          ) as UpdateGuardianLinkDtoCustodyRightsEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      UpdateGuardianLinkDtoCustodyRightsEnum,
+                    ),
+                  )
+                  as UpdateGuardianLinkDtoCustodyRightsEnum;
           result.custodyRights = valueDes;
           break;
         case r'notes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.notes = valueDes;
           break;
         default:

@@ -102,24 +102,31 @@ class _$GradingScaleRoundingDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'stage':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(GradingScaleRoundingDtoStageEnum),
-          ) as GradingScaleRoundingDtoStageEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      GradingScaleRoundingDtoStageEnum,
+                    ),
+                  )
+                  as GradingScaleRoundingDtoStageEnum;
           result.stage = valueDes;
           break;
         case r'places':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.places = valueDes;
           break;
         case r'mode':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(GradingScaleRoundingDtoModeEnum),
-          ) as GradingScaleRoundingDtoModeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      GradingScaleRoundingDtoModeEnum,
+                    ),
+                  )
+                  as GradingScaleRoundingDtoModeEnum;
           result.mode = valueDes;
           break;
         default:

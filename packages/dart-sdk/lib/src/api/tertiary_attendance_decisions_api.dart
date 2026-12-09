@@ -114,11 +114,12 @@ class TertiaryAttendanceDecisionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TertiaryAttendanceActivationControllerBoundaryCompleteness200Response,
-              ),
-            ) as TertiaryAttendanceActivationControllerBoundaryCompleteness200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TertiaryAttendanceActivationControllerBoundaryCompleteness200Response,
+                  ),
+                )
+                as TertiaryAttendanceActivationControllerBoundaryCompleteness200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -209,11 +210,12 @@ class TertiaryAttendanceDecisionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TertiaryAttendanceActivationControllerMethodActivation200Response,
-              ),
-            ) as TertiaryAttendanceActivationControllerMethodActivation200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TertiaryAttendanceActivationControllerMethodActivation200Response,
+                  ),
+                )
+                as TertiaryAttendanceActivationControllerMethodActivation200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -314,11 +316,12 @@ class TertiaryAttendanceDecisionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TertiaryAttendanceActivationControllerRecordMethodEvidence201Response,
-              ),
-            ) as TertiaryAttendanceActivationControllerRecordMethodEvidence201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TertiaryAttendanceActivationControllerRecordMethodEvidence201Response,
+                  ),
+                )
+                as TertiaryAttendanceActivationControllerRecordMethodEvidence201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -433,11 +436,12 @@ class TertiaryAttendanceDecisionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TertiaryAttendanceActivationControllerRecordMethodEvidence201Response,
-              ),
-            ) as TertiaryAttendanceActivationControllerRecordMethodEvidence201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TertiaryAttendanceActivationControllerRecordMethodEvidence201Response,
+                  ),
+                )
+                as TertiaryAttendanceActivationControllerRecordMethodEvidence201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -547,11 +551,12 @@ class TertiaryAttendanceDecisionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TertiaryAttendanceDecisionsControllerExamEligibility200Response,
-              ),
-            ) as TertiaryAttendanceDecisionsControllerExamEligibility200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TertiaryAttendanceDecisionsControllerExamEligibility200Response,
+                  ),
+                )
+                as TertiaryAttendanceDecisionsControllerExamEligibility200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -659,11 +664,12 @@ class TertiaryAttendanceDecisionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TertiaryAttendanceDecisionsControllerHistory200Response,
-              ),
-            ) as TertiaryAttendanceDecisionsControllerHistory200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TertiaryAttendanceDecisionsControllerHistory200Response,
+                  ),
+                )
+                as TertiaryAttendanceDecisionsControllerHistory200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -754,11 +760,12 @@ class TertiaryAttendanceDecisionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TertiaryAttendanceDecisionsControllerProjection200Response,
-              ),
-            ) as TertiaryAttendanceDecisionsControllerProjection200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TertiaryAttendanceDecisionsControllerProjection200Response,
+                  ),
+                )
+                as TertiaryAttendanceDecisionsControllerProjection200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -853,11 +860,12 @@ class TertiaryAttendanceDecisionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TertiaryAttendanceDecisionsControllerRecord201Response,
-              ),
-            ) as TertiaryAttendanceDecisionsControllerRecord201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TertiaryAttendanceDecisionsControllerRecord201Response,
+                  ),
+                )
+                as TertiaryAttendanceDecisionsControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -963,11 +971,12 @@ class TertiaryAttendanceDecisionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TertiaryAttendanceExceptionsControllerFileAppeal201Response,
-              ),
-            ) as TertiaryAttendanceExceptionsControllerFileAppeal201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TertiaryAttendanceExceptionsControllerFileAppeal201Response,
+                  ),
+                )
+                as TertiaryAttendanceExceptionsControllerFileAppeal201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1078,11 +1087,12 @@ class TertiaryAttendanceDecisionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TertiaryAttendanceExceptionsControllerRequestException201Response,
-              ),
-            ) as TertiaryAttendanceExceptionsControllerRequestException201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TertiaryAttendanceExceptionsControllerRequestException201Response,
+                  ),
+                )
+                as TertiaryAttendanceExceptionsControllerRequestException201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1178,11 +1188,12 @@ class TertiaryAttendanceDecisionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TertiaryAttendanceExceptionsControllerFileAppeal201Response,
-              ),
-            ) as TertiaryAttendanceExceptionsControllerFileAppeal201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TertiaryAttendanceExceptionsControllerFileAppeal201Response,
+                  ),
+                )
+                as TertiaryAttendanceExceptionsControllerFileAppeal201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1281,11 +1292,12 @@ class TertiaryAttendanceDecisionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TertiaryAttendanceExceptionsControllerRequestException201Response,
-              ),
-            ) as TertiaryAttendanceExceptionsControllerRequestException201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TertiaryAttendanceExceptionsControllerRequestException201Response,
+                  ),
+                )
+                as TertiaryAttendanceExceptionsControllerRequestException201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1393,11 +1405,12 @@ class TertiaryAttendanceDecisionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TertiaryAttendanceNoticesControllerRequestExcuse201Response,
-              ),
-            ) as TertiaryAttendanceNoticesControllerRequestExcuse201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TertiaryAttendanceNoticesControllerRequestExcuse201Response,
+                  ),
+                )
+                as TertiaryAttendanceNoticesControllerRequestExcuse201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1504,11 +1517,12 @@ class TertiaryAttendanceDecisionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TertiaryAttendanceNoticesControllerDeliveries200Response,
-              ),
-            ) as TertiaryAttendanceNoticesControllerDeliveries200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TertiaryAttendanceNoticesControllerDeliveries200Response,
+                  ),
+                )
+                as TertiaryAttendanceNoticesControllerDeliveries200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1593,11 +1607,12 @@ class TertiaryAttendanceDecisionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TertiaryAttendanceNoticesControllerExcuseEvidence200Response,
-              ),
-            ) as TertiaryAttendanceNoticesControllerExcuseEvidence200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TertiaryAttendanceNoticesControllerExcuseEvidence200Response,
+                  ),
+                )
+                as TertiaryAttendanceNoticesControllerExcuseEvidence200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1679,11 +1694,12 @@ class TertiaryAttendanceDecisionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TertiaryAttendanceNoticesControllerRequestExcuse201Response,
-              ),
-            ) as TertiaryAttendanceNoticesControllerRequestExcuse201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TertiaryAttendanceNoticesControllerRequestExcuse201Response,
+                  ),
+                )
+                as TertiaryAttendanceNoticesControllerRequestExcuse201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1779,11 +1795,12 @@ class TertiaryAttendanceDecisionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TertiaryAttendanceNoticesControllerIssueNotice201Response,
-              ),
-            ) as TertiaryAttendanceNoticesControllerIssueNotice201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TertiaryAttendanceNoticesControllerIssueNotice201Response,
+                  ),
+                )
+                as TertiaryAttendanceNoticesControllerIssueNotice201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1877,11 +1894,12 @@ class TertiaryAttendanceDecisionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TertiaryAttendanceNoticesControllerRequestExcuse201Response,
-              ),
-            ) as TertiaryAttendanceNoticesControllerRequestExcuse201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TertiaryAttendanceNoticesControllerRequestExcuse201Response,
+                  ),
+                )
+                as TertiaryAttendanceNoticesControllerRequestExcuse201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1989,11 +2007,12 @@ class TertiaryAttendanceDecisionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TertiaryAttendanceNoticesControllerIssueNotice201Response,
-              ),
-            ) as TertiaryAttendanceNoticesControllerIssueNotice201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TertiaryAttendanceNoticesControllerIssueNotice201Response,
+                  ),
+                )
+                as TertiaryAttendanceNoticesControllerIssueNotice201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2099,11 +2118,12 @@ class TertiaryAttendanceDecisionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TertiaryAttendancePolicyControllerReadLate200Response,
-              ),
-            ) as TertiaryAttendancePolicyControllerReadLate200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TertiaryAttendancePolicyControllerReadLate200Response,
+                  ),
+                )
+                as TertiaryAttendancePolicyControllerReadLate200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2214,11 +2234,12 @@ class TertiaryAttendanceDecisionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TertiaryAttendancePolicyControllerEngagementIndicators200Response,
-              ),
-            ) as TertiaryAttendancePolicyControllerEngagementIndicators200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TertiaryAttendancePolicyControllerEngagementIndicators200Response,
+                  ),
+                )
+                as TertiaryAttendancePolicyControllerEngagementIndicators200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2305,11 +2326,12 @@ class TertiaryAttendanceDecisionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TertiaryAttendancePolicyControllerReadLate200Response,
-              ),
-            ) as TertiaryAttendancePolicyControllerReadLate200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TertiaryAttendancePolicyControllerReadLate200Response,
+                  ),
+                )
+                as TertiaryAttendancePolicyControllerReadLate200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2409,11 +2431,12 @@ class TertiaryAttendanceDecisionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TertiaryFeaturePhoneControllerReceive200Response,
-              ),
-            ) as TertiaryFeaturePhoneControllerReceive200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TertiaryFeaturePhoneControllerReceive200Response,
+                  ),
+                )
+                as TertiaryFeaturePhoneControllerReceive200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

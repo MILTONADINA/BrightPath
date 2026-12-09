@@ -157,65 +157,83 @@ class _$ReleaseOperationRowDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'catalogue_operation_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.catalogueOperationId = valueDes;
           break;
         case r'group':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(ReleaseOperationRowDtoGroupEnum),
-          ) as ReleaseOperationRowDtoGroupEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      ReleaseOperationRowDtoGroupEnum,
+                    ),
+                  )
+                  as ReleaseOperationRowDtoGroupEnum;
           result.group = valueDes;
           break;
         case r'requirement_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.requirementId = valueDes;
           break;
         case r'acceptance_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.acceptanceId = valueDes;
           break;
         case r'method':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              ReleaseOperationRowDtoMethodEnum,
-            ),
-          ) as ReleaseOperationRowDtoMethodEnum?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      ReleaseOperationRowDtoMethodEnum,
+                    ),
+                  )
+                  as ReleaseOperationRowDtoMethodEnum?;
           if (valueDes == null) continue;
           result.method = valueDes;
           break;
         case r'path':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.path = valueDes;
           break;
         case r'enabled':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.enabled = valueDes;
           break;
         case r'refusals':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ReleaseOperationRowDtoRefusalsEnum),
-            ]),
-          ) as BuiltList<ReleaseOperationRowDtoRefusalsEnum>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(ReleaseOperationRowDtoRefusalsEnum),
+                    ]),
+                  )
+                  as BuiltList<ReleaseOperationRowDtoRefusalsEnum>;
           result.refusals.replace(valueDes);
           break;
         default:

@@ -142,52 +142,65 @@ class _$CommitCopyLoanDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'copy_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.copyId = valueDes;
           break;
         case r'borrower_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.borrowerId = valueDes;
           break;
         case r'borrower_type':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(CommitCopyLoanDtoBorrowerTypeEnum),
-          ) as CommitCopyLoanDtoBorrowerTypeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CommitCopyLoanDtoBorrowerTypeEnum,
+                    ),
+                  )
+                  as CommitCopyLoanDtoBorrowerTypeEnum;
           result.borrowerType = valueDes;
           break;
         case r'due_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.dueDate = valueDes;
           break;
         case r'expected_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.expectedVersion = valueDes;
           break;
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'reservation_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.reservationId = valueDes;
           break;
         default:

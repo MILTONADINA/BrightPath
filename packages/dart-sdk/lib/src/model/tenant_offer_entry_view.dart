@@ -90,17 +90,21 @@ class _$TenantOfferEntryViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'offer':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(CommercialOfferView),
-          ) as CommercialOfferView;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(CommercialOfferView),
+                  )
+                  as CommercialOfferView;
           result.offer.replace(valueDes);
           break;
         case r'terms_digest':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.termsDigest = valueDes;
           break;
         default:

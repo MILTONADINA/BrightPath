@@ -121,34 +121,42 @@ class _$LmsOfflineRepresentationsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'items':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsOfflineRepresentationDto),
-            ]),
-          ) as BuiltList<LmsOfflineRepresentationDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(LmsOfflineRepresentationDto),
+                    ]),
+                  )
+                  as BuiltList<LmsOfflineRepresentationDto>;
           result.items.replace(valueDes);
           break;
         case r'chosen_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.chosenId = valueDes;
           break;
         case r'download_offered':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.downloadOffered = valueDes;
           break;
         case r'text_alternative_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.textAlternativeRef = valueDes;
           break;

@@ -76,10 +76,12 @@ class _$InvoicePdfDtoSerializer implements PrimitiveSerializer<InvoicePdfDto> {
       final value = serializedList[i + 1];
       switch (key) {
         case r'invoiceId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.invoiceId = valueDes;
           break;
         default:

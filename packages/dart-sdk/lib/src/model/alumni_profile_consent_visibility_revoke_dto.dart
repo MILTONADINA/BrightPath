@@ -121,35 +121,40 @@ class _$AlumniProfileConsentVisibilityRevokeDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'expected_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.expectedVersion = valueDes;
           break;
         case r'purpose':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AlumniProfileConsentVisibilityRevokeDtoPurposeEnum,
-            ),
-          ) as AlumniProfileConsentVisibilityRevokeDtoPurposeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AlumniProfileConsentVisibilityRevokeDtoPurposeEnum,
+                    ),
+                  )
+                  as AlumniProfileConsentVisibilityRevokeDtoPurposeEnum;
           result.purpose = valueDes;
           break;
         case r'audience':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AlumniProfileConsentVisibilityRevokeDtoAudienceEnum,
-            ),
-          ) as AlumniProfileConsentVisibilityRevokeDtoAudienceEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AlumniProfileConsentVisibilityRevokeDtoAudienceEnum,
+                    ),
+                  )
+                  as AlumniProfileConsentVisibilityRevokeDtoAudienceEnum;
           result.audience = valueDes;
           break;
         default:

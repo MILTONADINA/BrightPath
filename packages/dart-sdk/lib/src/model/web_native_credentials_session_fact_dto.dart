@@ -142,47 +142,61 @@ class _$WebNativeCredentialsSessionFactDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.ref = valueDes;
           break;
         case r'surface':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(WebNativeCredentialsSurface),
-          ) as WebNativeCredentialsSurface;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(WebNativeCredentialsSurface),
+                  )
+                  as WebNativeCredentialsSurface;
           result.surface = valueDes;
           break;
         case r'deviceClass':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(WebNativeCredentialsDeviceClass),
-          ) as WebNativeCredentialsDeviceClass;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      WebNativeCredentialsDeviceClass,
+                    ),
+                  )
+                  as WebNativeCredentialsDeviceClass;
           result.deviceClass = valueDes;
           break;
         case r'startedHour':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(DateTime),
-          ) as DateTime?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(DateTime),
+                  )
+                  as DateTime?;
           if (valueDes == null) continue;
           result.startedHour = valueDes;
           break;
         case r'lastActiveHour':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(DateTime),
-          ) as DateTime?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(DateTime),
+                  )
+                  as DateTime?;
           if (valueDes == null) continue;
           result.lastActiveHour = valueDes;
           break;
         case r'current':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.current = valueDes;
           break;
         default:

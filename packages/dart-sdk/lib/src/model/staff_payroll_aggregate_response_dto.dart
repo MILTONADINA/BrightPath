@@ -129,38 +129,43 @@ class _$StaffPayrollAggregateResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              StaffPayrollAggregateResponseDtoStatusEnum,
-            ),
-          ) as StaffPayrollAggregateResponseDtoStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      StaffPayrollAggregateResponseDtoStatusEnum,
+                    ),
+                  )
+                  as StaffPayrollAggregateResponseDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'employeeCount':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.employeeCount = valueDes;
           break;
         case r'totals':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType(String),
-            ]),
-          ) as BuiltMap<String, String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltMap, [
+                      FullType(String),
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltMap<String, String>;
           result.totals.replace(valueDes);
           break;
         case r'reason':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              StaffPayrollAggregateResponseDtoReasonEnum,
-            ),
-          ) as StaffPayrollAggregateResponseDtoReasonEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      StaffPayrollAggregateResponseDtoReasonEnum,
+                    ),
+                  )
+                  as StaffPayrollAggregateResponseDtoReasonEnum;
           result.reason = valueDes;
           break;
         default:

@@ -114,9 +114,10 @@ class ITSupportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(IctDeviceRegister201Response),
-            ) as IctDeviceRegister201Response;
+                  rawResponse,
+                  specifiedType: const FullType(IctDeviceRegister201Response),
+                )
+                as IctDeviceRegister201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -220,9 +221,12 @@ class ITSupportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(IctDeviceCustodyEvents200Response),
-            ) as IctDeviceCustodyEvents200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    IctDeviceCustodyEvents200Response,
+                  ),
+                )
+                as IctDeviceCustodyEvents200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -314,9 +318,10 @@ class ITSupportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(IctDeviceList200Response),
-            ) as IctDeviceList200Response;
+                  rawResponse,
+                  specifiedType: const FullType(IctDeviceList200Response),
+                )
+                as IctDeviceList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -420,9 +425,10 @@ class ITSupportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(IctDeviceRegister201Response),
-            ) as IctDeviceRegister201Response;
+                  rawResponse,
+                  specifiedType: const FullType(IctDeviceRegister201Response),
+                )
+                as IctDeviceRegister201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

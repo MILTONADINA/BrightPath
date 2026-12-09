@@ -147,57 +147,71 @@ class _$AdmissionsWithdrawalViewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.id = valueDes;
           break;
         case r'application_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.applicationId = valueDes;
           break;
         case r'authority_basis':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AdmissionsWithdrawalViewDtoAuthorityBasisEnum,
-            ),
-          ) as AdmissionsWithdrawalViewDtoAuthorityBasisEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AdmissionsWithdrawalViewDtoAuthorityBasisEnum,
+                    ),
+                  )
+                  as AdmissionsWithdrawalViewDtoAuthorityBasisEnum;
           result.authorityBasis = valueDes;
           break;
         case r'offer_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.offerId = valueDes;
           break;
         case r'capacity_outcome':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AdmissionsWithdrawalViewDtoCapacityOutcomeEnum,
-            ),
-          ) as AdmissionsWithdrawalViewDtoCapacityOutcomeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AdmissionsWithdrawalViewDtoCapacityOutcomeEnum,
+                    ),
+                  )
+                  as AdmissionsWithdrawalViewDtoCapacityOutcomeEnum;
           result.capacityOutcome = valueDes;
           break;
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'created_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.createdAt = valueDes;
           break;
         default:

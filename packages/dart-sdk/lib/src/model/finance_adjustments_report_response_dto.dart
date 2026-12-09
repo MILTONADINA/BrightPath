@@ -171,73 +171,90 @@ class _$FinanceAdjustmentsReportResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'as_of':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.asOf = valueDes;
           break;
         case r'source_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.sourceVersion = valueDes;
           break;
         case r'cohort_digest':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.cohortDigest = valueDes;
           break;
         case r'settlement_count':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.settlementCount = valueDes;
           break;
         case r'currency_groups':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(FinanceAdjustmentsCurrencyGroupDto),
-            ]),
-          ) as BuiltList<FinanceAdjustmentsCurrencyGroupDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(FinanceAdjustmentsCurrencyGroupDto),
+                    ]),
+                  )
+                  as BuiltList<FinanceAdjustmentsCurrencyGroupDto>;
           result.currencyGroups.replace(valueDes);
           break;
         case r'untracked_states':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.untrackedStates.replace(valueDes);
           break;
         case r'rows':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(FinanceAdjustmentsReportRowDto),
-            ]),
-          ) as BuiltList<FinanceAdjustmentsReportRowDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(FinanceAdjustmentsReportRowDto),
+                    ]),
+                  )
+                  as BuiltList<FinanceAdjustmentsReportRowDto>;
           result.rows.replace(valueDes);
           break;
         case r'next_cursor':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;
         case r'completeness':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              FinanceAdjustmentsReportResponseDtoCompletenessEnum,
-            ),
-          ) as FinanceAdjustmentsReportResponseDtoCompletenessEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      FinanceAdjustmentsReportResponseDtoCompletenessEnum,
+                    ),
+                  )
+                  as FinanceAdjustmentsReportResponseDtoCompletenessEnum;
           result.completeness = valueDes;
           break;
         default:

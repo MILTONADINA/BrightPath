@@ -119,38 +119,50 @@ class _$RecordCustodyGapDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'handover_kind':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(RecordCustodyGapDtoHandoverKindEnum),
-          ) as RecordCustodyGapDtoHandoverKindEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordCustodyGapDtoHandoverKindEnum,
+                    ),
+                  )
+                  as RecordCustodyGapDtoHandoverKindEnum;
           result.handoverKind = valueDes;
           break;
         case r'gap_from_actor':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.gapFromActor = valueDes;
           break;
         case r'gap_to_actor':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.gapToActor = valueDes;
           break;
         case r'gap_reason':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.gapReason = valueDes;
           break;
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         default:

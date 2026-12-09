@@ -176,82 +176,110 @@ class _$RecruitmentCheckViewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.id = valueDes;
           break;
         case r'application_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.applicationId = valueDes;
           break;
         case r'kind':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(RecruitmentCheckViewDtoKindEnum),
-          ) as RecruitmentCheckViewDtoKindEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecruitmentCheckViewDtoKindEnum,
+                    ),
+                  )
+                  as RecruitmentCheckViewDtoKindEnum;
           result.kind = valueDes;
           break;
         case r'basis':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(RecruitmentCheckViewDtoBasisEnum),
-          ) as RecruitmentCheckViewDtoBasisEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecruitmentCheckViewDtoBasisEnum,
+                    ),
+                  )
+                  as RecruitmentCheckViewDtoBasisEnum;
           result.basis = valueDes;
           break;
         case r'source_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.sourceRef = valueDes;
           break;
         case r'verified_source':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.verifiedSource = valueDes;
           break;
         case r'relevance_note':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.relevanceNote = valueDes;
           break;
         case r'dispute_state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              RecruitmentCheckViewDtoDisputeStateEnum,
-            ),
-          ) as RecruitmentCheckViewDtoDisputeStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecruitmentCheckViewDtoDisputeStateEnum,
+                    ),
+                  )
+                  as RecruitmentCheckViewDtoDisputeStateEnum;
           result.disputeState = valueDes;
           break;
         case r'audience':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(RecruitmentCheckViewDtoAudienceEnum),
-          ) as RecruitmentCheckViewDtoAudienceEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecruitmentCheckViewDtoAudienceEnum,
+                    ),
+                  )
+                  as RecruitmentCheckViewDtoAudienceEnum;
           result.audience = valueDes;
           break;
         case r'usable_for_decision':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.usableForDecision = valueDes;
           break;
         case r'recorded_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.recordedAt = valueDes;
           break;
         default:

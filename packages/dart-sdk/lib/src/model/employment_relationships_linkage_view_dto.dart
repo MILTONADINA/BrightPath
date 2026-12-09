@@ -151,58 +151,72 @@ class _$EmploymentRelationshipsLinkageViewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.id = valueDes;
           break;
         case r'kind':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              EmploymentRelationshipsLinkageViewDtoKindEnum,
-            ),
-          ) as EmploymentRelationshipsLinkageViewDtoKindEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      EmploymentRelationshipsLinkageViewDtoKindEnum,
+                    ),
+                  )
+                  as EmploymentRelationshipsLinkageViewDtoKindEnum;
           result.kind = valueDes;
           break;
         case r'scope_kind':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              EmploymentRelationshipsLinkageViewDtoScopeKindEnum,
-            ),
-          ) as EmploymentRelationshipsLinkageViewDtoScopeKindEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      EmploymentRelationshipsLinkageViewDtoScopeKindEnum,
+                    ),
+                  )
+                  as EmploymentRelationshipsLinkageViewDtoScopeKindEnum;
           result.scopeKind = valueDes;
           break;
         case r'left_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.leftRef = valueDes;
           break;
         case r'right_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.rightRef = valueDes;
           break;
         case r'state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              EmploymentRelationshipsLinkageViewDtoStateEnum,
-            ),
-          ) as EmploymentRelationshipsLinkageViewDtoStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      EmploymentRelationshipsLinkageViewDtoStateEnum,
+                    ),
+                  )
+                  as EmploymentRelationshipsLinkageViewDtoStateEnum;
           result.state = valueDes;
           break;
         case r'created_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(DateTime),
-          ) as DateTime?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(DateTime),
+                  )
+                  as DateTime?;
           if (valueDes == null) continue;
           result.createdAt = valueDes;
           break;

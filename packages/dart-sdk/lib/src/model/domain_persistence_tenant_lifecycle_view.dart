@@ -139,50 +139,59 @@ class _$DomainPersistenceTenantLifecycleViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'tenant_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.tenantId = valueDes;
           break;
         case r'version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.version = valueDes;
           break;
         case r'from_state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              DomainPersistenceTenantLifecycleViewFromStateEnum,
-            ),
-          ) as DomainPersistenceTenantLifecycleViewFromStateEnum?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      DomainPersistenceTenantLifecycleViewFromStateEnum,
+                    ),
+                  )
+                  as DomainPersistenceTenantLifecycleViewFromStateEnum?;
           if (valueDes == null) continue;
           result.fromState = valueDes;
           break;
         case r'to_state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              DomainPersistenceTenantLifecycleViewToStateEnum,
-            ),
-          ) as DomainPersistenceTenantLifecycleViewToStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      DomainPersistenceTenantLifecycleViewToStateEnum,
+                    ),
+                  )
+                  as DomainPersistenceTenantLifecycleViewToStateEnum;
           result.toState = valueDes;
           break;
         case r'effective_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.effectiveAt = valueDes;
           break;
         case r'recorded_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.recordedAt = valueDes;
           break;
         default:

@@ -111,31 +111,36 @@ class _$EmploymentRelationshipsDuplicateSignalDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'left_staff_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.leftStaffId = valueDes;
           break;
         case r'right_staff_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.rightStaffId = valueDes;
           break;
         case r'matching_classes':
           final valueDes =
               serializers.deserialize(
-                value,
-                specifiedType: const FullType(BuiltList, [
-                  FullType(
-                    EmploymentRelationshipsDuplicateSignalDtoMatchingClassesEnum,
-                  ),
-                ]),
-              ) as BuiltList<
-                EmploymentRelationshipsDuplicateSignalDtoMatchingClassesEnum
-              >;
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(
+                        EmploymentRelationshipsDuplicateSignalDtoMatchingClassesEnum,
+                      ),
+                    ]),
+                  )
+                  as BuiltList<
+                    EmploymentRelationshipsDuplicateSignalDtoMatchingClassesEnum
+                  >;
           result.matchingClasses.replace(valueDes);
           break;
         default:

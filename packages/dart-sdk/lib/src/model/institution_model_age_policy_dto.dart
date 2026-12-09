@@ -88,10 +88,9 @@ class _$InstitutionModelAgePolicyDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'age_of_majority_years':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.ageOfMajorityYears = valueDes;
           break;
         default:

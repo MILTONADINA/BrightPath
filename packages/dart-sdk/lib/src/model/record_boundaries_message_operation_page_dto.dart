@@ -110,26 +110,34 @@ class _$RecordBoundariesMessageOperationPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'snapshot':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(RecordBoundariesMessageSnapshotDto),
-          ) as RecordBoundariesMessageSnapshotDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordBoundariesMessageSnapshotDto,
+                    ),
+                  )
+                  as RecordBoundariesMessageSnapshotDto;
           result.snapshot.replace(valueDes);
           break;
         case r'items':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RecordBoundariesMessageRecipientOperationDto),
-            ]),
-          ) as BuiltList<RecordBoundariesMessageRecipientOperationDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(RecordBoundariesMessageRecipientOperationDto),
+                    ]),
+                  )
+                  as BuiltList<RecordBoundariesMessageRecipientOperationDto>;
           result.items.replace(valueDes);
           break;
         case r'next_cursor':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;

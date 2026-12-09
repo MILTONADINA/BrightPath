@@ -99,19 +99,23 @@ class _$LocalePolicyLevelStructurePageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LocalePolicyLevelStructureDto),
-            ]),
-          ) as BuiltList<LocalePolicyLevelStructureDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(LocalePolicyLevelStructureDto),
+                    ]),
+                  )
+                  as BuiltList<LocalePolicyLevelStructureDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(LocalePolicyPageMetaDto),
-          ) as LocalePolicyPageMetaDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(LocalePolicyPageMetaDto),
+                  )
+                  as LocalePolicyPageMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

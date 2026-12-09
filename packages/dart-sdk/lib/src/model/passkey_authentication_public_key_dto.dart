@@ -143,49 +143,58 @@ class _$PasskeyAuthenticationPublicKeyDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'challenge':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.challenge = valueDes;
           break;
         case r'rpId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.rpId = valueDes;
           break;
         case r'userVerification':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              PasskeyAuthenticationPublicKeyDtoUserVerificationEnum,
-            ),
-          ) as PasskeyAuthenticationPublicKeyDtoUserVerificationEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      PasskeyAuthenticationPublicKeyDtoUserVerificationEnum,
+                    ),
+                  )
+                  as PasskeyAuthenticationPublicKeyDtoUserVerificationEnum;
           result.userVerification = valueDes;
           break;
         case r'timeout':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.timeout = valueDes;
           break;
         case r'allowCredentials':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PasskeyCredentialDescriptorDto),
-            ]),
-          ) as BuiltList<PasskeyCredentialDescriptorDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(PasskeyCredentialDescriptorDto),
+                    ]),
+                  )
+                  as BuiltList<PasskeyCredentialDescriptorDto>;
           result.allowCredentials.replace(valueDes);
           break;
         case r'extensions':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(JsonObject),
-          ) as JsonObject;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(JsonObject),
+                  )
+                  as JsonObject;
           result.extensions = valueDes;
           break;
         default:

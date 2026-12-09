@@ -107,26 +107,32 @@ class _$EmploymentSafeguardingReportDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'summary_short':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.summaryShort = valueDes;
           break;
         case r'urgency':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              EmploymentSafeguardingReportDtoUrgencyEnum,
-            ),
-          ) as EmploymentSafeguardingReportDtoUrgencyEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      EmploymentSafeguardingReportDtoUrgencyEnum,
+                    ),
+                  )
+                  as EmploymentSafeguardingReportDtoUrgencyEnum;
           result.urgency = valueDes;
           break;
         default:

@@ -110,31 +110,39 @@ class _$ProgramEnrollmentRowDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.id = valueDes;
           break;
         case r'registration_number':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.registrationNumber = valueDes;
           break;
         case r'students':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(ProgramEnrollmentStudentDto),
-          ) as ProgramEnrollmentStudentDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(ProgramEnrollmentStudentDto),
+                  )
+                  as ProgramEnrollmentStudentDto;
           result.students.replace(valueDes);
           break;
         case r'programs':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(ProgramEnrollmentProgramDto),
-          ) as ProgramEnrollmentProgramDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(ProgramEnrollmentProgramDto),
+                  )
+                  as ProgramEnrollmentProgramDto;
           result.programs.replace(valueDes);
           break;
         default:

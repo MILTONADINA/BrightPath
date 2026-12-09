@@ -129,40 +129,47 @@ class _$BoardingReconciliationLatestResolutionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'resolution':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              BoardingReconciliationLatestResolutionDtoResolutionEnum,
-            ),
-          ) as BoardingReconciliationLatestResolutionDtoResolutionEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      BoardingReconciliationLatestResolutionDtoResolutionEnum,
+                    ),
+                  )
+                  as BoardingReconciliationLatestResolutionDtoResolutionEnum;
           result.resolution = valueDes;
           break;
         case r'version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.version = valueDes;
           break;
         case r'resolved_by':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.resolvedBy = valueDes;
           break;
         case r'resolved_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.resolvedAt = valueDes;
           break;
         case r'reason':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.reason = valueDes;
           break;

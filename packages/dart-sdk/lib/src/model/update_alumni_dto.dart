@@ -94,17 +94,18 @@ class _$UpdateAlumniDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'graduation_year':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.graduationYear = valueDes;
           break;
         case r'degree_obtained':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.degreeObtained = valueDes;
           break;
         default:

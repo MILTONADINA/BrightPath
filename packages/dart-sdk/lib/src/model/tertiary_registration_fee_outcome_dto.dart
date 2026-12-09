@@ -101,21 +101,25 @@ class _$TertiaryRegistrationFeeOutcomeDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'decision':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              TertiaryRegistrationFeeOutcomeDtoDecisionEnum,
-            ),
-          ) as TertiaryRegistrationFeeOutcomeDtoDecisionEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TertiaryRegistrationFeeOutcomeDtoDecisionEnum,
+                    ),
+                  )
+                  as TertiaryRegistrationFeeOutcomeDtoDecisionEnum;
           result.decision = valueDes;
           break;
         case r'obligations':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryRegistrationFeeObligationDto),
-            ]),
-          ) as BuiltList<TertiaryRegistrationFeeObligationDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(TertiaryRegistrationFeeObligationDto),
+                    ]),
+                  )
+                  as BuiltList<TertiaryRegistrationFeeObligationDto>;
           result.obligations.replace(valueDes);
           break;
         default:

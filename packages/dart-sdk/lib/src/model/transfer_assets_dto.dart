@@ -82,12 +82,14 @@ class _$TransferAssetsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'transfers':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AssetTransferItemDto),
-            ]),
-          ) as BuiltList<AssetTransferItemDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(AssetTransferItemDto),
+                    ]),
+                  )
+                  as BuiltList<AssetTransferItemDto>;
           result.transfers.replace(valueDes);
           break;
         default:

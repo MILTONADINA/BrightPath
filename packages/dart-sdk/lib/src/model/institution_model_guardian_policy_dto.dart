@@ -105,19 +105,23 @@ class _$InstitutionModelGuardianPolicyDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'minor_requires_guardian':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.minorRequiresGuardian = valueDes;
           break;
         case r'adult_guardian_access':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              InstitutionModelGuardianPolicyDtoAdultGuardianAccessEnum,
-            ),
-          ) as InstitutionModelGuardianPolicyDtoAdultGuardianAccessEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      InstitutionModelGuardianPolicyDtoAdultGuardianAccessEnum,
+                    ),
+                  )
+                  as InstitutionModelGuardianPolicyDtoAdultGuardianAccessEnum;
           result.adultGuardianAccess = valueDes;
           break;
         default:

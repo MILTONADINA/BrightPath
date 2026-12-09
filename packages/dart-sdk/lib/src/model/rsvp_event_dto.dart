@@ -77,10 +77,12 @@ class _$RsvpEventDtoSerializer implements PrimitiveSerializer<RsvpEventDto> {
       final value = serializedList[i + 1];
       switch (key) {
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(RsvpEventDtoStatusEnum),
-          ) as RsvpEventDtoStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(RsvpEventDtoStatusEnum),
+                  )
+                  as RsvpEventDtoStatusEnum;
           result.status = valueDes;
           break;
         default:

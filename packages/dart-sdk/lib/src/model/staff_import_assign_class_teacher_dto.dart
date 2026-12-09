@@ -96,17 +96,21 @@ class _$StaffImportAssignClassTeacherDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'classSectionId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.classSectionId = valueDes;
           break;
         case r'teacherId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.teacherId = valueDes;
           break;
         default:

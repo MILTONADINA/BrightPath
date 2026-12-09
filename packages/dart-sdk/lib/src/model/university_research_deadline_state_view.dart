@@ -120,34 +120,42 @@ class _$UniversityResearchDeadlineStateViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'interval_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intervalId = valueDes;
           break;
         case r'deadline_day':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(Date),
-          ) as Date;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(Date),
+                  )
+                  as Date;
           result.deadlineDay = valueDes;
           break;
         case r'state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              UniversityResearchDeadlineStateViewStateEnum,
-            ),
-          ) as UniversityResearchDeadlineStateViewStateEnum?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      UniversityResearchDeadlineStateViewStateEnum,
+                    ),
+                  )
+                  as UniversityResearchDeadlineStateViewStateEnum?;
           if (valueDes == null) continue;
           result.state = valueDes;
           break;
         case r'rule_review_required':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.ruleReviewRequired = valueDes;
           break;
         default:

@@ -96,11 +96,12 @@ class DiagnosticsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200Response,
-              ),
-            ) as ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200Response,
+                  ),
+                )
+                as ProviderDataExchangeDiagnosticsControllerEngageKillSwitch200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -202,11 +203,12 @@ class DiagnosticsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200Response,
-              ),
-            ) as ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200Response,
+                  ),
+                )
+                as ProviderDataExchangeDiagnosticsControllerEvaluateAdmission200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

@@ -82,10 +82,12 @@ class _$AssetEvidenceFileRefDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'file_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.fileId = valueDes;
           break;
         default:

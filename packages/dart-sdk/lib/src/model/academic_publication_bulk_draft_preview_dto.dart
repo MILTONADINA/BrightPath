@@ -89,12 +89,14 @@ class _$AcademicPublicationBulkDraftPreviewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'entries':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AcademicPublicationBulkDraftEntryDto),
-            ]),
-          ) as BuiltList<AcademicPublicationBulkDraftEntryDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(AcademicPublicationBulkDraftEntryDto),
+                    ]),
+                  )
+                  as BuiltList<AcademicPublicationBulkDraftEntryDto>;
           result.entries.replace(valueDes);
           break;
         default:

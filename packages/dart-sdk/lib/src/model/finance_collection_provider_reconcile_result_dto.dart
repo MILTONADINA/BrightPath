@@ -100,19 +100,23 @@ class _$FinanceCollectionProviderReconcileResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              FinanceCollectionProviderReconcileIntentDto,
-            ),
-          ) as FinanceCollectionProviderReconcileIntentDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      FinanceCollectionProviderReconcileIntentDto,
+                    ),
+                  )
+                  as FinanceCollectionProviderReconcileIntentDto;
           result.intent.replace(valueDes);
           break;
         case r'conclusive':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.conclusive = valueDes;
           break;
         default:

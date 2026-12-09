@@ -95,19 +95,20 @@ class _$UniversityExamSeatListViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'seats':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(UniversityExamSeatReservationView),
-            ]),
-          ) as BuiltList<UniversityExamSeatReservationView>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(UniversityExamSeatReservationView),
+                    ]),
+                  )
+                  as BuiltList<UniversityExamSeatReservationView>;
           result.seats.replace(valueDes);
           break;
         case r'students_allocated':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.studentsAllocated = valueDes;
           break;
         default:

@@ -86,10 +86,12 @@ class _$ProviderCustodyOAuthStartDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'account_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.accountRef = valueDes;
           break;
         default:

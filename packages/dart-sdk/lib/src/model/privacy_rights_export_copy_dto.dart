@@ -103,24 +103,34 @@ class _$PrivacyRightsExportCopyDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'copy':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.copy = valueDes;
           break;
         case r'store':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(PrivacyRightsExportCopyDtoStoreEnum),
-          ) as PrivacyRightsExportCopyDtoStoreEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      PrivacyRightsExportCopyDtoStoreEnum,
+                    ),
+                  )
+                  as PrivacyRightsExportCopyDtoStoreEnum;
           result.store = valueDes;
           break;
         case r'state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(PrivacyRightsExportCopyDtoStateEnum),
-          ) as PrivacyRightsExportCopyDtoStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      PrivacyRightsExportCopyDtoStateEnum,
+                    ),
+                  )
+                  as PrivacyRightsExportCopyDtoStateEnum;
           result.state = valueDes;
           break;
         default:

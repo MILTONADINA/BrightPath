@@ -96,17 +96,21 @@ class _$AssetStockCorrectionResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'correction':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(AssetStockCorrectionRowDto),
-          ) as AssetStockCorrectionRowDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(AssetStockCorrectionRowDto),
+                  )
+                  as AssetStockCorrectionRowDto;
           result.correction.replace(valueDes);
           break;
         case r'replayed':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.replayed = valueDes;
           break;
         default:

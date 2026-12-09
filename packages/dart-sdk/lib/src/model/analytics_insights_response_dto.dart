@@ -89,12 +89,14 @@ class _$AnalyticsInsightsResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'insights':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AnalyticsInsightResponseDto),
-            ]),
-          ) as BuiltList<AnalyticsInsightResponseDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(AnalyticsInsightResponseDto),
+                    ]),
+                  )
+                  as BuiltList<AnalyticsInsightResponseDto>;
           result.insights.replace(valueDes);
           break;
         default:

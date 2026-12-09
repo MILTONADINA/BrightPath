@@ -82,10 +82,12 @@ class _$MarkPasswordChangedDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'newPassword':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.newPassword = valueDes;
           break;
         default:

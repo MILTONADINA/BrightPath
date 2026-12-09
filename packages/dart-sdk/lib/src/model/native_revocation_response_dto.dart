@@ -98,21 +98,25 @@ class _$NativeRevocationResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              NativeRevocationResponseDtoStatusEnum,
-            ),
-          ) as NativeRevocationResponseDtoStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      NativeRevocationResponseDtoStatusEnum,
+                    ),
+                  )
+                  as NativeRevocationResponseDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'providerRevocation':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              NativeRevocationResponseDtoProviderRevocationEnum,
-            ),
-          ) as NativeRevocationResponseDtoProviderRevocationEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      NativeRevocationResponseDtoProviderRevocationEnum,
+                    ),
+                  )
+                  as NativeRevocationResponseDtoProviderRevocationEnum;
           result.providerRevocation = valueDes;
           break;
         default:

@@ -154,61 +154,78 @@ class _$SecurityKeysKeyVersionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'purpose':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(SecurityKeysKeyVersionDtoPurposeEnum),
-          ) as SecurityKeysKeyVersionDtoPurposeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      SecurityKeysKeyVersionDtoPurposeEnum,
+                    ),
+                  )
+                  as SecurityKeysKeyVersionDtoPurposeEnum;
           result.purpose = valueDes;
           break;
         case r'key_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.keyId = valueDes;
           break;
         case r'state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(SecurityKeysKeyVersionDtoStateEnum),
-          ) as SecurityKeysKeyVersionDtoStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      SecurityKeysKeyVersionDtoStateEnum,
+                    ),
+                  )
+                  as SecurityKeysKeyVersionDtoStateEnum;
           result.state = valueDes;
           break;
         case r'fingerprint_prefix':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.fingerprintPrefix = valueDes;
           break;
         case r'created_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.createdAt = valueDes;
           break;
         case r'rotated_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.rotatedAt = valueDes;
           break;
         case r'retire_after':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.retireAfter = valueDes;
           break;
         case r'key_version_age_days':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.keyVersionAgeDays = valueDes;
           break;
         default:

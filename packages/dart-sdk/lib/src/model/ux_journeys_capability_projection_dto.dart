@@ -133,44 +133,54 @@ class _$UxJourneysCapabilityProjectionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'release_state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              UxJourneysCapabilityProjectionDtoReleaseStateEnum,
-            ),
-          ) as UxJourneysCapabilityProjectionDtoReleaseStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      UxJourneysCapabilityProjectionDtoReleaseStateEnum,
+                    ),
+                  )
+                  as UxJourneysCapabilityProjectionDtoReleaseStateEnum;
           result.releaseState = valueDes;
           break;
         case r'reason_code':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.reasonCode = valueDes;
           break;
         case r'surface':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              UxJourneysCapabilityProjectionDtoSurfaceEnum,
-            ),
-          ) as UxJourneysCapabilityProjectionDtoSurfaceEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      UxJourneysCapabilityProjectionDtoSurfaceEnum,
+                    ),
+                  )
+                  as UxJourneysCapabilityProjectionDtoSurfaceEnum;
           result.surface = valueDes;
           break;
         case r'items':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(UxJourneysCapabilityItemDto),
-            ]),
-          ) as BuiltList<UxJourneysCapabilityItemDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(UxJourneysCapabilityItemDto),
+                    ]),
+                  )
+                  as BuiltList<UxJourneysCapabilityItemDto>;
           result.items.replace(valueDes);
           break;
         case r'meta':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(UxJourneysPageMetaDto),
-          ) as UxJourneysPageMetaDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(UxJourneysPageMetaDto),
+                  )
+                  as UxJourneysPageMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

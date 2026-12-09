@@ -90,17 +90,21 @@ class _$WebhookVerificationViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'verified':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.verified = valueDes;
           break;
         case r'verified_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.verifiedAt = valueDes;
           break;
         default:

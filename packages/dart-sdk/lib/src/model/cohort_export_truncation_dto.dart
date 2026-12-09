@@ -100,24 +100,21 @@ class _$CohortExportTruncationDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'cohort_row_count':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.cohortRowCount = valueDes;
           break;
         case r'rendered_row_count':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.renderedRowCount = valueDes;
           break;
         case r'row_cap':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.rowCap = valueDes;
           break;
         default:

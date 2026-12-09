@@ -108,26 +108,32 @@ class _$RecordRegistrationDecisionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'to_status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              RecordRegistrationDecisionDtoToStatusEnum,
-            ),
-          ) as RecordRegistrationDecisionDtoToStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordRegistrationDecisionDtoToStatusEnum,
+                    ),
+                  )
+                  as RecordRegistrationDecisionDtoToStatusEnum;
           result.toStatus = valueDes;
           break;
         case r'reason':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.reason = valueDes;
           break;
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         default:

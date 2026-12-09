@@ -94,19 +94,23 @@ class _$LibraryCopyPageViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LibraryReturnCopyDto),
-            ]),
-          ) as BuiltList<LibraryReturnCopyDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(LibraryReturnCopyDto),
+                    ]),
+                  )
+                  as BuiltList<LibraryReturnCopyDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(LibraryCursorPageMetaDto),
-          ) as LibraryCursorPageMetaDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(LibraryCursorPageMetaDto),
+                  )
+                  as LibraryCursorPageMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

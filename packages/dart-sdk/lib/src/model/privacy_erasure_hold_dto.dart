@@ -93,17 +93,23 @@ class _$PrivacyErasureHoldDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'store':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(PrivacyErasureHoldDtoStoreEnum),
-          ) as PrivacyErasureHoldDtoStoreEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      PrivacyErasureHoldDtoStoreEnum,
+                    ),
+                  )
+                  as PrivacyErasureHoldDtoStoreEnum;
           result.store = valueDes;
           break;
         case r'basis_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.basisRef = valueDes;
           break;
         default:

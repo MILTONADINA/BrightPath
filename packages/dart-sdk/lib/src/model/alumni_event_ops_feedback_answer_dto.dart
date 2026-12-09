@@ -94,17 +94,21 @@ class _$AlumniEventOpsFeedbackAnswerDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'question_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.questionRef = valueDes;
           break;
         case r'choice_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.choiceRef = valueDes;
           break;
         default:

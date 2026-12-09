@@ -117,11 +117,12 @@ class PayrollApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                PayrollAggregateControllerAggregate200Response,
-              ),
-            ) as PayrollAggregateControllerAggregate200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PayrollAggregateControllerAggregate200Response,
+                  ),
+                )
+                as PayrollAggregateControllerAggregate200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -227,11 +228,12 @@ class PayrollApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                PayrollControllerAcceptBatch201Response,
-              ),
-            ) as PayrollControllerAcceptBatch201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PayrollControllerAcceptBatch201Response,
+                  ),
+                )
+                as PayrollControllerAcceptBatch201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -315,11 +317,12 @@ class PayrollApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                PayrollControllerApprove201Response,
-              ),
-            ) as PayrollControllerApprove201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PayrollControllerApprove201Response,
+                  ),
+                )
+                as PayrollControllerApprove201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -403,11 +406,12 @@ class PayrollApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                PayrollControllerCalculate201Response,
-              ),
-            ) as PayrollControllerCalculate201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PayrollControllerCalculate201Response,
+                  ),
+                )
+                as PayrollControllerCalculate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -512,11 +516,12 @@ class PayrollApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                PayrollControllerCreateInstructions201Response,
-              ),
-            ) as PayrollControllerCreateInstructions201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PayrollControllerCreateInstructions201Response,
+                  ),
+                )
+                as PayrollControllerCreateInstructions201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -610,11 +615,12 @@ class PayrollApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                PayrollControllerCreateRun201Response,
-              ),
-            ) as PayrollControllerCreateRun201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PayrollControllerCreateRun201Response,
+                  ),
+                )
+                as PayrollControllerCreateRun201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -698,11 +704,12 @@ class PayrollApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                PayrollControllerAcceptBatch201Response,
-              ),
-            ) as PayrollControllerAcceptBatch201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PayrollControllerAcceptBatch201Response,
+                  ),
+                )
+                as PayrollControllerAcceptBatch201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -807,11 +814,12 @@ class PayrollApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                PayrollControllerSourceChange201Response,
-              ),
-            ) as PayrollControllerSourceChange201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PayrollControllerSourceChange201Response,
+                  ),
+                )
+                as PayrollControllerSourceChange201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -909,11 +917,12 @@ class PayrollApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                PayrollCorrectionControllerCorrect201Response,
-              ),
-            ) as PayrollCorrectionControllerCorrect201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PayrollCorrectionControllerCorrect201Response,
+                  ),
+                )
+                as PayrollCorrectionControllerCorrect201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1018,11 +1027,12 @@ class PayrollApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                PayrollCorrectionControllerCorrect201Response,
-              ),
-            ) as PayrollCorrectionControllerCorrect201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PayrollCorrectionControllerCorrect201Response,
+                  ),
+                )
+                as PayrollCorrectionControllerCorrect201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1132,11 +1142,12 @@ class PayrollApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                PayrollDocumentsControllerIssue201Response,
-              ),
-            ) as PayrollDocumentsControllerIssue201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PayrollDocumentsControllerIssue201Response,
+                  ),
+                )
+                as PayrollDocumentsControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1229,11 +1240,12 @@ class PayrollApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                PayrollDocumentsControllerListMine200Response,
-              ),
-            ) as PayrollDocumentsControllerListMine200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PayrollDocumentsControllerListMine200Response,
+                  ),
+                )
+                as PayrollDocumentsControllerListMine200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1317,11 +1329,12 @@ class PayrollApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                PayrollDocumentsControllerRead200Response,
-              ),
-            ) as PayrollDocumentsControllerRead200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PayrollDocumentsControllerRead200Response,
+                  ),
+                )
+                as PayrollDocumentsControllerRead200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1431,11 +1444,12 @@ class PayrollApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                PayrollExportControllerGenerate201Response,
-              ),
-            ) as PayrollExportControllerGenerate201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PayrollExportControllerGenerate201Response,
+                  ),
+                )
+                as PayrollExportControllerGenerate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1543,11 +1557,12 @@ class PayrollApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                PayrollExportControllerRetrieve200Response,
-              ),
-            ) as PayrollExportControllerRetrieve200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PayrollExportControllerRetrieve200Response,
+                  ),
+                )
+                as PayrollExportControllerRetrieve200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1644,11 +1659,12 @@ class PayrollApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                PayrollPayslipControllerPayslip200Response,
-              ),
-            ) as PayrollPayslipControllerPayslip200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PayrollPayslipControllerPayslip200Response,
+                  ),
+                )
+                as PayrollPayslipControllerPayslip200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1742,11 +1758,12 @@ class PayrollApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                PayrollReconciliationControllerRecord201Response,
-              ),
-            ) as PayrollReconciliationControllerRecord201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PayrollReconciliationControllerRecord201Response,
+                  ),
+                )
+                as PayrollReconciliationControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1831,11 +1848,12 @@ class PayrollApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                PayrollRecoveryControllerInstructionStates200Response,
-              ),
-            ) as PayrollRecoveryControllerInstructionStates200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PayrollRecoveryControllerInstructionStates200Response,
+                  ),
+                )
+                as PayrollRecoveryControllerInstructionStates200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1940,11 +1958,12 @@ class PayrollApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                PayrollReturnControllerRecordReturn201Response,
-              ),
-            ) as PayrollReturnControllerRecordReturn201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PayrollReturnControllerRecordReturn201Response,
+                  ),
+                )
+                as PayrollReturnControllerRecordReturn201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2028,11 +2047,12 @@ class PayrollApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                PayrollRunsReadControllerGet200Response,
-              ),
-            ) as PayrollRunsReadControllerGet200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PayrollRunsReadControllerGet200Response,
+                  ),
+                )
+                as PayrollRunsReadControllerGet200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2133,11 +2153,12 @@ class PayrollApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                PayrollRunsReadControllerList200Response,
-              ),
-            ) as PayrollRunsReadControllerList200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PayrollRunsReadControllerList200Response,
+                  ),
+                )
+                as PayrollRunsReadControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

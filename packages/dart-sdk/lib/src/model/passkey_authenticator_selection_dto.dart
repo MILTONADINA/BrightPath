@@ -110,28 +110,34 @@ class _$PasskeyAuthenticatorSelectionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'residentKey':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              PasskeyAuthenticatorSelectionDtoResidentKeyEnum,
-            ),
-          ) as PasskeyAuthenticatorSelectionDtoResidentKeyEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      PasskeyAuthenticatorSelectionDtoResidentKeyEnum,
+                    ),
+                  )
+                  as PasskeyAuthenticatorSelectionDtoResidentKeyEnum;
           result.residentKey = valueDes;
           break;
         case r'requireResidentKey':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.requireResidentKey = valueDes;
           break;
         case r'userVerification':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              PasskeyAuthenticatorSelectionDtoUserVerificationEnum,
-            ),
-          ) as PasskeyAuthenticatorSelectionDtoUserVerificationEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      PasskeyAuthenticatorSelectionDtoUserVerificationEnum,
+                    ),
+                  )
+                  as PasskeyAuthenticatorSelectionDtoUserVerificationEnum;
           result.userVerification = valueDes;
           break;
         default:

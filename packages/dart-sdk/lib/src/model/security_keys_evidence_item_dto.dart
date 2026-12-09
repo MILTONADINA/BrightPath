@@ -112,33 +112,40 @@ class _$SecurityKeysEvidenceItemDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'kind':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(SecurityKeysEvidenceItemDtoKindEnum),
-          ) as SecurityKeysEvidenceItemDtoKindEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      SecurityKeysEvidenceItemDtoKindEnum,
+                    ),
+                  )
+                  as SecurityKeysEvidenceItemDtoKindEnum;
           result.kind = valueDes;
           break;
         case r'result':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              SecurityKeysEvidenceItemDtoResultEnum,
-            ),
-          ) as SecurityKeysEvidenceItemDtoResultEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      SecurityKeysEvidenceItemDtoResultEnum,
+                    ),
+                  )
+                  as SecurityKeysEvidenceItemDtoResultEnum;
           result.result = valueDes;
           break;
         case r'population_count':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.populationCount = valueDes;
           break;
         case r'captured_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.capturedAt = valueDes;
           break;
         default:

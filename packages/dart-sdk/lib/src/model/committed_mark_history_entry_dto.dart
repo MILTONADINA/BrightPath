@@ -106,26 +106,29 @@ class _$CommittedMarkHistoryEntryDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'version_no':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.versionNo = valueDes;
           break;
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              CommittedMarkHistoryEntryDtoStatusEnum,
-            ),
-          ) as CommittedMarkHistoryEntryDtoStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CommittedMarkHistoryEntryDtoStatusEnum,
+                    ),
+                  )
+                  as CommittedMarkHistoryEntryDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'recorded_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.recordedAt = valueDes;
           break;
         default:

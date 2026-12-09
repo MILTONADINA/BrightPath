@@ -162,68 +162,76 @@ class _$PlatformDashboardMetricsResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'totalTenants':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.totalTenants = valueDes;
           break;
         case r'activeSubscriptions':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.activeSubscriptions = valueDes;
           break;
         case r'totalActiveUsers':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.totalActiveUsers = valueDes;
           break;
         case r'totalStudentsManaged':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.totalStudentsManaged = valueDes;
           break;
         case r'revenueThisMonth':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.revenueThisMonth = valueDes;
           break;
         case r'revenueCurrency':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.revenueCurrency = valueDes;
           break;
         case r'revenueByCurrency':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PlatformCurrencyBucketResponseDto),
-            ]),
-          ) as BuiltList<PlatformCurrencyBucketResponseDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(PlatformCurrencyBucketResponseDto),
+                    ]),
+                  )
+                  as BuiltList<PlatformCurrencyBucketResponseDto>;
           result.revenueByCurrency.replace(valueDes);
           break;
         case r'revenueMixedCurrency':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.revenueMixedCurrency = valueDes;
           break;
         case r'revenueUnconvertedCurrencies':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.revenueUnconvertedCurrencies.replace(valueDes);
           break;
         default:

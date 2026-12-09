@@ -96,21 +96,25 @@ class _$EmploymentPartitionReadViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'partition':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              EmploymentPartitionReadViewPartitionEnum,
-            ),
-          ) as EmploymentPartitionReadViewPartitionEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      EmploymentPartitionReadViewPartitionEnum,
+                    ),
+                  )
+                  as EmploymentPartitionReadViewPartitionEnum;
           result.partition = valueDes;
           break;
         case r'data':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(EmploymentPartitionRowView),
-            ]),
-          ) as BuiltList<EmploymentPartitionRowView>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(EmploymentPartitionRowView),
+                    ]),
+                  )
+                  as BuiltList<EmploymentPartitionRowView>;
           result.data.replace(valueDes);
           break;
         default:

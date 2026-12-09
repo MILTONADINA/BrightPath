@@ -110,27 +110,33 @@ class _$AlumniMentorshipProgrammeReportResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'inventoryId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.inventoryId = valueDes;
           break;
         case r'generatedAt':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.generatedAt = valueDes;
           break;
         case r'measures':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AlumniMentorshipReportMeasureResponseDto),
-            ]),
-          ) as BuiltList<AlumniMentorshipReportMeasureResponseDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(AlumniMentorshipReportMeasureResponseDto),
+                    ]),
+                  )
+                  as BuiltList<AlumniMentorshipReportMeasureResponseDto>;
           result.measures.replace(valueDes);
           break;
         default:

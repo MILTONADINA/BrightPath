@@ -101,11 +101,12 @@ class ReportsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ReportProjectionControllerView200Response,
-              ),
-            ) as ReportProjectionControllerView200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ReportProjectionControllerView200Response,
+                  ),
+                )
+                as ReportProjectionControllerView200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

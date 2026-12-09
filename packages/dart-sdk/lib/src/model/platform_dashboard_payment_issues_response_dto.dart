@@ -99,19 +99,20 @@ class _$PlatformDashboardPaymentIssuesResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'count':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.count = valueDes;
           break;
         case r'tenants':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PlatformPaymentIssueTenantResponseDto),
-            ]),
-          ) as BuiltList<PlatformPaymentIssueTenantResponseDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(PlatformPaymentIssueTenantResponseDto),
+                    ]),
+                  )
+                  as BuiltList<PlatformPaymentIssueTenantResponseDto>;
           result.tenants.replace(valueDes);
           break;
         default:

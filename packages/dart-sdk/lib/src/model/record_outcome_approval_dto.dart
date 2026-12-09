@@ -124,38 +124,54 @@ class _$RecordOutcomeApprovalDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'organization_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.organizationId = valueDes;
           break;
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'outcome':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(RecordOutcomeApprovalDtoOutcomeEnum),
-          ) as RecordOutcomeApprovalDtoOutcomeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordOutcomeApprovalDtoOutcomeEnum,
+                    ),
+                  )
+                  as RecordOutcomeApprovalDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
         case r'scope':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(RecordOutcomeApprovalDtoScopeEnum),
-          ) as RecordOutcomeApprovalDtoScopeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordOutcomeApprovalDtoScopeEnum,
+                    ),
+                  )
+                  as RecordOutcomeApprovalDtoScopeEnum;
           result.scope = valueDes;
           break;
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(RecordOutcomeApprovalDtoStatusEnum),
-          ) as RecordOutcomeApprovalDtoStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordOutcomeApprovalDtoStatusEnum,
+                    ),
+                  )
+                  as RecordOutcomeApprovalDtoStatusEnum;
           result.status = valueDes;
           break;
         default:

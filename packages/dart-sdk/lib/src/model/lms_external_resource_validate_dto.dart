@@ -85,10 +85,12 @@ class _$LmsExternalResourceValidateDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'external_url':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.externalUrl = valueDes;
           break;
         default:

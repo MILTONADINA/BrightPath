@@ -161,70 +161,88 @@ class _$AdmissionsLeadInboxItemViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.id = valueDes;
           break;
         case r'purpose':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.purpose = valueDes;
           break;
         case r'channel':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.channel = valueDes;
           break;
         case r'contact_name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.contactName = valueDes;
           break;
         case r'contact_value':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.contactValue = valueDes;
           break;
         case r'lead_state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AdmissionsLeadInboxItemViewLeadStateEnum,
-            ),
-          ) as AdmissionsLeadInboxItemViewLeadStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AdmissionsLeadInboxItemViewLeadStateEnum,
+                    ),
+                  )
+                  as AdmissionsLeadInboxItemViewLeadStateEnum;
           result.leadState = valueDes;
           break;
         case r'received_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.receivedAt = valueDes;
           break;
         case r'retention_expires_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.retentionExpiresAt = valueDes;
           break;
         case r'latest_disposition':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              AdmissionsLeadInboxItemViewLatestDispositionEnum,
-            ),
-          ) as AdmissionsLeadInboxItemViewLatestDispositionEnum?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      AdmissionsLeadInboxItemViewLatestDispositionEnum,
+                    ),
+                  )
+                  as AdmissionsLeadInboxItemViewLatestDispositionEnum?;
           if (valueDes == null) continue;
           result.latestDisposition = valueDes;
           break;

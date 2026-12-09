@@ -123,38 +123,49 @@ class _$PrivacyIncidentItemDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'item':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(PrivacyIncidentItemDtoItemEnum),
-          ) as PrivacyIncidentItemDtoItemEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      PrivacyIncidentItemDtoItemEnum,
+                    ),
+                  )
+                  as PrivacyIncidentItemDtoItemEnum;
           result.item = valueDes;
           break;
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(PrivacyIncidentItemDtoStatusEnum),
-          ) as PrivacyIncidentItemDtoStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      PrivacyIncidentItemDtoStatusEnum,
+                    ),
+                  )
+                  as PrivacyIncidentItemDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'exception_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.exceptionRef = valueDes;
           break;
         case r'baseVersion':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.baseVersion = valueDes;
           break;
         default:

@@ -93,17 +93,23 @@ class _$LmsAssignmentPublishViewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'assignment':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(LmsAssignmentRecordViewDto),
-          ) as LmsAssignmentRecordViewDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(LmsAssignmentRecordViewDto),
+                  )
+                  as LmsAssignmentRecordViewDto;
           result.assignment.replace(valueDes);
           break;
         case r'policy':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(LmsAssignmentPolicyVersionViewDto),
-          ) as LmsAssignmentPolicyVersionViewDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      LmsAssignmentPolicyVersionViewDto,
+                    ),
+                  )
+                  as LmsAssignmentPolicyVersionViewDto;
           result.policy.replace(valueDes);
           break;
         default:

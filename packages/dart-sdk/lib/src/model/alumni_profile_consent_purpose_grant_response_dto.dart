@@ -138,46 +138,53 @@ class _$AlumniProfileConsentPurposeGrantResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AlumniProfileConsentPurposeGrantResponseDtoStateEnum,
-            ),
-          ) as AlumniProfileConsentPurposeGrantResponseDtoStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AlumniProfileConsentPurposeGrantResponseDtoStateEnum,
+                    ),
+                  )
+                  as AlumniProfileConsentPurposeGrantResponseDtoStateEnum;
           result.state = valueDes;
           break;
         case r'version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.version = valueDes;
           break;
         case r'audience':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              AlumniProfileConsentPurposeGrantResponseDtoAudienceEnum,
-            ),
-          ) as AlumniProfileConsentPurposeGrantResponseDtoAudienceEnum?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      AlumniProfileConsentPurposeGrantResponseDtoAudienceEnum,
+                    ),
+                  )
+                  as AlumniProfileConsentPurposeGrantResponseDtoAudienceEnum?;
           if (valueDes == null) continue;
           result.audience = valueDes;
           break;
         case r'window_end':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(DateTime),
-          ) as DateTime?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(DateTime),
+                  )
+                  as DateTime?;
           if (valueDes == null) continue;
           result.windowEnd = valueDes;
           break;
         case r'purpose':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AlumniProfileConsentPurposeGrantResponseDtoPurposeEnum,
-            ),
-          ) as AlumniProfileConsentPurposeGrantResponseDtoPurposeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AlumniProfileConsentPurposeGrantResponseDtoPurposeEnum,
+                    ),
+                  )
+                  as AlumniProfileConsentPurposeGrantResponseDtoPurposeEnum;
           result.purpose = valueDes;
           break;
         default:

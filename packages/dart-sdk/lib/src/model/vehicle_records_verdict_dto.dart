@@ -114,33 +114,45 @@ class _$VehicleRecordsVerdictDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(VehicleRecordsVerdictDtoStatusEnum),
-          ) as VehicleRecordsVerdictDtoStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      VehicleRecordsVerdictDtoStatusEnum,
+                    ),
+                  )
+                  as VehicleRecordsVerdictDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'label':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(VehicleRecordsVerdictDtoLabelEnum),
-          ) as VehicleRecordsVerdictDtoLabelEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      VehicleRecordsVerdictDtoLabelEnum,
+                    ),
+                  )
+                  as VehicleRecordsVerdictDtoLabelEnum;
           result.label = valueDes;
           break;
         case r'assignable':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.assignable = valueDes;
           break;
         case r'blockers':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(VehicleBlockerDto),
-            ]),
-          ) as BuiltList<VehicleBlockerDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(VehicleBlockerDto),
+                    ]),
+                  )
+                  as BuiltList<VehicleBlockerDto>;
           result.blockers.replace(valueDes);
           break;
         default:

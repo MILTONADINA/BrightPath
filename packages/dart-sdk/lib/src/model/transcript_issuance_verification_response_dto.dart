@@ -137,48 +137,57 @@ class _$TranscriptIssuanceVerificationResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'algorithm':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.algorithm = valueDes;
           break;
         case r'key_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.keyVersion = valueDes;
           break;
         case r'key_found':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.keyFound = valueDes;
           break;
         case r'key_state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              TranscriptIssuanceVerificationResponseDtoKeyStateEnum,
-            ),
-          ) as TranscriptIssuanceVerificationResponseDtoKeyStateEnum?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      TranscriptIssuanceVerificationResponseDtoKeyStateEnum,
+                    ),
+                  )
+                  as TranscriptIssuanceVerificationResponseDtoKeyStateEnum?;
           if (valueDes == null) continue;
           result.keyState = valueDes;
           break;
         case r'digest_matches':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.digestMatches = valueDes;
           break;
         case r'signature_valid':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.signatureValid = valueDes;
           break;
         default:

@@ -114,33 +114,41 @@ class _$WebCeremonyProviderCallbackDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'ceremony':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              WebCeremonyProviderCallbackDtoCeremonyEnum,
-            ),
-          ) as WebCeremonyProviderCallbackDtoCeremonyEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      WebCeremonyProviderCallbackDtoCeremonyEnum,
+                    ),
+                  )
+                  as WebCeremonyProviderCallbackDtoCeremonyEnum;
           result.ceremony = valueDes;
           break;
         case r'state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.state = valueDes;
           break;
         case r'code':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.code = valueDes;
           break;
         case r'redirect':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.redirect = valueDes;
           break;
         default:

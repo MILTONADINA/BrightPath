@@ -109,27 +109,30 @@ class _$LmsAnalyticsSupportCueQueuePageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'rows':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsAnalyticsSupportCueQueueRowDto),
-            ]),
-          ) as BuiltList<LmsAnalyticsSupportCueQueueRowDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(LmsAnalyticsSupportCueQueueRowDto),
+                    ]),
+                  )
+                  as BuiltList<LmsAnalyticsSupportCueQueueRowDto>;
           result.rows.replace(valueDes);
           break;
         case r'nextCursor':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;
         case r'totalOpen':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.totalOpen = valueDes;
           break;
         default:

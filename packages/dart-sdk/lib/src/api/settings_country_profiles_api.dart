@@ -84,11 +84,12 @@ class SettingsCountryProfilesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                CountryProfilesControllerGetSelection200Response,
-              ),
-            ) as CountryProfilesControllerGetSelection200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    CountryProfilesControllerGetSelection200Response,
+                  ),
+                )
+                as CountryProfilesControllerGetSelection200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -185,11 +186,12 @@ class SettingsCountryProfilesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                CountryProfilesControllerGetVersion200Response,
-              ),
-            ) as CountryProfilesControllerGetVersion200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    CountryProfilesControllerGetVersion200Response,
+                  ),
+                )
+                as CountryProfilesControllerGetVersion200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -290,11 +292,12 @@ class SettingsCountryProfilesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                CountryProfilesControllerList200Response,
-              ),
-            ) as CountryProfilesControllerList200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    CountryProfilesControllerList200Response,
+                  ),
+                )
+                as CountryProfilesControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -396,11 +399,12 @@ class SettingsCountryProfilesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                CountryProfilesControllerSelect200Response,
-              ),
-            ) as CountryProfilesControllerSelect200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    CountryProfilesControllerSelect200Response,
+                  ),
+                )
+                as CountryProfilesControllerSelect200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -502,11 +506,12 @@ class SettingsCountryProfilesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                CountryProfilesControllerUpdateLabels200Response,
-              ),
-            ) as CountryProfilesControllerUpdateLabels200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    CountryProfilesControllerUpdateLabels200Response,
+                  ),
+                )
+                as CountryProfilesControllerUpdateLabels200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -616,11 +621,12 @@ class SettingsCountryProfilesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                CountryProfilesControllerGetVersion200Response,
-              ),
-            ) as CountryProfilesControllerGetVersion200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    CountryProfilesControllerGetVersion200Response,
+                  ),
+                )
+                as CountryProfilesControllerGetVersion200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -719,11 +725,12 @@ class SettingsCountryProfilesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                CountryProfilesControllerValidateContact200Response,
-              ),
-            ) as CountryProfilesControllerValidateContact200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    CountryProfilesControllerValidateContact200Response,
+                  ),
+                )
+                as CountryProfilesControllerValidateContact200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -817,11 +824,12 @@ class SettingsCountryProfilesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                CountryProfilesControllerValidateName200Response,
-              ),
-            ) as CountryProfilesControllerValidateName200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    CountryProfilesControllerValidateName200Response,
+                  ),
+                )
+                as CountryProfilesControllerValidateName200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

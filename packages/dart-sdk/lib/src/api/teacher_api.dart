@@ -839,11 +839,12 @@ class TeacherApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TeacherAssessmentsControllerGetAssessmentRoster200Response,
-              ),
-            ) as TeacherAssessmentsControllerGetAssessmentRoster200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TeacherAssessmentsControllerGetAssessmentRoster200Response,
+                  ),
+                )
+                as TeacherAssessmentsControllerGetAssessmentRoster200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

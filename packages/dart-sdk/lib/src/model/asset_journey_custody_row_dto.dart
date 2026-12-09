@@ -147,58 +147,73 @@ class _$AssetJourneyCustodyRowDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.id = valueDes;
           break;
         case r'state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(AssetJourneyCustodyRowDtoStateEnum),
-          ) as AssetJourneyCustodyRowDtoStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AssetJourneyCustodyRowDtoStateEnum,
+                    ),
+                  )
+                  as AssetJourneyCustodyRowDtoStateEnum;
           result.state = valueDes;
           break;
         case r'location':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.location = valueDes;
           break;
         case r'custodyVersion':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.custodyVersion = valueDes;
           break;
         case r'holderRef':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              AssetJourneyCustodyHolderRefDto,
-            ),
-          ) as AssetJourneyCustodyHolderRefDto?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      AssetJourneyCustodyHolderRefDto,
+                    ),
+                  )
+                  as AssetJourneyCustodyHolderRefDto?;
           if (valueDes == null) continue;
           result.holderRef.replace(valueDes);
           break;
         case r'holderSource':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AssetJourneyCustodyRowDtoHolderSourceEnum,
-            ),
-          ) as AssetJourneyCustodyRowDtoHolderSourceEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AssetJourneyCustodyRowDtoHolderSourceEnum,
+                    ),
+                  )
+                  as AssetJourneyCustodyRowDtoHolderSourceEnum;
           result.holderSource = valueDes;
           break;
         case r'missing':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.missing.replace(valueDes);
           break;
         default:

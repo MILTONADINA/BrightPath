@@ -174,70 +174,85 @@ class _$SupersedeAssessmentPolicyDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'organization_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.organizationId = valueDes;
           break;
         case r'effective_from':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(Date),
-          ) as Date;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(Date),
+                  )
+                  as Date;
           result.effectiveFrom = valueDes;
           break;
         case r'rounding_policy':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              SupersedeAssessmentPolicyDtoRoundingPolicyEnum,
-            ),
-          ) as SupersedeAssessmentPolicyDtoRoundingPolicyEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      SupersedeAssessmentPolicyDtoRoundingPolicyEnum,
+                    ),
+                  )
+                  as SupersedeAssessmentPolicyDtoRoundingPolicyEnum;
           result.roundingPolicy = valueDes;
           break;
         case r'required_total':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.requiredTotal = valueDes;
           break;
         case r'weights':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AssessmentWeightDto),
-            ]),
-          ) as BuiltList<AssessmentWeightDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(AssessmentWeightDto),
+                    ]),
+                  )
+                  as BuiltList<AssessmentWeightDto>;
           result.weights.replace(valueDes);
           break;
         case r'status_semantics':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(JsonObject),
-          ) as JsonObject;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(JsonObject),
+                  )
+                  as JsonObject;
           result.statusSemantics = valueDes;
           break;
         case r'descriptor_profile_key':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.descriptorProfileKey = valueDes;
           break;
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'base_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.baseVersion = valueDes;
           break;
         default:

@@ -116,31 +116,43 @@ class _$SendBulkSmsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'recipientType':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(SendBulkSmsDtoRecipientTypeEnum),
-          ) as SendBulkSmsDtoRecipientTypeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      SendBulkSmsDtoRecipientTypeEnum,
+                    ),
+                  )
+                  as SendBulkSmsDtoRecipientTypeEnum;
           result.recipientType = valueDes;
           break;
         case r'message':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.message = valueDes;
           break;
         case r'filterIds':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.filterIds.replace(valueDes);
           break;
         case r'intent':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(SendBulkSmsDtoIntentEnum),
-          ) as SendBulkSmsDtoIntentEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(SendBulkSmsDtoIntentEnum),
+                  )
+                  as SendBulkSmsDtoIntentEnum;
           result.intent = valueDes;
           break;
         default:

@@ -129,41 +129,51 @@ class _$EmploymentRelationshipsStaffHireAccessDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'granted':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.granted = valueDes;
           break;
         case r'grants_created':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              EmploymentRelationshipsStaffHireAccessDtoGrantsCreatedEnum,
-            ),
-          ) as EmploymentRelationshipsStaffHireAccessDtoGrantsCreatedEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      EmploymentRelationshipsStaffHireAccessDtoGrantsCreatedEnum,
+                    ),
+                  )
+                  as EmploymentRelationshipsStaffHireAccessDtoGrantsCreatedEnum;
           result.grantsCreated = valueDes;
           break;
         case r'requested_role':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.requestedRole = valueDes;
           break;
         case r'proposal_persisted':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.proposalPersisted = valueDes;
           break;
         case r'grant_operation':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.grantOperation = valueDes;
           break;
         default:

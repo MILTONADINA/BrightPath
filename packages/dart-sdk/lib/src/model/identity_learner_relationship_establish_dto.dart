@@ -187,77 +187,97 @@ class _$IdentityLearnerRelationshipEstablishDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'learner_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.learnerId = valueDes;
           break;
         case r'party_type':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              IdentityLearnerRelationshipEstablishDtoPartyTypeEnum,
-            ),
-          ) as IdentityLearnerRelationshipEstablishDtoPartyTypeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      IdentityLearnerRelationshipEstablishDtoPartyTypeEnum,
+                    ),
+                  )
+                  as IdentityLearnerRelationshipEstablishDtoPartyTypeEnum;
           result.partyType = valueDes;
           break;
         case r'party_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.partyId = valueDes;
           break;
         case r'purpose':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              IdentityLearnerRelationshipEstablishDtoPurposeEnum,
-            ),
-          ) as IdentityLearnerRelationshipEstablishDtoPurposeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      IdentityLearnerRelationshipEstablishDtoPurposeEnum,
+                    ),
+                  )
+                  as IdentityLearnerRelationshipEstablishDtoPurposeEnum;
           result.purpose = valueDes;
           break;
         case r'effective_from':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.effectiveFrom = valueDes;
           break;
         case r'effective_to':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.effectiveTo = valueDes;
           break;
         case r'proof_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.proofRef = valueDes;
           break;
         case r'consent_basis_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.consentBasisRef = valueDes;
           break;
         case r'custody_restriction_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.custodyRestrictionRef = valueDes;
           break;
         default:

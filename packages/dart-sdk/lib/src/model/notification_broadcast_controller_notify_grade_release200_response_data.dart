@@ -99,10 +99,9 @@ class _$NotificationBroadcastControllerNotifyGradeRelease200ResponseDataSerializ
       final value = serializedList[i + 1];
       switch (key) {
         case r'notifiedCount':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.notifiedCount = valueDes;
           break;
         default:

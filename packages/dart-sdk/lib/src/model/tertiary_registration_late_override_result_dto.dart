@@ -140,44 +140,51 @@ class _$TertiaryRegistrationLateOverrideResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'permission_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.permissionId = valueDes;
           break;
         case r'policy_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.policyVersion = valueDes;
           break;
         case r'academic_notation':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.academicNotation = valueDes;
           break;
         case r'notice_decision':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              TertiaryRegistrationLateOverrideResultDtoNoticeDecisionEnum,
-            ),
-          ) as TertiaryRegistrationLateOverrideResultDtoNoticeDecisionEnum?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      TertiaryRegistrationLateOverrideResultDtoNoticeDecisionEnum,
+                    ),
+                  )
+                  as TertiaryRegistrationLateOverrideResultDtoNoticeDecisionEnum?;
           if (valueDes == null) continue;
           result.noticeDecision = valueDes;
           break;
         case r'refund_decision':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              TertiaryRegistrationLateOverrideResultDtoRefundDecisionEnum,
-            ),
-          ) as TertiaryRegistrationLateOverrideResultDtoRefundDecisionEnum?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      TertiaryRegistrationLateOverrideResultDtoRefundDecisionEnum,
+                    ),
+                  )
+                  as TertiaryRegistrationLateOverrideResultDtoRefundDecisionEnum?;
           if (valueDes == null) continue;
           result.refundDecision = valueDes;
           break;

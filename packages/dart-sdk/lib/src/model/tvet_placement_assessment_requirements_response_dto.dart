@@ -111,26 +111,29 @@ class _$TvetPlacementAssessmentRequirementsResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'schema_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.schemaVersion = valueDes;
           break;
         case r'accreditor_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.accreditorRef = valueDes;
           break;
         case r'components':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TvetPlacementAssessmentRequirementComponentDto),
-            ]),
-          ) as BuiltList<TvetPlacementAssessmentRequirementComponentDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(TvetPlacementAssessmentRequirementComponentDto),
+                    ]),
+                  )
+                  as BuiltList<TvetPlacementAssessmentRequirementComponentDto>;
           result.components.replace(valueDes);
           break;
         default:

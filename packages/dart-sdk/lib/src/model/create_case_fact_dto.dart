@@ -100,24 +100,32 @@ class _$CreateCaseFactDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'fact_kind':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(CreateCaseFactDtoFactKindEnum),
-          ) as CreateCaseFactDtoFactKindEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CreateCaseFactDtoFactKindEnum,
+                    ),
+                  )
+                  as CreateCaseFactDtoFactKindEnum;
           result.factKind = valueDes;
           break;
         case r'reason_code':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.reasonCode = valueDes;
           break;
         default:

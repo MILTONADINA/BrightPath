@@ -96,17 +96,21 @@ class _$EndTripAssignmentResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'assignment':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(TripAssignmentViewDto),
-          ) as TripAssignmentViewDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(TripAssignmentViewDto),
+                  )
+                  as TripAssignmentViewDto;
           result.assignment.replace(valueDes);
           break;
         case r'ended':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.ended = valueDes;
           break;
         default:

@@ -222,113 +222,141 @@ class _$LmsForumTopicReadDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.id = valueDes;
           break;
         case r'forum_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.forumId = valueDes;
           break;
         case r'current_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.currentVersion = valueDes;
           break;
         case r'pin_state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(LmsForumTopicReadDtoPinStateEnum),
-          ) as LmsForumTopicReadDtoPinStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      LmsForumTopicReadDtoPinStateEnum,
+                    ),
+                  )
+                  as LmsForumTopicReadDtoPinStateEnum;
           result.pinState = valueDes;
           break;
         case r'lock_state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(LmsForumTopicReadDtoLockStateEnum),
-          ) as LmsForumTopicReadDtoLockStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      LmsForumTopicReadDtoLockStateEnum,
+                    ),
+                  )
+                  as LmsForumTopicReadDtoLockStateEnum;
           result.lockState = valueDes;
           break;
         case r'state_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.stateVersion = valueDes;
           break;
         case r'title':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.title = valueDes;
           break;
         case r'body':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
-          ) as BuiltMap<String, JsonObject?>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltMap, [
+                      FullType(String),
+                      FullType.nullable(JsonObject),
+                    ]),
+                  )
+                  as BuiltMap<String, JsonObject?>;
           result.body.replace(valueDes);
           break;
         case r'body_html':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.bodyHtml = valueDes;
           break;
         case r'author_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.authorId = valueDes;
           break;
         case r'created_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.createdAt = valueDes;
           break;
         case r'counters':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(LmsForumCountersDto),
-          ) as LmsForumCountersDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(LmsForumCountersDto),
+                  )
+                  as LmsForumCountersDto;
           result.counters.replace(valueDes);
           break;
         case r'capabilities':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(LmsForumTopicCapabilitiesDto),
-          ) as LmsForumTopicCapabilitiesDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(LmsForumTopicCapabilitiesDto),
+                  )
+                  as LmsForumTopicCapabilitiesDto;
           result.capabilities.replace(valueDes);
           break;
         case r'replies':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsForumReplyReadDto),
-            ]),
-          ) as BuiltList<LmsForumReplyReadDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(LmsForumReplyReadDto),
+                    ]),
+                  )
+                  as BuiltList<LmsForumReplyReadDto>;
           result.replies.replace(valueDes);
           break;
         case r'next_reply_cursor':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.nextReplyCursor = valueDes;
           break;

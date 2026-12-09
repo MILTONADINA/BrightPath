@@ -93,19 +93,23 @@ class _$OverageInvoiceDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'tenantId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.tenantId = valueDes;
           break;
         case r'items':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(OverageInvoiceItemDto),
-            ]),
-          ) as BuiltList<OverageInvoiceItemDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(OverageInvoiceItemDto),
+                    ]),
+                  )
+                  as BuiltList<OverageInvoiceItemDto>;
           result.items.replace(valueDes);
           break;
         default:

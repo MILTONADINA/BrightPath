@@ -156,54 +156,71 @@ class _$CreateResearchReviewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'examined_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.examinedVersion = valueDes;
           break;
         case r'decision':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(CreateResearchReviewDtoDecisionEnum),
-          ) as CreateResearchReviewDtoDecisionEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CreateResearchReviewDtoDecisionEnum,
+                    ),
+                  )
+                  as CreateResearchReviewDtoDecisionEnum;
           result.decision = valueDes;
           break;
         case r'reasons':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.reasons.replace(valueDes);
           break;
         case r'feedback_audiences':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CreateResearchReviewDtoFeedbackAudiencesEnum),
-            ]),
-          ) as BuiltList<CreateResearchReviewDtoFeedbackAudiencesEnum>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(CreateResearchReviewDtoFeedbackAudiencesEnum),
+                    ]),
+                  )
+                  as BuiltList<CreateResearchReviewDtoFeedbackAudiencesEnum>;
           result.feedbackAudiences.replace(valueDes);
           break;
         case r'internal_notes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.internalNotes = valueDes;
           break;
         case r'declared_conflict_person_ids':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.declaredConflictPersonIds.replace(valueDes);
           break;
         default:

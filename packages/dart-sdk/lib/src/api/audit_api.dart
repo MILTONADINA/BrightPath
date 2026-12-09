@@ -9,7 +9,6 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'dart:typed_data';
-
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/audit_access_grants_controller_request201_response.dart';
 import 'package:brightpath_api/src/model/audit_controller_create201_response.dart';
@@ -112,11 +111,12 @@ class AuditApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AuditAccessGrantsControllerRequest201Response,
-              ),
-            ) as AuditAccessGrantsControllerRequest201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AuditAccessGrantsControllerRequest201Response,
+                  ),
+                )
+                as AuditAccessGrantsControllerRequest201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -210,11 +210,12 @@ class AuditApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AuditAccessGrantsControllerRequest201Response,
-              ),
-            ) as AuditAccessGrantsControllerRequest201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AuditAccessGrantsControllerRequest201Response,
+                  ),
+                )
+                as AuditAccessGrantsControllerRequest201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -315,11 +316,12 @@ class AuditApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AuditAccessGrantsControllerRequest201Response,
-              ),
-            ) as AuditAccessGrantsControllerRequest201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AuditAccessGrantsControllerRequest201Response,
+                  ),
+                )
+                as AuditAccessGrantsControllerRequest201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -412,9 +414,12 @@ class AuditApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(AuditControllerCreate201Response),
-            ) as AuditControllerCreate201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AuditControllerCreate201Response,
+                  ),
+                )
+                as AuditControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -570,9 +575,12 @@ class AuditApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(AuditControllerSearch200Response),
-            ) as AuditControllerSearch200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AuditControllerSearch200Response,
+                  ),
+                )
+                as AuditControllerSearch200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -709,11 +717,12 @@ class AuditApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AuditIntegrityControllerSearch200Response,
-              ),
-            ) as AuditIntegrityControllerSearch200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AuditIntegrityControllerSearch200Response,
+                  ),
+                )
+                as AuditIntegrityControllerSearch200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -827,11 +836,12 @@ class AuditApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AuditIntegrityControllerVerify200Response,
-              ),
-            ) as AuditIntegrityControllerVerify200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AuditIntegrityControllerVerify200Response,
+                  ),
+                )
+                as AuditIntegrityControllerVerify200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -926,11 +936,12 @@ class AuditApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AuditSearchSnapshotControllerCreateSnapshot201Response,
-              ),
-            ) as AuditSearchSnapshotControllerCreateSnapshot201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AuditSearchSnapshotControllerCreateSnapshot201Response,
+                  ),
+                )
+                as AuditSearchSnapshotControllerCreateSnapshot201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1095,11 +1106,12 @@ class AuditApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AuditSearchSnapshotControllerSearch200Response,
-              ),
-            ) as AuditSearchSnapshotControllerSearch200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AuditSearchSnapshotControllerSearch200Response,
+                  ),
+                )
+                as AuditSearchSnapshotControllerSearch200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1193,11 +1205,12 @@ class AuditApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AuditVerifyControllerVerify200Response,
-              ),
-            ) as AuditVerifyControllerVerify200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AuditVerifyControllerVerify200Response,
+                  ),
+                )
+                as AuditVerifyControllerVerify200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1291,11 +1304,12 @@ class AuditApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                SecurityAuditControllerCreate201Response,
-              ),
-            ) as SecurityAuditControllerCreate201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    SecurityAuditControllerCreate201Response,
+                  ),
+                )
+                as SecurityAuditControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1476,11 +1490,12 @@ class AuditApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                SecurityAuditControllerCreate201Response,
-              ),
-            ) as SecurityAuditControllerCreate201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    SecurityAuditControllerCreate201Response,
+                  ),
+                )
+                as SecurityAuditControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

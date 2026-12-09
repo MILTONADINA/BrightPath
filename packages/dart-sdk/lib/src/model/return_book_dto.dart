@@ -79,10 +79,12 @@ class _$ReturnBookDtoSerializer implements PrimitiveSerializer<ReturnBookDto> {
       final value = serializedList[i + 1];
       switch (key) {
         case r'conditionDisputed':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.conditionDisputed = valueDes;
           break;
         default:

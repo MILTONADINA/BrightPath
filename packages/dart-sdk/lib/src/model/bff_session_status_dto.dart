@@ -91,17 +91,21 @@ class _$BffSessionStatusDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'principal':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BffPrincipalDto),
-          ) as BffPrincipalDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BffPrincipalDto),
+                  )
+                  as BffPrincipalDto;
           result.principal.replace(valueDes);
           break;
         case r'csrfToken':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.csrfToken = valueDes;
           break;
         default:

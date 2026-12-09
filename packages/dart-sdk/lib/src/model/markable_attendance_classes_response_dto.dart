@@ -108,26 +108,34 @@ class _$MarkableAttendanceClassesResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'success':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.success = valueDes;
           break;
         case r'data':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(MarkableAttendanceClassDto),
-            ]),
-          ) as BuiltList<MarkableAttendanceClassDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(MarkableAttendanceClassDto),
+                    ]),
+                  )
+                  as BuiltList<MarkableAttendanceClassDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(MarkableAttendanceClassesMetaDto),
-          ) as MarkableAttendanceClassesMetaDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      MarkableAttendanceClassesMetaDto,
+                    ),
+                  )
+                  as MarkableAttendanceClassesMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

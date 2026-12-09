@@ -105,26 +105,32 @@ class _$UxJourneysCapabilityItemDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'operation_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.operationId = valueDes;
           break;
         case r'release_state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              UxJourneysCapabilityItemDtoReleaseStateEnum,
-            ),
-          ) as UxJourneysCapabilityItemDtoReleaseStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      UxJourneysCapabilityItemDtoReleaseStateEnum,
+                    ),
+                  )
+                  as UxJourneysCapabilityItemDtoReleaseStateEnum;
           result.releaseState = valueDes;
           break;
         case r'reason_code':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.reasonCode = valueDes;
           break;
         default:

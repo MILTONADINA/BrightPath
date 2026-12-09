@@ -93,17 +93,21 @@ class _$EmploymentDecisionReviewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'review_kind':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.reviewKind = valueDes;
           break;
         case r'review_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.reviewRef = valueDes;
           break;
         default:

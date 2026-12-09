@@ -87,12 +87,14 @@ class _$ReplaceTimetableEntriesDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'entries':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ReplaceTimetableEntryDto),
-            ]),
-          ) as BuiltList<ReplaceTimetableEntryDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(ReplaceTimetableEntryDto),
+                    ]),
+                  )
+                  as BuiltList<ReplaceTimetableEntryDto>;
           result.entries.replace(valueDes);
           break;
         default:

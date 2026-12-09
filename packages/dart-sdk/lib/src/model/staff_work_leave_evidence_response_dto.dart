@@ -98,19 +98,23 @@ class _$StaffWorkLeaveEvidenceResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'leave_request_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.leaveRequestId = valueDes;
           break;
         case r'evidence':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(StaffWorkLeaveEvidenceRefDto),
-            ]),
-          ) as BuiltList<StaffWorkLeaveEvidenceRefDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(StaffWorkLeaveEvidenceRefDto),
+                    ]),
+                  )
+                  as BuiltList<StaffWorkLeaveEvidenceRefDto>;
           result.evidence.replace(valueDes);
           break;
         default:

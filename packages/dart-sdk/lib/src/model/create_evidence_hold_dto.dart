@@ -135,45 +135,61 @@ class _$CreateEvidenceHoldDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'conversation_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.conversationId = valueDes;
           break;
         case r'message_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.messageId = valueDes;
           break;
         case r'purpose':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(CreateEvidenceHoldDtoPurposeEnum),
-          ) as CreateEvidenceHoldDtoPurposeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CreateEvidenceHoldDtoPurposeEnum,
+                    ),
+                  )
+                  as CreateEvidenceHoldDtoPurposeEnum;
           result.purpose = valueDes;
           break;
         case r'hold_kind':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(CreateEvidenceHoldDtoHoldKindEnum),
-          ) as CreateEvidenceHoldDtoHoldKindEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CreateEvidenceHoldDtoHoldKindEnum,
+                    ),
+                  )
+                  as CreateEvidenceHoldDtoHoldKindEnum;
           result.holdKind = valueDes;
           break;
         case r'hold_until':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.holdUntil = valueDes;
           break;
         default:

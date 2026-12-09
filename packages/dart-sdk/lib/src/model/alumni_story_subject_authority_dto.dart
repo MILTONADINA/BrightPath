@@ -119,35 +119,47 @@ class _$AlumniStorySubjectAuthorityDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'basis':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AlumniStorySubjectAuthorityDtoBasisEnum,
-            ),
-          ) as AlumniStorySubjectAuthorityDtoBasisEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AlumniStorySubjectAuthorityDtoBasisEnum,
+                    ),
+                  )
+                  as AlumniStorySubjectAuthorityDtoBasisEnum;
           result.basis = valueDes;
           break;
         case r'receipt_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.receiptRef = valueDes;
           break;
         case r'approved_fields':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AlumniStorySubjectAuthorityDtoApprovedFieldsEnum),
-            ]),
-          ) as BuiltList<AlumniStorySubjectAuthorityDtoApprovedFieldsEnum>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(
+                        AlumniStorySubjectAuthorityDtoApprovedFieldsEnum,
+                      ),
+                    ]),
+                  )
+                  as BuiltList<
+                    AlumniStorySubjectAuthorityDtoApprovedFieldsEnum
+                  >;
           result.approvedFields.replace(valueDes);
           break;
         default:

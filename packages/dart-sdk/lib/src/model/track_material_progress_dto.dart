@@ -107,24 +107,24 @@ class _$TrackMaterialProgressDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'progress':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.progress = valueDes;
           break;
         case r'completed':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.completed = valueDes;
           break;
         case r'time_spent_seconds':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.timeSpentSeconds = valueDes;
           break;
         default:

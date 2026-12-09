@@ -119,40 +119,49 @@ class _$UniversityRegistrationCoverageViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'registrationApproved':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.registrationApproved = valueDes;
           break;
         case r'activatedFamilies':
           final valueDes =
               serializers.deserialize(
-                value,
-                specifiedType: const FullType(BuiltList, [
-                  FullType(
-                    UniversityRegistrationCoverageViewActivatedFamiliesEnum,
-                  ),
-                ]),
-              ) as BuiltList<
-                UniversityRegistrationCoverageViewActivatedFamiliesEnum
-              >;
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(
+                        UniversityRegistrationCoverageViewActivatedFamiliesEnum,
+                      ),
+                    ]),
+                  )
+                  as BuiltList<
+                    UniversityRegistrationCoverageViewActivatedFamiliesEnum
+                  >;
           result.activatedFamilies.replace(valueDes);
           break;
         case r'coverage':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              UniversityRegistrationCoverageFamiliesView,
-            ),
-          ) as UniversityRegistrationCoverageFamiliesView;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      UniversityRegistrationCoverageFamiliesView,
+                    ),
+                  )
+                  as UniversityRegistrationCoverageFamiliesView;
           result.coverage.replace(valueDes);
           break;
         case r'effects':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.effects.replace(valueDes);
           break;
         default:

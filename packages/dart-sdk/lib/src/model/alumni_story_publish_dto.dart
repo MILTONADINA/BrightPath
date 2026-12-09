@@ -114,33 +114,43 @@ class _$AlumniStoryPublishDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'audience':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(AlumniStoryPublishDtoAudienceEnum),
-          ) as AlumniStoryPublishDtoAudienceEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AlumniStoryPublishDtoAudienceEnum,
+                    ),
+                  )
+                  as AlumniStoryPublishDtoAudienceEnum;
           result.audience = valueDes;
           break;
         case r'fields':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AlumniStoryPublishDtoFieldsEnum),
-            ]),
-          ) as BuiltList<AlumniStoryPublishDtoFieldsEnum>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(AlumniStoryPublishDtoFieldsEnum),
+                    ]),
+                  )
+                  as BuiltList<AlumniStoryPublishDtoFieldsEnum>;
           result.fields.replace(valueDes);
           break;
         case r'expires_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.expiresAt = valueDes;
           break;
         default:

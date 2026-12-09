@@ -120,38 +120,50 @@ class _$RecordDefenceDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'defence_interval_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.defenceIntervalId = valueDes;
           break;
         case r'attendance':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(RecordDefenceDtoAttendanceEnum),
-          ) as RecordDefenceDtoAttendanceEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordDefenceDtoAttendanceEnum,
+                    ),
+                  )
+                  as RecordDefenceDtoAttendanceEnum;
           result.attendance = valueDes;
           break;
         case r'accommodation':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.accommodation = valueDes;
           break;
         case r'vocabulary_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.vocabularyVersion = valueDes;
           break;
         default:

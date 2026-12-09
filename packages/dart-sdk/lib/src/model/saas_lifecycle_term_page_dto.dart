@@ -98,19 +98,23 @@ class _$SaasLifecycleTermPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SaasLifecycleTermViewDto),
-            ]),
-          ) as BuiltList<SaasLifecycleTermViewDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(SaasLifecycleTermViewDto),
+                    ]),
+                  )
+                  as BuiltList<SaasLifecycleTermViewDto>;
           result.data.replace(valueDes);
           break;
         case r'next_cursor':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(num),
-          ) as num?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(num),
+                  )
+                  as num?;
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;

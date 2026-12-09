@@ -114,29 +114,35 @@ class _$LmsVideoParticipationPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'items':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsVideoParticipationItemDto),
-            ]),
-          ) as BuiltList<LmsVideoParticipationItemDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(LmsVideoParticipationItemDto),
+                    ]),
+                  )
+                  as BuiltList<LmsVideoParticipationItemDto>;
           result.items.replace(valueDes);
           break;
         case r'next_cursor':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;
         case r'attendance_effect':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              LmsVideoParticipationPageDtoAttendanceEffectEnum,
-            ),
-          ) as LmsVideoParticipationPageDtoAttendanceEffectEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      LmsVideoParticipationPageDtoAttendanceEffectEnum,
+                    ),
+                  )
+                  as LmsVideoParticipationPageDtoAttendanceEffectEnum;
           result.attendanceEffect = valueDes;
           break;
         default:

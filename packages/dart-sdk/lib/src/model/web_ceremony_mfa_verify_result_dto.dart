@@ -97,19 +97,23 @@ class _$WebCeremonyMfaVerifyResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              WebCeremonyMfaVerifyResultDtoStatusEnum,
-            ),
-          ) as WebCeremonyMfaVerifyResultDtoStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      WebCeremonyMfaVerifyResultDtoStatusEnum,
+                    ),
+                  )
+                  as WebCeremonyMfaVerifyResultDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'sessions_revoked':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.sessionsRevoked = valueDes;
           break;
         default:

@@ -485,11 +485,12 @@ class ActivitiesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ActivitiesEventScheduleControllerSchedule201Response,
-              ),
-            ) as ActivitiesEventScheduleControllerSchedule201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ActivitiesEventScheduleControllerSchedule201Response,
+                  ),
+                )
+                as ActivitiesEventScheduleControllerSchedule201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -594,11 +595,12 @@ class ActivitiesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ActivitiesEventScheduleControllerSchedule201Response,
-              ),
-            ) as ActivitiesEventScheduleControllerSchedule201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ActivitiesEventScheduleControllerSchedule201Response,
+                  ),
+                )
+                as ActivitiesEventScheduleControllerSchedule201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1222,11 +1224,12 @@ class ActivitiesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ActivitiesListsControllerEvents200Response,
-              ),
-            ) as ActivitiesListsControllerEvents200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ActivitiesListsControllerEvents200Response,
+                  ),
+                )
+                as ActivitiesListsControllerEvents200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1327,11 +1330,12 @@ class ActivitiesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ActivitiesListsControllerParticipations200Response,
-              ),
-            ) as ActivitiesListsControllerParticipations200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ActivitiesListsControllerParticipations200Response,
+                  ),
+                )
+                as ActivitiesListsControllerParticipations200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1432,11 +1436,12 @@ class ActivitiesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ActivitiesListsControllerResults200Response,
-              ),
-            ) as ActivitiesListsControllerResults200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ActivitiesListsControllerResults200Response,
+                  ),
+                )
+                as ActivitiesListsControllerResults200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1846,11 +1851,12 @@ class ActivitiesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ActivitiesPublicationsControllerPublishMedia201Response,
-              ),
-            ) as ActivitiesPublicationsControllerPublishMedia201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ActivitiesPublicationsControllerPublishMedia201Response,
+                  ),
+                )
+                as ActivitiesPublicationsControllerPublishMedia201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1959,11 +1965,12 @@ class ActivitiesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ActivitiesPublicationsControllerPublishRecognition201Response,
-              ),
-            ) as ActivitiesPublicationsControllerPublishRecognition201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ActivitiesPublicationsControllerPublishRecognition201Response,
+                  ),
+                )
+                as ActivitiesPublicationsControllerPublishRecognition201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2071,11 +2078,12 @@ class ActivitiesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ActivitiesPublicationsControllerWithdrawMedia201Response,
-              ),
-            ) as ActivitiesPublicationsControllerWithdrawMedia201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ActivitiesPublicationsControllerWithdrawMedia201Response,
+                  ),
+                )
+                as ActivitiesPublicationsControllerWithdrawMedia201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2179,11 +2187,12 @@ class ActivitiesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ActivitiesPublicationsControllerWithdrawRecognition201Response,
-              ),
-            ) as ActivitiesPublicationsControllerWithdrawRecognition201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ActivitiesPublicationsControllerWithdrawRecognition201Response,
+                  ),
+                )
+                as ActivitiesPublicationsControllerWithdrawRecognition201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2290,11 +2299,12 @@ class ActivitiesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ActivitiesRecordsControllerEnrol201Response,
-              ),
-            ) as ActivitiesRecordsControllerEnrol201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ActivitiesRecordsControllerEnrol201Response,
+                  ),
+                )
+                as ActivitiesRecordsControllerEnrol201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2395,11 +2405,12 @@ class ActivitiesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ActivitiesRecordsControllerEnrol201Response,
-              ),
-            ) as ActivitiesRecordsControllerEnrol201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ActivitiesRecordsControllerEnrol201Response,
+                  ),
+                )
+                as ActivitiesRecordsControllerEnrol201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2505,11 +2516,12 @@ class ActivitiesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ActivitiesResultsControllerCorrect201Response,
-              ),
-            ) as ActivitiesResultsControllerCorrect201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ActivitiesResultsControllerCorrect201Response,
+                  ),
+                )
+                as ActivitiesResultsControllerCorrect201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2611,11 +2623,12 @@ class ActivitiesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ActivitiesResultsControllerRecordResult201Response,
-              ),
-            ) as ActivitiesResultsControllerRecordResult201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ActivitiesResultsControllerRecordResult201Response,
+                  ),
+                )
+                as ActivitiesResultsControllerRecordResult201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3122,11 +3135,12 @@ class ActivitiesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ActivitiesSportsControllerCreateSportsEvent201Response,
-              ),
-            ) as ActivitiesSportsControllerCreateSportsEvent201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ActivitiesSportsControllerCreateSportsEvent201Response,
+                  ),
+                )
+                as ActivitiesSportsControllerCreateSportsEvent201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3220,11 +3234,12 @@ class ActivitiesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ActivitiesSportsControllerCreateSportsTeam201Response,
-              ),
-            ) as ActivitiesSportsControllerCreateSportsTeam201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ActivitiesSportsControllerCreateSportsTeam201Response,
+                  ),
+                )
+                as ActivitiesSportsControllerCreateSportsTeam201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3581,11 +3596,12 @@ class ActivitiesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ActivitiesSportsControllerCreateSportsEvent201Response,
-              ),
-            ) as ActivitiesSportsControllerCreateSportsEvent201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ActivitiesSportsControllerCreateSportsEvent201Response,
+                  ),
+                )
+                as ActivitiesSportsControllerCreateSportsEvent201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

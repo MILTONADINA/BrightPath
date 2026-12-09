@@ -154,56 +154,68 @@ class _$SurfaceContractsReleaseReadinessResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              SurfaceContractsReleaseReadinessResponseDtoStateEnum,
-            ),
-          ) as SurfaceContractsReleaseReadinessResponseDtoStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      SurfaceContractsReleaseReadinessResponseDtoStateEnum,
+                    ),
+                  )
+                  as SurfaceContractsReleaseReadinessResponseDtoStateEnum;
           result.state = valueDes;
           break;
         case r'message':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.message = valueDes;
           break;
         case r'releaseAuthority':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              SurfaceContractsReleaseReadinessResponseDtoReleaseAuthorityEnum,
-            ),
-          ) as SurfaceContractsReleaseReadinessResponseDtoReleaseAuthorityEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      SurfaceContractsReleaseReadinessResponseDtoReleaseAuthorityEnum,
+                    ),
+                  )
+                  as SurfaceContractsReleaseReadinessResponseDtoReleaseAuthorityEnum;
           result.releaseAuthority = valueDes;
           break;
         case r'manifest':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              SurfaceContractsReleaseManifestSummaryDto,
-            ),
-          ) as SurfaceContractsReleaseManifestSummaryDto?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      SurfaceContractsReleaseManifestSummaryDto,
+                    ),
+                  )
+                  as SurfaceContractsReleaseManifestSummaryDto?;
           if (valueDes == null) continue;
           result.manifest.replace(valueDes);
           break;
         case r'members':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SurfaceContractsReleaseMemberDto),
-            ]),
-          ) as BuiltList<SurfaceContractsReleaseMemberDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(SurfaceContractsReleaseMemberDto),
+                    ]),
+                  )
+                  as BuiltList<SurfaceContractsReleaseMemberDto>;
           result.members.replace(valueDes);
           break;
         case r'error':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              SurfaceContractsReleaseErrorDto,
-            ),
-          ) as SurfaceContractsReleaseErrorDto?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      SurfaceContractsReleaseErrorDto,
+                    ),
+                  )
+                  as SurfaceContractsReleaseErrorDto?;
           if (valueDes == null) continue;
           result.error.replace(valueDes);
           break;

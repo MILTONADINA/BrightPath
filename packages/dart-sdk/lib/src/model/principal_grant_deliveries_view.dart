@@ -98,19 +98,23 @@ class _$PrincipalGrantDeliveriesViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'grant_status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.grantStatus = valueDes;
           break;
         case r'deliveries':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PrincipalGrantDeliveryView),
-            ]),
-          ) as BuiltList<PrincipalGrantDeliveryView>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(PrincipalGrantDeliveryView),
+                    ]),
+                  )
+                  as BuiltList<PrincipalGrantDeliveryView>;
           result.deliveries.replace(valueDes);
           break;
         default:

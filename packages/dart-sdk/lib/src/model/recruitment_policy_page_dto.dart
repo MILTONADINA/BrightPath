@@ -96,19 +96,23 @@ class _$RecruitmentPolicyPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RecruitmentPolicyViewDto),
-            ]),
-          ) as BuiltList<RecruitmentPolicyViewDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(RecruitmentPolicyViewDto),
+                    ]),
+                  )
+                  as BuiltList<RecruitmentPolicyViewDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(RecruitmentPolicyListMetaDto),
-          ) as RecruitmentPolicyListMetaDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(RecruitmentPolicyListMetaDto),
+                  )
+                  as RecruitmentPolicyListMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

@@ -457,11 +457,12 @@ class StudentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                StudentsControllerCountStudents200Response,
-              ),
-            ) as StudentsControllerCountStudents200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    StudentsControllerCountStudents200Response,
+                  ),
+                )
+                as StudentsControllerCountStudents200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -639,9 +640,10 @@ class StudentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(StudentListResponseDto),
-            ) as StudentListResponseDto;
+                  rawResponse,
+                  specifiedType: const FullType(StudentListResponseDto),
+                )
+                as StudentListResponseDto;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -721,11 +723,12 @@ class StudentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                StudentsControllerFindOne200Response,
-              ),
-            ) as StudentsControllerFindOne200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    StudentsControllerFindOne200Response,
+                  ),
+                )
+                as StudentsControllerFindOne200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -798,11 +801,12 @@ class StudentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                StudentsControllerGetStats200Response,
-              ),
-            ) as StudentsControllerGetStats200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    StudentsControllerGetStats200Response,
+                  ),
+                )
+                as StudentsControllerGetStats200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1613,11 +1617,12 @@ class StudentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                StudentsProfileControllerGetCounselingSessions200Response,
-              ),
-            ) as StudentsProfileControllerGetCounselingSessions200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    StudentsProfileControllerGetCounselingSessions200Response,
+                  ),
+                )
+                as StudentsProfileControllerGetCounselingSessions200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1835,11 +1840,12 @@ class StudentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                StudentsRecordsControllerGetAchievements200Response,
-              ),
-            ) as StudentsRecordsControllerGetAchievements200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    StudentsRecordsControllerGetAchievements200Response,
+                  ),
+                )
+                as StudentsRecordsControllerGetAchievements200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1939,11 +1945,12 @@ class StudentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                StudentsRecordsControllerGetCertificates200Response,
-              ),
-            ) as StudentsRecordsControllerGetCertificates200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    StudentsRecordsControllerGetCertificates200Response,
+                  ),
+                )
+                as StudentsRecordsControllerGetCertificates200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2043,11 +2050,12 @@ class StudentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                StudentsTranscriptControllerGetHistory200Response,
-              ),
-            ) as StudentsTranscriptControllerGetHistory200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    StudentsTranscriptControllerGetHistory200Response,
+                  ),
+                )
+                as StudentsTranscriptControllerGetHistory200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

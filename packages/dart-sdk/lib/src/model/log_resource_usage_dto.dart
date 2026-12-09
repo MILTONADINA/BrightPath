@@ -98,17 +98,23 @@ class _$LogResourceUsageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'action':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(LogResourceUsageDtoActionEnum),
-          ) as LogResourceUsageDtoActionEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      LogResourceUsageDtoActionEnum,
+                    ),
+                  )
+                  as LogResourceUsageDtoActionEnum;
           result.action = valueDes;
           break;
         case r'metadata':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(JsonObject),
-          ) as JsonObject;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(JsonObject),
+                  )
+                  as JsonObject;
           result.metadata = valueDes;
           break;
         default:

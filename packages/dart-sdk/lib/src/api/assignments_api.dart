@@ -695,11 +695,12 @@ class AssignmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AssignmentSubmissionsControllerGrade200Response,
-              ),
-            ) as AssignmentSubmissionsControllerGrade200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AssignmentSubmissionsControllerGrade200Response,
+                  ),
+                )
+                as AssignmentSubmissionsControllerGrade200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -854,11 +855,12 @@ class AssignmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AssignmentSubmissionsControllerGrade200Response,
-              ),
-            ) as AssignmentSubmissionsControllerGrade200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AssignmentSubmissionsControllerGrade200Response,
+                  ),
+                )
+                as AssignmentSubmissionsControllerGrade200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1730,11 +1732,12 @@ class AssignmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                LmsAssignmentJourneyControllerDeliveries200Response,
-              ),
-            ) as LmsAssignmentJourneyControllerDeliveries200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    LmsAssignmentJourneyControllerDeliveries200Response,
+                  ),
+                )
+                as LmsAssignmentJourneyControllerDeliveries200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1840,11 +1843,12 @@ class AssignmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                LmsAssignmentJourneyControllerPublish200Response,
-              ),
-            ) as LmsAssignmentJourneyControllerPublish200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    LmsAssignmentJourneyControllerPublish200Response,
+                  ),
+                )
+                as LmsAssignmentJourneyControllerPublish200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1900,37 +1904,38 @@ class AssignmentsApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/api/v1/assignments/{id}/publications/{publicationId}/deliveries/{deliveryId}/retry'
-        .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        )
-        .replaceAll(
-          '{'
-          r'publicationId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            publicationId,
-            const FullType(String),
-          ).toString(),
-        )
-        .replaceAll(
-          '{'
-          r'deliveryId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            deliveryId,
-            const FullType(String),
-          ).toString(),
-        );
+    final _path =
+        r'/api/v1/assignments/{id}/publications/{publicationId}/deliveries/{deliveryId}/retry'
+            .replaceAll(
+              '{'
+              r'id'
+              '}',
+              encodeQueryParameter(
+                _serializers,
+                id,
+                const FullType(String),
+              ).toString(),
+            )
+            .replaceAll(
+              '{'
+              r'publicationId'
+              '}',
+              encodeQueryParameter(
+                _serializers,
+                publicationId,
+                const FullType(String),
+              ).toString(),
+            )
+            .replaceAll(
+              '{'
+              r'deliveryId'
+              '}',
+              encodeQueryParameter(
+                _serializers,
+                deliveryId,
+                const FullType(String),
+              ).toString(),
+            );
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -1980,11 +1985,12 @@ class AssignmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                LmsAssignmentJourneyControllerRetryDelivery201Response,
-              ),
-            ) as LmsAssignmentJourneyControllerRetryDelivery201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    LmsAssignmentJourneyControllerRetryDelivery201Response,
+                  ),
+                )
+                as LmsAssignmentJourneyControllerRetryDelivery201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2095,11 +2101,12 @@ class AssignmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                LmsAssignmentJourneyControllerReviewLateness200Response,
-              ),
-            ) as LmsAssignmentJourneyControllerReviewLateness200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    LmsAssignmentJourneyControllerReviewLateness200Response,
+                  ),
+                )
+                as LmsAssignmentJourneyControllerReviewLateness200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2203,11 +2210,12 @@ class AssignmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                LmsAssignmentJourneyLatenessControllerList200Response,
-              ),
-            ) as LmsAssignmentJourneyLatenessControllerList200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    LmsAssignmentJourneyLatenessControllerList200Response,
+                  ),
+                )
+                as LmsAssignmentJourneyLatenessControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2363,11 +2371,12 @@ class AssignmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                LmsAssignmentJourneyLearnerControllerMyAttempts200Response,
-              ),
-            ) as LmsAssignmentJourneyLearnerControllerMyAttempts200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    LmsAssignmentJourneyLearnerControllerMyAttempts200Response,
+                  ),
+                )
+                as LmsAssignmentJourneyLearnerControllerMyAttempts200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2447,11 +2456,12 @@ class AssignmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                LmsAssignmentJourneyLearnerControllerMyResults200Response,
-              ),
-            ) as LmsAssignmentJourneyLearnerControllerMyResults200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    LmsAssignmentJourneyLearnerControllerMyResults200Response,
+                  ),
+                )
+                as LmsAssignmentJourneyLearnerControllerMyResults200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2534,11 +2544,12 @@ class AssignmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                LmsAssignmentJourneyLearnerControllerPublishedVersion200Response,
-              ),
-            ) as LmsAssignmentJourneyLearnerControllerPublishedVersion200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    LmsAssignmentJourneyLearnerControllerPublishedVersion200Response,
+                  ),
+                )
+                as LmsAssignmentJourneyLearnerControllerPublishedVersion200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2640,11 +2651,12 @@ class AssignmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                LmsAssignmentJourneyResultsControllerAttempts200Response,
-              ),
-            ) as LmsAssignmentJourneyResultsControllerAttempts200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    LmsAssignmentJourneyResultsControllerAttempts200Response,
+                  ),
+                )
+                as LmsAssignmentJourneyResultsControllerAttempts200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2749,11 +2761,12 @@ class AssignmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                LmsAssignmentJourneyResultsControllerHistory200Response,
-              ),
-            ) as LmsAssignmentJourneyResultsControllerHistory200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    LmsAssignmentJourneyResultsControllerHistory200Response,
+                  ),
+                )
+                as LmsAssignmentJourneyResultsControllerHistory200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2865,11 +2878,12 @@ class AssignmentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                LmsAssignmentJourneyResultsControllerRecord200Response,
-              ),
-            ) as LmsAssignmentJourneyResultsControllerRecord200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    LmsAssignmentJourneyResultsControllerRecord200Response,
+                  ),
+                )
+                as LmsAssignmentJourneyResultsControllerRecord200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

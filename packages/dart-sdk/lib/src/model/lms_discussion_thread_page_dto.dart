@@ -124,38 +124,50 @@ class _$LmsDiscussionThreadPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'items':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsDiscussionContributionViewDto),
-            ]),
-          ) as BuiltList<LmsDiscussionContributionViewDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(LmsDiscussionContributionViewDto),
+                    ]),
+                  )
+                  as BuiltList<LmsDiscussionContributionViewDto>;
           result.items.replace(valueDes);
           break;
         case r'next_cursor':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              LmsDiscussionKeysetCursorDto,
-            ),
-          ) as LmsDiscussionKeysetCursorDto?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      LmsDiscussionKeysetCursorDto,
+                    ),
+                  )
+                  as LmsDiscussionKeysetCursorDto?;
           if (valueDes == null) continue;
           result.nextCursor.replace(valueDes);
           break;
         case r'viewer_capabilities':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsDiscussionThreadPageDtoViewerCapabilitiesEnum),
-            ]),
-          ) as BuiltList<LmsDiscussionThreadPageDtoViewerCapabilitiesEnum>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(
+                        LmsDiscussionThreadPageDtoViewerCapabilitiesEnum,
+                      ),
+                    ]),
+                  )
+                  as BuiltList<
+                    LmsDiscussionThreadPageDtoViewerCapabilitiesEnum
+                  >;
           result.viewerCapabilities.replace(valueDes);
           break;
         case r'thread':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(LmsDiscussionThreadStateDto),
-          ) as LmsDiscussionThreadStateDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(LmsDiscussionThreadStateDto),
+                  )
+                  as LmsDiscussionThreadStateDto;
           result.thread.replace(valueDes);
           break;
         default:

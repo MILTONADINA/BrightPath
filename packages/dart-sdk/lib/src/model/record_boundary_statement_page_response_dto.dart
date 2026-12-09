@@ -121,33 +121,47 @@ class _$RecordBoundaryStatementPageResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(JsonObject)]),
-          ) as BuiltList<JsonObject>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(JsonObject),
+                    ]),
+                  )
+                  as BuiltList<JsonObject>;
           result.data.replace(valueDes);
           break;
         case r'totals':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RecordBoundaryStatementCurrencyTotalDto),
-            ]),
-          ) as BuiltList<RecordBoundaryStatementCurrencyTotalDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(RecordBoundaryStatementCurrencyTotalDto),
+                    ]),
+                  )
+                  as BuiltList<RecordBoundaryStatementCurrencyTotalDto>;
           result.totals.replace(valueDes);
           break;
         case r'page':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(RecordBoundaryStatementPageInfoDto),
-          ) as RecordBoundaryStatementPageInfoDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordBoundaryStatementPageInfoDto,
+                    ),
+                  )
+                  as RecordBoundaryStatementPageInfoDto;
           result.page.replace(valueDes);
           break;
         case r'meta':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(RecordBoundaryStatementCohortMetaDto),
-          ) as RecordBoundaryStatementCohortMetaDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordBoundaryStatementCohortMetaDto,
+                    ),
+                  )
+                  as RecordBoundaryStatementCohortMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

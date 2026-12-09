@@ -132,47 +132,60 @@ class _$LibraryLossRecordDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'loss_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.lossId = valueDes;
           break;
         case r'copy_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.copyId = valueDes;
           break;
         case r'current_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.currentVersion = valueDes;
           break;
         case r'current_kind':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(LibraryLossRecordDtoCurrentKindEnum),
-          ) as LibraryLossRecordDtoCurrentKindEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      LibraryLossRecordDtoCurrentKindEnum,
+                    ),
+                  )
+                  as LibraryLossRecordDtoCurrentKindEnum;
           result.currentKind = valueDes;
           break;
         case r'review_state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(LibraryLossRecordDtoReviewStateEnum),
-          ) as LibraryLossRecordDtoReviewStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      LibraryLossRecordDtoReviewStateEnum,
+                    ),
+                  )
+                  as LibraryLossRecordDtoReviewStateEnum;
           result.reviewState = valueDes;
           break;
         case r'versions':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LibraryLossVersionDto),
-            ]),
-          ) as BuiltList<LibraryLossVersionDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(LibraryLossVersionDto),
+                    ]),
+                  )
+                  as BuiltList<LibraryLossVersionDto>;
           result.versions.replace(valueDes);
           break;
         default:

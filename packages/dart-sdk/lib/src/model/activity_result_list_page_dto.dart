@@ -106,27 +106,33 @@ class _$ActivityResultListPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'has_more':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.hasMore = valueDes;
           break;
         case r'next_cursor':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;
         case r'data':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ActivityResultListItemDto),
-            ]),
-          ) as BuiltList<ActivityResultListItemDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(ActivityResultListItemDto),
+                    ]),
+                  )
+                  as BuiltList<ActivityResultListItemDto>;
           result.data.replace(valueDes);
           break;
         default:

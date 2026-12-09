@@ -133,44 +133,56 @@ class _$AlumniOutcomesGeographyProjectionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'level':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AlumniOutcomesGeographyProjectionDtoLevelEnum,
-            ),
-          ) as AlumniOutcomesGeographyProjectionDtoLevelEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AlumniOutcomesGeographyProjectionDtoLevelEnum,
+                    ),
+                  )
+                  as AlumniOutcomesGeographyProjectionDtoLevelEnum;
           result.level = valueDes;
           break;
         case r'as_of':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(DateTime),
-          ) as DateTime?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(DateTime),
+                  )
+                  as DateTime?;
           if (valueDes == null) continue;
           result.asOf = valueDes;
           break;
         case r'regions':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AlumniOutcomesDisclosedCellDto),
-            ]),
-          ) as BuiltList<AlumniOutcomesDisclosedCellDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(AlumniOutcomesDisclosedCellDto),
+                    ]),
+                  )
+                  as BuiltList<AlumniOutcomesDisclosedCellDto>;
           result.regions.replace(valueDes);
           break;
         case r'total':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(num),
-          ) as num?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(num),
+                  )
+                  as num?;
           if (valueDes == null) continue;
           result.total = valueDes;
           break;
         case r'person_markers':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.personMarkers.replace(valueDes);
           break;
         default:

@@ -111,11 +111,12 @@ class AttendanceProjectionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecordBoundariesAttendanceProjectionsControllerLearnerCourses200Response,
-              ),
-            ) as RecordBoundariesAttendanceProjectionsControllerLearnerCourses200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecordBoundariesAttendanceProjectionsControllerLearnerCourses200Response,
+                  ),
+                )
+                as RecordBoundariesAttendanceProjectionsControllerLearnerCourses200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -233,11 +234,12 @@ class AttendanceProjectionsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecordBoundariesAttendanceProjectionsControllerLearnerCourses200Response,
-              ),
-            ) as RecordBoundariesAttendanceProjectionsControllerLearnerCourses200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecordBoundariesAttendanceProjectionsControllerLearnerCourses200Response,
+                  ),
+                )
+                as RecordBoundariesAttendanceProjectionsControllerLearnerCourses200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

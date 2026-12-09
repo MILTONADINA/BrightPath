@@ -85,10 +85,9 @@ class _$BoardingPhysicalStateCountsViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'NOT_RECORDED':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.NOT_RECORDED = valueDes;
           break;
         default:

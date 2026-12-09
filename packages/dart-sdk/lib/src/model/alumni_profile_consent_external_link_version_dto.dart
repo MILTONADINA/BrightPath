@@ -100,19 +100,20 @@ class _$AlumniProfileConsentExternalLinkVersionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'destination_class':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AlumniProfileConsentExternalLinkVersionDtoDestinationClassEnum,
-            ),
-          ) as AlumniProfileConsentExternalLinkVersionDtoDestinationClassEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AlumniProfileConsentExternalLinkVersionDtoDestinationClassEnum,
+                    ),
+                  )
+                  as AlumniProfileConsentExternalLinkVersionDtoDestinationClassEnum;
           result.destinationClass = valueDes;
           break;
         case r'version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.version = valueDes;
           break;
         default:

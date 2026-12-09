@@ -126,43 +126,53 @@ class _$PrincipalDelegableSetViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'canIssue':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.canIssue = valueDes;
           break;
         case r'scopeKind':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              PrincipalDelegableSetViewScopeKindEnum,
-            ),
-          ) as PrincipalDelegableSetViewScopeKindEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      PrincipalDelegableSetViewScopeKindEnum,
+                    ),
+                  )
+                  as PrincipalDelegableSetViewScopeKindEnum;
           result.scopeKind = valueDes;
           break;
         case r'organizationId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.organizationId = valueDes;
           break;
         case r'operations':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PrincipalDelegableOperationView),
-            ]),
-          ) as BuiltList<PrincipalDelegableOperationView>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(PrincipalDelegableOperationView),
+                    ]),
+                  )
+                  as BuiltList<PrincipalDelegableOperationView>;
           result.operations.replace(valueDes);
           break;
         case r'authorityStamp':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.authorityStamp = valueDes;
           break;
         default:

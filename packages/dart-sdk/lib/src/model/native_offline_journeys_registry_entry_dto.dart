@@ -171,74 +171,91 @@ class _$NativeOfflineJourneysRegistryEntryDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'code':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.code = valueDes;
           break;
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.status = valueDes;
           break;
         case r'meaning':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.meaning = valueDes;
           break;
         case r'message_key':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.messageKey = valueDes;
           break;
         case r'details':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.details.replace(valueDes);
           break;
         case r'retryability':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              NativeOfflineJourneysRegistryEntryDtoRetryabilityEnum,
-            ),
-          ) as NativeOfflineJourneysRegistryEntryDtoRetryabilityEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      NativeOfflineJourneysRegistryEntryDtoRetryabilityEnum,
+                    ),
+                  )
+                  as NativeOfflineJourneysRegistryEntryDtoRetryabilityEnum;
           result.retryability = valueDes;
           break;
         case r'reconciliation':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              NativeOfflineJourneysRegistryEntryDtoReconciliationEnum,
-            ),
-          ) as NativeOfflineJourneysRegistryEntryDtoReconciliationEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      NativeOfflineJourneysRegistryEntryDtoReconciliationEnum,
+                    ),
+                  )
+                  as NativeOfflineJourneysRegistryEntryDtoReconciliationEnum;
           result.reconciliation = valueDes;
           break;
         case r'client_transition':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              NativeOfflineJourneysRegistryEntryDtoClientTransitionEnum,
-            ),
-          ) as NativeOfflineJourneysRegistryEntryDtoClientTransitionEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      NativeOfflineJourneysRegistryEntryDtoClientTransitionEnum,
+                    ),
+                  )
+                  as NativeOfflineJourneysRegistryEntryDtoClientTransitionEnum;
           result.clientTransition = valueDes;
           break;
         case r'disclosure':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              NativeOfflineJourneysRegistryEntryDtoDisclosureEnum,
-            ),
-          ) as NativeOfflineJourneysRegistryEntryDtoDisclosureEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      NativeOfflineJourneysRegistryEntryDtoDisclosureEnum,
+                    ),
+                  )
+                  as NativeOfflineJourneysRegistryEntryDtoDisclosureEnum;
           result.disclosure = valueDes;
           break;
         default:

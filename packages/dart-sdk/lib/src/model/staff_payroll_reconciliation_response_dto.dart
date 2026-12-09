@@ -107,26 +107,32 @@ class _$StaffPayrollReconciliationResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'instructionId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.instructionId = valueDes;
           break;
         case r'replay':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.replay = valueDes;
           break;
         case r'state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              StaffPayrollReconciliationResponseDtoStateEnum,
-            ),
-          ) as StaffPayrollReconciliationResponseDtoStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      StaffPayrollReconciliationResponseDtoStateEnum,
+                    ),
+                  )
+                  as StaffPayrollReconciliationResponseDtoStateEnum;
           result.state = valueDes;
           break;
         default:

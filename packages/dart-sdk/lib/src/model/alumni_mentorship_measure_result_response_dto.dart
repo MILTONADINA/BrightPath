@@ -114,28 +114,34 @@ class _$AlumniMentorshipMeasureResultResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'collected':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.collected = valueDes;
           break;
         case r'measure':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AlumniMentorshipMeasureRowResponseDto,
-            ),
-          ) as AlumniMentorshipMeasureRowResponseDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AlumniMentorshipMeasureRowResponseDto,
+                    ),
+                  )
+                  as AlumniMentorshipMeasureRowResponseDto;
           result.measure.replace(valueDes);
           break;
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AlumniMentorshipMeasureResultResponseDtoStatusEnum,
-            ),
-          ) as AlumniMentorshipMeasureResultResponseDtoStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AlumniMentorshipMeasureResultResponseDtoStatusEnum,
+                    ),
+                  )
+                  as AlumniMentorshipMeasureResultResponseDtoStatusEnum;
           result.status = valueDes;
           break;
         default:

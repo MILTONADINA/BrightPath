@@ -99,19 +99,23 @@ class _$TransportDriverPageResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'items':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TransportDriverDetailDto),
-            ]),
-          ) as BuiltList<TransportDriverDetailDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(TransportDriverDetailDto),
+                    ]),
+                  )
+                  as BuiltList<TransportDriverDetailDto>;
           result.items.replace(valueDes);
           break;
         case r'meta':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(TransportDriverPageMetaDto),
-          ) as TransportDriverPageMetaDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(TransportDriverPageMetaDto),
+                  )
+                  as TransportDriverPageMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

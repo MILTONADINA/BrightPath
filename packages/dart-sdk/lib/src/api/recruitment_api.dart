@@ -137,11 +137,12 @@ class RecruitmentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecruitmentAppealsControllerList200Response,
-              ),
-            ) as RecruitmentAppealsControllerList200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecruitmentAppealsControllerList200Response,
+                  ),
+                )
+                as RecruitmentAppealsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -242,11 +243,12 @@ class RecruitmentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecruitmentAppealsControllerRecord201Response,
-              ),
-            ) as RecruitmentAppealsControllerRecord201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecruitmentAppealsControllerRecord201Response,
+                  ),
+                )
+                as RecruitmentAppealsControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -359,11 +361,12 @@ class RecruitmentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecruitmentApplicationInboxControllerList200Response,
-              ),
-            ) as RecruitmentApplicationInboxControllerList200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecruitmentApplicationInboxControllerList200Response,
+                  ),
+                )
+                as RecruitmentApplicationInboxControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -451,11 +454,12 @@ class RecruitmentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecruitmentApplicationVersionsControllerCompleteness200Response,
-              ),
-            ) as RecruitmentApplicationVersionsControllerCompleteness200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecruitmentApplicationVersionsControllerCompleteness200Response,
+                  ),
+                )
+                as RecruitmentApplicationVersionsControllerCompleteness200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -563,11 +567,12 @@ class RecruitmentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecruitmentApplicationsControllerSubmit201Response,
-              ),
-            ) as RecruitmentApplicationsControllerSubmit201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecruitmentApplicationsControllerSubmit201Response,
+                  ),
+                )
+                as RecruitmentApplicationsControllerSubmit201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -647,11 +652,12 @@ class RecruitmentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecruitmentApplicationVersionsControllerPacket200Response,
-              ),
-            ) as RecruitmentApplicationVersionsControllerPacket200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecruitmentApplicationVersionsControllerPacket200Response,
+                  ),
+                )
+                as RecruitmentApplicationVersionsControllerPacket200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -758,11 +764,12 @@ class RecruitmentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecruitmentApplicationsControllerSubmit201Response,
-              ),
-            ) as RecruitmentApplicationsControllerSubmit201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecruitmentApplicationsControllerSubmit201Response,
+                  ),
+                )
+                as RecruitmentApplicationsControllerSubmit201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -868,11 +875,12 @@ class RecruitmentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecruitmentApplicationsControllerSubmit201Response,
-              ),
-            ) as RecruitmentApplicationsControllerSubmit201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecruitmentApplicationsControllerSubmit201Response,
+                  ),
+                )
+                as RecruitmentApplicationsControllerSubmit201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -982,11 +990,12 @@ class RecruitmentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecruitmentAssessmentsControllerRecordAccommodation201Response,
-              ),
-            ) as RecruitmentAssessmentsControllerRecordAccommodation201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecruitmentAssessmentsControllerRecordAccommodation201Response,
+                  ),
+                )
+                as RecruitmentAssessmentsControllerRecordAccommodation201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1094,11 +1103,12 @@ class RecruitmentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecruitmentAssessmentsControllerRecordAssessment201Response,
-              ),
-            ) as RecruitmentAssessmentsControllerRecordAssessment201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecruitmentAssessmentsControllerRecordAssessment201Response,
+                  ),
+                )
+                as RecruitmentAssessmentsControllerRecordAssessment201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1219,11 +1229,12 @@ class RecruitmentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecruitmentChecksControllerRecord201Response,
-              ),
-            ) as RecruitmentChecksControllerRecord201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecruitmentChecksControllerRecord201Response,
+                  ),
+                )
+                as RecruitmentChecksControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1323,11 +1334,12 @@ class RecruitmentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecruitmentChecksControllerList200Response,
-              ),
-            ) as RecruitmentChecksControllerList200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecruitmentChecksControllerList200Response,
+                  ),
+                )
+                as RecruitmentChecksControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1428,11 +1440,12 @@ class RecruitmentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecruitmentChecksControllerRecord201Response,
-              ),
-            ) as RecruitmentChecksControllerRecord201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecruitmentChecksControllerRecord201Response,
+                  ),
+                )
+                as RecruitmentChecksControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1484,27 +1497,28 @@ class RecruitmentApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/api/v1/recruitment/applications/{id}/checks/{checkId}/dispute-resolutions'
-        .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        )
-        .replaceAll(
-          '{'
-          r'checkId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            checkId,
-            const FullType(String),
-          ).toString(),
-        );
+    final _path =
+        r'/api/v1/recruitment/applications/{id}/checks/{checkId}/dispute-resolutions'
+            .replaceAll(
+              '{'
+              r'id'
+              '}',
+              encodeQueryParameter(
+                _serializers,
+                id,
+                const FullType(String),
+              ).toString(),
+            )
+            .replaceAll(
+              '{'
+              r'checkId'
+              '}',
+              encodeQueryParameter(
+                _serializers,
+                checkId,
+                const FullType(String),
+              ).toString(),
+            );
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{...?headers},
@@ -1551,11 +1565,12 @@ class RecruitmentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecruitmentChecksControllerRecord201Response,
-              ),
-            ) as RecruitmentChecksControllerRecord201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecruitmentChecksControllerRecord201Response,
+                  ),
+                )
+                as RecruitmentChecksControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1658,11 +1673,12 @@ class RecruitmentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecruitmentConversionControllerComplete201Response,
-              ),
-            ) as RecruitmentConversionControllerComplete201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecruitmentConversionControllerComplete201Response,
+                  ),
+                )
+                as RecruitmentConversionControllerComplete201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1760,11 +1776,12 @@ class RecruitmentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecruitmentConversionControllerComplete201Response,
-              ),
-            ) as RecruitmentConversionControllerComplete201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecruitmentConversionControllerComplete201Response,
+                  ),
+                )
+                as RecruitmentConversionControllerComplete201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1865,11 +1882,12 @@ class RecruitmentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecruitmentDecisionsControllerRecord201Response,
-              ),
-            ) as RecruitmentDecisionsControllerRecord201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecruitmentDecisionsControllerRecord201Response,
+                  ),
+                )
+                as RecruitmentDecisionsControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1970,11 +1988,12 @@ class RecruitmentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecruitmentDeliveriesControllerRecord201Response,
-              ),
-            ) as RecruitmentDeliveriesControllerRecord201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecruitmentDeliveriesControllerRecord201Response,
+                  ),
+                )
+                as RecruitmentDeliveriesControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2083,11 +2102,12 @@ class RecruitmentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecruitmentOfferReadsControllerList200Response,
-              ),
-            ) as RecruitmentOfferReadsControllerList200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecruitmentOfferReadsControllerList200Response,
+                  ),
+                )
+                as RecruitmentOfferReadsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2182,11 +2202,12 @@ class RecruitmentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecruitmentOfferReadsControllerReconcile200Response,
-              ),
-            ) as RecruitmentOfferReadsControllerReconcile200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecruitmentOfferReadsControllerReconcile200Response,
+                  ),
+                )
+                as RecruitmentOfferReadsControllerReconcile200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2287,11 +2308,12 @@ class RecruitmentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecruitmentOffersControllerIssue201Response,
-              ),
-            ) as RecruitmentOffersControllerIssue201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecruitmentOffersControllerIssue201Response,
+                  ),
+                )
+                as RecruitmentOffersControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2385,11 +2407,12 @@ class RecruitmentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecruitmentOffersControllerIssue201Response,
-              ),
-            ) as RecruitmentOffersControllerIssue201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecruitmentOffersControllerIssue201Response,
+                  ),
+                )
+                as RecruitmentOffersControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2487,11 +2510,12 @@ class RecruitmentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecruitmentOffersControllerIssue201Response,
-              ),
-            ) as RecruitmentOffersControllerIssue201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecruitmentOffersControllerIssue201Response,
+                  ),
+                )
+                as RecruitmentOffersControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2589,11 +2613,12 @@ class RecruitmentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecruitmentOffersControllerIssue201Response,
-              ),
-            ) as RecruitmentOffersControllerIssue201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecruitmentOffersControllerIssue201Response,
+                  ),
+                )
+                as RecruitmentOffersControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2687,11 +2712,12 @@ class RecruitmentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecruitmentPoliciesControllerCreateDraft201Response,
-              ),
-            ) as RecruitmentPoliciesControllerCreateDraft201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecruitmentPoliciesControllerCreateDraft201Response,
+                  ),
+                )
+                as RecruitmentPoliciesControllerCreateDraft201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2792,11 +2818,12 @@ class RecruitmentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecruitmentPoliciesControllerList200Response,
-              ),
-            ) as RecruitmentPoliciesControllerList200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecruitmentPoliciesControllerList200Response,
+                  ),
+                )
+                as RecruitmentPoliciesControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2897,11 +2924,12 @@ class RecruitmentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecruitmentPoliciesControllerCreateDraft201Response,
-              ),
-            ) as RecruitmentPoliciesControllerCreateDraft201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecruitmentPoliciesControllerCreateDraft201Response,
+                  ),
+                )
+                as RecruitmentPoliciesControllerCreateDraft201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2989,11 +3017,12 @@ class RecruitmentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecruitmentPublicControllerList200Response,
-              ),
-            ) as RecruitmentPublicControllerList200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecruitmentPublicControllerList200Response,
+                  ),
+                )
+                as RecruitmentPublicControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3102,11 +3131,12 @@ class RecruitmentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecruitmentRequisitionReadsControllerList200Response,
-              ),
-            ) as RecruitmentRequisitionReadsControllerList200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecruitmentRequisitionReadsControllerList200Response,
+                  ),
+                )
+                as RecruitmentRequisitionReadsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3186,11 +3216,12 @@ class RecruitmentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecruitmentRequisitionReviewControllerChecklist200Response,
-              ),
-            ) as RecruitmentRequisitionReviewControllerChecklist200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecruitmentRequisitionReviewControllerChecklist200Response,
+                  ),
+                )
+                as RecruitmentRequisitionReviewControllerChecklist200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3289,11 +3320,12 @@ class RecruitmentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecruitmentRequisitionReviewControllerReviewStatus200Response,
-              ),
-            ) as RecruitmentRequisitionReviewControllerReviewStatus200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecruitmentRequisitionReviewControllerReviewStatus200Response,
+                  ),
+                )
+                as RecruitmentRequisitionReviewControllerReviewStatus200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3389,11 +3421,12 @@ class RecruitmentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecruitmentRequisitionsControllerCreate201Response,
-              ),
-            ) as RecruitmentRequisitionsControllerCreate201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecruitmentRequisitionsControllerCreate201Response,
+                  ),
+                )
+                as RecruitmentRequisitionsControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3494,11 +3527,12 @@ class RecruitmentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecruitmentRequisitionsControllerCreate201Response,
-              ),
-            ) as RecruitmentRequisitionsControllerCreate201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecruitmentRequisitionsControllerCreate201Response,
+                  ),
+                )
+                as RecruitmentRequisitionsControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3599,11 +3633,12 @@ class RecruitmentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecruitmentRequisitionsControllerCreate201Response,
-              ),
-            ) as RecruitmentRequisitionsControllerCreate201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecruitmentRequisitionsControllerCreate201Response,
+                  ),
+                )
+                as RecruitmentRequisitionsControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3705,11 +3740,12 @@ class RecruitmentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecruitmentRequisitionsControllerCreate201Response,
-              ),
-            ) as RecruitmentRequisitionsControllerCreate201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecruitmentRequisitionsControllerCreate201Response,
+                  ),
+                )
+                as RecruitmentRequisitionsControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

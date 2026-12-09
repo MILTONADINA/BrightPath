@@ -136,49 +136,61 @@ class _$PrivacyAppendCorrectionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'fact_domain':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              PrivacyAppendCorrectionDtoFactDomainEnum,
-            ),
-          ) as PrivacyAppendCorrectionDtoFactDomainEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      PrivacyAppendCorrectionDtoFactDomainEnum,
+                    ),
+                  )
+                  as PrivacyAppendCorrectionDtoFactDomainEnum;
           result.factDomain = valueDes;
           break;
         case r'superseded_fact_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.supersededFactRef = valueDes;
           break;
         case r'new_fact_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.newFactRef = valueDes;
           break;
         case r'reason':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.reason = valueDes;
           break;
         case r'propagation':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PrivacyCorrectionPropagationDto),
-            ]),
-          ) as BuiltList<PrivacyCorrectionPropagationDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(PrivacyCorrectionPropagationDto),
+                    ]),
+                  )
+                  as BuiltList<PrivacyCorrectionPropagationDto>;
           result.propagation.replace(valueDes);
           break;
         default:

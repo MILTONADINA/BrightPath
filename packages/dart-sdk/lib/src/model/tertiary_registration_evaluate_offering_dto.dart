@@ -99,19 +99,27 @@ class _$TertiaryRegistrationEvaluateOfferingDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'offering_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.offeringId = valueDes;
           break;
         case r'failing':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryRegistrationEvaluateOfferingDtoFailingEnum),
-            ]),
-          ) as BuiltList<TertiaryRegistrationEvaluateOfferingDtoFailingEnum>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(
+                        TertiaryRegistrationEvaluateOfferingDtoFailingEnum,
+                      ),
+                    ]),
+                  )
+                  as BuiltList<
+                    TertiaryRegistrationEvaluateOfferingDtoFailingEnum
+                  >;
           result.failing.replace(valueDes);
           break;
         default:

@@ -136,48 +136,64 @@ class _$TertiaryNoticeDeliveryDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.id = valueDes;
           break;
         case r'channel':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(TertiaryNoticeDeliveryDtoChannelEnum),
-          ) as TertiaryNoticeDeliveryDtoChannelEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TertiaryNoticeDeliveryDtoChannelEnum,
+                    ),
+                  )
+                  as TertiaryNoticeDeliveryDtoChannelEnum;
           result.channel = valueDes;
           break;
         case r'audience':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              TertiaryNoticeDeliveryDtoAudienceEnum,
-            ),
-          ) as TertiaryNoticeDeliveryDtoAudienceEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TertiaryNoticeDeliveryDtoAudienceEnum,
+                    ),
+                  )
+                  as TertiaryNoticeDeliveryDtoAudienceEnum;
           result.audience = valueDes;
           break;
         case r'state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(TertiaryNoticeDeliveryDtoStateEnum),
-          ) as TertiaryNoticeDeliveryDtoStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TertiaryNoticeDeliveryDtoStateEnum,
+                    ),
+                  )
+                  as TertiaryNoticeDeliveryDtoStateEnum;
           result.state = valueDes;
           break;
         case r'denial_code':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.denialCode = valueDes;
           break;
         case r'attempted_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(DateTime),
-          ) as DateTime?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(DateTime),
+                  )
+                  as DateTime?;
           if (valueDes == null) continue;
           result.attemptedAt = valueDes;
           break;

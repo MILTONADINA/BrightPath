@@ -139,54 +139,68 @@ class _$SyncRetainedReportViewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'reportId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.reportId = valueDes;
           break;
         case r'reportKind':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.reportKind = valueDes;
           break;
         case r'asOfIdentity':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.asOfIdentity = valueDes;
           break;
         case r'asOfObservedAt':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.asOfObservedAt = valueDes;
           break;
         case r'expiresAt':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.expiresAt = valueDes;
           break;
         case r'readAuthority':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              SyncRetainedReportViewDtoReadAuthorityEnum,
-            ),
-          ) as SyncRetainedReportViewDtoReadAuthorityEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      SyncRetainedReportViewDtoReadAuthorityEnum,
+                    ),
+                  )
+                  as SyncRetainedReportViewDtoReadAuthorityEnum;
           result.readAuthority = valueDes;
           break;
         case r'currentDataImplied':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.currentDataImplied = valueDes;
           break;
         default:

@@ -89,12 +89,14 @@ class _$LmsAssignmentJourneyLearnerResultsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsAssignmentJourneyLearnerResultDto),
-            ]),
-          ) as BuiltList<LmsAssignmentJourneyLearnerResultDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(LmsAssignmentJourneyLearnerResultDto),
+                    ]),
+                  )
+                  as BuiltList<LmsAssignmentJourneyLearnerResultDto>;
           result.data.replace(valueDes);
           break;
         default:

@@ -569,11 +569,12 @@ class EntitlementsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TenantOffersControllerGetOffers200Response,
-              ),
-            ) as TenantOffersControllerGetOffers200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TenantOffersControllerGetOffers200Response,
+                  ),
+                )
+                as TenantOffersControllerGetOffers200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

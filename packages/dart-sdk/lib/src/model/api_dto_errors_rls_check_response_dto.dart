@@ -116,33 +116,32 @@ class _$ApiDtoErrorsRlsCheckResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'passed':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.passed = valueDes;
           break;
         case r'failed':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.failed = valueDes;
           break;
         case r'total':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.total = valueDes;
           break;
         case r'checks':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ApiDtoErrorsRlsTableCheckDto),
-            ]),
-          ) as BuiltList<ApiDtoErrorsRlsTableCheckDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(ApiDtoErrorsRlsTableCheckDto),
+                    ]),
+                  )
+                  as BuiltList<ApiDtoErrorsRlsTableCheckDto>;
           result.checks.replace(valueDes);
           break;
         default:

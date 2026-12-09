@@ -119,35 +119,42 @@ class _$UniversityExamEligibilityOutcomeViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'eligibility':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              UniversityExamEligibilityOutcomeViewEligibilityEnum,
-            ),
-          ) as UniversityExamEligibilityOutcomeViewEligibilityEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      UniversityExamEligibilityOutcomeViewEligibilityEnum,
+                    ),
+                  )
+                  as UniversityExamEligibilityOutcomeViewEligibilityEnum;
           result.eligibility = valueDes;
           break;
         case r'policy_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.policyVersion = valueDes;
           break;
         case r'referenced_decisions':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.referencedDecisions.replace(valueDes);
           break;
         case r'restrictions':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(UniversityExamEligibilityRestrictionView),
-            ]),
-          ) as BuiltList<UniversityExamEligibilityRestrictionView>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(UniversityExamEligibilityRestrictionView),
+                    ]),
+                  )
+                  as BuiltList<UniversityExamEligibilityRestrictionView>;
           result.restrictions.replace(valueDes);
           break;
         default:

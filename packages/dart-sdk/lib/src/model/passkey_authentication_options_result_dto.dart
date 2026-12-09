@@ -95,19 +95,23 @@ class _$PasskeyAuthenticationOptionsResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'ceremonyId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.ceremonyId = valueDes;
           break;
         case r'options':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              PasskeyAuthenticationRequestOptionsDto,
-            ),
-          ) as PasskeyAuthenticationRequestOptionsDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      PasskeyAuthenticationRequestOptionsDto,
+                    ),
+                  )
+                  as PasskeyAuthenticationRequestOptionsDto;
           result.options.replace(valueDes);
           break;
         default:

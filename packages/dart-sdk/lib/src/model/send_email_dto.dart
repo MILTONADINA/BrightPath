@@ -118,38 +118,50 @@ class _$SendEmailDtoSerializer implements PrimitiveSerializer<SendEmailDto> {
       final value = serializedList[i + 1];
       switch (key) {
         case r'recipient_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.recipientId = valueDes;
           break;
         case r'recipient_type':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(SendEmailDtoRecipientTypeEnum),
-          ) as SendEmailDtoRecipientTypeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      SendEmailDtoRecipientTypeEnum,
+                    ),
+                  )
+                  as SendEmailDtoRecipientTypeEnum;
           result.recipientType = valueDes;
           break;
         case r'subject':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.subject = valueDes;
           break;
         case r'htmlContent':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.htmlContent = valueDes;
           break;
         case r'textContent':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.textContent = valueDes;
           break;
         default:

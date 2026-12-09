@@ -147,52 +147,64 @@ class _$TertiaryAttendanceRosterLearnerDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'learner_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.learnerId = valueDes;
           break;
         case r'unit_status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              TertiaryAttendanceRosterLearnerDtoUnitStatusEnum,
-            ),
-          ) as TertiaryAttendanceRosterLearnerDtoUnitStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TertiaryAttendanceRosterLearnerDtoUnitStatusEnum,
+                    ),
+                  )
+                  as TertiaryAttendanceRosterLearnerDtoUnitStatusEnum;
           result.unitStatus = valueDes;
           break;
         case r'unit':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              TertiaryAttendanceRosterLearnerDtoUnitEnum,
-            ),
-          ) as TertiaryAttendanceRosterLearnerDtoUnitEnum?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      TertiaryAttendanceRosterLearnerDtoUnitEnum,
+                    ),
+                  )
+                  as TertiaryAttendanceRosterLearnerDtoUnitEnum?;
           if (valueDes == null) continue;
           result.unit = valueDes;
           break;
         case r'denominator':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(num),
-          ) as num?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(num),
+                  )
+                  as num?;
           if (valueDes == null) continue;
           result.denominator = valueDes;
           break;
         case r'threshold':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(num),
-          ) as num?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(num),
+                  )
+                  as num?;
           if (valueDes == null) continue;
           result.threshold = valueDes;
           break;
         case r'pending_reason':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.pendingReason = valueDes;
           break;

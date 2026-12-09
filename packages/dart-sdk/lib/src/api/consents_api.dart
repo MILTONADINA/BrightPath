@@ -97,11 +97,12 @@ class ConsentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ConsentScopeControllerCheck200Response,
-              ),
-            ) as ConsentScopeControllerCheck200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ConsentScopeControllerCheck200Response,
+                  ),
+                )
+                as ConsentScopeControllerCheck200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -200,11 +201,12 @@ class ConsentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ConsentScopeControllerGrant201Response,
-              ),
-            ) as ConsentScopeControllerGrant201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ConsentScopeControllerGrant201Response,
+                  ),
+                )
+                as ConsentScopeControllerGrant201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -310,11 +312,12 @@ class ConsentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ConsentScopeControllerGrant201Response,
-              ),
-            ) as ConsentScopeControllerGrant201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ConsentScopeControllerGrant201Response,
+                  ),
+                )
+                as ConsentScopeControllerGrant201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

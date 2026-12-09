@@ -97,11 +97,12 @@ class ITSupportServicesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                IctServicesControllerCreate201Response,
-              ),
-            ) as IctServicesControllerCreate201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    IctServicesControllerCreate201Response,
+                  ),
+                )
+                as IctServicesControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -194,11 +195,12 @@ class ITSupportServicesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                IctServicesControllerList200Response,
-              ),
-            ) as IctServicesControllerList200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    IctServicesControllerList200Response,
+                  ),
+                )
+                as IctServicesControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -308,11 +310,12 @@ class ITSupportServicesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                IctServicesControllerCreate201Response,
-              ),
-            ) as IctServicesControllerCreate201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    IctServicesControllerCreate201Response,
+                  ),
+                )
+                as IctServicesControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

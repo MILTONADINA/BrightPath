@@ -232,96 +232,126 @@ class _$CreateMedicalRecordDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'tenant_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.tenantId = valueDes;
           break;
         case r'student_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.studentId = valueDes;
           break;
         case r'blood_group':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(CreateMedicalRecordDtoBloodGroupEnum),
-          ) as CreateMedicalRecordDtoBloodGroupEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CreateMedicalRecordDtoBloodGroupEnum,
+                    ),
+                  )
+                  as CreateMedicalRecordDtoBloodGroupEnum;
           result.bloodGroup = valueDes;
           break;
         case r'genotype':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(CreateMedicalRecordDtoGenotypeEnum),
-          ) as CreateMedicalRecordDtoGenotypeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CreateMedicalRecordDtoGenotypeEnum,
+                    ),
+                  )
+                  as CreateMedicalRecordDtoGenotypeEnum;
           result.genotype = valueDes;
           break;
         case r'known_allergies':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.knownAllergies = valueDes;
           break;
         case r'current_medications':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.currentMedications = valueDes;
           break;
         case r'medical_conditions':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.medicalConditions = valueDes;
           break;
         case r'disabilities':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.disabilities = valueDes;
           break;
         case r'immunization_status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ImmunizationRecord),
-            ]),
-          ) as BuiltList<ImmunizationRecord>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(ImmunizationRecord),
+                    ]),
+                  )
+                  as BuiltList<ImmunizationRecord>;
           result.immunizationStatus.replace(valueDes);
           break;
         case r'insurance_provider':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.insuranceProvider = valueDes;
           break;
         case r'insurance_policy_number':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.insurancePolicyNumber = valueDes;
           break;
         case r'emergency_medical_contact':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.emergencyMedicalContact = valueDes;
           break;
         case r'special_dietary_requirements':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.specialDietaryRequirements = valueDes;
           break;
         default:

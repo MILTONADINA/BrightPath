@@ -108,26 +108,32 @@ class _$AcademicPublicationBulkPreviewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'assessment_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.assessmentId = valueDes;
           break;
         case r'changes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AcademicPublicationBulkPreviewChangeDto),
-            ]),
-          ) as BuiltList<AcademicPublicationBulkPreviewChangeDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(AcademicPublicationBulkPreviewChangeDto),
+                    ]),
+                  )
+                  as BuiltList<AcademicPublicationBulkPreviewChangeDto>;
           result.changes.replace(valueDes);
           break;
         case r'preview_digest':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.previewDigest = valueDes;
           break;
         default:

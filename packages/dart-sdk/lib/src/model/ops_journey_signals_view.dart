@@ -115,35 +115,40 @@ class _$OpsJourneySignalsViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'journey':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.journey = valueDes;
           break;
         case r'window_seconds':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.windowSeconds = valueDes;
           break;
         case r'signals':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(OpsJourneySignalView),
-            ]),
-          ) as BuiltList<OpsJourneySignalView>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(OpsJourneySignalView),
+                    ]),
+                  )
+                  as BuiltList<OpsJourneySignalView>;
           result.signals.replace(valueDes);
           break;
         case r'drops':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(OpsSignalDropCountView),
-            ]),
-          ) as BuiltList<OpsSignalDropCountView>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(OpsSignalDropCountView),
+                    ]),
+                  )
+                  as BuiltList<OpsSignalDropCountView>;
           result.drops.replace(valueDes);
           break;
         default:

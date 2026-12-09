@@ -138,48 +138,58 @@ class _$UniversityRegistrationCoverageFamiliesViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'registration':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              UniversityRegistrationCoverageFamiliesViewRegistrationEnum,
-            ),
-          ) as UniversityRegistrationCoverageFamiliesViewRegistrationEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      UniversityRegistrationCoverageFamiliesViewRegistrationEnum,
+                    ),
+                  )
+                  as UniversityRegistrationCoverageFamiliesViewRegistrationEnum;
           result.registration = valueDes;
           break;
         case r'timetable':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              UniversityRegistrationCoverageFamiliesViewTimetableEnum,
-            ),
-          ) as UniversityRegistrationCoverageFamiliesViewTimetableEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      UniversityRegistrationCoverageFamiliesViewTimetableEnum,
+                    ),
+                  )
+                  as UniversityRegistrationCoverageFamiliesViewTimetableEnum;
           result.timetable = valueDes;
           break;
         case r'attendance':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              UniversityRegistrationCoverageFamiliesViewAttendanceEnum,
-            ),
-          ) as UniversityRegistrationCoverageFamiliesViewAttendanceEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      UniversityRegistrationCoverageFamiliesViewAttendanceEnum,
+                    ),
+                  )
+                  as UniversityRegistrationCoverageFamiliesViewAttendanceEnum;
           result.attendance = valueDes;
           break;
         case r'progression':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              UniversityRegistrationCoverageFamiliesViewProgressionEnum,
-            ),
-          ) as UniversityRegistrationCoverageFamiliesViewProgressionEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      UniversityRegistrationCoverageFamiliesViewProgressionEnum,
+                    ),
+                  )
+                  as UniversityRegistrationCoverageFamiliesViewProgressionEnum;
           result.progression = valueDes;
           break;
         case r'examination':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              UniversityRegistrationCoverageFamiliesViewExaminationEnum,
-            ),
-          ) as UniversityRegistrationCoverageFamiliesViewExaminationEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      UniversityRegistrationCoverageFamiliesViewExaminationEnum,
+                    ),
+                  )
+                  as UniversityRegistrationCoverageFamiliesViewExaminationEnum;
           result.examination = valueDes;
           break;
         default:

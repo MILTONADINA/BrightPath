@@ -91,17 +91,23 @@ class _$DisclosureRequestDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.id = valueDes;
           break;
         case r'state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DisclosureRequestDtoStateEnum),
-          ) as DisclosureRequestDtoStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      DisclosureRequestDtoStateEnum,
+                    ),
+                  )
+                  as DisclosureRequestDtoStateEnum;
           result.state = valueDes;
           break;
         default:

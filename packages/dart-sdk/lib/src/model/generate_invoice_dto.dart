@@ -98,24 +98,30 @@ class _$GenerateInvoiceDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'planInstanceId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.planInstanceId = valueDes;
           break;
         case r'billingPeriodStart':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.billingPeriodStart = valueDes;
           break;
         case r'billingPeriodEnd':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.billingPeriodEnd = valueDes;
           break;
         default:

@@ -99,24 +99,30 @@ class _$RetentionStepDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'copy':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(RetentionStepDtoCopyEnum),
-          ) as RetentionStepDtoCopyEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(RetentionStepDtoCopyEnum),
+                  )
+                  as RetentionStepDtoCopyEnum;
           result.copy = valueDes;
           break;
         case r'action':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(RetentionStepDtoActionEnum),
-          ) as RetentionStepDtoActionEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(RetentionStepDtoActionEnum),
+                  )
+                  as RetentionStepDtoActionEnum;
           result.action = valueDes;
           break;
         case r'item_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.itemId = valueDes;
           break;
         default:

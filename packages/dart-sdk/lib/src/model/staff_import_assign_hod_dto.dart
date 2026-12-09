@@ -92,17 +92,21 @@ class _$StaffImportAssignHodDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'departmentName':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.departmentName = valueDes;
           break;
         case r'hodId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.hodId = valueDes;
           break;
         default:

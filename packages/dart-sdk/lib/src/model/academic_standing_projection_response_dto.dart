@@ -117,33 +117,41 @@ class _$AcademicStandingProjectionResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'student_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.studentId = valueDes;
           break;
         case r'academic_standing':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AcademicStandingProjectionResponseDtoAcademicStandingEnum,
-            ),
-          ) as AcademicStandingProjectionResponseDtoAcademicStandingEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AcademicStandingProjectionResponseDtoAcademicStandingEnum,
+                    ),
+                  )
+                  as AcademicStandingProjectionResponseDtoAcademicStandingEnum;
           result.academicStanding = valueDes;
           break;
         case r'decision_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.decisionId = valueDes;
           break;
         case r'effective_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.effectiveAt = valueDes;
           break;
         default:

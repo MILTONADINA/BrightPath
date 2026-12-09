@@ -107,24 +107,21 @@ class _$RecordBoundariesMessageExclusionCountsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'no_account':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.noAccount = valueDes;
           break;
         case r'no_parent_role_in_school':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.noParentRoleInSchool = valueDes;
           break;
         case r'cross_school_learner':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.crossSchoolLearner = valueDes;
           break;
         default:

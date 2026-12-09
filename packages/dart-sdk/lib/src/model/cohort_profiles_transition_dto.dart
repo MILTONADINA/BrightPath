@@ -120,37 +120,45 @@ class _$CohortProfilesTransitionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'target_state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              CohortProfilesTransitionDtoTargetStateEnum,
-            ),
-          ) as CohortProfilesTransitionDtoTargetStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CohortProfilesTransitionDtoTargetStateEnum,
+                    ),
+                  )
+                  as CohortProfilesTransitionDtoTargetStateEnum;
           result.targetState = valueDes;
           break;
         case r'expected_state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              CohortProfilesTransitionDtoExpectedStateEnum,
-            ),
-          ) as CohortProfilesTransitionDtoExpectedStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CohortProfilesTransitionDtoExpectedStateEnum,
+                    ),
+                  )
+                  as CohortProfilesTransitionDtoExpectedStateEnum;
           result.expectedState = valueDes;
           break;
         case r'signatures':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CohortProfilesSignatureDto),
-            ]),
-          ) as BuiltList<CohortProfilesSignatureDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(CohortProfilesSignatureDto),
+                    ]),
+                  )
+                  as BuiltList<CohortProfilesSignatureDto>;
           result.signatures.replace(valueDes);
           break;
         default:

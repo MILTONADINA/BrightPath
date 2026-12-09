@@ -94,17 +94,21 @@ class _$ConductEvidenceDisclosureViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'evidence_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.evidenceId = valueDes;
           break;
         case r'object_digest':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.objectDigest = valueDes;
           break;
         default:

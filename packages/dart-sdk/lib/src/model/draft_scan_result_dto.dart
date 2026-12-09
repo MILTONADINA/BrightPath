@@ -80,10 +80,12 @@ class _$DraftScanResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DraftScanResultDtoStateEnum),
-          ) as DraftScanResultDtoStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DraftScanResultDtoStateEnum),
+                  )
+                  as DraftScanResultDtoStateEnum;
           result.state = valueDes;
           break;
         default:

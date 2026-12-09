@@ -113,31 +113,40 @@ class _$PrivacyWorkItemAttemptViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'store':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(PrivacyWorkItemAttemptViewStoreEnum),
-          ) as PrivacyWorkItemAttemptViewStoreEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      PrivacyWorkItemAttemptViewStoreEnum,
+                    ),
+                  )
+                  as PrivacyWorkItemAttemptViewStoreEnum;
           result.store = valueDes;
           break;
         case r'state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(PrivacyWorkItemAttemptViewStateEnum),
-          ) as PrivacyWorkItemAttemptViewStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      PrivacyWorkItemAttemptViewStateEnum,
+                    ),
+                  )
+                  as PrivacyWorkItemAttemptViewStateEnum;
           result.state = valueDes;
           break;
         case r'retries':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.retries = valueDes;
           break;
         case r'changed':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.changed = valueDes;
           break;
         default:

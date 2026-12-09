@@ -84,11 +84,12 @@ class IntegrationsVideoApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                LmsVideoWebhookControllerReceive200Response,
-              ),
-            ) as LmsVideoWebhookControllerReceive200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    LmsVideoWebhookControllerReceive200Response,
+                  ),
+                )
+                as LmsVideoWebhookControllerReceive200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

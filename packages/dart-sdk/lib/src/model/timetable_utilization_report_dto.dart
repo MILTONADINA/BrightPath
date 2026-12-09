@@ -129,40 +129,56 @@ class _$TimetableUtilizationReportDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'scope':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(TimetableUtilizationScopeDto),
-          ) as TimetableUtilizationScopeDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(TimetableUtilizationScopeDto),
+                  )
+                  as TimetableUtilizationScopeDto;
           result.scope.replace(valueDes);
           break;
         case r'interval':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(TimetableUtilizationIntervalDto),
-          ) as TimetableUtilizationIntervalDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TimetableUtilizationIntervalDto,
+                    ),
+                  )
+                  as TimetableUtilizationIntervalDto;
           result.interval.replace(valueDes);
           break;
         case r'source_versions':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(TimetableUtilizationSourcesDto),
-          ) as TimetableUtilizationSourcesDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TimetableUtilizationSourcesDto,
+                    ),
+                  )
+                  as TimetableUtilizationSourcesDto;
           result.sourceVersions.replace(valueDes);
           break;
         case r'completeness':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(TimetableUtilizationCompletenessDto),
-          ) as TimetableUtilizationCompletenessDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TimetableUtilizationCompletenessDto,
+                    ),
+                  )
+                  as TimetableUtilizationCompletenessDto;
           result.completeness.replace(valueDes);
           break;
         case r'totals':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TimetableUtilizationTotalDto),
-            ]),
-          ) as BuiltList<TimetableUtilizationTotalDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(TimetableUtilizationTotalDto),
+                    ]),
+                  )
+                  as BuiltList<TimetableUtilizationTotalDto>;
           result.totals.replace(valueDes);
           break;
         default:

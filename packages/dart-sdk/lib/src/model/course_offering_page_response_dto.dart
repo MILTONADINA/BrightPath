@@ -109,26 +109,32 @@ class _$CourseOfferingPageResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CourseOfferingListItemDto),
-            ]),
-          ) as BuiltList<CourseOfferingListItemDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(CourseOfferingListItemDto),
+                    ]),
+                  )
+                  as BuiltList<CourseOfferingListItemDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(CourseOfferingPageMetaDto),
-          ) as CourseOfferingPageMetaDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(CourseOfferingPageMetaDto),
+                  )
+                  as CourseOfferingPageMetaDto;
           result.meta.replace(valueDes);
           break;
         case r'summary':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(CourseOfferingSummaryDto),
-          ) as CourseOfferingSummaryDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(CourseOfferingSummaryDto),
+                  )
+                  as CourseOfferingSummaryDto;
           result.summary.replace(valueDes);
           break;
         default:

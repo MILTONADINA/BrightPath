@@ -108,26 +108,32 @@ class _$BoardingPlacementListPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'success':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.success = valueDes;
           break;
         case r'data':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(BoardingPlacementListItemDto),
-            ]),
-          ) as BuiltList<BoardingPlacementListItemDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(BoardingPlacementListItemDto),
+                    ]),
+                  )
+                  as BuiltList<BoardingPlacementListItemDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BoardingPlacementListMetaDto),
-          ) as BoardingPlacementListMetaDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BoardingPlacementListMetaDto),
+                  )
+                  as BoardingPlacementListMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

@@ -94,19 +94,23 @@ class _$LmsContentSourceRuleDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'material_type':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.materialType = valueDes;
           break;
         case r'allowed_sources':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsContentSourceRuleDtoAllowedSourcesEnum),
-            ]),
-          ) as BuiltList<LmsContentSourceRuleDtoAllowedSourcesEnum>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(LmsContentSourceRuleDtoAllowedSourcesEnum),
+                    ]),
+                  )
+                  as BuiltList<LmsContentSourceRuleDtoAllowedSourcesEnum>;
           result.allowedSources.replace(valueDes);
           break;
         default:

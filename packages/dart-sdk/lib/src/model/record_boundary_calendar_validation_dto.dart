@@ -107,26 +107,32 @@ class _$RecordBoundaryCalendarValidationDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.id = valueDes;
           break;
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.status = valueDes;
           break;
         case r'errors':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RecordBoundaryCalendarDraftErrorDto),
-            ]),
-          ) as BuiltList<RecordBoundaryCalendarDraftErrorDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(RecordBoundaryCalendarDraftErrorDto),
+                    ]),
+                  )
+                  as BuiltList<RecordBoundaryCalendarDraftErrorDto>;
           result.errors.replace(valueDes);
           break;
         default:

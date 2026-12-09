@@ -98,19 +98,23 @@ class _$AcademicPublicationPublishGradeDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'audience':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AcademicPublicationPublishGradeDtoAudienceEnum,
-            ),
-          ) as AcademicPublicationPublishGradeDtoAudienceEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AcademicPublicationPublishGradeDtoAudienceEnum,
+                    ),
+                  )
+                  as AcademicPublicationPublishGradeDtoAudienceEnum;
           result.audience = valueDes;
           break;
         default:

@@ -98,19 +98,23 @@ class _$ActivityRecognitionWithdrawalViewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'recognition_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.recognitionId = valueDes;
           break;
         case r'state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              ActivityRecognitionWithdrawalViewDtoStateEnum,
-            ),
-          ) as ActivityRecognitionWithdrawalViewDtoStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      ActivityRecognitionWithdrawalViewDtoStateEnum,
+                    ),
+                  )
+                  as ActivityRecognitionWithdrawalViewDtoStateEnum;
           result.state = valueDes;
           break;
         default:

@@ -146,52 +146,66 @@ class _$DomainPersistenceProvisionResultViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'tenant_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.tenantId = valueDes;
           break;
         case r'organization_ids':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.organizationIds.replace(valueDes);
           break;
         case r'state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              DomainPersistenceProvisionResultViewStateEnum,
-            ),
-          ) as DomainPersistenceProvisionResultViewStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      DomainPersistenceProvisionResultViewStateEnum,
+                    ),
+                  )
+                  as DomainPersistenceProvisionResultViewStateEnum;
           result.state = valueDes;
           break;
         case r'recovery_hint':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.recoveryHint = valueDes;
           break;
         case r'owner_state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              DomainPersistenceProvisionResultViewOwnerStateEnum,
-            ),
-          ) as DomainPersistenceProvisionResultViewOwnerStateEnum?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      DomainPersistenceProvisionResultViewOwnerStateEnum,
+                    ),
+                  )
+                  as DomainPersistenceProvisionResultViewOwnerStateEnum?;
           if (valueDes == null) continue;
           result.ownerState = valueDes;
           break;
         case r'owner_invitation_expires_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(DateTime),
-          ) as DateTime?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(DateTime),
+                  )
+                  as DateTime?;
           if (valueDes == null) continue;
           result.ownerInvitationExpiresAt = valueDes;
           break;

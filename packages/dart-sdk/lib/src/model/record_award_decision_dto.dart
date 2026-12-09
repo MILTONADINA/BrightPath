@@ -135,45 +135,61 @@ class _$RecordAwardDecisionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'student_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.studentId = valueDes;
           break;
         case r'award_code':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.awardCode = valueDes;
           break;
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(RecordAwardDecisionDtoStatusEnum),
-          ) as RecordAwardDecisionDtoStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordAwardDecisionDtoStatusEnum,
+                    ),
+                  )
+                  as RecordAwardDecisionDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'consent':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(RecordAwardDecisionDtoConsentEnum),
-          ) as RecordAwardDecisionDtoConsentEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordAwardDecisionDtoConsentEnum,
+                    ),
+                  )
+                  as RecordAwardDecisionDtoConsentEnum;
           result.consent = valueDes;
           break;
         case r'corrects_decision_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.correctsDecisionId = valueDes;
           break;
         default:

@@ -120,33 +120,41 @@ class _$ConductOutcomeObligationCreateDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'obligation_kind':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              ConductOutcomeObligationCreateDtoObligationKindEnum,
-            ),
-          ) as ConductOutcomeObligationCreateDtoObligationKindEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      ConductOutcomeObligationCreateDtoObligationKindEnum,
+                    ),
+                  )
+                  as ConductOutcomeObligationCreateDtoObligationKindEnum;
           result.obligationKind = valueDes;
           break;
         case r'linked_record_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.linkedRecordId = valueDes;
           break;
         case r'reason':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.reason = valueDes;
           break;
         default:

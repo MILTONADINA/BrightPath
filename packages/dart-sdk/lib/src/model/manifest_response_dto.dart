@@ -149,61 +149,77 @@ class _$ManifestResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'tripId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.tripId = valueDes;
           break;
         case r'tripDate':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(Date),
-          ) as Date;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(Date),
+                  )
+                  as Date;
           result.tripDate = valueDes;
           break;
         case r'learners':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ManifestLearnerDto),
-            ]),
-          ) as BuiltList<ManifestLearnerDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(ManifestLearnerDto),
+                    ]),
+                  )
+                  as BuiltList<ManifestLearnerDto>;
           result.learners.replace(valueDes);
           break;
         case r'counts':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(ManifestCountsDto),
-          ) as ManifestCountsDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(ManifestCountsDto),
+                  )
+                  as ManifestCountsDto;
           result.counts.replace(valueDes);
           break;
         case r'progressText':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.progressText = valueDes;
           break;
         case r'physicalHeadcountRequired':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.physicalHeadcountRequired = valueDes;
           break;
         case r'headcountPrompt':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.headcountPrompt = valueDes;
           break;
         case r'overCapacity':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.overCapacity = valueDes;
           break;
         default:

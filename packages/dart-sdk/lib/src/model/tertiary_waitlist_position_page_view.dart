@@ -110,27 +110,33 @@ class _$TertiaryWaitlistPositionPageViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryWaitlistPositionItemView),
-            ]),
-          ) as BuiltList<TertiaryWaitlistPositionItemView>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(TertiaryWaitlistPositionItemView),
+                    ]),
+                  )
+                  as BuiltList<TertiaryWaitlistPositionItemView>;
           result.data.replace(valueDes);
           break;
         case r'next_rank':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(num),
-          ) as num?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(num),
+                  )
+                  as num?;
           if (valueDes == null) continue;
           result.nextRank = valueDes;
           break;
         case r'server_now':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.serverNow = valueDes;
           break;
         default:

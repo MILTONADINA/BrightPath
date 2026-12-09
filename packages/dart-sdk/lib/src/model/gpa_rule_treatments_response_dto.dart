@@ -193,102 +193,124 @@ class _$GpaRuleTreatmentsResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'publication_states':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              GpaRuleTreatmentsResponseDtoPublicationStatesEnum,
-            ),
-          ) as GpaRuleTreatmentsResponseDtoPublicationStatesEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      GpaRuleTreatmentsResponseDtoPublicationStatesEnum,
+                    ),
+                  )
+                  as GpaRuleTreatmentsResponseDtoPublicationStatesEnum;
           result.publicationStates = valueDes;
           break;
         case r'periods':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              GpaRuleTreatmentsResponseDtoPeriodsEnum,
-            ),
-          ) as GpaRuleTreatmentsResponseDtoPeriodsEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      GpaRuleTreatmentsResponseDtoPeriodsEnum,
+                    ),
+                  )
+                  as GpaRuleTreatmentsResponseDtoPeriodsEnum;
           result.periods = valueDes;
           break;
         case r'attempted_vs_earned':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              GpaRuleTreatmentsResponseDtoAttemptedVsEarnedEnum,
-            ),
-          ) as GpaRuleTreatmentsResponseDtoAttemptedVsEarnedEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      GpaRuleTreatmentsResponseDtoAttemptedVsEarnedEnum,
+                    ),
+                  )
+                  as GpaRuleTreatmentsResponseDtoAttemptedVsEarnedEnum;
           result.attemptedVsEarned = valueDes;
           break;
         case r'transfer':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              GpaRuleTreatmentsResponseDtoTransferEnum,
-            ),
-          ) as GpaRuleTreatmentsResponseDtoTransferEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      GpaRuleTreatmentsResponseDtoTransferEnum,
+                    ),
+                  )
+                  as GpaRuleTreatmentsResponseDtoTransferEnum;
           result.transfer = valueDes;
           break;
         case r'failed':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              GpaRuleTreatmentsResponseDtoFailedEnum,
-            ),
-          ) as GpaRuleTreatmentsResponseDtoFailedEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      GpaRuleTreatmentsResponseDtoFailedEnum,
+                    ),
+                  )
+                  as GpaRuleTreatmentsResponseDtoFailedEnum;
           result.failed = valueDes;
           break;
         case r'withdrawn':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              GpaRuleTreatmentsResponseDtoWithdrawnEnum,
-            ),
-          ) as GpaRuleTreatmentsResponseDtoWithdrawnEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      GpaRuleTreatmentsResponseDtoWithdrawnEnum,
+                    ),
+                  )
+                  as GpaRuleTreatmentsResponseDtoWithdrawnEnum;
           result.withdrawn = valueDes;
           break;
         case r'incomplete':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              GpaRuleTreatmentsResponseDtoIncompleteEnum,
-            ),
-          ) as GpaRuleTreatmentsResponseDtoIncompleteEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      GpaRuleTreatmentsResponseDtoIncompleteEnum,
+                    ),
+                  )
+                  as GpaRuleTreatmentsResponseDtoIncompleteEnum;
           result.incomplete = valueDes;
           break;
         case r'repeats':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              GpaRuleTreatmentsResponseDtoRepeatsEnum,
-            ),
-          ) as GpaRuleTreatmentsResponseDtoRepeatsEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      GpaRuleTreatmentsResponseDtoRepeatsEnum,
+                    ),
+                  )
+                  as GpaRuleTreatmentsResponseDtoRepeatsEnum;
           result.repeats = valueDes;
           break;
         case r'amnesty':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              GpaRuleTreatmentsResponseDtoAmnestyEnum,
-            ),
-          ) as GpaRuleTreatmentsResponseDtoAmnestyEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      GpaRuleTreatmentsResponseDtoAmnestyEnum,
+                    ),
+                  )
+                  as GpaRuleTreatmentsResponseDtoAmnestyEnum;
           result.amnesty = valueDes;
           break;
         case r'programme_change':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              GpaRuleTreatmentsResponseDtoProgrammeChangeEnum,
-            ),
-          ) as GpaRuleTreatmentsResponseDtoProgrammeChangeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      GpaRuleTreatmentsResponseDtoProgrammeChangeEnum,
+                    ),
+                  )
+                  as GpaRuleTreatmentsResponseDtoProgrammeChangeEnum;
           result.programmeChange = valueDes;
           break;
         case r'rounding':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              GpaRuleTreatmentsResponseDtoRoundingEnum,
-            ),
-          ) as GpaRuleTreatmentsResponseDtoRoundingEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      GpaRuleTreatmentsResponseDtoRoundingEnum,
+                    ),
+                  )
+                  as GpaRuleTreatmentsResponseDtoRoundingEnum;
           result.rounding = valueDes;
           break;
         default:

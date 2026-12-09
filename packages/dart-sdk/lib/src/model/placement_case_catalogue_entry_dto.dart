@@ -137,48 +137,64 @@ class _$PlacementCaseCatalogueEntryDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'kind':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.kind = valueDes;
           break;
         case r'authoritative':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.authoritative = valueDes;
           break;
         case r'denialCode':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.denialCode = valueDes;
           break;
         case r'signal':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.signal = valueDes;
           break;
         case r'containment':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.containment = valueDes;
           break;
         case r'recoveryRoutes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PlacementCaseCatalogueEntryDtoRecoveryRoutesEnum),
-            ]),
-          ) as BuiltList<PlacementCaseCatalogueEntryDtoRecoveryRoutesEnum>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(
+                        PlacementCaseCatalogueEntryDtoRecoveryRoutesEnum,
+                      ),
+                    ]),
+                  )
+                  as BuiltList<
+                    PlacementCaseCatalogueEntryDtoRecoveryRoutesEnum
+                  >;
           result.recoveryRoutes.replace(valueDes);
           break;
         default:

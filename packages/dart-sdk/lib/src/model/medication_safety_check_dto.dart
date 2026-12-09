@@ -93,17 +93,21 @@ class _$MedicationSafetyCheckDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'check_code':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.checkCode = valueDes;
           break;
         case r'passed':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.passed = valueDes;
           break;
         default:

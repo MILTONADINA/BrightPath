@@ -94,17 +94,18 @@ class _$LmsUnlockingGraphVersionViewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'graph_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.graphVersion = valueDes;
           break;
         case r'course_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.courseId = valueDes;
           break;
         default:

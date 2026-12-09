@@ -139,50 +139,62 @@ class _$SecurityKeysReleaseEvidenceDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'surface':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              SecurityKeysReleaseEvidenceDtoSurfaceEnum,
-            ),
-          ) as SecurityKeysReleaseEvidenceDtoSurfaceEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      SecurityKeysReleaseEvidenceDtoSurfaceEnum,
+                    ),
+                  )
+                  as SecurityKeysReleaseEvidenceDtoSurfaceEnum;
           result.surface = valueDes;
           break;
         case r'verified_artifact_digest':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.verifiedArtifactDigest = valueDes;
           break;
         case r'tree_hash':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.treeHash = valueDes;
           break;
         case r'catalogue_digest':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.catalogueDigest = valueDes;
           break;
         case r'evidence':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SecurityKeysEvidenceItemDto),
-            ]),
-          ) as BuiltList<SecurityKeysEvidenceItemDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(SecurityKeysEvidenceItemDto),
+                    ]),
+                  )
+                  as BuiltList<SecurityKeysEvidenceItemDto>;
           result.evidence.replace(valueDes);
           break;
         case r'complete':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.complete = valueDes;
           break;
         default:

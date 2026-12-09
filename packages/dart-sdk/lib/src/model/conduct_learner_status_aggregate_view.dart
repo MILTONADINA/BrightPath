@@ -98,19 +98,23 @@ class _$ConductLearnerStatusAggregateViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'organization_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.organizationId = valueDes;
           break;
         case r'cells':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ConductAggregateCellView),
-            ]),
-          ) as BuiltList<ConductAggregateCellView>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(ConductAggregateCellView),
+                    ]),
+                  )
+                  as BuiltList<ConductAggregateCellView>;
           result.cells.replace(valueDes);
           break;
         default:

@@ -98,11 +98,12 @@ class OwnerApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                OwnerAnalyticsControllerGetAggregatedReport200Response,
-              ),
-            ) as OwnerAnalyticsControllerGetAggregatedReport200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    OwnerAnalyticsControllerGetAggregatedReport200Response,
+                  ),
+                )
+                as OwnerAnalyticsControllerGetAggregatedReport200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -597,11 +598,12 @@ class OwnerApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                OwnerBillingControllerListPlanInstances200Response,
-              ),
-            ) as OwnerBillingControllerListPlanInstances200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    OwnerBillingControllerListPlanInstances200Response,
+                  ),
+                )
+                as OwnerBillingControllerListPlanInstances200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -830,11 +832,12 @@ class OwnerApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                OwnerControllerGetAggregatedMetrics200Response,
-              ),
-            ) as OwnerControllerGetAggregatedMetrics200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    OwnerControllerGetAggregatedMetrics200Response,
+                  ),
+                )
+                as OwnerControllerGetAggregatedMetrics200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -907,11 +910,12 @@ class OwnerApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                OwnerControllerGetNetworkStats200Response,
-              ),
-            ) as OwnerControllerGetNetworkStats200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    OwnerControllerGetNetworkStats200Response,
+                  ),
+                )
+                as OwnerControllerGetNetworkStats200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1319,11 +1323,12 @@ class OwnerApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                OwnerOrganizationSchoolsControllerCreateSchool201Response,
-              ),
-            ) as OwnerOrganizationSchoolsControllerCreateSchool201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    OwnerOrganizationSchoolsControllerCreateSchool201Response,
+                  ),
+                )
+                as OwnerOrganizationSchoolsControllerCreateSchool201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1408,11 +1413,12 @@ class OwnerApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                OwnerOrganizationSchoolsControllerFindOrganizationSchools200Response,
-              ),
-            ) as OwnerOrganizationSchoolsControllerFindOrganizationSchools200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    OwnerOrganizationSchoolsControllerFindOrganizationSchools200Response,
+                  ),
+                )
+                as OwnerOrganizationSchoolsControllerFindOrganizationSchools200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1469,27 +1475,28 @@ class OwnerApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/api/v1/owner/organizations/{id}/schools/provisioning/{operationKey}/reconcile'
-        .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        )
-        .replaceAll(
-          '{'
-          r'operationKey'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            operationKey,
-            const FullType(String),
-          ).toString(),
-        );
+    final _path =
+        r'/api/v1/owner/organizations/{id}/schools/provisioning/{operationKey}/reconcile'
+            .replaceAll(
+              '{'
+              r'id'
+              '}',
+              encodeQueryParameter(
+                _serializers,
+                id,
+                const FullType(String),
+              ).toString(),
+            )
+            .replaceAll(
+              '{'
+              r'operationKey'
+              '}',
+              encodeQueryParameter(
+                _serializers,
+                operationKey,
+                const FullType(String),
+              ).toString(),
+            );
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{...?headers},
@@ -1534,11 +1541,12 @@ class OwnerApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                OwnerOrganizationSchoolsControllerFindSchoolProvisioning200Response,
-              ),
-            ) as OwnerOrganizationSchoolsControllerFindSchoolProvisioning200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    OwnerOrganizationSchoolsControllerFindSchoolProvisioning200Response,
+                  ),
+                )
+                as OwnerOrganizationSchoolsControllerFindSchoolProvisioning200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1630,11 +1638,12 @@ class OwnerApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                OwnerOrganizationSchoolsControllerGetAvailablePrincipals200Response,
-              ),
-            ) as OwnerOrganizationSchoolsControllerGetAvailablePrincipals200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    OwnerOrganizationSchoolsControllerGetAvailablePrincipals200Response,
+                  ),
+                )
+                as OwnerOrganizationSchoolsControllerGetAvailablePrincipals200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

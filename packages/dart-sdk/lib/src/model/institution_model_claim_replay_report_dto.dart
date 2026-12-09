@@ -117,33 +117,32 @@ class _$InstitutionModelClaimReplayReportDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'scanned':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.scanned = valueDes;
           break;
         case r'page':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.page = valueDes;
           break;
         case r'limit':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.limit = valueDes;
           break;
         case r'refusals':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(InstitutionModelClaimReplayRefusalDto),
-            ]),
-          ) as BuiltList<InstitutionModelClaimReplayRefusalDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(InstitutionModelClaimReplayRefusalDto),
+                    ]),
+                  )
+                  as BuiltList<InstitutionModelClaimReplayRefusalDto>;
           result.refusals.replace(valueDes);
           break;
         default:

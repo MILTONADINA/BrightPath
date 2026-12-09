@@ -88,17 +88,23 @@ class _$RecipientItemDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'recipient_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.recipientId = valueDes;
           break;
         case r'recipient_type':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(RecipientItemDtoRecipientTypeEnum),
-          ) as RecipientItemDtoRecipientTypeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecipientItemDtoRecipientTypeEnum,
+                    ),
+                  )
+                  as RecipientItemDtoRecipientTypeEnum;
           result.recipientType = valueDes;
           break;
         default:

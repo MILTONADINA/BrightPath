@@ -101,24 +101,29 @@ class _$WebhookRevocationViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.id = valueDes;
           break;
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(WebhookRevocationViewStatusEnum),
-          ) as WebhookRevocationViewStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      WebhookRevocationViewStatusEnum,
+                    ),
+                  )
+                  as WebhookRevocationViewStatusEnum;
           result.status = valueDes;
           break;
         case r'cancelled_deliveries':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.cancelledDeliveries = valueDes;
           break;
         default:

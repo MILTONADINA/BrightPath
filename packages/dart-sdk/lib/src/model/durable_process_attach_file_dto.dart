@@ -103,24 +103,32 @@ class _$DurableProcessAttachFileDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'record_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DurableProcessFileRecordRefDto),
-          ) as DurableProcessFileRecordRefDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      DurableProcessFileRecordRefDto,
+                    ),
+                  )
+                  as DurableProcessFileRecordRefDto;
           result.recordRef.replace(valueDes);
           break;
         case r'purpose':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.purpose = valueDes;
           break;
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         default:

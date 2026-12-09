@@ -94,17 +94,18 @@ class _$AlumniJobQueueAudienceDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'graduation_years':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(num)]),
-          ) as BuiltList<num>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [FullType(num)]),
+                  )
+                  as BuiltList<num>;
           result.graduationYears.replace(valueDes);
           break;
         case r'programme_count':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.programmeCount = valueDes;
           break;
         default:

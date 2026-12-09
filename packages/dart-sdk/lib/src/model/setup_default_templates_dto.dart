@@ -84,12 +84,14 @@ class _$SetupDefaultTemplatesDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'templates':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SetupTemplateDto),
-            ]),
-          ) as BuiltList<SetupTemplateDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(SetupTemplateDto),
+                    ]),
+                  )
+                  as BuiltList<SetupTemplateDto>;
           result.templates.replace(valueDes);
           break;
         default:

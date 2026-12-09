@@ -144,49 +144,58 @@ class _$UpdateFeeReminderRuleDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.name = valueDes;
           break;
         case r'trigger_type':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              UpdateFeeReminderRuleDtoTriggerTypeEnum,
-            ),
-          ) as UpdateFeeReminderRuleDtoTriggerTypeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      UpdateFeeReminderRuleDtoTriggerTypeEnum,
+                    ),
+                  )
+                  as UpdateFeeReminderRuleDtoTriggerTypeEnum;
           result.triggerType = valueDes;
           break;
         case r'days_offset':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.daysOffset = valueDes;
           break;
         case r'message_template_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.messageTemplateId = valueDes;
           break;
         case r'channels':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(UpdateFeeReminderRuleDtoChannelsEnum),
-            ]),
-          ) as BuiltList<UpdateFeeReminderRuleDtoChannelsEnum>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(UpdateFeeReminderRuleDtoChannelsEnum),
+                    ]),
+                  )
+                  as BuiltList<UpdateFeeReminderRuleDtoChannelsEnum>;
           result.channels.replace(valueDes);
           break;
         case r'is_enabled':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.isEnabled = valueDes;
           break;
         default:

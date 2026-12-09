@@ -4,9 +4,7 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-
 import 'dart:typed_data';
-
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -124,31 +122,39 @@ class _$TranscriptRetrievalControllerDownload200ResponseSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'success':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.success = valueDes;
           break;
         case r'data':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(Uint8List),
-          ) as Uint8List;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(Uint8List),
+                  )
+                  as Uint8List;
           result.data = valueDes;
           break;
         case r'message':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.message = valueDes;
           break;
         case r'meta':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BrightPathResponseMeta),
-          ) as BrightPathResponseMeta;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BrightPathResponseMeta),
+                  )
+                  as BrightPathResponseMeta;
           result.meta.replace(valueDes);
           break;
         default:

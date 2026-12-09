@@ -98,19 +98,23 @@ class _$LmsVideoProviderProfileResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'organization_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.organizationId = valueDes;
           break;
         case r'operations':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsVideoProviderOperationStatusDto),
-            ]),
-          ) as BuiltList<LmsVideoProviderOperationStatusDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(LmsVideoProviderOperationStatusDto),
+                    ]),
+                  )
+                  as BuiltList<LmsVideoProviderOperationStatusDto>;
           result.operations.replace(valueDes);
           break;
         default:

@@ -127,40 +127,44 @@ class _$RecruitmentRequisitionReviewStatusDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'requisition_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.requisitionId = valueDes;
           break;
         case r'reviewed_revision':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.reviewedRevision = valueDes;
           break;
         case r'current_revision':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.currentRevision = valueDes;
           break;
         case r'review_valid':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.reviewValid = valueDes;
           break;
         case r'refusal':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              RecruitmentRequisitionReviewStatusDtoRefusalEnum,
-            ),
-          ) as RecruitmentRequisitionReviewStatusDtoRefusalEnum?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      RecruitmentRequisitionReviewStatusDtoRefusalEnum,
+                    ),
+                  )
+                  as RecruitmentRequisitionReviewStatusDtoRefusalEnum?;
           if (valueDes == null) continue;
           result.refusal = valueDes;
           break;

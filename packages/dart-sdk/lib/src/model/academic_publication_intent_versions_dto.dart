@@ -98,19 +98,23 @@ class _$AcademicPublicationIntentVersionsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'assessment_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.assessmentId = valueDes;
           break;
         case r'versions':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AcademicPublicationReviewVersionDto),
-            ]),
-          ) as BuiltList<AcademicPublicationReviewVersionDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(AcademicPublicationReviewVersionDto),
+                    ]),
+                  )
+                  as BuiltList<AcademicPublicationReviewVersionDto>;
           result.versions.replace(valueDes);
           break;
         default:

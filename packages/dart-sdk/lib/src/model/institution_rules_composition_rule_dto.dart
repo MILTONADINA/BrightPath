@@ -119,35 +119,43 @@ class _$InstitutionRulesCompositionRuleDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'operator':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              InstitutionRulesCompositionRuleDtoOperator_Enum,
-            ),
-          ) as InstitutionRulesCompositionRuleDtoOperator_Enum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      InstitutionRulesCompositionRuleDtoOperator_Enum,
+                    ),
+                  )
+                  as InstitutionRulesCompositionRuleDtoOperator_Enum;
           result.operator_ = valueDes;
           break;
         case r'components':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(InstitutionRulesCompositionComponentDto),
-            ]),
-          ) as BuiltList<InstitutionRulesCompositionComponentDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(InstitutionRulesCompositionComponentDto),
+                    ]),
+                  )
+                  as BuiltList<InstitutionRulesCompositionComponentDto>;
           result.components.replace(valueDes);
           break;
         case r'award_term':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.awardTerm = valueDes;
           break;
         case r'not_awarded_term':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.notAwardedTerm = valueDes;
           break;
         default:

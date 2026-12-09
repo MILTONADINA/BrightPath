@@ -107,26 +107,29 @@ class _$LmsAssignmentJourneyResultRecordedDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'resultId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.resultId = valueDes;
           break;
         case r'resultVersion':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.resultVersion = valueDes;
           break;
         case r'state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              LmsAssignmentJourneyResultRecordedDtoStateEnum,
-            ),
-          ) as LmsAssignmentJourneyResultRecordedDtoStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      LmsAssignmentJourneyResultRecordedDtoStateEnum,
+                    ),
+                  )
+                  as LmsAssignmentJourneyResultRecordedDtoStateEnum;
           result.state = valueDes;
           break;
         default:

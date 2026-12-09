@@ -119,35 +119,43 @@ class _$UniversityTertiaryOfferingBrowseRowViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'offering_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.offeringId = valueDes;
           break;
         case r'category':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.category = valueDes;
           break;
         case r'capacity':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              UniversityTertiaryOfferingBrowseRowViewCapacityEnum,
-            ),
-          ) as UniversityTertiaryOfferingBrowseRowViewCapacityEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      UniversityTertiaryOfferingBrowseRowViewCapacityEnum,
+                    ),
+                  )
+                  as UniversityTertiaryOfferingBrowseRowViewCapacityEnum;
           result.capacity = valueDes;
           break;
         case r'eligibility':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              UniversityTertiaryOfferingBrowseRowViewEligibilityEnum,
-            ),
-          ) as UniversityTertiaryOfferingBrowseRowViewEligibilityEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      UniversityTertiaryOfferingBrowseRowViewEligibilityEnum,
+                    ),
+                  )
+                  as UniversityTertiaryOfferingBrowseRowViewEligibilityEnum;
           result.eligibility = valueDes;
           break;
         default:

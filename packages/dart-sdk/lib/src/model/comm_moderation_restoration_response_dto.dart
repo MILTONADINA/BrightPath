@@ -99,19 +99,25 @@ class _$CommModerationRestorationResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'step':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(CommModerationStepResponseDto),
-          ) as CommModerationStepResponseDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CommModerationStepResponseDto,
+                    ),
+                  )
+                  as CommModerationStepResponseDto;
           result.step.replace(valueDes);
           break;
         case r'remedies':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CommModerationRemedyResultDto),
-            ]),
-          ) as BuiltList<CommModerationRemedyResultDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(CommModerationRemedyResultDto),
+                    ]),
+                  )
+                  as BuiltList<CommModerationRemedyResultDto>;
           result.remedies.replace(valueDes);
           break;
         default:

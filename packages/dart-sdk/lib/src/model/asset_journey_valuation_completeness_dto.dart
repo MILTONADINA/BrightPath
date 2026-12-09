@@ -85,10 +85,9 @@ class _$AssetJourneyValuationCompletenessDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'currencyMissingCount':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.currencyMissingCount = valueDes;
           break;
         default:

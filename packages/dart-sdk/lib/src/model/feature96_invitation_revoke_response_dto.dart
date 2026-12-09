@@ -108,26 +108,32 @@ class _$Feature96InvitationRevokeResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'invitation_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.invitationId = valueDes;
           break;
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              Feature96InvitationRevokeResponseDtoStatusEnum,
-            ),
-          ) as Feature96InvitationRevokeResponseDtoStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      Feature96InvitationRevokeResponseDtoStatusEnum,
+                    ),
+                  )
+                  as Feature96InvitationRevokeResponseDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.version = valueDes;
           break;
         default:

@@ -715,11 +715,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityCoursesReadControllerListCourseOfferings200Response,
-              ),
-            ) as UniversityCoursesReadControllerListCourseOfferings200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityCoursesReadControllerListCourseOfferings200Response,
+                  ),
+                )
+                as UniversityCoursesReadControllerListCourseOfferings200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1597,11 +1598,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamAccommodationControllerProjectForTimetable200Response,
-              ),
-            ) as UniversityExamAccommodationControllerProjectForTimetable200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamAccommodationControllerProjectForTimetable200Response,
+                  ),
+                )
+                as UniversityExamAccommodationControllerProjectForTimetable200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1713,11 +1715,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamAccommodationControllerRecordDecision201Response,
-              ),
-            ) as UniversityExamAccommodationControllerRecordDecision201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamAccommodationControllerRecordDecision201Response,
+                  ),
+                )
+                as UniversityExamAccommodationControllerRecordDecision201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1792,11 +1795,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamClockControllerCurrentClock200Response,
-              ),
-            ) as UniversityExamClockControllerCurrentClock200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamClockControllerCurrentClock200Response,
+                  ),
+                )
+                as UniversityExamClockControllerCurrentClock200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1890,11 +1894,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamComponentsControllerCreateComponent201Response,
-              ),
-            ) as UniversityExamComponentsControllerCreateComponent201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamComponentsControllerCreateComponent201Response,
+                  ),
+                )
+                as UniversityExamComponentsControllerCreateComponent201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1980,11 +1985,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamComponentsControllerListComponents200Response,
-              ),
-            ) as UniversityExamComponentsControllerListComponents200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamComponentsControllerListComponents200Response,
+                  ),
+                )
+                as UniversityExamComponentsControllerListComponents200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2093,11 +2099,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamConflictsControllerDeclareConflict201Response,
-              ),
-            ) as UniversityExamConflictsControllerDeclareConflict201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamConflictsControllerDeclareConflict201Response,
+                  ),
+                )
+                as UniversityExamConflictsControllerDeclareConflict201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2205,11 +2212,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamDecisionsControllerRecordAttempt201Response,
-              ),
-            ) as UniversityExamDecisionsControllerRecordAttempt201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamDecisionsControllerRecordAttempt201Response,
+                  ),
+                )
+                as UniversityExamDecisionsControllerRecordAttempt201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2315,11 +2323,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamDecisionsControllerRecordDecision201Response,
-              ),
-            ) as UniversityExamDecisionsControllerRecordDecision201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamDecisionsControllerRecordDecision201Response,
+                  ),
+                )
+                as UniversityExamDecisionsControllerRecordDecision201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2428,11 +2437,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamEligibilityControllerRecordRestriction201Response,
-              ),
-            ) as UniversityExamEligibilityControllerRecordRestriction201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamEligibilityControllerRecordRestriction201Response,
+                  ),
+                )
+                as UniversityExamEligibilityControllerRecordRestriction201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2519,11 +2529,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamEligibilityControllerEvaluate200Response,
-              ),
-            ) as UniversityExamEligibilityControllerEvaluate200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamEligibilityControllerEvaluate200Response,
+                  ),
+                )
+                as UniversityExamEligibilityControllerEvaluate200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2617,11 +2628,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamEligibilityControllerRecordPolicy201Response,
-              ),
-            ) as UniversityExamEligibilityControllerRecordPolicy201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamEligibilityControllerRecordPolicy201Response,
+                  ),
+                )
+                as UniversityExamEligibilityControllerRecordPolicy201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2730,11 +2742,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamEligibilityControllerRecordRestriction201Response,
-              ),
-            ) as UniversityExamEligibilityControllerRecordRestriction201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamEligibilityControllerRecordRestriction201Response,
+                  ),
+                )
+                as UniversityExamEligibilityControllerRecordRestriction201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2833,11 +2846,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamIntegrityControllerListIncidents200Response,
-              ),
-            ) as UniversityExamIntegrityControllerListIncidents200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamIntegrityControllerListIncidents200Response,
+                  ),
+                )
+                as UniversityExamIntegrityControllerListIncidents200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2943,11 +2957,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamIntegrityControllerRecordCustodyGap201Response,
-              ),
-            ) as UniversityExamIntegrityControllerRecordCustodyGap201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamIntegrityControllerRecordCustodyGap201Response,
+                  ),
+                )
+                as UniversityExamIntegrityControllerRecordCustodyGap201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3043,11 +3058,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamIntegrityControllerRecordIncident201Response,
-              ),
-            ) as UniversityExamIntegrityControllerRecordIncident201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamIntegrityControllerRecordIncident201Response,
+                  ),
+                )
+                as UniversityExamIntegrityControllerRecordIncident201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3156,11 +3172,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamInvigilatorLifecycleControllerTransition201Response,
-              ),
-            ) as UniversityExamInvigilatorLifecycleControllerTransition201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamInvigilatorLifecycleControllerTransition201Response,
+                  ),
+                )
+                as UniversityExamInvigilatorLifecycleControllerTransition201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3262,11 +3279,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201Response,
-              ),
-            ) as UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201Response,
+                  ),
+                )
+                as UniversityExamInvigilatorLifecycleControllerRecordAcknowledgment201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3377,11 +3395,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamInvigilatorLifecycleControllerReplace201Response,
-              ),
-            ) as UniversityExamInvigilatorLifecycleControllerReplace201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamInvigilatorLifecycleControllerReplace201Response,
+                  ),
+                )
+                as UniversityExamInvigilatorLifecycleControllerReplace201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3480,11 +3499,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamInvigilatorLifecycleControllerSetPolicy201Response,
-              ),
-            ) as UniversityExamInvigilatorLifecycleControllerSetPolicy201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamInvigilatorLifecycleControllerSetPolicy201Response,
+                  ),
+                )
+                as UniversityExamInvigilatorLifecycleControllerSetPolicy201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3595,11 +3615,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamInvigilatorLifecycleControllerTransition201Response,
-              ),
-            ) as UniversityExamInvigilatorLifecycleControllerTransition201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamInvigilatorLifecycleControllerTransition201Response,
+                  ),
+                )
+                as UniversityExamInvigilatorLifecycleControllerTransition201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3761,11 +3782,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamModeCustodyControllerRecord201Response,
-              ),
-            ) as UniversityExamModeCustodyControllerRecord201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamModeCustodyControllerRecord201Response,
+                  ),
+                )
+                as UniversityExamModeCustodyControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3838,11 +3860,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamModesControllerListModes200Response,
-              ),
-            ) as UniversityExamModesControllerListModes200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamModesControllerListModes200Response,
+                  ),
+                )
+                as UniversityExamModesControllerListModes200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3933,11 +3956,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamModesControllerSetMode201Response,
-              ),
-            ) as UniversityExamModesControllerSetMode201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamModesControllerSetMode201Response,
+                  ),
+                )
+                as UniversityExamModesControllerSetMode201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -4017,11 +4041,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamPeriodLifecycleControllerPublish200Response,
-              ),
-            ) as UniversityExamPeriodLifecycleControllerPublish200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamPeriodLifecycleControllerPublish200Response,
+                  ),
+                )
+                as UniversityExamPeriodLifecycleControllerPublish200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -4101,11 +4126,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamPeriodLifecycleControllerPublish200Response,
-              ),
-            ) as UniversityExamPeriodLifecycleControllerPublish200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamPeriodLifecycleControllerPublish200Response,
+                  ),
+                )
+                as UniversityExamPeriodLifecycleControllerPublish200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -4206,11 +4232,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamPeriodLifecycleControllerPublish200Response,
-              ),
-            ) as UniversityExamPeriodLifecycleControllerPublish200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamPeriodLifecycleControllerPublish200Response,
+                  ),
+                )
+                as UniversityExamPeriodLifecycleControllerPublish200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -4304,11 +4331,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamReportsControllerRecordPolicy201Response,
-              ),
-            ) as UniversityExamReportsControllerRecordPolicy201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamReportsControllerRecordPolicy201Response,
+                  ),
+                )
+                as UniversityExamReportsControllerRecordPolicy201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -4404,11 +4432,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamReportsControllerReport200Response,
-              ),
-            ) as UniversityExamReportsControllerReport200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamReportsControllerReport200Response,
+                  ),
+                )
+                as UniversityExamReportsControllerReport200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -4514,11 +4543,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamResultsControllerModerate201Response,
-              ),
-            ) as UniversityExamResultsControllerModerate201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamResultsControllerModerate201Response,
+                  ),
+                )
+                as UniversityExamResultsControllerModerate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -4612,11 +4642,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamResultsControllerConfigurePolicy201Response,
-              ),
-            ) as UniversityExamResultsControllerConfigurePolicy201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamResultsControllerConfigurePolicy201Response,
+                  ),
+                )
+                as UniversityExamResultsControllerConfigurePolicy201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -4710,11 +4741,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamResultsControllerEnterMark201Response,
-              ),
-            ) as UniversityExamResultsControllerEnterMark201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamResultsControllerEnterMark201Response,
+                  ),
+                )
+                as UniversityExamResultsControllerEnterMark201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -4820,11 +4852,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamResultsControllerModerate201Response,
-              ),
-            ) as UniversityExamResultsControllerModerate201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamResultsControllerModerate201Response,
+                  ),
+                )
+                as UniversityExamResultsControllerModerate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -4933,11 +4966,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamResultsPublicationControllerPublishMark201Response,
-              ),
-            ) as UniversityExamResultsPublicationControllerPublishMark201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamResultsPublicationControllerPublishMark201Response,
+                  ),
+                )
+                as UniversityExamResultsPublicationControllerPublishMark201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -5048,11 +5082,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamResultsPublicationControllerPublishMark201Response,
-              ),
-            ) as UniversityExamResultsPublicationControllerPublishMark201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamResultsPublicationControllerPublishMark201Response,
+                  ),
+                )
+                as UniversityExamResultsPublicationControllerPublishMark201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -5165,11 +5200,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamResultsPublicationControllerRecordDecision201Response,
-              ),
-            ) as UniversityExamResultsPublicationControllerRecordDecision201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamResultsPublicationControllerRecordDecision201Response,
+                  ),
+                )
+                as UniversityExamResultsPublicationControllerRecordDecision201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -5251,11 +5287,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamScheduleControllerPublishSlot200Response,
-              ),
-            ) as UniversityExamScheduleControllerPublishSlot200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamScheduleControllerPublishSlot200Response,
+                  ),
+                )
+                as UniversityExamScheduleControllerPublishSlot200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -5349,11 +5386,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamScheduleVersionControllerPublish201Response,
-              ),
-            ) as UniversityExamScheduleVersionControllerPublish201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamScheduleVersionControllerPublish201Response,
+                  ),
+                )
+                as UniversityExamScheduleVersionControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -5450,11 +5488,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamSeatPlansControllerGetPlan200Response,
-              ),
-            ) as UniversityExamSeatPlansControllerGetPlan200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamSeatPlansControllerGetPlan200Response,
+                  ),
+                )
+                as UniversityExamSeatPlansControllerGetPlan200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -5539,11 +5578,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamSeatPlansControllerListPlans200Response,
-              ),
-            ) as UniversityExamSeatPlansControllerListPlans200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamSeatPlansControllerListPlans200Response,
+                  ),
+                )
+                as UniversityExamSeatPlansControllerListPlans200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -5649,11 +5689,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamSeatPlansControllerProposePlan201Response,
-              ),
-            ) as UniversityExamSeatPlansControllerProposePlan201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamSeatPlansControllerProposePlan201Response,
+                  ),
+                )
+                as UniversityExamSeatPlansControllerProposePlan201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -5772,11 +5813,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamSeatPlansControllerPublishPlan200Response,
-              ),
-            ) as UniversityExamSeatPlansControllerPublishPlan200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamSeatPlansControllerPublishPlan200Response,
+                  ),
+                )
+                as UniversityExamSeatPlansControllerPublishPlan200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -5856,11 +5898,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamSeatsControllerListSeats200Response,
-              ),
-            ) as UniversityExamSeatsControllerListSeats200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamSeatsControllerListSeats200Response,
+                  ),
+                )
+                as UniversityExamSeatsControllerListSeats200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -5961,11 +6004,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamSeatsControllerReserveSeat201Response,
-              ),
-            ) as UniversityExamSeatsControllerReserveSeat201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamSeatsControllerReserveSeat201Response,
+                  ),
+                )
+                as UniversityExamSeatsControllerReserveSeat201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -6076,11 +6120,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamSittingAttendanceControllerRecordAttendance201Response,
-              ),
-            ) as UniversityExamSittingAttendanceControllerRecordAttendance201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamSittingAttendanceControllerRecordAttendance201Response,
+                  ),
+                )
+                as UniversityExamSittingAttendanceControllerRecordAttendance201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -6188,11 +6233,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamSlipsControllerIssueSlip201Response,
-              ),
-            ) as UniversityExamSlipsControllerIssueSlip201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamSlipsControllerIssueSlip201Response,
+                  ),
+                )
+                as UniversityExamSlipsControllerIssueSlip201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -6298,11 +6344,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamSlipsControllerRequestArrangement201Response,
-              ),
-            ) as UniversityExamSlipsControllerRequestArrangement201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamSlipsControllerRequestArrangement201Response,
+                  ),
+                )
+                as UniversityExamSlipsControllerRequestArrangement201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -6406,11 +6453,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamVenueEvidenceControllerRecordEvidence201Response,
-              ),
-            ) as UniversityExamVenueEvidenceControllerRecordEvidence201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamVenueEvidenceControllerRecordEvidence201Response,
+                  ),
+                )
+                as UniversityExamVenueEvidenceControllerRecordEvidence201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -6501,11 +6549,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamVenueEvidenceControllerWithdrawEvidence200Response,
-              ),
-            ) as UniversityExamVenueEvidenceControllerWithdrawEvidence200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamVenueEvidenceControllerWithdrawEvidence200Response,
+                  ),
+                )
+                as UniversityExamVenueEvidenceControllerWithdrawEvidence200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -6757,11 +6806,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamViewsControllerManifest200Response,
-              ),
-            ) as UniversityExamViewsControllerManifest200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamViewsControllerManifest200Response,
+                  ),
+                )
+                as UniversityExamViewsControllerManifest200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -6855,11 +6905,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityExamViewsControllerRecordPolicy201Response,
-              ),
-            ) as UniversityExamViewsControllerRecordPolicy201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityExamViewsControllerRecordPolicy201Response,
+                  ),
+                )
+                as UniversityExamViewsControllerRecordPolicy201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -7937,11 +7988,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityRegistrationCoverageControllerClassifyCoverage200Response,
-              ),
-            ) as UniversityRegistrationCoverageControllerClassifyCoverage200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityRegistrationCoverageControllerClassifyCoverage200Response,
+                  ),
+                )
+                as UniversityRegistrationCoverageControllerClassifyCoverage200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -8034,11 +8086,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchAccessControllerReadProject200Response,
-              ),
-            ) as UniversityResearchAccessControllerReadProject200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchAccessControllerReadProject200Response,
+                  ),
+                )
+                as UniversityResearchAccessControllerReadProject200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -8135,11 +8188,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchAuthorityControllerStatus200Response,
-              ),
-            ) as UniversityResearchAuthorityControllerStatus200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchAuthorityControllerStatus200Response,
+                  ),
+                )
+                as UniversityResearchAuthorityControllerStatus200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -8219,11 +8273,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchCalendarControllerDeadlineState200Response,
-              ),
-            ) as UniversityResearchCalendarControllerDeadlineState200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchCalendarControllerDeadlineState200Response,
+                  ),
+                )
+                as UniversityResearchCalendarControllerDeadlineState200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -8334,11 +8389,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchCalendarControllerRecordInterval201Response,
-              ),
-            ) as UniversityResearchCalendarControllerRecordInterval201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchCalendarControllerRecordInterval201Response,
+                  ),
+                )
+                as UniversityResearchCalendarControllerRecordInterval201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -8434,11 +8490,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchCalendarControllerRecordPolicy201Response,
-              ),
-            ) as UniversityResearchCalendarControllerRecordPolicy201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchCalendarControllerRecordPolicy201Response,
+                  ),
+                )
+                as UniversityResearchCalendarControllerRecordPolicy201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -8520,11 +8577,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchCapstoneControllerStatus200Response,
-              ),
-            ) as UniversityResearchCapstoneControllerStatus200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchCapstoneControllerStatus200Response,
+                  ),
+                )
+                as UniversityResearchCapstoneControllerStatus200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -8625,11 +8683,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchCorrectionControllerResubmit201Response,
-              ),
-            ) as UniversityResearchCorrectionControllerResubmit201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchCorrectionControllerResubmit201Response,
+                  ),
+                )
+                as UniversityResearchCorrectionControllerResubmit201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -8730,11 +8789,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchDefenceControllerIssueDecision201Response,
-              ),
-            ) as UniversityResearchDefenceControllerIssueDecision201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchDefenceControllerIssueDecision201Response,
+                  ),
+                )
+                as UniversityResearchDefenceControllerIssueDecision201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -8837,11 +8897,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchDefenceControllerRecordDefence201Response,
-              ),
-            ) as UniversityResearchDefenceControllerRecordDefence201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchDefenceControllerRecordDefence201Response,
+                  ),
+                )
+                as UniversityResearchDefenceControllerRecordDefence201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -8952,11 +9013,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchDraftsControllerCapability200Response,
-              ),
-            ) as UniversityResearchDraftsControllerCapability200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchDraftsControllerCapability200Response,
+                  ),
+                )
+                as UniversityResearchDraftsControllerCapability200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -9057,11 +9119,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchDraftsControllerCreateDraft201Response,
-              ),
-            ) as UniversityResearchDraftsControllerCreateDraft201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchDraftsControllerCreateDraft201Response,
+                  ),
+                )
+                as UniversityResearchDraftsControllerCreateDraft201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -9179,11 +9242,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchDraftsControllerCreateDraft201Response,
-              ),
-            ) as UniversityResearchDraftsControllerCreateDraft201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchDraftsControllerCreateDraft201Response,
+                  ),
+                )
+                as UniversityResearchDraftsControllerCreateDraft201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -9289,11 +9353,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchEthicsControllerRecordApproval201Response,
-              ),
-            ) as UniversityResearchEthicsControllerRecordApproval201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchEthicsControllerRecordApproval201Response,
+                  ),
+                )
+                as UniversityResearchEthicsControllerRecordApproval201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -9414,11 +9479,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchEthicsControllerRecordApproval201Response,
-              ),
-            ) as UniversityResearchEthicsControllerRecordApproval201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchEthicsControllerRecordApproval201Response,
+                  ),
+                )
+                as UniversityResearchEthicsControllerRecordApproval201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -9521,11 +9587,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchExaminerControllerAppoint201Response,
-              ),
-            ) as UniversityResearchExaminerControllerAppoint201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchExaminerControllerAppoint201Response,
+                  ),
+                )
+                as UniversityResearchExaminerControllerAppoint201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -9626,11 +9693,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchGrantsControllerCreateGrant201Response,
-              ),
-            ) as UniversityResearchGrantsControllerCreateGrant201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchGrantsControllerCreateGrant201Response,
+                  ),
+                )
+                as UniversityResearchGrantsControllerCreateGrant201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -9718,11 +9786,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchGrantsControllerParticipantDataAccess200Response,
-              ),
-            ) as UniversityResearchGrantsControllerParticipantDataAccess200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchGrantsControllerParticipantDataAccess200Response,
+                  ),
+                )
+                as UniversityResearchGrantsControllerParticipantDataAccess200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -9842,11 +9911,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchGrantsControllerCreateGrant201Response,
-              ),
-            ) as UniversityResearchGrantsControllerCreateGrant201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchGrantsControllerCreateGrant201Response,
+                  ),
+                )
+                as UniversityResearchGrantsControllerCreateGrant201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -9947,11 +10017,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchProgressControllerCreateCheckIn201Response,
-              ),
-            ) as UniversityResearchProgressControllerCreateCheckIn201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchProgressControllerCreateCheckIn201Response,
+                  ),
+                )
+                as UniversityResearchProgressControllerCreateCheckIn201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -10047,11 +10118,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchProgressControllerCreateRule201Response,
-              ),
-            ) as UniversityResearchProgressControllerCreateRule201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchProgressControllerCreateRule201Response,
+                  ),
+                )
+                as UniversityResearchProgressControllerCreateRule201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -10162,11 +10234,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchProposalVersionControllerCreateVersion201Response,
-              ),
-            ) as UniversityResearchProposalVersionControllerCreateVersion201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchProposalVersionControllerCreateVersion201Response,
+                  ),
+                )
+                as UniversityResearchProposalVersionControllerCreateVersion201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -10271,11 +10344,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchProposalVersionControllerCreateVersion201Response,
-              ),
-            ) as UniversityResearchProposalVersionControllerCreateVersion201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchProposalVersionControllerCreateVersion201Response,
+                  ),
+                )
+                as UniversityResearchProposalVersionControllerCreateVersion201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -10385,11 +10459,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchProposalVersionControllerListVersions200Response,
-              ),
-            ) as UniversityResearchProposalVersionControllerListVersions200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchProposalVersionControllerListVersions200Response,
+                  ),
+                )
+                as UniversityResearchProposalVersionControllerListVersions200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -10497,11 +10572,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchPublicationControllerCreatePublication201Response,
-              ),
-            ) as UniversityResearchPublicationControllerCreatePublication201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchPublicationControllerCreatePublication201Response,
+                  ),
+                )
+                as UniversityResearchPublicationControllerCreatePublication201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -10597,11 +10673,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchReminderControllerCreateRule201Response,
-              ),
-            ) as UniversityResearchReminderControllerCreateRule201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchReminderControllerCreateRule201Response,
+                  ),
+                )
+                as UniversityResearchReminderControllerCreateRule201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -10702,11 +10779,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchReminderControllerDispatch201Response,
-              ),
-            ) as UniversityResearchReminderControllerDispatch201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchReminderControllerDispatch201Response,
+                  ),
+                )
+                as UniversityResearchReminderControllerDispatch201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -10800,11 +10878,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchReminderControllerRecordConsent201Response,
-              ),
-            ) as UniversityResearchReminderControllerRecordConsent201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchReminderControllerRecordConsent201Response,
+                  ),
+                )
+                as UniversityResearchReminderControllerRecordConsent201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -10907,11 +10986,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchResultControllerIssue201Response,
-              ),
-            ) as UniversityResearchResultControllerIssue201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchResultControllerIssue201Response,
+                  ),
+                )
+                as UniversityResearchResultControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -11012,11 +11092,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchReviewControllerCreateReview201Response,
-              ),
-            ) as UniversityResearchReviewControllerCreateReview201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchReviewControllerCreateReview201Response,
+                  ),
+                )
+                as UniversityResearchReviewControllerCreateReview201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -11125,11 +11206,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchReviewControllerFeedback200Response,
-              ),
-            ) as UniversityResearchReviewControllerFeedback200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchReviewControllerFeedback200Response,
+                  ),
+                )
+                as UniversityResearchReviewControllerFeedback200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -11252,11 +11334,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchReviewCorrectionControllerListCorrections200Response,
-              ),
-            ) as UniversityResearchReviewCorrectionControllerListCorrections200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchReviewCorrectionControllerListCorrections200Response,
+                  ),
+                )
+                as UniversityResearchReviewCorrectionControllerListCorrections200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -11382,11 +11465,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchReviewCorrectionControllerRecordCorrection201Response,
-              ),
-            ) as UniversityResearchReviewCorrectionControllerRecordCorrection201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchReviewCorrectionControllerRecordCorrection201Response,
+                  ),
+                )
+                as UniversityResearchReviewCorrectionControllerRecordCorrection201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -11506,11 +11590,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchReviewReceiptControllerRecord201Response,
-              ),
-            ) as UniversityResearchReviewReceiptControllerRecord201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchReviewReceiptControllerRecord201Response,
+                  ),
+                )
+                as UniversityResearchReviewReceiptControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -11608,11 +11693,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchReviewReceiptControllerRecord201Response,
-              ),
-            ) as UniversityResearchReviewReceiptControllerRecord201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchReviewReceiptControllerRecord201Response,
+                  ),
+                )
+                as UniversityResearchReviewReceiptControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -11710,11 +11796,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchSubmissionControllerSubmit201Response,
-              ),
-            ) as UniversityResearchSubmissionControllerSubmit201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchSubmissionControllerSubmit201Response,
+                  ),
+                )
+                as UniversityResearchSubmissionControllerSubmit201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -11810,11 +11897,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchSupervisionReadControllerAssigned200Response,
-              ),
-            ) as UniversityResearchSupervisionReadControllerAssigned200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchSupervisionReadControllerAssigned200Response,
+                  ),
+                )
+                as UniversityResearchSupervisionReadControllerAssigned200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -11916,11 +12004,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchSupervisionReadControllerCapacity200Response,
-              ),
-            ) as UniversityResearchSupervisionReadControllerCapacity200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchSupervisionReadControllerCapacity200Response,
+                  ),
+                )
+                as UniversityResearchSupervisionReadControllerCapacity200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -12023,11 +12112,12 @@ class UniversityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                UniversityResearchSupervisorControllerAssign201Response,
-              ),
-            ) as UniversityResearchSupervisorControllerAssign201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    UniversityResearchSupervisorControllerAssign201Response,
+                  ),
+                )
+                as UniversityResearchSupervisorControllerAssign201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

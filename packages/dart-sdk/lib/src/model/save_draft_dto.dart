@@ -89,17 +89,21 @@ class _$SaveDraftDtoSerializer implements PrimitiveSerializer<SaveDraftDto> {
       final value = serializedList[i + 1];
       switch (key) {
         case r'text_content':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.textContent = valueDes;
           break;
         case r'submission_notes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.submissionNotes = valueDes;
           break;
         default:

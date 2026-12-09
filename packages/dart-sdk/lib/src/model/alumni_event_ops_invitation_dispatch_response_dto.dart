@@ -161,61 +161,62 @@ class _$AlumniEventOpsInvitationDispatchResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'publication_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.publicationId = valueDes;
           break;
         case r'event_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.eventId = valueDes;
           break;
         case r'event_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.eventVersion = valueDes;
           break;
         case r'queued':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.queued = valueDes;
           break;
         case r'dispatched':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.dispatched = valueDes;
           break;
         case r'denied':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.denied = valueDes;
           break;
         case r'failed':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.failed = valueDes;
           break;
         case r'denial_code':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              AlumniEventOpsInvitationDispatchResponseDtoDenialCodeEnum,
-            ),
-          ) as AlumniEventOpsInvitationDispatchResponseDtoDenialCodeEnum?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      AlumniEventOpsInvitationDispatchResponseDtoDenialCodeEnum,
+                    ),
+                  )
+                  as AlumniEventOpsInvitationDispatchResponseDtoDenialCodeEnum?;
           if (valueDes == null) continue;
           result.denialCode = valueDes;
           break;

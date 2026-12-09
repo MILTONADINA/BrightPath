@@ -81,11 +81,12 @@ class APIReplayApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ApiReplayReconciliationControllerIntentStatus200Response,
-              ),
-            ) as ApiReplayReconciliationControllerIntentStatus200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ApiReplayReconciliationControllerIntentStatus200Response,
+                  ),
+                )
+                as ApiReplayReconciliationControllerIntentStatus200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -181,11 +182,12 @@ class APIReplayApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ApiReplayReconciliationControllerListIndeterminate200Response,
-              ),
-            ) as ApiReplayReconciliationControllerListIndeterminate200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ApiReplayReconciliationControllerListIndeterminate200Response,
+                  ),
+                )
+                as ApiReplayReconciliationControllerListIndeterminate200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -271,11 +273,12 @@ class APIReplayApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ApiReplayReconciliationControllerReconcile200Response,
-              ),
-            ) as ApiReplayReconciliationControllerReconcile200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ApiReplayReconciliationControllerReconcile200Response,
+                  ),
+                )
+                as ApiReplayReconciliationControllerReconcile200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

@@ -94,19 +94,20 @@ class _$ProfileClaimsCheckViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'checked_blocks':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.checkedBlocks = valueDes;
           break;
         case r'unsupported':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ProfileUnsupportedClaimView),
-            ]),
-          ) as BuiltList<ProfileUnsupportedClaimView>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(ProfileUnsupportedClaimView),
+                    ]),
+                  )
+                  as BuiltList<ProfileUnsupportedClaimView>;
           result.unsupported.replace(valueDes);
           break;
         default:

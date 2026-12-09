@@ -85,10 +85,12 @@ class _$PrivacyRestrictionCheckResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'proceed':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.proceed = valueDes;
           break;
         default:

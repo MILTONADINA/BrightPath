@@ -106,24 +106,27 @@ class _$UniversityTertiaryPrerequisiteEvidenceViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'courseCode':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.courseCode = valueDes;
           break;
         case r'achievementVersion':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.achievementVersion = valueDes;
           break;
         case r'transferEquivalencyId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.transferEquivalencyId = valueDes;
           break;
         default:

@@ -108,11 +108,12 @@ class SecurityKeysAndSupplyChainApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                SecurityKeysSupplyChainControllerRequestRotation200Response,
-              ),
-            ) as SecurityKeysSupplyChainControllerRequestRotation200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    SecurityKeysSupplyChainControllerRequestRotation200Response,
+                  ),
+                )
+                as SecurityKeysSupplyChainControllerRequestRotation200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -215,11 +216,12 @@ class SecurityKeysAndSupplyChainApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                SecurityKeysSupplyChainControllerListKeys200Response,
-              ),
-            ) as SecurityKeysSupplyChainControllerListKeys200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    SecurityKeysSupplyChainControllerListKeys200Response,
+                  ),
+                )
+                as SecurityKeysSupplyChainControllerListKeys200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -303,11 +305,12 @@ class SecurityKeysAndSupplyChainApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                SecurityKeysSupplyChainControllerReleaseEvidence200Response,
-              ),
-            ) as SecurityKeysSupplyChainControllerReleaseEvidence200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    SecurityKeysSupplyChainControllerReleaseEvidence200Response,
+                  ),
+                )
+                as SecurityKeysSupplyChainControllerReleaseEvidence200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -411,11 +414,12 @@ class SecurityKeysAndSupplyChainApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                SecurityKeysSupplyChainControllerRequestRotation200Response,
-              ),
-            ) as SecurityKeysSupplyChainControllerRequestRotation200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    SecurityKeysSupplyChainControllerRequestRotation200Response,
+                  ),
+                )
+                as SecurityKeysSupplyChainControllerRequestRotation200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

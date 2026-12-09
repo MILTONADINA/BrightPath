@@ -197,90 +197,109 @@ class _$LmsAssignmentJourneyLatenessFactDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'factVersion':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.factVersion = valueDes;
           break;
         case r'receiptAt':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.receiptAt = valueDes;
           break;
         case r'schoolLocalReceipt':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.schoolLocalReceipt = valueDes;
           break;
         case r'versionId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.versionId = valueDes;
           break;
         case r'versionNo':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(num),
-          ) as num?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(num),
+                  )
+                  as num?;
           if (valueDes == null) continue;
           result.versionNo = valueDes;
           break;
         case r'extensionVersion':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(num),
-          ) as num?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(num),
+                  )
+                  as num?;
           if (valueDes == null) continue;
           result.extensionVersion = valueDes;
           break;
         case r'classification':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              LmsAssignmentJourneyLatenessFactDtoClassificationEnum,
-            ),
-          ) as LmsAssignmentJourneyLatenessFactDtoClassificationEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      LmsAssignmentJourneyLatenessFactDtoClassificationEnum,
+                    ),
+                  )
+                  as LmsAssignmentJourneyLatenessFactDtoClassificationEnum;
           result.classification = valueDes;
           break;
         case r'reviewState':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              LmsAssignmentJourneyLatenessFactDtoReviewStateEnum,
-            ),
-          ) as LmsAssignmentJourneyLatenessFactDtoReviewStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      LmsAssignmentJourneyLatenessFactDtoReviewStateEnum,
+                    ),
+                  )
+                  as LmsAssignmentJourneyLatenessFactDtoReviewStateEnum;
           result.reviewState = valueDes;
           break;
         case r'reviewOutcome':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              LmsAssignmentJourneyLatenessFactDtoReviewOutcomeEnum,
-            ),
-          ) as LmsAssignmentJourneyLatenessFactDtoReviewOutcomeEnum?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      LmsAssignmentJourneyLatenessFactDtoReviewOutcomeEnum,
+                    ),
+                  )
+                  as LmsAssignmentJourneyLatenessFactDtoReviewOutcomeEnum?;
           if (valueDes == null) continue;
           result.reviewOutcome = valueDes;
           break;
         case r'reasonCode':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.reasonCode = valueDes;
           break;
         case r'recordedAt':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.recordedAt = valueDes;
           break;
         default:

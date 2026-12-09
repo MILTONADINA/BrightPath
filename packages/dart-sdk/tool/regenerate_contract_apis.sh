@@ -35,7 +35,7 @@ if [[ ! -s "$source_spec" ]]; then
 fi
 
 work_dir="$(mktemp -d "${TMPDIR:-/tmp}/brightpath-contract-sdk.XXXXXX")"
-trap 'rm -rf "$work_dir"' EXIT
+trap 'node -e '\''require("node:fs").rmSync(process.argv[1], { recursive: true, force: true })'\'' "$work_dir"' EXIT
 generated_dir="$work_dir/generated"
 
 actual_version="$(
@@ -83,7 +83,9 @@ if [[ "${#generated_sources[@]}" -eq 0 ]]; then
   echo "FAIL: OpenAPI Generator emitted no Dart runtime sources" >&2
   exit 1
 fi
-dart format "${generated_sources[@]}" >"$work_dir/format.log" 2>&1
+# Format the directory before build_runner emits parts: expanding the complete
+# source list into argv exceeds ARG_MAX on macOS.
+dart format "$generated_dir/lib" >"$work_dir/format.log" 2>&1
 
 # A byte-fresh but uncompilable package is not a generated contract. Generate
 # every built_value part in isolation and reject analyzer errors. Generator

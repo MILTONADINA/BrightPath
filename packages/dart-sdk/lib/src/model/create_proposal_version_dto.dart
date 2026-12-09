@@ -128,42 +128,49 @@ class _$CreateProposalVersionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'base_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.baseVersion = valueDes;
           break;
         case r'content_digest':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.contentDigest = valueDes;
           break;
         case r'transition':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              CreateProposalVersionDtoTransitionEnum,
-            ),
-          ) as CreateProposalVersionDtoTransitionEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CreateProposalVersionDtoTransitionEnum,
+                    ),
+                  )
+                  as CreateProposalVersionDtoTransitionEnum;
           result.transition = valueDes;
           break;
         case r'provenance':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              CreateProposalVersionDtoProvenanceEnum,
-            ),
-          ) as CreateProposalVersionDtoProvenanceEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CreateProposalVersionDtoProvenanceEnum,
+                    ),
+                  )
+                  as CreateProposalVersionDtoProvenanceEnum;
           result.provenance = valueDes;
           break;
         default:

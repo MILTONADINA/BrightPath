@@ -96,17 +96,23 @@ class _$RecruitmentOfferDeliveryResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'offer':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(RecruitmentOfferViewDto),
-          ) as RecruitmentOfferViewDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(RecruitmentOfferViewDto),
+                  )
+                  as RecruitmentOfferViewDto;
           result.offer.replace(valueDes);
           break;
         case r'delivery':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(RecruitmentOfferDeliveryViewDto),
-          ) as RecruitmentOfferDeliveryViewDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecruitmentOfferDeliveryViewDto,
+                    ),
+                  )
+                  as RecruitmentOfferDeliveryViewDto;
           result.delivery.replace(valueDes);
           break;
         default:

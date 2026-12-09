@@ -109,26 +109,36 @@ class _$RecordBoundaryStatementExportResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(RecordBoundaryStatementExportRowsDto),
-          ) as RecordBoundaryStatementExportRowsDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordBoundaryStatementExportRowsDto,
+                    ),
+                  )
+                  as RecordBoundaryStatementExportRowsDto;
           result.data.replace(valueDes);
           break;
         case r'totals':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(RecordBoundaryStatementCurrencyTotalDto),
-            ]),
-          ) as BuiltList<RecordBoundaryStatementCurrencyTotalDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(RecordBoundaryStatementCurrencyTotalDto),
+                    ]),
+                  )
+                  as BuiltList<RecordBoundaryStatementCurrencyTotalDto>;
           result.totals.replace(valueDes);
           break;
         case r'meta':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(RecordBoundaryStatementCohortMetaDto),
-          ) as RecordBoundaryStatementCohortMetaDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordBoundaryStatementCohortMetaDto,
+                    ),
+                  )
+                  as RecordBoundaryStatementCohortMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

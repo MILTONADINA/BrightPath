@@ -83,10 +83,12 @@ class _$ProgramEnrollmentStudentDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'profiles':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(ProgramEnrollmentProfileDto),
-          ) as ProgramEnrollmentProfileDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(ProgramEnrollmentProfileDto),
+                  )
+                  as ProgramEnrollmentProfileDto;
           result.profiles.replace(valueDes);
           break;
         default:

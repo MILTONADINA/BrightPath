@@ -105,26 +105,34 @@ class _$AlumniOutcomesClaimDecisionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'claim':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AlumniOutcomesClaimDecisionDtoClaimEnum,
-            ),
-          ) as AlumniOutcomesClaimDecisionDtoClaimEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AlumniOutcomesClaimDecisionDtoClaimEnum,
+                    ),
+                  )
+                  as AlumniOutcomesClaimDecisionDtoClaimEnum;
           result.claim = valueDes;
           break;
         case r'supported':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.supported = valueDes;
           break;
         case r'reasons':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.reasons.replace(valueDes);
           break;
         default:

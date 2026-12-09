@@ -132,48 +132,59 @@ class _$CohortExportListDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'items':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CohortExportJobDto),
-            ]),
-          ) as BuiltList<CohortExportJobDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(CohortExportJobDto),
+                    ]),
+                  )
+                  as BuiltList<CohortExportJobDto>;
           result.items.replace(valueDes);
           break;
         case r'page_count':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.pageCount = valueDes;
           break;
         case r'completeness':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(CohortExportListDtoCompletenessEnum),
-          ) as CohortExportListDtoCompletenessEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CohortExportListDtoCompletenessEnum,
+                    ),
+                  )
+                  as CohortExportListDtoCompletenessEnum;
           result.completeness = valueDes;
           break;
         case r'cohort_total':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(num),
-          ) as num?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(num),
+                  )
+                  as num?;
           if (valueDes == null) continue;
           result.cohortTotal = valueDes;
           break;
         case r'scope_digest':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.scopeDigest = valueDes;
           break;
         case r'next_cursor':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;

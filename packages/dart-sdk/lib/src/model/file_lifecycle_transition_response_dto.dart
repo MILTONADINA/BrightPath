@@ -110,26 +110,32 @@ class _$FileLifecycleTransitionResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.id = valueDes;
           break;
         case r'lifecycle_state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              FileLifecycleTransitionResponseDtoLifecycleStateEnum,
-            ),
-          ) as FileLifecycleTransitionResponseDtoLifecycleStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      FileLifecycleTransitionResponseDtoLifecycleStateEnum,
+                    ),
+                  )
+                  as FileLifecycleTransitionResponseDtoLifecycleStateEnum;
           result.lifecycleState = valueDes;
           break;
         case r'reason':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.reason = valueDes;
           break;

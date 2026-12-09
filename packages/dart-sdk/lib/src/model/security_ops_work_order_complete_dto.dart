@@ -98,19 +98,23 @@ class _$SecurityOpsWorkOrderCompleteDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'evidence':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SecurityOpsTypedReferenceDto),
-            ]),
-          ) as BuiltList<SecurityOpsTypedReferenceDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(SecurityOpsTypedReferenceDto),
+                    ]),
+                  )
+                  as BuiltList<SecurityOpsTypedReferenceDto>;
           result.evidence.replace(valueDes);
           break;
         default:

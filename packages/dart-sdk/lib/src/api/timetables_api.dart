@@ -1453,9 +1453,12 @@ class TimetablesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(ReplaceTimetableEntriesResponseDto),
-            ) as ReplaceTimetableEntriesResponseDto;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ReplaceTimetableEntriesResponseDto,
+                  ),
+                )
+                as ReplaceTimetableEntriesResponseDto;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

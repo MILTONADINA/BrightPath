@@ -121,34 +121,36 @@ class _$DurableProcessAudienceMaterializationDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'estimated':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(num),
-          ) as num?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(num),
+                  )
+                  as num?;
           if (valueDes == null) continue;
           result.estimated = valueDes;
           break;
         case r'committed':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.committed = valueDes;
           break;
         case r'excluded':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.excluded = valueDes;
           break;
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              DurableProcessAudienceMaterializationDtoStatusEnum,
-            ),
-          ) as DurableProcessAudienceMaterializationDtoStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      DurableProcessAudienceMaterializationDtoStatusEnum,
+                    ),
+                  )
+                  as DurableProcessAudienceMaterializationDtoStatusEnum;
           result.status = valueDes;
           break;
         default:

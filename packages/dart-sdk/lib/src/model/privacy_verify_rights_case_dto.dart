@@ -130,40 +130,47 @@ class _$PrivacyVerifyRightsCaseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'expected_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.expectedVersion = valueDes;
           break;
         case r'requester_authority':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              PrivacyVerifyRightsCaseDtoRequesterAuthorityEnum,
-            ),
-          ) as PrivacyVerifyRightsCaseDtoRequesterAuthorityEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      PrivacyVerifyRightsCaseDtoRequesterAuthorityEnum,
+                    ),
+                  )
+                  as PrivacyVerifyRightsCaseDtoRequesterAuthorityEnum;
           result.requesterAuthority = valueDes;
           break;
         case r'subject_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.subjectRef = valueDes;
           break;
         case r'requester_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.requesterRef = valueDes;
           break;
         case r'authority_evidence_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.authorityEvidenceRef = valueDes;
           break;
         default:

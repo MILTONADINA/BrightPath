@@ -88,10 +88,12 @@ class _$ProviderDataExchangeDiagnosticsEnvironmentDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'environment':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.environment = valueDes;
           break;
         default:

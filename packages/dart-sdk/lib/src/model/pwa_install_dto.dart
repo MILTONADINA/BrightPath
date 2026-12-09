@@ -92,17 +92,23 @@ class _$PwaInstallDtoSerializer implements PrimitiveSerializer<PwaInstallDto> {
       final value = serializedList[i + 1];
       switch (key) {
         case r'device_info':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(JsonObject),
-          ) as JsonObject;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(JsonObject),
+                  )
+                  as JsonObject;
           result.deviceInfo = valueDes;
           break;
         case r'install_source':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(PwaInstallDtoInstallSourceEnum),
-          ) as PwaInstallDtoInstallSourceEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      PwaInstallDtoInstallSourceEnum,
+                    ),
+                  )
+                  as PwaInstallDtoInstallSourceEnum;
           result.installSource = valueDes;
           break;
         default:

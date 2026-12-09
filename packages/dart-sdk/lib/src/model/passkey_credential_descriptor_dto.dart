@@ -107,26 +107,34 @@ class _$PasskeyCredentialDescriptorDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.id = valueDes;
           break;
         case r'type':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              PasskeyCredentialDescriptorDtoTypeEnum,
-            ),
-          ) as PasskeyCredentialDescriptorDtoTypeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      PasskeyCredentialDescriptorDtoTypeEnum,
+                    ),
+                  )
+                  as PasskeyCredentialDescriptorDtoTypeEnum;
           result.type = valueDes;
           break;
         case r'transports':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.transports.replace(valueDes);
           break;
         default:

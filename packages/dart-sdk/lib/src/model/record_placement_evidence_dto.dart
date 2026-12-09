@@ -170,70 +170,85 @@ class _$RecordPlacementEvidenceDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'subject_kind':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              RecordPlacementEvidenceDtoSubjectKindEnum,
-            ),
-          ) as RecordPlacementEvidenceDtoSubjectKindEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordPlacementEvidenceDtoSubjectKindEnum,
+                    ),
+                  )
+                  as RecordPlacementEvidenceDtoSubjectKindEnum;
           result.subjectKind = valueDes;
           break;
         case r'subject_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.subjectId = valueDes;
           break;
         case r'evidence_class':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              RecordPlacementEvidenceDtoEvidenceClassEnum,
-            ),
-          ) as RecordPlacementEvidenceDtoEvidenceClassEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordPlacementEvidenceDtoEvidenceClassEnum,
+                    ),
+                  )
+                  as RecordPlacementEvidenceDtoEvidenceClassEnum;
           result.evidenceClass = valueDes;
           break;
         case r'version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.version = valueDes;
           break;
         case r'owner_user_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.ownerUserId = valueDes;
           break;
         case r'owner_role':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.ownerRole = valueDes;
           break;
         case r'valid_from':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.validFrom = valueDes;
           break;
         case r'valid_until':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.validUntil = valueDes;
           break;
         case r'digest':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.digest = valueDes;
           break;
         default:

@@ -96,19 +96,23 @@ class _$ActivityMediaWithdrawalViewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'media_publication_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.mediaPublicationId = valueDes;
           break;
         case r'state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              ActivityMediaWithdrawalViewDtoStateEnum,
-            ),
-          ) as ActivityMediaWithdrawalViewDtoStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      ActivityMediaWithdrawalViewDtoStateEnum,
+                    ),
+                  )
+                  as ActivityMediaWithdrawalViewDtoStateEnum;
           result.state = valueDes;
           break;
         default:

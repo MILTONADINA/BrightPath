@@ -125,38 +125,47 @@ class _$GenerateHomeworkDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'subject':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.subject = valueDes;
           break;
         case r'topic':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.topic = valueDes;
           break;
         case r'gradeLevel':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.gradeLevel = valueDes;
           break;
         case r'difficulty':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(GenerateHomeworkDtoDifficultyEnum),
-          ) as GenerateHomeworkDtoDifficultyEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      GenerateHomeworkDtoDifficultyEnum,
+                    ),
+                  )
+                  as GenerateHomeworkDtoDifficultyEnum;
           result.difficulty = valueDes;
           break;
         case r'questionCount':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.questionCount = valueDes;
           break;
         default:

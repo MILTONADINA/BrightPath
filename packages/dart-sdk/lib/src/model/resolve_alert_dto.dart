@@ -79,10 +79,12 @@ class _$ResolveAlertDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'resolution':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.resolution = valueDes;
           break;
         default:

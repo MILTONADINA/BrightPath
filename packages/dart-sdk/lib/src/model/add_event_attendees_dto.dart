@@ -85,12 +85,14 @@ class _$AddEventAttendeesDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'attendees':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(EventAttendeeItemDto),
-            ]),
-          ) as BuiltList<EventAttendeeItemDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(EventAttendeeItemDto),
+                    ]),
+                  )
+                  as BuiltList<EventAttendeeItemDto>;
           result.attendees.replace(valueDes);
           break;
         default:

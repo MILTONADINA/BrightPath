@@ -110,11 +110,12 @@ class MessagesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                MessageVersionsControllerEdit201Response,
-              ),
-            ) as MessageVersionsControllerEdit201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    MessageVersionsControllerEdit201Response,
+                  ),
+                )
+                as MessageVersionsControllerEdit201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -218,11 +219,12 @@ class MessagesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                MessageVersionsControllerHistory200Response,
-              ),
-            ) as MessageVersionsControllerHistory200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    MessageVersionsControllerHistory200Response,
+                  ),
+                )
+                as MessageVersionsControllerHistory200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -332,11 +334,12 @@ class MessagesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                MessageVersionsControllerRetract200Response,
-              ),
-            ) as MessageVersionsControllerRetract200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    MessageVersionsControllerRetract200Response,
+                  ),
+                )
+                as MessageVersionsControllerRetract200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -409,11 +412,12 @@ class MessagesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                MessagesControllerGetStats200Response,
-              ),
-            ) as MessagesControllerGetStats200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    MessagesControllerGetStats200Response,
+                  ),
+                )
+                as MessagesControllerGetStats200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

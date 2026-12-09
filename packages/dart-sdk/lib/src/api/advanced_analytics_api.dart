@@ -68,11 +68,12 @@ class AdvancedAnalyticsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AdvancedAnalyticsControllerGetAdvancedAnalytics200Response,
-              ),
-            ) as AdvancedAnalyticsControllerGetAdvancedAnalytics200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AdvancedAnalyticsControllerGetAdvancedAnalytics200Response,
+                  ),
+                )
+                as AdvancedAnalyticsControllerGetAdvancedAnalytics200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

@@ -133,47 +133,53 @@ class _$RecordAccommodationDecisionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'expected_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.expectedVersion = valueDes;
           break;
         case r'decision_status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              RecordAccommodationDecisionDtoDecisionStatusEnum,
-            ),
-          ) as RecordAccommodationDecisionDtoDecisionStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordAccommodationDecisionDtoDecisionStatusEnum,
+                    ),
+                  )
+                  as RecordAccommodationDecisionDtoDecisionStatusEnum;
           result.decisionStatus = valueDes;
           break;
         case r'operational_adjustments':
           final valueDes =
               serializers.deserialize(
-                value,
-                specifiedType: const FullType(BuiltList, [
-                  FullType(
-                    RecordAccommodationDecisionDtoOperationalAdjustmentsEnum,
-                  ),
-                ]),
-              ) as BuiltList<
-                RecordAccommodationDecisionDtoOperationalAdjustmentsEnum
-              >;
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(
+                        RecordAccommodationDecisionDtoOperationalAdjustmentsEnum,
+                      ),
+                    ]),
+                  )
+                  as BuiltList<
+                    RecordAccommodationDecisionDtoOperationalAdjustmentsEnum
+                  >;
           result.operationalAdjustments.replace(valueDes);
           break;
         case r'reason':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.reason = valueDes;
           break;
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         default:

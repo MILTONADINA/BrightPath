@@ -128,40 +128,50 @@ class _$UxJourneysCreateSupportHandoffDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'organization_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.organizationId = valueDes;
           break;
         case r'subject_kind':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              UxJourneysCreateSupportHandoffDtoSubjectKindEnum,
-            ),
-          ) as UxJourneysCreateSupportHandoffDtoSubjectKindEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      UxJourneysCreateSupportHandoffDtoSubjectKindEnum,
+                    ),
+                  )
+                  as UxJourneysCreateSupportHandoffDtoSubjectKindEnum;
           result.subjectKind = valueDes;
           break;
         case r'subject_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.subjectRef = valueDes;
           break;
         case r'minimum_data_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.minimumDataRef = valueDes;
           break;
         default:

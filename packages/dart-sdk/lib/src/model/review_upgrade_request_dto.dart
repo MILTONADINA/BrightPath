@@ -83,10 +83,14 @@ class _$ReviewUpgradeRequestDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'action':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(ReviewUpgradeRequestDtoActionEnum),
-          ) as ReviewUpgradeRequestDtoActionEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      ReviewUpgradeRequestDtoActionEnum,
+                    ),
+                  )
+                  as ReviewUpgradeRequestDtoActionEnum;
           result.action = valueDes;
           break;
         default:

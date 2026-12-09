@@ -96,17 +96,23 @@ class _$AssetOwnershipTransactionResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'transaction':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(AssetOwnershipTransactionRowDto),
-          ) as AssetOwnershipTransactionRowDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AssetOwnershipTransactionRowDto,
+                    ),
+                  )
+                  as AssetOwnershipTransactionRowDto;
           result.transaction.replace(valueDes);
           break;
         case r'replayed':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.replayed = valueDes;
           break;
         default:

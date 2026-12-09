@@ -95,19 +95,25 @@ class _$LmsVideoWebhookAckDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'outcome':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(LmsVideoWebhookAckDtoOutcomeEnum),
-          ) as LmsVideoWebhookAckDtoOutcomeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      LmsVideoWebhookAckDtoOutcomeEnum,
+                    ),
+                  )
+                  as LmsVideoWebhookAckDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
         case r'attendance_effect':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              LmsVideoWebhookAckDtoAttendanceEffectEnum,
-            ),
-          ) as LmsVideoWebhookAckDtoAttendanceEffectEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      LmsVideoWebhookAckDtoAttendanceEffectEnum,
+                    ),
+                  )
+                  as LmsVideoWebhookAckDtoAttendanceEffectEnum;
           result.attendanceEffect = valueDes;
           break;
         default:

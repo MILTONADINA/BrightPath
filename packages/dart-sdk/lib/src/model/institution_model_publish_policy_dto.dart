@@ -177,68 +177,94 @@ class _$InstitutionModelPublishPolicyDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'base_version_no':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(num),
-          ) as num?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(num),
+                  )
+                  as num?;
           if (valueDes == null) continue;
           result.baseVersionNo = valueDes;
           break;
         case r'effective_from':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.effectiveFrom = valueDes;
           break;
         case r'effective_to':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(DateTime),
-          ) as DateTime?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(DateTime),
+                  )
+                  as DateTime?;
           if (valueDes == null) continue;
           result.effectiveTo = valueDes;
           break;
         case r'age':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(InstitutionModelAgePolicyDto),
-          ) as InstitutionModelAgePolicyDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(InstitutionModelAgePolicyDto),
+                  )
+                  as InstitutionModelAgePolicyDto;
           result.age.replace(valueDes);
           break;
         case r'guardian':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(InstitutionModelGuardianPolicyDto),
-          ) as InstitutionModelGuardianPolicyDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      InstitutionModelGuardianPolicyDto,
+                    ),
+                  )
+                  as InstitutionModelGuardianPolicyDto;
           result.guardian.replace(valueDes);
           break;
         case r'calendar':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(InstitutionModelCalendarPolicyDto),
-          ) as InstitutionModelCalendarPolicyDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      InstitutionModelCalendarPolicyDto,
+                    ),
+                  )
+                  as InstitutionModelCalendarPolicyDto;
           result.calendar.replace(valueDes);
           break;
         case r'grading':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(InstitutionModelGradingPolicyDto),
-          ) as InstitutionModelGradingPolicyDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      InstitutionModelGradingPolicyDto,
+                    ),
+                  )
+                  as InstitutionModelGradingPolicyDto;
           result.grading.replace(valueDes);
           break;
         case r'attendance':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(InstitutionModelAttendancePolicyDto),
-          ) as InstitutionModelAttendancePolicyDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      InstitutionModelAttendancePolicyDto,
+                    ),
+                  )
+                  as InstitutionModelAttendancePolicyDto;
           result.attendance.replace(valueDes);
           break;
         default:

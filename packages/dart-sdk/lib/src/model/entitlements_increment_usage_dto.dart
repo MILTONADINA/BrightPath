@@ -102,19 +102,20 @@ class _$EntitlementsIncrementUsageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'counterKey':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              EntitlementsIncrementUsageDtoCounterKeyEnum,
-            ),
-          ) as EntitlementsIncrementUsageDtoCounterKeyEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      EntitlementsIncrementUsageDtoCounterKeyEnum,
+                    ),
+                  )
+                  as EntitlementsIncrementUsageDtoCounterKeyEnum;
           result.counterKey = valueDes;
           break;
         case r'incrementBy':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.incrementBy = valueDes;
           break;
         default:

@@ -86,10 +86,12 @@ class _$SecurityKeysTrustedDeviceCheckResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'isTrusted':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.isTrusted = valueDes;
           break;
         default:

@@ -256,11 +256,12 @@ class IdentityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                IdentityAccountControllerListContexts200Response,
-              ),
-            ) as IdentityAccountControllerListContexts200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    IdentityAccountControllerListContexts200Response,
+                  ),
+                )
+                as IdentityAccountControllerListContexts200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -354,11 +355,12 @@ class IdentityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                IdentityAccountControllerSelectContext200Response,
-              ),
-            ) as IdentityAccountControllerSelectContext200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    IdentityAccountControllerSelectContext200Response,
+                  ),
+                )
+                as IdentityAccountControllerSelectContext200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -512,11 +514,12 @@ class IdentityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                IdentityContactChangeControllerStart202Response,
-              ),
-            ) as IdentityContactChangeControllerStart202Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    IdentityContactChangeControllerStart202Response,
+                  ),
+                )
+                as IdentityContactChangeControllerStart202Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -589,11 +592,12 @@ class IdentityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                IdentityContactChangeControllerCurrent200Response,
-              ),
-            ) as IdentityContactChangeControllerCurrent200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    IdentityContactChangeControllerCurrent200Response,
+                  ),
+                )
+                as IdentityContactChangeControllerCurrent200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -694,11 +698,12 @@ class IdentityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                IdentityContactChangeControllerStart202Response,
-              ),
-            ) as IdentityContactChangeControllerStart202Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    IdentityContactChangeControllerStart202Response,
+                  ),
+                )
+                as IdentityContactChangeControllerStart202Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -799,11 +804,12 @@ class IdentityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                IdentityContactChangeControllerStart202Response,
-              ),
-            ) as IdentityContactChangeControllerStart202Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    IdentityContactChangeControllerStart202Response,
+                  ),
+                )
+                as IdentityContactChangeControllerStart202Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -897,11 +903,12 @@ class IdentityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                IdentityContactChangeControllerStart202Response,
-              ),
-            ) as IdentityContactChangeControllerStart202Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    IdentityContactChangeControllerStart202Response,
+                  ),
+                )
+                as IdentityContactChangeControllerStart202Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -986,11 +993,12 @@ class IdentityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                IdentityContactChangeControllerStart202Response,
-              ),
-            ) as IdentityContactChangeControllerStart202Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    IdentityContactChangeControllerStart202Response,
+                  ),
+                )
+                as IdentityContactChangeControllerStart202Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1097,11 +1105,12 @@ class IdentityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                IdentityContactChangeControllerStart202Response,
-              ),
-            ) as IdentityContactChangeControllerStart202Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    IdentityContactChangeControllerStart202Response,
+                  ),
+                )
+                as IdentityContactChangeControllerStart202Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1195,11 +1204,12 @@ class IdentityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                IdentityInvitationsControllerAccept200Response,
-              ),
-            ) as IdentityInvitationsControllerAccept200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    IdentityInvitationsControllerAccept200Response,
+                  ),
+                )
+                as IdentityInvitationsControllerAccept200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1293,11 +1303,12 @@ class IdentityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                IdentityInvitationsControllerIssue201Response,
-              ),
-            ) as IdentityInvitationsControllerIssue201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    IdentityInvitationsControllerIssue201Response,
+                  ),
+                )
+                as IdentityInvitationsControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1398,11 +1409,12 @@ class IdentityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                IdentityInvitationsControllerIssue201Response,
-              ),
-            ) as IdentityInvitationsControllerIssue201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    IdentityInvitationsControllerIssue201Response,
+                  ),
+                )
+                as IdentityInvitationsControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1497,11 +1509,12 @@ class IdentityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                LearnerRelationshipsControllerEstablish200Response,
-              ),
-            ) as LearnerRelationshipsControllerEstablish200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    LearnerRelationshipsControllerEstablish200Response,
+                  ),
+                )
+                as LearnerRelationshipsControllerEstablish200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1613,11 +1626,12 @@ class IdentityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                LearnerRelationshipsControllerList200Response,
-              ),
-            ) as LearnerRelationshipsControllerList200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    LearnerRelationshipsControllerList200Response,
+                  ),
+                )
+                as LearnerRelationshipsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1719,11 +1733,12 @@ class IdentityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                LearnerRelationshipsControllerEstablish200Response,
-              ),
-            ) as LearnerRelationshipsControllerEstablish200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    LearnerRelationshipsControllerEstablish200Response,
+                  ),
+                )
+                as LearnerRelationshipsControllerEstablish200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1825,11 +1840,12 @@ class IdentityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                LearnerRelationshipsControllerEstablish200Response,
-              ),
-            ) as LearnerRelationshipsControllerEstablish200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    LearnerRelationshipsControllerEstablish200Response,
+                  ),
+                )
+                as LearnerRelationshipsControllerEstablish200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1922,11 +1938,12 @@ class IdentityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                LearnerRelationshipsSelfControllerMyLearners200Response,
-              ),
-            ) as LearnerRelationshipsSelfControllerMyLearners200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    LearnerRelationshipsSelfControllerMyLearners200Response,
+                  ),
+                )
+                as LearnerRelationshipsSelfControllerMyLearners200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2011,11 +2028,12 @@ class IdentityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                LearnerRelationshipsSelfControllerMyObligations200Response,
-              ),
-            ) as LearnerRelationshipsSelfControllerMyObligations200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    LearnerRelationshipsSelfControllerMyObligations200Response,
+                  ),
+                )
+                as LearnerRelationshipsSelfControllerMyObligations200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2123,11 +2141,12 @@ class IdentityApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                IdentityInvitationsControllerIssue201Response,
-              ),
-            ) as IdentityInvitationsControllerIssue201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    IdentityInvitationsControllerIssue201Response,
+                  ),
+                )
+                as IdentityInvitationsControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

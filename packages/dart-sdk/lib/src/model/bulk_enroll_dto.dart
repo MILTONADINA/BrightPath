@@ -81,12 +81,14 @@ class _$BulkEnrollDtoSerializer implements PrimitiveSerializer<BulkEnrollDto> {
       final value = serializedList[i + 1];
       switch (key) {
         case r'enrollments':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(BulkEnrollmentItemDto),
-            ]),
-          ) as BuiltList<BulkEnrollmentItemDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(BulkEnrollmentItemDto),
+                    ]),
+                  )
+                  as BuiltList<BulkEnrollmentItemDto>;
           result.enrollments.replace(valueDes);
           break;
         default:

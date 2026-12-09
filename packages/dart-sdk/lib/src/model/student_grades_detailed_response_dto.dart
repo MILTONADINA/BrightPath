@@ -99,19 +99,23 @@ class _$StudentGradesDetailedResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(StudentGradeDetailedDto),
-            ]),
-          ) as BuiltList<StudentGradeDetailedDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(StudentGradeDetailedDto),
+                    ]),
+                  )
+                  as BuiltList<StudentGradeDetailedDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(StudentGradesDetailedMetaDto),
-          ) as StudentGradesDetailedMetaDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(StudentGradesDetailedMetaDto),
+                  )
+                  as StudentGradesDetailedMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

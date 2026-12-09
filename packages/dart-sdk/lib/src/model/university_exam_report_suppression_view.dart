@@ -85,10 +85,9 @@ class _$UniversityExamReportSuppressionViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'min_cohort_size':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.minCohortSize = valueDes;
           break;
         default:

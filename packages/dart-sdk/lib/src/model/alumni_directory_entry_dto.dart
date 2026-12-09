@@ -95,20 +95,24 @@ class _$AlumniDirectoryEntryDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'profileId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.profileId = valueDes;
           break;
         case r'fields':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(String),
-            ]),
-          ) as BuiltMap<String, String?>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltMap, [
+                      FullType(String),
+                      FullType.nullable(String),
+                    ]),
+                  )
+                  as BuiltMap<String, String?>;
           result.fields.replace(valueDes);
           break;
         default:

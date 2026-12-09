@@ -113,30 +113,36 @@ class _$StaffPayrollPaymentSummaryResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'currencies':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(StaffPayrollCurrencyTotalDto),
-            ]),
-          ) as BuiltList<StaffPayrollCurrencyTotalDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(StaffPayrollCurrencyTotalDto),
+                    ]),
+                  )
+                  as BuiltList<StaffPayrollCurrencyTotalDto>;
           result.currencies.replace(valueDes);
           break;
         case r'unresolved':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(StaffPayrollUnresolvedAmountDto),
-            ]),
-          ) as BuiltList<StaffPayrollUnresolvedAmountDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(StaffPayrollUnresolvedAmountDto),
+                    ]),
+                  )
+                  as BuiltList<StaffPayrollUnresolvedAmountDto>;
           result.unresolved.replace(valueDes);
           break;
         case r'instructions':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(StaffPayrollInstructionStateDto),
-            ]),
-          ) as BuiltList<StaffPayrollInstructionStateDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(StaffPayrollInstructionStateDto),
+                    ]),
+                  )
+                  as BuiltList<StaffPayrollInstructionStateDto>;
           result.instructions.replace(valueDes);
           break;
         default:

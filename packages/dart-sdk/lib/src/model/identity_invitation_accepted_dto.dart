@@ -95,17 +95,21 @@ class _$IdentityInvitationAcceptedDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'invitation_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.invitationId = valueDes;
           break;
         case r'grant_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.grantId = valueDes;
           break;
         default:

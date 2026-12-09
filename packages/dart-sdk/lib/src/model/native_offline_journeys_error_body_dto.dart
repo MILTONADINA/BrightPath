@@ -200,92 +200,111 @@ class _$NativeOfflineJourneysErrorBodyDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'code':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.code = valueDes;
           break;
         case r'message':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.message = valueDes;
           break;
         case r'message_key':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.messageKey = valueDes;
           break;
         case r'correlation_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.correlationId = valueDes;
           break;
         case r'envelope_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.envelopeVersion = valueDes;
           break;
         case r'retryable':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.retryable = valueDes;
           break;
         case r'retryability':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              NativeOfflineJourneysErrorBodyDtoRetryabilityEnum,
-            ),
-          ) as NativeOfflineJourneysErrorBodyDtoRetryabilityEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      NativeOfflineJourneysErrorBodyDtoRetryabilityEnum,
+                    ),
+                  )
+                  as NativeOfflineJourneysErrorBodyDtoRetryabilityEnum;
           result.retryability = valueDes;
           break;
         case r'reconciliation':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              NativeOfflineJourneysErrorBodyDtoReconciliationEnum,
-            ),
-          ) as NativeOfflineJourneysErrorBodyDtoReconciliationEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      NativeOfflineJourneysErrorBodyDtoReconciliationEnum,
+                    ),
+                  )
+                  as NativeOfflineJourneysErrorBodyDtoReconciliationEnum;
           result.reconciliation = valueDes;
           break;
         case r'client_transition':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              NativeOfflineJourneysErrorBodyDtoClientTransitionEnum,
-            ),
-          ) as NativeOfflineJourneysErrorBodyDtoClientTransitionEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      NativeOfflineJourneysErrorBodyDtoClientTransitionEnum,
+                    ),
+                  )
+                  as NativeOfflineJourneysErrorBodyDtoClientTransitionEnum;
           result.clientTransition = valueDes;
           break;
         case r'details':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
-          ) as BuiltMap<String, JsonObject?>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltMap, [
+                      FullType(String),
+                      FullType.nullable(JsonObject),
+                    ]),
+                  )
+                  as BuiltMap<String, JsonObject?>;
           result.details.replace(valueDes);
           break;
         case r'errors':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltMap, [
-              FullType(String),
-              FullType.nullable(JsonObject),
-            ]),
-          ) as BuiltMap<String, JsonObject?>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltMap, [
+                      FullType(String),
+                      FullType.nullable(JsonObject),
+                    ]),
+                  )
+                  as BuiltMap<String, JsonObject?>;
           result.errors.replace(valueDes);
           break;
         default:

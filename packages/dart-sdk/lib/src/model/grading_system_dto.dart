@@ -106,24 +106,32 @@ class _$GradingSystemDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'system_type':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(GradingSystemDtoSystemTypeEnum),
-          ) as GradingSystemDtoSystemTypeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      GradingSystemDtoSystemTypeEnum,
+                    ),
+                  )
+                  as GradingSystemDtoSystemTypeEnum;
           result.systemType = valueDes;
           break;
         case r'is_active':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.isActive = valueDes;
           break;
         case r'is_default':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.isDefault = valueDes;
           break;
         default:

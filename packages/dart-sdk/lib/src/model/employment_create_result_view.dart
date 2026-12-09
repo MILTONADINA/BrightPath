@@ -93,17 +93,21 @@ class _$EmploymentCreateResultViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'employment':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(EmploymentRecordView),
-          ) as EmploymentRecordView;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(EmploymentRecordView),
+                  )
+                  as EmploymentRecordView;
           result.employment.replace(valueDes);
           break;
         case r'access_granted':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.accessGranted = valueDes;
           break;
         default:

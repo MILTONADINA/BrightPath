@@ -94,17 +94,15 @@ class _$ApiDtoErrorsDataIntegrityResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'orphanedStudents':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.orphanedStudents = valueDes;
           break;
         case r'invalidInvoices':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.invalidInvoices = valueDes;
           break;
         default:

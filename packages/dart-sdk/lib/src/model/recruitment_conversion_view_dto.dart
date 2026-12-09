@@ -118,34 +118,44 @@ class _$RecruitmentConversionViewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'offer_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.offerId = valueDes;
           break;
         case r'state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              RecruitmentConversionViewDtoStateEnum,
-            ),
-          ) as RecruitmentConversionViewDtoStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecruitmentConversionViewDtoStateEnum,
+                    ),
+                  )
+                  as RecruitmentConversionViewDtoStateEnum;
           result.state = valueDes;
           break;
         case r'employment_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.employmentId = valueDes;
           break;
         case r'side_effects':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(RecruitmentConversionSideEffectsDto),
-          ) as RecruitmentConversionSideEffectsDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecruitmentConversionSideEffectsDto,
+                    ),
+                  )
+                  as RecruitmentConversionSideEffectsDto;
           result.sideEffects.replace(valueDes);
           break;
         default:

@@ -127,42 +127,49 @@ class _$TranscriptMinimizedTermResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'termId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.termId = valueDes;
           break;
         case r'termName':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.termName = valueDes;
           break;
         case r'year':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              TranscriptMinimizedTermResponseDtoYear,
-            ),
-          ) as TranscriptMinimizedTermResponseDtoYear;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TranscriptMinimizedTermResponseDtoYear,
+                    ),
+                  )
+                  as TranscriptMinimizedTermResponseDtoYear;
           result.year.replace(valueDes);
           break;
         case r'subjects':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TranscriptMinimizedSubjectResponseDto),
-            ]),
-          ) as BuiltList<TranscriptMinimizedSubjectResponseDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(TranscriptMinimizedSubjectResponseDto),
+                    ]),
+                  )
+                  as BuiltList<TranscriptMinimizedSubjectResponseDto>;
           result.subjects.replace(valueDes);
           break;
         case r'termAverage':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.termAverage = valueDes;
           break;
         default:

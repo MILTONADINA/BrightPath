@@ -128,42 +128,52 @@ class _$AcademicPublicationGradeCohortDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'assessment_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.assessmentId = valueDes;
           break;
         case r'max_value':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.maxValue = valueDes;
           break;
         case r'learners':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AcademicPublicationGradeCohortLearnerDto),
-            ]),
-          ) as BuiltList<AcademicPublicationGradeCohortLearnerDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(AcademicPublicationGradeCohortLearnerDto),
+                    ]),
+                  )
+                  as BuiltList<AcademicPublicationGradeCohortLearnerDto>;
           result.learners.replace(valueDes);
           break;
         case r'latest_versions':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AcademicPublicationGradeVersionViewDto),
-            ]),
-          ) as BuiltList<AcademicPublicationGradeVersionViewDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(AcademicPublicationGradeVersionViewDto),
+                    ]),
+                  )
+                  as BuiltList<AcademicPublicationGradeVersionViewDto>;
           result.latestVersions.replace(valueDes);
           break;
         case r'truncated':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.truncated = valueDes;
           break;
         default:

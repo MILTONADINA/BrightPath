@@ -82,10 +82,12 @@ class _$ReconcileWithReceiptDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'receiptNumber':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.receiptNumber = valueDes;
           break;
         default:

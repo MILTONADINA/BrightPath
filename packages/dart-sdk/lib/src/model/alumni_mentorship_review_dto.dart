@@ -162,74 +162,91 @@ class _$AlumniMentorshipReviewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'expected_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.expectedVersion = valueDes;
           break;
         case r'conflict':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AlumniMentorshipReviewDtoConflictEnum,
-            ),
-          ) as AlumniMentorshipReviewDtoConflictEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AlumniMentorshipReviewDtoConflictEnum,
+                    ),
+                  )
+                  as AlumniMentorshipReviewDtoConflictEnum;
           result.conflict = valueDes;
           break;
         case r'suitability':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AlumniMentorshipReviewDtoSuitabilityEnum,
-            ),
-          ) as AlumniMentorshipReviewDtoSuitabilityEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AlumniMentorshipReviewDtoSuitabilityEnum,
+                    ),
+                  )
+                  as AlumniMentorshipReviewDtoSuitabilityEnum;
           result.suitability = valueDes;
           break;
         case r'disclosure':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AlumniMentorshipReviewDtoDisclosureEnum,
-            ),
-          ) as AlumniMentorshipReviewDtoDisclosureEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AlumniMentorshipReviewDtoDisclosureEnum,
+                    ),
+                  )
+                  as AlumniMentorshipReviewDtoDisclosureEnum;
           result.disclosure = valueDes;
           break;
         case r'consent':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(AlumniMentorshipReviewDtoConsentEnum),
-          ) as AlumniMentorshipReviewDtoConsentEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AlumniMentorshipReviewDtoConsentEnum,
+                    ),
+                  )
+                  as AlumniMentorshipReviewDtoConsentEnum;
           result.consent = valueDes;
           break;
         case r'decision':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AlumniMentorshipReviewDtoDecisionEnum,
-            ),
-          ) as AlumniMentorshipReviewDtoDecisionEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AlumniMentorshipReviewDtoDecisionEnum,
+                    ),
+                  )
+                  as AlumniMentorshipReviewDtoDecisionEnum;
           result.decision = valueDes;
           break;
         case r'reason':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.reason = valueDes;
           break;
         case r'window_end':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.windowEnd = valueDes;
           break;
         default:

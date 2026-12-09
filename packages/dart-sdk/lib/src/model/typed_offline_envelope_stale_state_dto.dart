@@ -98,19 +98,20 @@ class _$TypedOfflineEnvelopeStaleStateDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'max_age_seconds':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.maxAgeSeconds = valueDes;
           break;
         case r'on_stale':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              TypedOfflineEnvelopeStaleStateDtoOnStaleEnum,
-            ),
-          ) as TypedOfflineEnvelopeStaleStateDtoOnStaleEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TypedOfflineEnvelopeStaleStateDtoOnStaleEnum,
+                    ),
+                  )
+                  as TypedOfflineEnvelopeStaleStateDtoOnStaleEnum;
           result.onStale = valueDes;
           break;
         default:

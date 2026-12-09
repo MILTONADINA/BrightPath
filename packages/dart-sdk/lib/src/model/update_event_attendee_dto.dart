@@ -96,17 +96,21 @@ class _$UpdateEventAttendeeDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'attended':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.attended = valueDes;
           break;
         case r'response_status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.responseStatus = valueDes;
           break;
         default:

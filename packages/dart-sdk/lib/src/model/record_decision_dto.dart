@@ -144,54 +144,70 @@ class _$RecordDecisionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'organization_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.organizationId = valueDes;
           break;
         case r'outcome':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(RecordDecisionDtoOutcomeEnum),
-          ) as RecordDecisionDtoOutcomeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(RecordDecisionDtoOutcomeEnum),
+                  )
+                  as RecordDecisionDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
         case r'reasons':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.reasons.replace(valueDes);
           break;
         case r'base_versions':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DecisionBaseVersionsDto),
-          ) as DecisionBaseVersionsDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DecisionBaseVersionsDto),
+                  )
+                  as DecisionBaseVersionsDto;
           result.baseVersions.replace(valueDes);
           break;
         case r'conflict_declaration':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.conflictDeclaration = valueDes;
           break;
         case r'score_evidence':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              AdmissionsDecisionScoreEvidenceDto,
-            ),
-          ) as AdmissionsDecisionScoreEvidenceDto?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      AdmissionsDecisionScoreEvidenceDto,
+                    ),
+                  )
+                  as AdmissionsDecisionScoreEvidenceDto?;
           if (valueDes == null) continue;
           result.scoreEvidence.replace(valueDes);
           break;

@@ -101,19 +101,25 @@ class _$AdmissionsEvidenceReservationViewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'item':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(AdmissionsEvidenceItemViewDto),
-          ) as AdmissionsEvidenceItemViewDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AdmissionsEvidenceItemViewDto,
+                    ),
+                  )
+                  as AdmissionsEvidenceItemViewDto;
           result.item.replace(valueDes);
           break;
         case r'upload':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              AdmissionsEvidenceUploadCapabilityDto,
-            ),
-          ) as AdmissionsEvidenceUploadCapabilityDto?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      AdmissionsEvidenceUploadCapabilityDto,
+                    ),
+                  )
+                  as AdmissionsEvidenceUploadCapabilityDto?;
           if (valueDes == null) continue;
           result.upload.replace(valueDes);
           break;

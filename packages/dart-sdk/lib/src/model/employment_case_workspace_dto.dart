@@ -196,90 +196,118 @@ class _$EmploymentCaseWorkspaceDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.id = valueDes;
           break;
         case r'state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(EmploymentCaseWorkspaceDtoStateEnum),
-          ) as EmploymentCaseWorkspaceDtoStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      EmploymentCaseWorkspaceDtoStateEnum,
+                    ),
+                  )
+                  as EmploymentCaseWorkspaceDtoStateEnum;
           result.state = valueDes;
           break;
         case r'category':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.category = valueDes;
           break;
         case r'received_on':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(Date),
-          ) as Date;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(Date),
+                  )
+                  as Date;
           result.receivedOn = valueDes;
           break;
         case r'my_role':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(EmploymentCaseWorkspaceDtoMyRoleEnum),
-          ) as EmploymentCaseWorkspaceDtoMyRoleEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      EmploymentCaseWorkspaceDtoMyRoleEnum,
+                    ),
+                  )
+                  as EmploymentCaseWorkspaceDtoMyRoleEnum;
           result.myRole = valueDes;
           break;
         case r'notices':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(EmploymentCaseWorkspaceNoticesDto),
-          ) as EmploymentCaseWorkspaceNoticesDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      EmploymentCaseWorkspaceNoticesDto,
+                    ),
+                  )
+                  as EmploymentCaseWorkspaceNoticesDto;
           result.notices.replace(valueDes);
           break;
         case r'allegation_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.allegationRef = valueDes;
           break;
         case r'complainant_staff_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.complainantStaffId = valueDes;
           break;
         case r'investigation':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              EmploymentCaseWorkspaceInvestigationDto,
-            ),
-          ) as EmploymentCaseWorkspaceInvestigationDto?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      EmploymentCaseWorkspaceInvestigationDto,
+                    ),
+                  )
+                  as EmploymentCaseWorkspaceInvestigationDto?;
           if (valueDes == null) continue;
           result.investigation.replace(valueDes);
           break;
         case r'findings':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(BuiltList, [
-              FullType(EmploymentCaseWorkspaceFindingDto),
-            ]),
-          ) as BuiltList<EmploymentCaseWorkspaceFindingDto>?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(BuiltList, [
+                      FullType(EmploymentCaseWorkspaceFindingDto),
+                    ]),
+                  )
+                  as BuiltList<EmploymentCaseWorkspaceFindingDto>?;
           if (valueDes == null) continue;
           result.findings.replace(valueDes);
           break;
         case r'decisions':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(BuiltList, [
-              FullType(EmploymentCaseWorkspaceDecisionDto),
-            ]),
-          ) as BuiltList<EmploymentCaseWorkspaceDecisionDto>?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(BuiltList, [
+                      FullType(EmploymentCaseWorkspaceDecisionDto),
+                    ]),
+                  )
+                  as BuiltList<EmploymentCaseWorkspaceDecisionDto>?;
           if (valueDes == null) continue;
           result.decisions.replace(valueDes);
           break;

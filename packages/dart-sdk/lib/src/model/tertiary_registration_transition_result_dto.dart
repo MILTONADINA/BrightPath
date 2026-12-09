@@ -170,69 +170,82 @@ class _$TertiaryRegistrationTransitionResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              TertiaryRegistrationTransitionResultDtoStatusEnum,
-            ),
-          ) as TertiaryRegistrationTransitionResultDtoStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TertiaryRegistrationTransitionResultDtoStatusEnum,
+                    ),
+                  )
+                  as TertiaryRegistrationTransitionResultDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'transition_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.transitionId = valueDes;
           break;
         case r'kind':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              TertiaryRegistrationTransitionResultDtoKindEnum,
-            ),
-          ) as TertiaryRegistrationTransitionResultDtoKindEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TertiaryRegistrationTransitionResultDtoKindEnum,
+                    ),
+                  )
+                  as TertiaryRegistrationTransitionResultDtoKindEnum;
           result.kind = valueDes;
           break;
         case r'offering_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.offeringId = valueDes;
           break;
         case r'target_offering_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.targetOfferingId = valueDes;
           break;
         case r'membership_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.membershipVersion = valueDes;
           break;
         case r'late_override':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              TertiaryRegistrationLateOverrideResultDto,
-            ),
-          ) as TertiaryRegistrationLateOverrideResultDto?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      TertiaryRegistrationLateOverrideResultDto,
+                    ),
+                  )
+                  as TertiaryRegistrationLateOverrideResultDto?;
           if (valueDes == null) continue;
           result.lateOverride.replace(valueDes);
           break;
         case r'load_consequence':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(BuiltList, [
-              FullType(TertiaryRegistrationLoadConsequenceDto),
-            ]),
-          ) as BuiltList<TertiaryRegistrationLoadConsequenceDto>?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(BuiltList, [
+                      FullType(TertiaryRegistrationLoadConsequenceDto),
+                    ]),
+                  )
+                  as BuiltList<TertiaryRegistrationLoadConsequenceDto>?;
           if (valueDes == null) continue;
           result.loadConsequence.replace(valueDes);
           break;

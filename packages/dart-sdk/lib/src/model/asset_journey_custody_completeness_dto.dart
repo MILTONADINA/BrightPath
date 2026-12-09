@@ -103,24 +103,27 @@ class _$AssetJourneyCustodyCompletenessDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'rowsWithMissingFields':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.rowsWithMissingFields = valueDes;
           break;
         case r'sourceVersion':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.sourceVersion = valueDes;
           break;
         case r'locationSource':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.locationSource = valueDes;
           break;
         default:

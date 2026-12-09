@@ -116,35 +116,40 @@ class _$ResearchAuthorityStatusDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'project_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.projectId = valueDes;
           break;
         case r'proposal_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.proposalVersion = valueDes;
           break;
         case r'actions':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ResearchAuthorityActionDto),
-            ]),
-          ) as BuiltList<ResearchAuthorityActionDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(ResearchAuthorityActionDto),
+                    ]),
+                  )
+                  as BuiltList<ResearchAuthorityActionDto>;
           result.actions.replace(valueDes);
           break;
         case r'families':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ResearchAuthorityFamilyDto),
-            ]),
-          ) as BuiltList<ResearchAuthorityFamilyDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(ResearchAuthorityFamilyDto),
+                    ]),
+                  )
+                  as BuiltList<ResearchAuthorityFamilyDto>;
           result.families.replace(valueDes);
           break;
         default:

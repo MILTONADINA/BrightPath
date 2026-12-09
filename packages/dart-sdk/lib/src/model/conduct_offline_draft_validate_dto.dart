@@ -89,12 +89,14 @@ class _$ConductOfflineDraftValidateDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'items':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ConductOfflineDraftIntentDto),
-            ]),
-          ) as BuiltList<ConductOfflineDraftIntentDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(ConductOfflineDraftIntentDto),
+                    ]),
+                  )
+                  as BuiltList<ConductOfflineDraftIntentDto>;
           result.items.replace(valueDes);
           break;
         default:

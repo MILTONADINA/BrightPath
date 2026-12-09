@@ -94,17 +94,18 @@ class _$RecognitionDefinitionCreatedViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'definitionId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.definitionId = valueDes;
           break;
         case r'versionNo':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.versionNo = valueDes;
           break;
         default:

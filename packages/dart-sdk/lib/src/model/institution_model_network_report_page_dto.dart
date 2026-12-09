@@ -109,26 +109,32 @@ class _$InstitutionModelNetworkReportPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(InstitutionModelNetworkLeafReportDto),
-            ]),
-          ) as BuiltList<InstitutionModelNetworkLeafReportDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(InstitutionModelNetworkLeafReportDto),
+                    ]),
+                  )
+                  as BuiltList<InstitutionModelNetworkLeafReportDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(InstitutionModelPageMetaDto),
-          ) as InstitutionModelPageMetaDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(InstitutionModelPageMetaDto),
+                  )
+                  as InstitutionModelPageMetaDto;
           result.meta.replace(valueDes);
           break;
         case r'not_shown':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.notShown = valueDes;
           break;
         default:

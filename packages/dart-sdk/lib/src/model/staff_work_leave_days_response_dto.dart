@@ -98,19 +98,23 @@ class _$StaffWorkLeaveDaysResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'staff_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.staffId = valueDes;
           break;
         case r'days':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(StaffWorkLeaveDayDto),
-            ]),
-          ) as BuiltList<StaffWorkLeaveDayDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(StaffWorkLeaveDayDto),
+                    ]),
+                  )
+                  as BuiltList<StaffWorkLeaveDayDto>;
           result.days.replace(valueDes);
           break;
         default:

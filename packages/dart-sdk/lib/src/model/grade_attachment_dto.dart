@@ -88,17 +88,15 @@ class _$GradeAttachmentDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'industry_supervisor_score':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.industrySupervisorScore = valueDes;
           break;
         case r'institution_assessor_score':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.institutionAssessorScore = valueDes;
           break;
         default:

@@ -105,26 +105,32 @@ class _$CreateHodAnnouncementDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'title':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.title = valueDes;
           break;
         case r'content':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.content = valueDes;
           break;
         case r'target_audience':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              CreateHodAnnouncementDtoTargetAudienceEnum,
-            ),
-          ) as CreateHodAnnouncementDtoTargetAudienceEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CreateHodAnnouncementDtoTargetAudienceEnum,
+                    ),
+                  )
+                  as CreateHodAnnouncementDtoTargetAudienceEnum;
           result.targetAudience = valueDes;
           break;
         default:

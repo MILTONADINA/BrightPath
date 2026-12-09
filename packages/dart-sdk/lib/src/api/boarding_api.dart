@@ -952,11 +952,12 @@ class BoardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                BoardingDashboardControllerDashboard200Response,
-              ),
-            ) as BoardingDashboardControllerDashboard200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    BoardingDashboardControllerDashboard200Response,
+                  ),
+                )
+                as BoardingDashboardControllerDashboard200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1050,11 +1051,12 @@ class BoardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                BoardingExeatCustodyControllerRecordDeparture201Response,
-              ),
-            ) as BoardingExeatCustodyControllerRecordDeparture201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    BoardingExeatCustodyControllerRecordDeparture201Response,
+                  ),
+                )
+                as BoardingExeatCustodyControllerRecordDeparture201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1145,11 +1147,12 @@ class BoardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                BoardingExeatMessControllerCreateExeat201Response,
-              ),
-            ) as BoardingExeatMessControllerCreateExeat201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    BoardingExeatMessControllerCreateExeat201Response,
+                  ),
+                )
+                as BoardingExeatMessControllerCreateExeat201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1243,11 +1246,12 @@ class BoardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                BoardingExeatMessControllerCreateExeat201Response,
-              ),
-            ) as BoardingExeatMessControllerCreateExeat201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    BoardingExeatMessControllerCreateExeat201Response,
+                  ),
+                )
+                as BoardingExeatMessControllerCreateExeat201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1372,9 +1376,10 @@ class BoardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(BoardingLeaveRequestPageView),
-            ) as BoardingLeaveRequestPageView;
+                  rawResponse,
+                  specifiedType: const FullType(BoardingLeaveRequestPageView),
+                )
+                as BoardingLeaveRequestPageView;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1472,11 +1477,12 @@ class BoardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                BoardingExeatMessControllerCreateExeat201Response,
-              ),
-            ) as BoardingExeatMessControllerCreateExeat201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    BoardingExeatMessControllerCreateExeat201Response,
+                  ),
+                )
+                as BoardingExeatMessControllerCreateExeat201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1561,11 +1567,12 @@ class BoardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                BoardingExeatReviewControllerReadCustodySnapshot200Response,
-              ),
-            ) as BoardingExeatReviewControllerReadCustodySnapshot200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    BoardingExeatReviewControllerReadCustodySnapshot200Response,
+                  ),
+                )
+                as BoardingExeatReviewControllerReadCustodySnapshot200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1670,11 +1677,12 @@ class BoardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                BoardingExeatMessControllerCreateExeat201Response,
-              ),
-            ) as BoardingExeatMessControllerCreateExeat201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    BoardingExeatMessControllerCreateExeat201Response,
+                  ),
+                )
+                as BoardingExeatMessControllerCreateExeat201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1771,11 +1779,12 @@ class BoardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                BoardingHandoverControllerCreateRecipientAuthorization201Response,
-              ),
-            ) as BoardingHandoverControllerCreateRecipientAuthorization201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    BoardingHandoverControllerCreateRecipientAuthorization201Response,
+                  ),
+                )
+                as BoardingHandoverControllerCreateRecipientAuthorization201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1886,11 +1895,12 @@ class BoardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                BoardingHandoverControllerDisputeRecipientAuthorization201Response,
-              ),
-            ) as BoardingHandoverControllerDisputeRecipientAuthorization201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    BoardingHandoverControllerDisputeRecipientAuthorization201Response,
+                  ),
+                )
+                as BoardingHandoverControllerDisputeRecipientAuthorization201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1986,11 +1996,12 @@ class BoardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                BoardingHandoverControllerRecordHandover201Response,
-              ),
-            ) as BoardingHandoverControllerRecordHandover201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    BoardingHandoverControllerRecordHandover201Response,
+                  ),
+                )
+                as BoardingHandoverControllerRecordHandover201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2149,11 +2160,12 @@ class BoardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                BoardingLeavePolicyControllerPublishLeavePolicy201Response,
-              ),
-            ) as BoardingLeavePolicyControllerPublishLeavePolicy201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    BoardingLeavePolicyControllerPublishLeavePolicy201Response,
+                  ),
+                )
+                as BoardingLeavePolicyControllerPublishLeavePolicy201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2251,11 +2263,12 @@ class BoardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                BoardingExeatMessControllerCreateExeat201Response,
-              ),
-            ) as BoardingExeatMessControllerCreateExeat201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    BoardingExeatMessControllerCreateExeat201Response,
+                  ),
+                )
+                as BoardingExeatMessControllerCreateExeat201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2358,11 +2371,12 @@ class BoardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                BoardingExeatMessControllerCreateExeat201Response,
-              ),
-            ) as BoardingExeatMessControllerCreateExeat201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    BoardingExeatMessControllerCreateExeat201Response,
+                  ),
+                )
+                as BoardingExeatMessControllerCreateExeat201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2727,9 +2741,10 @@ class BoardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(BoardingOccupancyPageView),
-            ) as BoardingOccupancyPageView;
+                  rawResponse,
+                  specifiedType: const FullType(BoardingOccupancyPageView),
+                )
+                as BoardingOccupancyPageView;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2823,11 +2838,12 @@ class BoardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                BoardingOccupancyControllerRecord201Response,
-              ),
-            ) as BoardingOccupancyControllerRecord201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    BoardingOccupancyControllerRecord201Response,
+                  ),
+                )
+                as BoardingOccupancyControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2944,9 +2960,10 @@ class BoardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(BoardingPlacementListPageDto),
-            ) as BoardingPlacementListPageDto;
+                  rawResponse,
+                  specifiedType: const FullType(BoardingPlacementListPageDto),
+                )
+                as BoardingPlacementListPageDto;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3040,11 +3057,12 @@ class BoardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                BoardingPlacementPolicyControllerConfigurePolicy201Response,
-              ),
-            ) as BoardingPlacementPolicyControllerConfigurePolicy201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    BoardingPlacementPolicyControllerConfigurePolicy201Response,
+                  ),
+                )
+                as BoardingPlacementPolicyControllerConfigurePolicy201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3144,11 +3162,12 @@ class BoardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                BoardingPlacementsControllerPlaceLearner201Response,
-              ),
-            ) as BoardingPlacementsControllerPlaceLearner201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    BoardingPlacementsControllerPlaceLearner201Response,
+                  ),
+                )
+                as BoardingPlacementsControllerPlaceLearner201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3239,11 +3258,12 @@ class BoardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                BoardingPlacementsControllerPlaceLearner201Response,
-              ),
-            ) as BoardingPlacementsControllerPlaceLearner201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    BoardingPlacementsControllerPlaceLearner201Response,
+                  ),
+                )
+                as BoardingPlacementsControllerPlaceLearner201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3344,9 +3364,12 @@ class BoardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(BoardingReconciliationItemsPageDto),
-            ) as BoardingReconciliationItemsPageDto;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    BoardingReconciliationItemsPageDto,
+                  ),
+                )
+                as BoardingReconciliationItemsPageDto;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3457,11 +3480,12 @@ class BoardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                BoardingReconciliationItemsControllerResolveItem200Response,
-              ),
-            ) as BoardingReconciliationItemsControllerResolveItem200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    BoardingReconciliationItemsControllerResolveItem200Response,
+                  ),
+                )
+                as BoardingReconciliationItemsControllerResolveItem200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3551,11 +3575,12 @@ class BoardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                BoardingReturnReconciliationControllerListDiscrepancies200Response,
-              ),
-            ) as BoardingReturnReconciliationControllerListDiscrepancies200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    BoardingReturnReconciliationControllerListDiscrepancies200Response,
+                  ),
+                )
+                as BoardingReturnReconciliationControllerListDiscrepancies200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3665,11 +3690,12 @@ class BoardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                BoardingReturnReconciliationControllerResolveDiscrepancy200Response,
-              ),
-            ) as BoardingReturnReconciliationControllerResolveDiscrepancy200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    BoardingReturnReconciliationControllerResolveDiscrepancy200Response,
+                  ),
+                )
+                as BoardingReturnReconciliationControllerResolveDiscrepancy200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3762,11 +3788,12 @@ class BoardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                BoardingRollCallControllerOpen201Response,
-              ),
-            ) as BoardingRollCallControllerOpen201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    BoardingRollCallControllerOpen201Response,
+                  ),
+                )
+                as BoardingRollCallControllerOpen201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3866,11 +3893,12 @@ class BoardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                BoardingRollCallControllerRead200Response,
-              ),
-            ) as BoardingRollCallControllerRead200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    BoardingRollCallControllerRead200Response,
+                  ),
+                )
+                as BoardingRollCallControllerRead200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3971,11 +3999,12 @@ class BoardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                BoardingRollCallControllerSubmit200Response,
-              ),
-            ) as BoardingRollCallControllerSubmit200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    BoardingRollCallControllerSubmit200Response,
+                  ),
+                )
+                as BoardingRollCallControllerSubmit200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -4693,9 +4722,10 @@ class BoardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(BoardingWelfareEventPageView),
-            ) as BoardingWelfareEventPageView;
+                  rawResponse,
+                  specifiedType: const FullType(BoardingWelfareEventPageView),
+                )
+                as BoardingWelfareEventPageView;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -4789,11 +4819,12 @@ class BoardingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                BoardingWelfareEventControllerRecordWelfareEvent201Response,
-              ),
-            ) as BoardingWelfareEventControllerRecordWelfareEvent201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    BoardingWelfareEventControllerRecordWelfareEvent201Response,
+                  ),
+                )
+                as BoardingWelfareEventControllerRecordWelfareEvent201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

@@ -99,19 +99,23 @@ class _$TertiaryExcuseEvidenceItemDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'scan_state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              TertiaryExcuseEvidenceItemDtoScanStateEnum,
-            ),
-          ) as TertiaryExcuseEvidenceItemDtoScanStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TertiaryExcuseEvidenceItemDtoScanStateEnum,
+                    ),
+                  )
+                  as TertiaryExcuseEvidenceItemDtoScanStateEnum;
           result.scanState = valueDes;
           break;
         case r'reference':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.reference = valueDes;
           break;

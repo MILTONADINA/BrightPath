@@ -99,19 +99,25 @@ class _$EmploymentProjectionPageViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(EmploymentProjectionView),
-            ]),
-          ) as BuiltList<EmploymentProjectionView>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(EmploymentProjectionView),
+                    ]),
+                  )
+                  as BuiltList<EmploymentProjectionView>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(EmploymentRelationshipsPageMetaDto),
-          ) as EmploymentRelationshipsPageMetaDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      EmploymentRelationshipsPageMetaDto,
+                    ),
+                  )
+                  as EmploymentRelationshipsPageMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

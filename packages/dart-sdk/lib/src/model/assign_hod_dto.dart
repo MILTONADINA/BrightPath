@@ -85,17 +85,21 @@ class _$AssignHodDtoSerializer implements PrimitiveSerializer<AssignHodDto> {
       final value = serializedList[i + 1];
       switch (key) {
         case r'hodId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.hodId = valueDes;
           break;
         case r'departmentId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.departmentId = valueDes;
           break;
         default:

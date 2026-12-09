@@ -129,44 +129,54 @@ class _$LearnerMembershipTransferStageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'stage':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              LearnerMembershipTransferStageDtoStageEnum,
-            ),
-          ) as LearnerMembershipTransferStageDtoStageEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      LearnerMembershipTransferStageDtoStageEnum,
+                    ),
+                  )
+                  as LearnerMembershipTransferStageDtoStageEnum;
           result.stage = valueDes;
           break;
         case r'outcome':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.outcome = valueDes;
           break;
         case r'from_state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              LearnerMembershipTransferStageDtoFromStateEnum,
-            ),
-          ) as LearnerMembershipTransferStageDtoFromStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      LearnerMembershipTransferStageDtoFromStateEnum,
+                    ),
+                  )
+                  as LearnerMembershipTransferStageDtoFromStateEnum;
           result.fromState = valueDes;
           break;
         case r'to_state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              LearnerMembershipTransferStageDtoToStateEnum,
-            ),
-          ) as LearnerMembershipTransferStageDtoToStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      LearnerMembershipTransferStageDtoToStateEnum,
+                    ),
+                  )
+                  as LearnerMembershipTransferStageDtoToStateEnum;
           result.toState = valueDes;
           break;
         case r'created_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.createdAt = valueDes;
           break;
         default:

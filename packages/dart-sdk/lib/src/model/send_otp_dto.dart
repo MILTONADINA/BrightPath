@@ -93,24 +93,30 @@ class _$SendOtpDtoSerializer implements PrimitiveSerializer<SendOtpDto> {
       final value = serializedList[i + 1];
       switch (key) {
         case r'parent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.parentId = valueDes;
           break;
         case r'student_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.studentId = valueDes;
           break;
         case r'method':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(SendOtpDtoMethodEnum),
-          ) as SendOtpDtoMethodEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(SendOtpDtoMethodEnum),
+                  )
+                  as SendOtpDtoMethodEnum;
           result.method = valueDes;
           break;
         default:

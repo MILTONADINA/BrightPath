@@ -99,19 +99,23 @@ class _$AssetApprovalDeclarationListDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AssetApprovalDeclarationRecordDto),
-            ]),
-          ) as BuiltList<AssetApprovalDeclarationRecordDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(AssetApprovalDeclarationRecordDto),
+                    ]),
+                  )
+                  as BuiltList<AssetApprovalDeclarationRecordDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(AssetPolicyListMetaDto),
-          ) as AssetPolicyListMetaDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(AssetPolicyListMetaDto),
+                  )
+                  as AssetPolicyListMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

@@ -92,17 +92,23 @@ class _$NativeBindDtoSerializer implements PrimitiveSerializer<NativeBindDto> {
       final value = serializedList[i + 1];
       switch (key) {
         case r'protocolVersion':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(NativeBindDtoProtocolVersionEnum),
-          ) as NativeBindDtoProtocolVersionEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      NativeBindDtoProtocolVersionEnum,
+                    ),
+                  )
+                  as NativeBindDtoProtocolVersionEnum;
           result.protocolVersion = valueDes;
           break;
         case r'generation':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.generation = valueDes;
           break;
         default:

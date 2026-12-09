@@ -125,31 +125,39 @@ class _$CounselingSafeguardingControllerPlaceHold201ResponseSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'success':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.success = valueDes;
           break;
         case r'data':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(HoldDto),
-          ) as HoldDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(HoldDto),
+                  )
+                  as HoldDto;
           result.data.replace(valueDes);
           break;
         case r'message':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.message = valueDes;
           break;
         case r'meta':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BrightPathResponseMeta),
-          ) as BrightPathResponseMeta;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BrightPathResponseMeta),
+                  )
+                  as BrightPathResponseMeta;
           result.meta.replace(valueDes);
           break;
         default:

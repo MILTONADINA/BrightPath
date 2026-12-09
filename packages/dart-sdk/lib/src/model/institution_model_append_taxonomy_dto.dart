@@ -119,33 +119,38 @@ class _$InstitutionModelAppendTaxonomyDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'base_version_no':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.baseVersionNo = valueDes;
           break;
         case r'institution_type':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              InstitutionModelAppendTaxonomyDtoInstitutionTypeEnum,
-            ),
-          ) as InstitutionModelAppendTaxonomyDtoInstitutionTypeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      InstitutionModelAppendTaxonomyDtoInstitutionTypeEnum,
+                    ),
+                  )
+                  as InstitutionModelAppendTaxonomyDtoInstitutionTypeEnum;
           result.institutionType = valueDes;
           break;
         case r'local_label':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.localLabel = valueDes;
           break;

@@ -142,51 +142,63 @@ class _$ConductHearingReceiptViewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.id = valueDes;
           break;
         case r'receipt_kind':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              ConductHearingReceiptViewDtoReceiptKindEnum,
-            ),
-          ) as ConductHearingReceiptViewDtoReceiptKindEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      ConductHearingReceiptViewDtoReceiptKindEnum,
+                    ),
+                  )
+                  as ConductHearingReceiptViewDtoReceiptKindEnum;
           result.receiptKind = valueDes;
           break;
         case r'party_role':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              ConductHearingReceiptViewDtoPartyRoleEnum,
-            ),
-          ) as ConductHearingReceiptViewDtoPartyRoleEnum?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      ConductHearingReceiptViewDtoPartyRoleEnum,
+                    ),
+                  )
+                  as ConductHearingReceiptViewDtoPartyRoleEnum?;
           if (valueDes == null) continue;
           result.partyRole = valueDes;
           break;
         case r'accessible':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.accessible = valueDes;
           break;
         case r'delivered_on':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.deliveredOn = valueDes;
           break;
         case r'created_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.createdAt = valueDes;
           break;
         default:

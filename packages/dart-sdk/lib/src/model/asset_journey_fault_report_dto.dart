@@ -93,17 +93,21 @@ class _$AssetJourneyFaultReportDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'fault':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(AssetJourneyFaultRowDto),
-          ) as AssetJourneyFaultRowDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(AssetJourneyFaultRowDto),
+                  )
+                  as AssetJourneyFaultRowDto;
           result.fault.replace(valueDes);
           break;
         case r'outOfServiceId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.outOfServiceId = valueDes;
           break;
         default:

@@ -131,47 +131,62 @@ class _$BackupRestoreResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'success':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.success = valueDes;
           break;
         case r'restoredTables':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.restoredTables.replace(valueDes);
           break;
         case r'clearedTables':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.clearedTables.replace(valueDes);
           break;
         case r'totalRecords':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.totalRecords = valueDes;
           break;
         case r'notUndone':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(BackupRestoreNotUndoneItemDto),
-            ]),
-          ) as BuiltList<BackupRestoreNotUndoneItemDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(BackupRestoreNotUndoneItemDto),
+                    ]),
+                  )
+                  as BuiltList<BackupRestoreNotUndoneItemDto>;
           result.notUndone.replace(valueDes);
           break;
         case r'reconciliation':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BackupRestoreReconciliationDto),
-          ) as BackupRestoreReconciliationDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      BackupRestoreReconciliationDto,
+                    ),
+                  )
+                  as BackupRestoreReconciliationDto;
           result.reconciliation.replace(valueDes);
           break;
         default:

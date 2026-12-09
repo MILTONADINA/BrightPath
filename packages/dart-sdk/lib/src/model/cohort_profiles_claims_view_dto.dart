@@ -100,22 +100,26 @@ class _$CohortProfilesClaimsViewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'profile':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              CohortProfilesClaimsProfileRefDto,
-            ),
-          ) as CohortProfilesClaimsProfileRefDto?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      CohortProfilesClaimsProfileRefDto,
+                    ),
+                  )
+                  as CohortProfilesClaimsProfileRefDto?;
           if (valueDes == null) continue;
           result.profile.replace(valueDes);
           break;
         case r'cells':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CohortProfilesClaimCellDto),
-            ]),
-          ) as BuiltList<CohortProfilesClaimCellDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(CohortProfilesClaimCellDto),
+                    ]),
+                  )
+                  as BuiltList<CohortProfilesClaimCellDto>;
           result.cells.replace(valueDes);
           break;
         default:

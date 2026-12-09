@@ -89,12 +89,14 @@ class _$AssetJourneyScanBatchResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'results':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AssetJourneyScanResultDto),
-            ]),
-          ) as BuiltList<AssetJourneyScanResultDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(AssetJourneyScanResultDto),
+                    ]),
+                  )
+                  as BuiltList<AssetJourneyScanResultDto>;
           result.results.replace(valueDes);
           break;
         default:

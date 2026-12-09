@@ -95,19 +95,23 @@ class _$LibraryCustodyPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LibraryCustodyTransitionDto),
-            ]),
-          ) as BuiltList<LibraryCustodyTransitionDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(LibraryCustodyTransitionDto),
+                    ]),
+                  )
+                  as BuiltList<LibraryCustodyTransitionDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(LibraryCursorPageMetaDto),
-          ) as LibraryCursorPageMetaDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(LibraryCursorPageMetaDto),
+                  )
+                  as LibraryCursorPageMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

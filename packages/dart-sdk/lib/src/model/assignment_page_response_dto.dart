@@ -97,19 +97,23 @@ class _$AssignmentPageResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TransportAssignmentListItemDto),
-            ]),
-          ) as BuiltList<TransportAssignmentListItemDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(TransportAssignmentListItemDto),
+                    ]),
+                  )
+                  as BuiltList<TransportAssignmentListItemDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(AssignmentPageMetaDto),
-          ) as AssignmentPageMetaDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(AssignmentPageMetaDto),
+                  )
+                  as AssignmentPageMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

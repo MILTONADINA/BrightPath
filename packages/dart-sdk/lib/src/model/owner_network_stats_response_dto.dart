@@ -103,24 +103,21 @@ class _$OwnerNetworkStatsResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'totalSchools':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.totalSchools = valueDes;
           break;
         case r'totalStudents':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.totalStudents = valueDes;
           break;
         case r'totalStaff':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.totalStaff = valueDes;
           break;
         default:

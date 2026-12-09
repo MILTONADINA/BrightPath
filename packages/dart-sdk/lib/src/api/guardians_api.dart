@@ -998,11 +998,12 @@ class GuardiansApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                MiscGuardianVerifyControllerSendOtp200Response,
-              ),
-            ) as MiscGuardianVerifyControllerSendOtp200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    MiscGuardianVerifyControllerSendOtp200Response,
+                  ),
+                )
+                as MiscGuardianVerifyControllerSendOtp200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

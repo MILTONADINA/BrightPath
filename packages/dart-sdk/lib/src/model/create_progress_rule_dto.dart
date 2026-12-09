@@ -116,33 +116,38 @@ class _$CreateProgressRuleDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'programme_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.programmeId = valueDes;
           break;
         case r'frequency_days':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.frequencyDays = valueDes;
           break;
         case r'minimum_audience':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CreateProgressRuleDtoMinimumAudienceEnum),
-            ]),
-          ) as BuiltList<CreateProgressRuleDtoMinimumAudienceEnum>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(CreateProgressRuleDtoMinimumAudienceEnum),
+                    ]),
+                  )
+                  as BuiltList<CreateProgressRuleDtoMinimumAudienceEnum>;
           result.minimumAudience.replace(valueDes);
           break;
         default:

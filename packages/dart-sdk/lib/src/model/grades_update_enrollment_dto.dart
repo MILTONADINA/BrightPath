@@ -97,17 +97,18 @@ class _$GradesUpdateEnrollmentDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'grade':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.grade = valueDes;
           break;
         case r'gradePoints':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.gradePoints = valueDes;
           break;
         default:

@@ -84,10 +84,14 @@ class _$ApiReplayReconcileResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(ApiReplayReconcileResultDtoStateEnum),
-          ) as ApiReplayReconcileResultDtoStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      ApiReplayReconcileResultDtoStateEnum,
+                    ),
+                  )
+                  as ApiReplayReconcileResultDtoStateEnum;
           result.state = valueDes;
           break;
         default:

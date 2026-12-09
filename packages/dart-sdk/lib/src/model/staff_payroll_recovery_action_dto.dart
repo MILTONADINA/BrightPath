@@ -105,26 +105,32 @@ class _$StaffPayrollRecoveryActionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'action':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              StaffPayrollRecoveryActionDtoActionEnum,
-            ),
-          ) as StaffPayrollRecoveryActionDtoActionEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      StaffPayrollRecoveryActionDtoActionEnum,
+                    ),
+                  )
+                  as StaffPayrollRecoveryActionDtoActionEnum;
           result.action = valueDes;
           break;
         case r'employeeId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.employeeId = valueDes;
           break;
         case r'instructionId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.instructionId = valueDes;
           break;
         default:

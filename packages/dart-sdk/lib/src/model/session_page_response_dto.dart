@@ -93,19 +93,23 @@ class _$SessionPageResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'items':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SessionListItemDto),
-            ]),
-          ) as BuiltList<SessionListItemDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(SessionListItemDto),
+                    ]),
+                  )
+                  as BuiltList<SessionListItemDto>;
           result.items.replace(valueDes);
           break;
         case r'pageInfo':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(SessionPageInfoDto),
-          ) as SessionPageInfoDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(SessionPageInfoDto),
+                  )
+                  as SessionPageInfoDto;
           result.pageInfo.replace(valueDes);
           break;
         default:

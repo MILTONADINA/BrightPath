@@ -169,73 +169,90 @@ class _$AdmissionsReviewerPacketDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'application_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.applicationId = valueDes;
           break;
         case r'organization_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.organizationId = valueDes;
           break;
         case r'application_state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.applicationState = valueDes;
           break;
         case r'application_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.applicationVersion = valueDes;
           break;
         case r'evidence_requests':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AdmissionsPacketEvidenceRequestDto),
-            ]),
-          ) as BuiltList<AdmissionsPacketEvidenceRequestDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(AdmissionsPacketEvidenceRequestDto),
+                    ]),
+                  )
+                  as BuiltList<AdmissionsPacketEvidenceRequestDto>;
           result.evidenceRequests.replace(valueDes);
           break;
         case r'evidence_items':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AdmissionsPacketEvidenceItemDto),
-            ]),
-          ) as BuiltList<AdmissionsPacketEvidenceItemDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(AdmissionsPacketEvidenceItemDto),
+                    ]),
+                  )
+                  as BuiltList<AdmissionsPacketEvidenceItemDto>;
           result.evidenceItems.replace(valueDes);
           break;
         case r'corrections':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AdmissionsPacketCorrectionDto),
-            ]),
-          ) as BuiltList<AdmissionsPacketCorrectionDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(AdmissionsPacketCorrectionDto),
+                    ]),
+                  )
+                  as BuiltList<AdmissionsPacketCorrectionDto>;
           result.corrections.replace(valueDes);
           break;
         case r'latest_review':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(AdmissionsPacketReviewDto),
-          ) as AdmissionsPacketReviewDto?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      AdmissionsPacketReviewDto,
+                    ),
+                  )
+                  as AdmissionsPacketReviewDto?;
           if (valueDes == null) continue;
           result.latestReview.replace(valueDes);
           break;
         case r'evidence_changed_since_review':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(bool),
-          ) as bool?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(bool),
+                  )
+                  as bool?;
           if (valueDes == null) continue;
           result.evidenceChangedSinceReview = valueDes;
           break;

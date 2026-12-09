@@ -98,19 +98,23 @@ class _$LmsAssignmentJourneyGraderAttemptFileDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'fileId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.fileId = valueDes;
           break;
         case r'state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              LmsAssignmentJourneyGraderAttemptFileDtoStateEnum,
-            ),
-          ) as LmsAssignmentJourneyGraderAttemptFileDtoStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      LmsAssignmentJourneyGraderAttemptFileDtoStateEnum,
+                    ),
+                  )
+                  as LmsAssignmentJourneyGraderAttemptFileDtoStateEnum;
           result.state = valueDes;
           break;
         default:

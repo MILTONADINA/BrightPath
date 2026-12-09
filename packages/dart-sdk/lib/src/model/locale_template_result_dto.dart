@@ -111,33 +111,43 @@ class _$LocaleTemplateResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.id = valueDes;
           break;
         case r'language_code':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.languageCode = valueDes;
           break;
         case r'template_key':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              LocaleTemplateResultDtoTemplateKeyEnum,
-            ),
-          ) as LocaleTemplateResultDtoTemplateKeyEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      LocaleTemplateResultDtoTemplateKeyEnum,
+                    ),
+                  )
+                  as LocaleTemplateResultDtoTemplateKeyEnum;
           result.templateKey = valueDes;
           break;
         case r'direction':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(LocaleTemplateResultDtoDirectionEnum),
-          ) as LocaleTemplateResultDtoDirectionEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      LocaleTemplateResultDtoDirectionEnum,
+                    ),
+                  )
+                  as LocaleTemplateResultDtoDirectionEnum;
           result.direction = valueDes;
           break;
         default:

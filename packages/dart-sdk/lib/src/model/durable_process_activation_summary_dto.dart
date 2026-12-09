@@ -139,54 +139,65 @@ class _$DurableProcessActivationSummaryDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'manifest_digest':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.manifestDigest = valueDes;
           break;
         case r'state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              DurableProcessActivationSummaryDtoStateEnum,
-            ),
-          ) as DurableProcessActivationSummaryDtoStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      DurableProcessActivationSummaryDtoStateEnum,
+                    ),
+                  )
+                  as DurableProcessActivationSummaryDtoStateEnum;
           result.state = valueDes;
           break;
         case r'manifest_sequence':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.manifestSequence = valueDes;
           break;
         case r'receipt_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.receiptId = valueDes;
           break;
         case r'allowed_next_states':
           final valueDes =
               serializers.deserialize(
-                value,
-                specifiedType: const FullType(BuiltList, [
-                  FullType(
-                    DurableProcessActivationSummaryDtoAllowedNextStatesEnum,
-                  ),
-                ]),
-              ) as BuiltList<
-                DurableProcessActivationSummaryDtoAllowedNextStatesEnum
-              >;
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(
+                        DurableProcessActivationSummaryDtoAllowedNextStatesEnum,
+                      ),
+                    ]),
+                  )
+                  as BuiltList<
+                    DurableProcessActivationSummaryDtoAllowedNextStatesEnum
+                  >;
           result.allowedNextStates.replace(valueDes);
           break;
         case r'updated_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.updatedAt = valueDes;
           break;
         default:

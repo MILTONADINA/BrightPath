@@ -160,57 +160,71 @@ class _$InstitutionModelCreateInstitutionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.name = valueDes;
           break;
         case r'institution_type':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              InstitutionModelCreateInstitutionDtoInstitutionTypeEnum,
-            ),
-          ) as InstitutionModelCreateInstitutionDtoInstitutionTypeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      InstitutionModelCreateInstitutionDtoInstitutionTypeEnum,
+                    ),
+                  )
+                  as InstitutionModelCreateInstitutionDtoInstitutionTypeEnum;
           result.institutionType = valueDes;
           break;
         case r'institution_level':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              InstitutionModelCreateInstitutionDtoInstitutionLevelEnum,
-            ),
-          ) as InstitutionModelCreateInstitutionDtoInstitutionLevelEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      InstitutionModelCreateInstitutionDtoInstitutionLevelEnum,
+                    ),
+                  )
+                  as InstitutionModelCreateInstitutionDtoInstitutionLevelEnum;
           result.institutionLevel = valueDes;
           break;
         case r'local_label':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.localLabel = valueDes;
           break;
         case r'organization_type':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.organizationType = valueDes;
           break;
         case r'parent_organization_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.parentOrganizationId = valueDes;
           break;

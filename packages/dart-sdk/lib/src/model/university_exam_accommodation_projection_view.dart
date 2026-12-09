@@ -129,40 +129,49 @@ class _$UniversityExamAccommodationProjectionViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'registration_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.registrationId = valueDes;
           break;
         case r'seat_number':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.seatNumber = valueDes;
           break;
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              UniversityExamAccommodationProjectionViewStatusEnum,
-            ),
-          ) as UniversityExamAccommodationProjectionViewStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      UniversityExamAccommodationProjectionViewStatusEnum,
+                    ),
+                  )
+                  as UniversityExamAccommodationProjectionViewStatusEnum;
           result.status = valueDes;
           break;
         case r'operational_adjustments':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.operationalAdjustments.replace(valueDes);
           break;
         case r'decision_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(int),
-          ) as int?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(int),
+                  )
+                  as int?;
           if (valueDes == null) continue;
           result.decisionVersion = valueDes;
           break;

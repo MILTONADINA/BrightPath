@@ -136,46 +136,62 @@ class _$ResearchReviewStateDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'appointment_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.appointmentId = valueDes;
           break;
         case r'state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(ResearchReviewStateDtoStateEnum),
-          ) as ResearchReviewStateDtoStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      ResearchReviewStateDtoStateEnum,
+                    ),
+                  )
+                  as ResearchReviewStateDtoStateEnum;
           result.state = valueDes;
           break;
         case r'reason':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(ResearchReviewStateDtoReasonEnum),
-          ) as ResearchReviewStateDtoReasonEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      ResearchReviewStateDtoReasonEnum,
+                    ),
+                  )
+                  as ResearchReviewStateDtoReasonEnum;
           result.reason = valueDes;
           break;
         case r'overdue':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.overdue = valueDes;
           break;
         case r'due_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(DateTime),
-          ) as DateTime?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(DateTime),
+                  )
+                  as DateTime?;
           if (valueDes == null) continue;
           result.dueAt = valueDes;
           break;
         case r'examiner':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(ResearchReviewExaminerDto),
-          ) as ResearchReviewExaminerDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(ResearchReviewExaminerDto),
+                  )
+                  as ResearchReviewExaminerDto;
           result.examiner.replace(valueDes);
           break;
         default:

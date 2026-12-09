@@ -85,12 +85,14 @@ class _$RecordSessionAttendanceDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'attendees':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SessionAttendeeDto),
-            ]),
-          ) as BuiltList<SessionAttendeeDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(SessionAttendeeDto),
+                    ]),
+                  )
+                  as BuiltList<SessionAttendeeDto>;
           result.attendees.replace(valueDes);
           break;
         default:

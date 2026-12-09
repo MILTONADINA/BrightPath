@@ -152,59 +152,75 @@ class _$AlumniOutcomesEmploymentReportDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'cohort':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(AlumniOutcomesEmploymentCohortDto),
-          ) as AlumniOutcomesEmploymentCohortDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AlumniOutcomesEmploymentCohortDto,
+                    ),
+                  )
+                  as AlumniOutcomesEmploymentCohortDto;
           result.cohort.replace(valueDes);
           break;
         case r'denominator':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(num),
-          ) as num?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(num),
+                  )
+                  as num?;
           if (valueDes == null) continue;
           result.denominator = valueDes;
           break;
         case r'coverage':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AlumniOutcomesEmploymentReportDtoCoverageEnum,
-            ),
-          ) as AlumniOutcomesEmploymentReportDtoCoverageEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AlumniOutcomesEmploymentReportDtoCoverageEnum,
+                    ),
+                  )
+                  as AlumniOutcomesEmploymentReportDtoCoverageEnum;
           result.coverage = valueDes;
           break;
         case r'categories':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AlumniOutcomesDisclosedCellDto),
-            ]),
-          ) as BuiltList<AlumniOutcomesDisclosedCellDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(AlumniOutcomesDisclosedCellDto),
+                    ]),
+                  )
+                  as BuiltList<AlumniOutcomesDisclosedCellDto>;
           result.categories.replace(valueDes);
           break;
         case r'industries':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AlumniOutcomesDisclosedCellDto),
-            ]),
-          ) as BuiltList<AlumniOutcomesDisclosedCellDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(AlumniOutcomesDisclosedCellDto),
+                    ]),
+                  )
+                  as BuiltList<AlumniOutcomesDisclosedCellDto>;
           result.industries.replace(valueDes);
           break;
         case r'salary':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(AlumniOutcomesSalaryStateDto),
-          ) as AlumniOutcomesSalaryStateDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(AlumniOutcomesSalaryStateDto),
+                  )
+                  as AlumniOutcomesSalaryStateDto;
           result.salary.replace(valueDes);
           break;
         case r'nonresponse_is_unemployment':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.nonresponseIsUnemployment = valueDes;
           break;
         default:

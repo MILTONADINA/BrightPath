@@ -112,24 +112,32 @@ class _$ProviderCustodyIntegrationUpdateDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'is_active':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.isActive = valueDes;
           break;
         case r'purpose':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.purpose = valueDes;
           break;
         case r'binding_change':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(ProviderCustodyBindingChangeDto),
-          ) as ProviderCustodyBindingChangeDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      ProviderCustodyBindingChangeDto,
+                    ),
+                  )
+                  as ProviderCustodyBindingChangeDto;
           result.bindingChange.replace(valueDes);
           break;
         default:

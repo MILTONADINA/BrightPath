@@ -103,24 +103,21 @@ class _$UniversityTertiaryDraftLoadViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'course_count':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.courseCount = valueDes;
           break;
         case r'credit_hundredths':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.creditHundredths = valueDes;
           break;
         case r'contact_hundredths':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.contactHundredths = valueDes;
           break;
         default:

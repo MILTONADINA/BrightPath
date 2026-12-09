@@ -108,26 +108,32 @@ class _$ActivityRecognitionPublicationViewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'recognition_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.recognitionId = valueDes;
           break;
         case r'state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.state = valueDes;
           break;
         case r'minimization':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              ActivityRecognitionPublicationViewDtoMinimizationEnum,
-            ),
-          ) as ActivityRecognitionPublicationViewDtoMinimizationEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      ActivityRecognitionPublicationViewDtoMinimizationEnum,
+                    ),
+                  )
+                  as ActivityRecognitionPublicationViewDtoMinimizationEnum;
           result.minimization = valueDes;
           break;
         default:

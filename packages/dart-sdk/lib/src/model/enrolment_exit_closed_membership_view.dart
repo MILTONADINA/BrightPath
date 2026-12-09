@@ -107,26 +107,32 @@ class _$EnrolmentExitClosedMembershipViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'membership_kind':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              EnrolmentExitClosedMembershipViewMembershipKindEnum,
-            ),
-          ) as EnrolmentExitClosedMembershipViewMembershipKindEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      EnrolmentExitClosedMembershipViewMembershipKindEnum,
+                    ),
+                  )
+                  as EnrolmentExitClosedMembershipViewMembershipKindEnum;
           result.membershipKind = valueDes;
           break;
         case r'membership_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.membershipId = valueDes;
           break;
         case r'ended_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.endedAt = valueDes;
           break;
         default:

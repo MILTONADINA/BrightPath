@@ -94,17 +94,21 @@ class _$CalculateGpaDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'termId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.termId = valueDes;
           break;
         case r'gpaType':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(CalculateGpaDtoGpaTypeEnum),
-          ) as CalculateGpaDtoGpaTypeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(CalculateGpaDtoGpaTypeEnum),
+                  )
+                  as CalculateGpaDtoGpaTypeEnum;
           result.gpaType = valueDes;
           break;
         default:

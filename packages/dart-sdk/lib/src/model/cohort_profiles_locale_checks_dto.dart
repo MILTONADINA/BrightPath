@@ -188,73 +188,91 @@ class _$CohortProfilesLocaleChecksDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'rtl':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(CohortProfilesLocaleChecksDtoRtlEnum),
-          ) as CohortProfilesLocaleChecksDtoRtlEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CohortProfilesLocaleChecksDtoRtlEnum,
+                    ),
+                  )
+                  as CohortProfilesLocaleChecksDtoRtlEnum;
           result.rtl = valueDes;
           break;
         case r'script_glyph':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              CohortProfilesLocaleChecksDtoScriptGlyphEnum,
-            ),
-          ) as CohortProfilesLocaleChecksDtoScriptGlyphEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CohortProfilesLocaleChecksDtoScriptGlyphEnum,
+                    ),
+                  )
+                  as CohortProfilesLocaleChecksDtoScriptGlyphEnum;
           result.scriptGlyph = valueDes;
           break;
         case r'long_name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              CohortProfilesLocaleChecksDtoLongNameEnum,
-            ),
-          ) as CohortProfilesLocaleChecksDtoLongNameEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CohortProfilesLocaleChecksDtoLongNameEnum,
+                    ),
+                  )
+                  as CohortProfilesLocaleChecksDtoLongNameEnum;
           result.longName = valueDes;
           break;
         case r'text_scale':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              CohortProfilesLocaleChecksDtoTextScaleEnum,
-            ),
-          ) as CohortProfilesLocaleChecksDtoTextScaleEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CohortProfilesLocaleChecksDtoTextScaleEnum,
+                    ),
+                  )
+                  as CohortProfilesLocaleChecksDtoTextScaleEnum;
           result.textScale = valueDes;
           break;
         case r'keyboard':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              CohortProfilesLocaleChecksDtoKeyboardEnum,
-            ),
-          ) as CohortProfilesLocaleChecksDtoKeyboardEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CohortProfilesLocaleChecksDtoKeyboardEnum,
+                    ),
+                  )
+                  as CohortProfilesLocaleChecksDtoKeyboardEnum;
           result.keyboard = valueDes;
           break;
         case r'switch_access':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              CohortProfilesLocaleChecksDtoSwitchAccessEnum,
-            ),
-          ) as CohortProfilesLocaleChecksDtoSwitchAccessEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CohortProfilesLocaleChecksDtoSwitchAccessEnum,
+                    ),
+                  )
+                  as CohortProfilesLocaleChecksDtoSwitchAccessEnum;
           result.switchAccess = valueDes;
           break;
         case r'screen_reader':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              CohortProfilesLocaleChecksDtoScreenReaderEnum,
-            ),
-          ) as CohortProfilesLocaleChecksDtoScreenReaderEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CohortProfilesLocaleChecksDtoScreenReaderEnum,
+                    ),
+                  )
+                  as CohortProfilesLocaleChecksDtoScreenReaderEnum;
           result.screenReader = valueDes;
           break;
         case r'target_48dp':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              CohortProfilesLocaleChecksDtoTarget48dpEnum,
-            ),
-          ) as CohortProfilesLocaleChecksDtoTarget48dpEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CohortProfilesLocaleChecksDtoTarget48dpEnum,
+                    ),
+                  )
+                  as CohortProfilesLocaleChecksDtoTarget48dpEnum;
           result.target48dp = valueDes;
           break;
         default:

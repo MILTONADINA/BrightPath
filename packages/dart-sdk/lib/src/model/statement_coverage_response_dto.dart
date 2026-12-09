@@ -94,17 +94,21 @@ class _$StatementCoverageResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'capped':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.capped = valueDes;
           break;
         case r'estimated':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.estimated = valueDes;
           break;
         default:

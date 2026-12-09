@@ -92,11 +92,12 @@ class FinanceRestrictedFundsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RestrictedFundAllocationsControllerAllocate201Response,
-              ),
-            ) as RestrictedFundAllocationsControllerAllocate201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RestrictedFundAllocationsControllerAllocate201Response,
+                  ),
+                )
+                as RestrictedFundAllocationsControllerAllocate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -203,11 +204,12 @@ class FinanceRestrictedFundsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RestrictedFundAllocationsControllerAllocate201Response,
-              ),
-            ) as RestrictedFundAllocationsControllerAllocate201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RestrictedFundAllocationsControllerAllocate201Response,
+                  ),
+                )
+                as RestrictedFundAllocationsControllerAllocate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

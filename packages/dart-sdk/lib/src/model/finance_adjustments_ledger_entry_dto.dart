@@ -94,17 +94,21 @@ class _$FinanceAdjustmentsLedgerEntryDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'account':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.account = valueDes;
           break;
         case r'amount_minor':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.amountMinor = valueDes;
           break;
         default:

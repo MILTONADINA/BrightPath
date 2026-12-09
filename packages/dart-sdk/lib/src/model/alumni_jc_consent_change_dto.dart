@@ -102,24 +102,27 @@ class _$AlumniJcConsentChangeDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'consent':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(AlumniJcPurposeConsentDto),
-          ) as AlumniJcPurposeConsentDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(AlumniJcPurposeConsentDto),
+                  )
+                  as AlumniJcPurposeConsentDto;
           result.consent.replace(valueDes);
           break;
         case r'queued_affected':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.queuedAffected = valueDes;
           break;
         case r'replayed':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.replayed = valueDes;
           break;
         default:

@@ -99,19 +99,25 @@ class _$TimetableVersionExceptionListPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TimetableVersionExceptionListItemDto),
-            ]),
-          ) as BuiltList<TimetableVersionExceptionListItemDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(TimetableVersionExceptionListItemDto),
+                    ]),
+                  )
+                  as BuiltList<TimetableVersionExceptionListItemDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(TimetableVersionListPageMetaDto),
-          ) as TimetableVersionListPageMetaDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TimetableVersionListPageMetaDto,
+                    ),
+                  )
+                  as TimetableVersionListPageMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

@@ -1376,11 +1376,12 @@ class OrganizationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                OrganizationDunningControllerGetSettings200Response,
-              ),
-            ) as OrganizationDunningControllerGetSettings200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    OrganizationDunningControllerGetSettings200Response,
+                  ),
+                )
+                as OrganizationDunningControllerGetSettings200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1474,11 +1475,12 @@ class OrganizationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                OrganizationDunningControllerGetSettings200Response,
-              ),
-            ) as OrganizationDunningControllerGetSettings200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    OrganizationDunningControllerGetSettings200Response,
+                  ),
+                )
+                as OrganizationDunningControllerGetSettings200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2755,11 +2757,12 @@ class OrganizationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                SchoolArchiveControllerArchive201Response,
-              ),
-            ) as SchoolArchiveControllerArchive201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    SchoolArchiveControllerArchive201Response,
+                  ),
+                )
+                as SchoolArchiveControllerArchive201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2858,11 +2861,12 @@ class OrganizationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                SchoolCreateControllerCreate201Response,
-              ),
-            ) as SchoolCreateControllerCreate201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    SchoolCreateControllerCreate201Response,
+                  ),
+                )
+                as SchoolCreateControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2963,11 +2967,12 @@ class OrganizationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                SchoolMoveControllerMove201Response,
-              ),
-            ) as SchoolMoveControllerMove201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    SchoolMoveControllerMove201Response,
+                  ),
+                )
+                as SchoolMoveControllerMove201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3060,11 +3065,12 @@ class OrganizationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                SchoolMoveControllerTopology200Response,
-              ),
-            ) as SchoolMoveControllerTopology200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    SchoolMoveControllerTopology200Response,
+                  ),
+                )
+                as SchoolMoveControllerTopology200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3165,11 +3171,12 @@ class OrganizationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                SchoolRenameControllerRename201Response,
-              ),
-            ) as SchoolRenameControllerRename201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    SchoolRenameControllerRename201Response,
+                  ),
+                )
+                as SchoolRenameControllerRename201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3263,11 +3270,12 @@ class OrganizationApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                StaffTransferControllerTransfer201Response,
-              ),
-            ) as StaffTransferControllerTransfer201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    StaffTransferControllerTransfer201Response,
+                  ),
+                )
+                as StaffTransferControllerTransfer201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

@@ -103,24 +103,32 @@ class _$RegisterEvidenceDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'reference_type':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(RegisterEvidenceDtoReferenceTypeEnum),
-          ) as RegisterEvidenceDtoReferenceTypeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RegisterEvidenceDtoReferenceTypeEnum,
+                    ),
+                  )
+                  as RegisterEvidenceDtoReferenceTypeEnum;
           result.referenceType = valueDes;
           break;
         case r'object_digest':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.objectDigest = valueDes;
           break;
         default:

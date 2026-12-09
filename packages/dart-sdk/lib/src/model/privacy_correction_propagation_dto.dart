@@ -97,19 +97,23 @@ class _$PrivacyCorrectionPropagationDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'target':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.target = valueDes;
           break;
         case r'state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              PrivacyCorrectionPropagationDtoStateEnum,
-            ),
-          ) as PrivacyCorrectionPropagationDtoStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      PrivacyCorrectionPropagationDtoStateEnum,
+                    ),
+                  )
+                  as PrivacyCorrectionPropagationDtoStateEnum;
           result.state = valueDes;
           break;
         default:

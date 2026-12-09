@@ -135,45 +135,63 @@ class _$CommPreferenceSetDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'person_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.personRef = valueDes;
           break;
         case r'purpose':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(CommPreferenceSetDtoPurposeEnum),
-          ) as CommPreferenceSetDtoPurposeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CommPreferenceSetDtoPurposeEnum,
+                    ),
+                  )
+                  as CommPreferenceSetDtoPurposeEnum;
           result.purpose = valueDes;
           break;
         case r'channel':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(CommPreferenceSetDtoChannelEnum),
-          ) as CommPreferenceSetDtoChannelEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CommPreferenceSetDtoChannelEnum,
+                    ),
+                  )
+                  as CommPreferenceSetDtoChannelEnum;
           result.channel = valueDes;
           break;
         case r'state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(CommPreferenceSetDtoStateEnum),
-          ) as CommPreferenceSetDtoStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CommPreferenceSetDtoStateEnum,
+                    ),
+                  )
+                  as CommPreferenceSetDtoStateEnum;
           result.state = valueDes;
           break;
         case r'effective_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.effectiveAt = valueDes;
           break;
         default:

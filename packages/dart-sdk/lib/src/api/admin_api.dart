@@ -168,11 +168,12 @@ class AdminApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AdminControllerGetImportHistory200Response,
-              ),
-            ) as AdminControllerGetImportHistory200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AdminControllerGetImportHistory200Response,
+                  ),
+                )
+                as AdminControllerGetImportHistory200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -245,11 +246,12 @@ class AdminApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                AdminCostMetricsControllerCostMetrics200Response,
-              ),
-            ) as AdminCostMetricsControllerCostMetrics200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AdminCostMetricsControllerCostMetrics200Response,
+                  ),
+                )
+                as AdminCostMetricsControllerCostMetrics200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

@@ -81,11 +81,12 @@ class RealTimeMessagesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                MessagesConversationsControllerGetConversation200Response,
-              ),
-            ) as MessagesConversationsControllerGetConversation200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    MessagesConversationsControllerGetConversation200Response,
+                  ),
+                )
+                as MessagesConversationsControllerGetConversation200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -178,11 +179,12 @@ class RealTimeMessagesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                MessagesConversationsControllerListConversations200Response,
-              ),
-            ) as MessagesConversationsControllerListConversations200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    MessagesConversationsControllerListConversations200Response,
+                  ),
+                )
+                as MessagesConversationsControllerListConversations200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -285,11 +287,12 @@ class RealTimeMessagesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                MessagesConversationsControllerMarkAsRead200Response,
-              ),
-            ) as MessagesConversationsControllerMarkAsRead200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    MessagesConversationsControllerMarkAsRead200Response,
+                  ),
+                )
+                as MessagesConversationsControllerMarkAsRead200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -588,11 +591,12 @@ class RealTimeMessagesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RealTimeMessagesControllerListMessages200Response,
-              ),
-            ) as RealTimeMessagesControllerListMessages200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RealTimeMessagesControllerListMessages200Response,
+                  ),
+                )
+                as RealTimeMessagesControllerListMessages200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -694,11 +698,12 @@ class RealTimeMessagesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RealTimeMessagesControllerSendMessage201Response,
-              ),
-            ) as RealTimeMessagesControllerSendMessage201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RealTimeMessagesControllerSendMessage201Response,
+                  ),
+                )
+                as RealTimeMessagesControllerSendMessage201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

@@ -153,62 +153,80 @@ class _$StaffPayrollCalculationResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'cohortDigest':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.cohortDigest = valueDes;
           break;
         case r'cohortVersion':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(int),
-          ) as int?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(int),
+                  )
+                  as int?;
           if (valueDes == null) continue;
           result.cohortVersion = valueDes;
           break;
         case r'ruleSetId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.ruleSetId = valueDes;
           break;
         case r'provenanceRef':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.provenanceRef = valueDes;
           break;
         case r'currency':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.currency = valueDes;
           break;
         case r'policy':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(StaffPayrollCalculationPolicyDto),
-          ) as StaffPayrollCalculationPolicyDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      StaffPayrollCalculationPolicyDto,
+                    ),
+                  )
+                  as StaffPayrollCalculationPolicyDto;
           result.policy.replace(valueDes);
           break;
         case r'lines':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(StaffPayrollLineDto),
-            ]),
-          ) as BuiltList<StaffPayrollLineDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(StaffPayrollLineDto),
+                    ]),
+                  )
+                  as BuiltList<StaffPayrollLineDto>;
           result.lines.replace(valueDes);
           break;
         case r'contentDigest':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.contentDigest = valueDes;
           break;
         default:

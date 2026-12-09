@@ -114,30 +114,36 @@ class _$PlatformSubscriptionInvoiceTotalsResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'paid':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PlatformInvoiceCurrencyTotalResponseDto),
-            ]),
-          ) as BuiltList<PlatformInvoiceCurrencyTotalResponseDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(PlatformInvoiceCurrencyTotalResponseDto),
+                    ]),
+                  )
+                  as BuiltList<PlatformInvoiceCurrencyTotalResponseDto>;
           result.paid.replace(valueDes);
           break;
         case r'pending':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PlatformInvoiceCurrencyTotalResponseDto),
-            ]),
-          ) as BuiltList<PlatformInvoiceCurrencyTotalResponseDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(PlatformInvoiceCurrencyTotalResponseDto),
+                    ]),
+                  )
+                  as BuiltList<PlatformInvoiceCurrencyTotalResponseDto>;
           result.pending.replace(valueDes);
           break;
         case r'overdue':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PlatformInvoiceCurrencyTotalResponseDto),
-            ]),
-          ) as BuiltList<PlatformInvoiceCurrencyTotalResponseDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(PlatformInvoiceCurrencyTotalResponseDto),
+                    ]),
+                  )
+                  as BuiltList<PlatformInvoiceCurrencyTotalResponseDto>;
           result.overdue.replace(valueDes);
           break;
         default:

@@ -94,17 +94,15 @@ class _$ApiDtoErrorsQueryPerformanceResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'slowQueries':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.slowQueries = valueDes;
           break;
         case r'totalChecked':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.totalChecked = valueDes;
           break;
         default:

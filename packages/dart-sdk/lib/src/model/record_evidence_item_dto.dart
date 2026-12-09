@@ -113,31 +113,41 @@ class _$RecordEvidenceItemDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'item_kind':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(RecordEvidenceItemDtoItemKindEnum),
-          ) as RecordEvidenceItemDtoItemKindEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordEvidenceItemDtoItemKindEnum,
+                    ),
+                  )
+                  as RecordEvidenceItemDtoItemKindEnum;
           result.itemKind = valueDes;
           break;
         case r'evidence_version_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.evidenceVersionRef = valueDes;
           break;
         case r'provenance_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.provenanceRef = valueDes;
           break;
         default:

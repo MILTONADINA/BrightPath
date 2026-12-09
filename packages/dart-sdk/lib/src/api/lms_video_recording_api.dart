@@ -105,11 +105,12 @@ class LMSVideoRecordingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                VideoRecordingControllerStart200Response,
-              ),
-            ) as VideoRecordingControllerStart200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    VideoRecordingControllerStart200Response,
+                  ),
+                )
+                as VideoRecordingControllerStart200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -215,11 +216,12 @@ class LMSVideoRecordingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                VideoRecordingControllerStart200Response,
-              ),
-            ) as VideoRecordingControllerStart200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    VideoRecordingControllerStart200Response,
+                  ),
+                )
+                as VideoRecordingControllerStart200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -325,11 +327,12 @@ class LMSVideoRecordingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                VideoRecordingControllerStart200Response,
-              ),
-            ) as VideoRecordingControllerStart200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    VideoRecordingControllerStart200Response,
+                  ),
+                )
+                as VideoRecordingControllerStart200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -441,11 +444,12 @@ class LMSVideoRecordingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                VideoRecordingControllerStart200Response,
-              ),
-            ) as VideoRecordingControllerStart200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    VideoRecordingControllerStart200Response,
+                  ),
+                )
+                as VideoRecordingControllerStart200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -551,11 +555,12 @@ class LMSVideoRecordingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                VideoRecordingControllerStart200Response,
-              ),
-            ) as VideoRecordingControllerStart200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    VideoRecordingControllerStart200Response,
+                  ),
+                )
+                as VideoRecordingControllerStart200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -661,11 +666,12 @@ class LMSVideoRecordingApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                VideoRecordingControllerStart200Response,
-              ),
-            ) as VideoRecordingControllerStart200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    VideoRecordingControllerStart200Response,
+                  ),
+                )
+                as VideoRecordingControllerStart200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

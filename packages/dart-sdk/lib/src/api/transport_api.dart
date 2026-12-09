@@ -157,11 +157,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportAssignmentsControllerAssignDriverToVehicle201Response,
-              ),
-            ) as TransportAssignmentsControllerAssignDriverToVehicle201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportAssignmentsControllerAssignDriverToVehicle201Response,
+                  ),
+                )
+                as TransportAssignmentsControllerAssignDriverToVehicle201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -246,11 +247,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportAssignmentsControllerAssignDriverToVehicle201Response,
-              ),
-            ) as TransportAssignmentsControllerAssignDriverToVehicle201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportAssignmentsControllerAssignDriverToVehicle201Response,
+                  ),
+                )
+                as TransportAssignmentsControllerAssignDriverToVehicle201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -353,11 +355,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportAssignmentsControllerEscalateIncident201Response,
-              ),
-            ) as TransportAssignmentsControllerEscalateIncident201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportAssignmentsControllerEscalateIncident201Response,
+                  ),
+                )
+                as TransportAssignmentsControllerEscalateIncident201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -450,11 +453,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportAssignmentsControllerListIncidents200Response,
-              ),
-            ) as TransportAssignmentsControllerListIncidents200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportAssignmentsControllerListIncidents200Response,
+                  ),
+                )
+                as TransportAssignmentsControllerListIncidents200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -548,11 +552,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportAssignmentsControllerRecordIncident201Response,
-              ),
-            ) as TransportAssignmentsControllerRecordIncident201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportAssignmentsControllerRecordIncident201Response,
+                  ),
+                )
+                as TransportAssignmentsControllerRecordIncident201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -632,11 +637,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportControllerDeleteVehicle200Response,
-              ),
-            ) as TransportControllerDeleteVehicle200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportControllerDeleteVehicle200Response,
+                  ),
+                )
+                as TransportControllerDeleteVehicle200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -749,11 +755,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportControllerFindAllVehicles200Response,
-              ),
-            ) as TransportControllerFindAllVehicles200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportControllerFindAllVehicles200Response,
+                  ),
+                )
+                as TransportControllerFindAllVehicles200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -833,11 +840,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportControllerFindVehicle200Response,
-              ),
-            ) as TransportControllerFindVehicle200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportControllerFindVehicle200Response,
+                  ),
+                )
+                as TransportControllerFindVehicle200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -938,11 +946,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportCreationControllerCreateVehicle201Response,
-              ),
-            ) as TransportCreationControllerCreateVehicle201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportCreationControllerCreateVehicle201Response,
+                  ),
+                )
+                as TransportCreationControllerCreateVehicle201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1033,11 +1042,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportCreationControllerCreateRoute201Response,
-              ),
-            ) as TransportCreationControllerCreateRoute201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportCreationControllerCreateRoute201Response,
+                  ),
+                )
+                as TransportCreationControllerCreateRoute201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1131,11 +1141,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportCreationControllerCreateVehicle201Response,
-              ),
-            ) as TransportCreationControllerCreateVehicle201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportCreationControllerCreateVehicle201Response,
+                  ),
+                )
+                as TransportCreationControllerCreateVehicle201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1226,11 +1237,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportDriversControllerCreateDriver201Response,
-              ),
-            ) as TransportDriversControllerCreateDriver201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportDriversControllerCreateDriver201Response,
+                  ),
+                )
+                as TransportDriversControllerCreateDriver201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1310,11 +1322,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportControllerDeleteVehicle200Response,
-              ),
-            ) as TransportControllerDeleteVehicle200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportControllerDeleteVehicle200Response,
+                  ),
+                )
+                as TransportControllerDeleteVehicle200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1419,11 +1432,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportDriversControllerFindAllDrivers200Response,
-              ),
-            ) as TransportDriversControllerFindAllDrivers200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportDriversControllerFindAllDrivers200Response,
+                  ),
+                )
+                as TransportDriversControllerFindAllDrivers200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1503,11 +1517,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportDriversControllerFindDriver200Response,
-              ),
-            ) as TransportDriversControllerFindDriver200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportDriversControllerFindDriver200Response,
+                  ),
+                )
+                as TransportDriversControllerFindDriver200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1605,11 +1620,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportDriversControllerCreateDriver201Response,
-              ),
-            ) as TransportDriversControllerCreateDriver201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportDriversControllerCreateDriver201Response,
+                  ),
+                )
+                as TransportDriversControllerCreateDriver201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1703,11 +1719,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportFuelControllerCreate201Response,
-              ),
-            ) as TransportFuelControllerCreate201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportFuelControllerCreate201Response,
+                  ),
+                )
+                as TransportFuelControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1796,11 +1813,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportFuelControllerList200Response,
-              ),
-            ) as TransportFuelControllerList200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportFuelControllerList200Response,
+                  ),
+                )
+                as TransportFuelControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1873,11 +1891,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportOfficerStatsControllerOfficerStats200Response,
-              ),
-            ) as TransportOfficerStatsControllerOfficerStats200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportOfficerStatsControllerOfficerStats200Response,
+                  ),
+                )
+                as TransportOfficerStatsControllerOfficerStats200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1982,11 +2001,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportRouteStopsControllerAddRouteStop201Response,
-              ),
-            ) as TransportRouteStopsControllerAddRouteStop201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportRouteStopsControllerAddRouteStop201Response,
+                  ),
+                )
+                as TransportRouteStopsControllerAddRouteStop201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2066,11 +2086,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportControllerDeleteVehicle200Response,
-              ),
-            ) as TransportControllerDeleteVehicle200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportControllerDeleteVehicle200Response,
+                  ),
+                )
+                as TransportControllerDeleteVehicle200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2174,11 +2195,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportRouteStopsControllerListRouteVersions200Response,
-              ),
-            ) as TransportRouteStopsControllerListRouteVersions200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportRouteStopsControllerListRouteVersions200Response,
+                  ),
+                )
+                as TransportRouteStopsControllerListRouteVersions200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2280,11 +2302,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportRouteStopsControllerPublishRoute201Response,
-              ),
-            ) as TransportRouteStopsControllerPublishRoute201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportRouteStopsControllerPublishRoute201Response,
+                  ),
+                )
+                as TransportRouteStopsControllerPublishRoute201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2387,11 +2410,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportRouteStopsControllerReorderStops200Response,
-              ),
-            ) as TransportRouteStopsControllerReorderStops200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportRouteStopsControllerReorderStops200Response,
+                  ),
+                )
+                as TransportRouteStopsControllerReorderStops200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2492,11 +2516,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportRouteStopsControllerAddRouteStop201Response,
-              ),
-            ) as TransportRouteStopsControllerAddRouteStop201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportRouteStopsControllerAddRouteStop201Response,
+                  ),
+                )
+                as TransportRouteStopsControllerAddRouteStop201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2576,11 +2601,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportControllerDeleteVehicle200Response,
-              ),
-            ) as TransportControllerDeleteVehicle200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportControllerDeleteVehicle200Response,
+                  ),
+                )
+                as TransportControllerDeleteVehicle200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2697,11 +2723,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportRoutesControllerFindAllRoutes200Response,
-              ),
-            ) as TransportRoutesControllerFindAllRoutes200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportRoutesControllerFindAllRoutes200Response,
+                  ),
+                )
+                as TransportRoutesControllerFindAllRoutes200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2781,11 +2808,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportRoutesControllerFindRoute200Response,
-              ),
-            ) as TransportRoutesControllerFindRoute200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportRoutesControllerFindRoute200Response,
+                  ),
+                )
+                as TransportRoutesControllerFindRoute200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2883,11 +2911,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportCreationControllerCreateRoute201Response,
-              ),
-            ) as TransportCreationControllerCreateRoute201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportCreationControllerCreateRoute201Response,
+                  ),
+                )
+                as TransportCreationControllerCreateRoute201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2984,11 +3013,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportStudentAssignmentsControllerAssignStudent201Response,
-              ),
-            ) as TransportStudentAssignmentsControllerAssignStudent201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportStudentAssignmentsControllerAssignStudent201Response,
+                  ),
+                )
+                as TransportStudentAssignmentsControllerAssignStudent201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3073,11 +3103,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportStudentAssignmentsControllerEndTripAssignment200Response,
-              ),
-            ) as TransportStudentAssignmentsControllerEndTripAssignment200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportStudentAssignmentsControllerEndTripAssignment200Response,
+                  ),
+                )
+                as TransportStudentAssignmentsControllerEndTripAssignment200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3195,11 +3226,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportStudentAssignmentsControllerFindAssignments200Response,
-              ),
-            ) as TransportStudentAssignmentsControllerFindAssignments200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportStudentAssignmentsControllerFindAssignments200Response,
+                  ),
+                )
+                as TransportStudentAssignmentsControllerFindAssignments200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3274,11 +3306,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportStudentAssignmentsControllerGetStats200Response,
-              ),
-            ) as TransportStudentAssignmentsControllerGetStats200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportStudentAssignmentsControllerGetStats200Response,
+                  ),
+                )
+                as TransportStudentAssignmentsControllerGetStats200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3363,11 +3396,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportStudentAssignmentsControllerRemoveStudentAssignment200Response,
-              ),
-            ) as TransportStudentAssignmentsControllerRemoveStudentAssignment200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportStudentAssignmentsControllerRemoveStudentAssignment200Response,
+                  ),
+                )
+                as TransportStudentAssignmentsControllerRemoveStudentAssignment200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3474,11 +3508,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportTripsControllerAlight201Response,
-              ),
-            ) as TransportTripsControllerAlight201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportTripsControllerAlight201Response,
+                  ),
+                )
+                as TransportTripsControllerAlight201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3583,11 +3618,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportTripsControllerBoard201Response,
-              ),
-            ) as TransportTripsControllerBoard201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportTripsControllerBoard201Response,
+                  ),
+                )
+                as TransportTripsControllerBoard201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3678,11 +3714,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportTripsControllerCreate201Response,
-              ),
-            ) as TransportTripsControllerCreate201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportTripsControllerCreate201Response,
+                  ),
+                )
+                as TransportTripsControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3771,11 +3808,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportTripsControllerList200Response,
-              ),
-            ) as TransportTripsControllerList200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportTripsControllerList200Response,
+                  ),
+                )
+                as TransportTripsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3859,11 +3897,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportTripsControllerManifest200Response,
-              ),
-            ) as TransportTripsControllerManifest200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportTripsControllerManifest200Response,
+                  ),
+                )
+                as TransportTripsControllerManifest200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3982,11 +4021,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportTripsControllerResolveHandover201Response,
-              ),
-            ) as TransportTripsControllerResolveHandover201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportTripsControllerResolveHandover201Response,
+                  ),
+                )
+                as TransportTripsControllerResolveHandover201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -4075,11 +4115,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportTripsControllerList200Response,
-              ),
-            ) as TransportTripsControllerList200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportTripsControllerList200Response,
+                  ),
+                )
+                as TransportTripsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -4177,11 +4218,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportTripsControllerCreate201Response,
-              ),
-            ) as TransportTripsControllerCreate201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportTripsControllerCreate201Response,
+                  ),
+                )
+                as TransportTripsControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -4261,11 +4303,12 @@ class TransportApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TransportVehicleRecordsControllerRecords200Response,
-              ),
-            ) as TransportVehicleRecordsControllerRecords200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportVehicleRecordsControllerRecords200Response,
+                  ),
+                )
+                as TransportVehicleRecordsControllerRecords200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

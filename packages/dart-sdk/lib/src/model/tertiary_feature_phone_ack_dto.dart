@@ -93,17 +93,21 @@ class _$TertiaryFeaturePhoneAckDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'admitted':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.admitted = valueDes;
           break;
         case r'creates_presence':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.createsPresence = valueDes;
           break;
         default:

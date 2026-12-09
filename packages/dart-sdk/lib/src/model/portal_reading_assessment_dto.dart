@@ -107,24 +107,24 @@ class _$PortalReadingAssessmentDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'reading_level':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.readingLevel = valueDes;
           break;
         case r'fluency_wpm':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.fluencyWpm = valueDes;
           break;
         case r'accuracy_percent':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.accuracyPercent = valueDes;
           break;
         default:

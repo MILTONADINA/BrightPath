@@ -81,10 +81,12 @@ class _$WebCeremonyMfaFactorDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'factor_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.factorRef = valueDes;
           break;
         default:

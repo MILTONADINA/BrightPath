@@ -80,10 +80,14 @@ class _$BulkGradeEntryDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'grades':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(GradeEntryDto)]),
-          ) as BuiltList<GradeEntryDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(GradeEntryDto),
+                    ]),
+                  )
+                  as BuiltList<GradeEntryDto>;
           result.grades.replace(valueDes);
           break;
         default:

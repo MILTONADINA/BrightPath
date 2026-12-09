@@ -117,17 +117,21 @@ class _$UpdateInvoiceDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(UpdateInvoiceDtoStatusEnum),
-          ) as UpdateInvoiceDtoStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(UpdateInvoiceDtoStatusEnum),
+                  )
+                  as UpdateInvoiceDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'amount_paid':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.amountPaid = valueDes;
           break;
         case r'due_date':
@@ -138,10 +142,12 @@ class _$UpdateInvoiceDtoSerializer
           result.dueDate = valueDes;
           break;
         case r'notes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.notes = valueDes;
           break;
         default:

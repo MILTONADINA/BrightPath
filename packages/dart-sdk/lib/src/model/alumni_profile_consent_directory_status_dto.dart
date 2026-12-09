@@ -108,26 +108,29 @@ class _$AlumniProfileConsentDirectoryStatusDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AlumniProfileConsentDirectoryStatusDtoStateEnum,
-            ),
-          ) as AlumniProfileConsentDirectoryStatusDtoStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AlumniProfileConsentDirectoryStatusDtoStateEnum,
+                    ),
+                  )
+                  as AlumniProfileConsentDirectoryStatusDtoStateEnum;
           result.state = valueDes;
           break;
         case r'version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.version = valueDes;
           break;
         case r'discoverable':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.discoverable = valueDes;
           break;
         default:

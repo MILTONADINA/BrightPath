@@ -146,56 +146,64 @@ class _$LmsDiscussionTransitionViewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'transition_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.transitionId = valueDes;
           break;
         case r'operation':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              LmsDiscussionTransitionViewDtoOperationEnum,
-            ),
-          ) as LmsDiscussionTransitionViewDtoOperationEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      LmsDiscussionTransitionViewDtoOperationEnum,
+                    ),
+                  )
+                  as LmsDiscussionTransitionViewDtoOperationEnum;
           result.operation = valueDes;
           break;
         case r'object_kind':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              LmsDiscussionTransitionViewDtoObjectKindEnum,
-            ),
-          ) as LmsDiscussionTransitionViewDtoObjectKindEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      LmsDiscussionTransitionViewDtoObjectKindEnum,
+                    ),
+                  )
+                  as LmsDiscussionTransitionViewDtoObjectKindEnum;
           result.objectKind = valueDes;
           break;
         case r'object_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.objectId = valueDes;
           break;
         case r'base_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.baseVersion = valueDes;
           break;
         case r'result_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.resultVersion = valueDes;
           break;
         case r'recorded_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.recordedAt = valueDes;
           break;
         default:

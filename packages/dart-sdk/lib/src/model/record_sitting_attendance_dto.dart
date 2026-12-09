@@ -106,26 +106,32 @@ class _$RecordSittingAttendanceDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'registration_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.registrationId = valueDes;
           break;
         case r'attendance_status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              RecordSittingAttendanceDtoAttendanceStatusEnum,
-            ),
-          ) as RecordSittingAttendanceDtoAttendanceStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordSittingAttendanceDtoAttendanceStatusEnum,
+                    ),
+                  )
+                  as RecordSittingAttendanceDtoAttendanceStatusEnum;
           result.attendanceStatus = valueDes;
           break;
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         default:

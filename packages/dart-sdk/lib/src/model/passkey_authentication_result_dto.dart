@@ -107,26 +107,32 @@ class _$PasskeyAuthenticationResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'assertionVerified':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.assertionVerified = valueDes;
           break;
         case r'exchangeTokenHash':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.exchangeTokenHash = valueDes;
           break;
         case r'exchangeType':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              PasskeyAuthenticationResultDtoExchangeTypeEnum,
-            ),
-          ) as PasskeyAuthenticationResultDtoExchangeTypeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      PasskeyAuthenticationResultDtoExchangeTypeEnum,
+                    ),
+                  )
+                  as PasskeyAuthenticationResultDtoExchangeTypeEnum;
           result.exchangeType = valueDes;
           break;
         default:

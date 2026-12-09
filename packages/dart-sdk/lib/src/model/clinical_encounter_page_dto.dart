@@ -116,36 +116,41 @@ class _$ClinicalEncounterPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ClinicalEncounterDto),
-            ]),
-          ) as BuiltList<ClinicalEncounterDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(ClinicalEncounterDto),
+                    ]),
+                  )
+                  as BuiltList<ClinicalEncounterDto>;
           result.data.replace(valueDes);
           break;
         case r'next_cursor':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;
         case r'limit':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.limit = valueDes;
           break;
         case r'projection':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              ClinicalEncounterPageDtoProjectionEnum,
-            ),
-          ) as ClinicalEncounterPageDtoProjectionEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      ClinicalEncounterPageDtoProjectionEnum,
+                    ),
+                  )
+                  as ClinicalEncounterPageDtoProjectionEnum;
           result.projection = valueDes;
           break;
         default:

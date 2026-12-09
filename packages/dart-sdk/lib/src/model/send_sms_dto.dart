@@ -98,26 +98,32 @@ class _$SendSmsDtoSerializer implements PrimitiveSerializer<SendSmsDto> {
       final value = serializedList[i + 1];
       switch (key) {
         case r'recipients':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SmsRecipientDto),
-            ]),
-          ) as BuiltList<SmsRecipientDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(SmsRecipientDto),
+                    ]),
+                  )
+                  as BuiltList<SmsRecipientDto>;
           result.recipients.replace(valueDes);
           break;
         case r'message':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.message = valueDes;
           break;
         case r'senderId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.senderId = valueDes;
           break;
         default:

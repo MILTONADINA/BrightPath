@@ -104,11 +104,12 @@ class RecognitionApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecognitionAudienceControllerListStudentAwards200Response,
-              ),
-            ) as RecognitionAudienceControllerListStudentAwards200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecognitionAudienceControllerListStudentAwards200Response,
+                  ),
+                )
+                as RecognitionAudienceControllerListStudentAwards200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -214,11 +215,12 @@ class RecognitionApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecognitionControllerPublishAward201Response,
-              ),
-            ) as RecognitionControllerPublishAward201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecognitionControllerPublishAward201Response,
+                  ),
+                )
+                as RecognitionControllerPublishAward201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -312,11 +314,12 @@ class RecognitionApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecognitionControllerPublishAward201Response,
-              ),
-            ) as RecognitionControllerPublishAward201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecognitionControllerPublishAward201Response,
+                  ),
+                )
+                as RecognitionControllerPublishAward201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -410,11 +413,12 @@ class RecognitionApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecognitionDefinitionsControllerCreateDefinition201Response,
-              ),
-            ) as RecognitionDefinitionsControllerCreateDefinition201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecognitionDefinitionsControllerCreateDefinition201Response,
+                  ),
+                )
+                as RecognitionDefinitionsControllerCreateDefinition201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

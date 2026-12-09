@@ -127,39 +127,50 @@ class _$StaffPayrollSourceChangeResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'changed':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.changed = valueDes;
           break;
         case r'change':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(StaffPayrollSourceChangeDiffDto),
-          ) as StaffPayrollSourceChangeDiffDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      StaffPayrollSourceChangeDiffDto,
+                    ),
+                  )
+                  as StaffPayrollSourceChangeDiffDto;
           result.change.replace(valueDes);
           break;
         case r'invalidatedApprovals':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.invalidatedApprovals = valueDes;
           break;
         case r'supersededRunId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.supersededRunId = valueDes;
           break;
         case r'run':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(StaffPayrollRunSummaryDto),
-          ) as StaffPayrollRunSummaryDto?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      StaffPayrollRunSummaryDto,
+                    ),
+                  )
+                  as StaffPayrollRunSummaryDto?;
           if (valueDes == null) continue;
           result.run.replace(valueDes);
           break;

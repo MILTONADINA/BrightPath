@@ -87,12 +87,14 @@ class _$ReviewParticipationContestDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'outcome':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              ReviewParticipationContestDtoOutcomeEnum,
-            ),
-          ) as ReviewParticipationContestDtoOutcomeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      ReviewParticipationContestDtoOutcomeEnum,
+                    ),
+                  )
+                  as ReviewParticipationContestDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
         default:

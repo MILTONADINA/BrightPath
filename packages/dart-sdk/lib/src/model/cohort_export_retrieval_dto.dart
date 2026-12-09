@@ -169,77 +169,98 @@ class _$CohortExportRetrievalDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'retrieval_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.retrievalId = valueDes;
           break;
         case r'grant_kind':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              CohortExportRetrievalDtoGrantKindEnum,
-            ),
-          ) as CohortExportRetrievalDtoGrantKindEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CohortExportRetrievalDtoGrantKindEnum,
+                    ),
+                  )
+                  as CohortExportRetrievalDtoGrantKindEnum;
           result.grantKind = valueDes;
           break;
         case r'purpose':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(CohortExportRetrievalDtoPurposeEnum),
-          ) as CohortExportRetrievalDtoPurposeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CohortExportRetrievalDtoPurposeEnum,
+                    ),
+                  )
+                  as CohortExportRetrievalDtoPurposeEnum;
           result.purpose = valueDes;
           break;
         case r'expires_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.expiresAt = valueDes;
           break;
         case r'cutoff_boundary':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              CohortExportRetrievalDtoCutoffBoundaryEnum,
-            ),
-          ) as CohortExportRetrievalDtoCutoffBoundaryEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CohortExportRetrievalDtoCutoffBoundaryEnum,
+                    ),
+                  )
+                  as CohortExportRetrievalDtoCutoffBoundaryEnum;
           result.cutoffBoundary = valueDes;
           break;
         case r'artifact_digest':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.artifactDigest = valueDes;
           break;
         case r'chunk_bytes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.chunkBytes = valueDes;
           break;
         case r'irreversibility_notice_key':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.irreversibilityNoticeKey = valueDes;
           break;
         case r'irreversibility_notice':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.irreversibilityNotice = valueDes;
           break;
         case r'delivery_notice':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(CohortExportDeliveryNoticeDto),
-          ) as CohortExportDeliveryNoticeDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CohortExportDeliveryNoticeDto,
+                    ),
+                  )
+                  as CohortExportDeliveryNoticeDto;
           result.deliveryNotice.replace(valueDes);
           break;
         default:

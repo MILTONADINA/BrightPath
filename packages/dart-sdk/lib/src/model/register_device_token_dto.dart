@@ -94,17 +94,23 @@ class _$RegisterDeviceTokenDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'token':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.token = valueDes;
           break;
         case r'platform':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(RegisterDeviceTokenDtoPlatformEnum),
-          ) as RegisterDeviceTokenDtoPlatformEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RegisterDeviceTokenDtoPlatformEnum,
+                    ),
+                  )
+                  as RegisterDeviceTokenDtoPlatformEnum;
           result.platform = valueDes;
           break;
         default:

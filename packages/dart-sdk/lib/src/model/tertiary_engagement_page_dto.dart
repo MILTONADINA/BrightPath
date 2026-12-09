@@ -117,33 +117,41 @@ class _$TertiaryEngagementPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'model':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(JsonObject),
-          ) as JsonObject;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(JsonObject),
+                  )
+                  as JsonObject;
           result.model = valueDes;
           break;
         case r'data':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryEngagementItemDto),
-            ]),
-          ) as BuiltList<TertiaryEngagementItemDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(TertiaryEngagementItemDto),
+                    ]),
+                  )
+                  as BuiltList<TertiaryEngagementItemDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(TertiaryPageMetaDto),
-          ) as TertiaryPageMetaDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(TertiaryPageMetaDto),
+                  )
+                  as TertiaryPageMetaDto;
           result.meta.replace(valueDes);
           break;
         case r'decides_academic_consequence':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.decidesAcademicConsequence = valueDes;
           break;
         default:

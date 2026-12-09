@@ -145,55 +145,62 @@ class _$PrivacyAnonymizedReportDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'label':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(PrivacyAnonymizedReportDtoLabelEnum),
-          ) as PrivacyAnonymizedReportDtoLabelEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      PrivacyAnonymizedReportDtoLabelEnum,
+                    ),
+                  )
+                  as PrivacyAnonymizedReportDtoLabelEnum;
           result.label = valueDes;
           break;
         case r'projectionId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.projectionId = valueDes;
           break;
         case r'analysisVersion':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.analysisVersion = valueDes;
           break;
         case r'minimumCohort':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.minimumCohort = valueDes;
           break;
         case r'cohortSize':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.cohortSize = valueDes;
           break;
         case r'denominator':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(num),
-          ) as num?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(num),
+                  )
+                  as num?;
           if (valueDes == null) continue;
           result.denominator = valueDes;
           break;
         case r'cells':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(PrivacyAnonymizedReportCellDto),
-            ]),
-          ) as BuiltList<PrivacyAnonymizedReportCellDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(PrivacyAnonymizedReportCellDto),
+                    ]),
+                  )
+                  as BuiltList<PrivacyAnonymizedReportCellDto>;
           result.cells.replace(valueDes);
           break;
         default:

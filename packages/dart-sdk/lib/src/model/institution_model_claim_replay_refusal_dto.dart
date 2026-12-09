@@ -110,28 +110,34 @@ class _$InstitutionModelClaimReplayRefusalDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'claim_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.claimId = valueDes;
           break;
         case r'refusal':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              InstitutionModelClaimReplayRefusalDtoRefusalEnum,
-            ),
-          ) as InstitutionModelClaimReplayRefusalDtoRefusalEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      InstitutionModelClaimReplayRefusalDtoRefusalEnum,
+                    ),
+                  )
+                  as InstitutionModelClaimReplayRefusalDtoRefusalEnum;
           result.refusal = valueDes;
           break;
         case r'source_class':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              InstitutionModelClaimReplayRefusalDtoSourceClassEnum,
-            ),
-          ) as InstitutionModelClaimReplayRefusalDtoSourceClassEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      InstitutionModelClaimReplayRefusalDtoSourceClassEnum,
+                    ),
+                  )
+                  as InstitutionModelClaimReplayRefusalDtoSourceClassEnum;
           result.sourceClass = valueDes;
           break;
         default:

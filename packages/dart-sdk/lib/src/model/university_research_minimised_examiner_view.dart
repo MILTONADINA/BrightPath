@@ -99,19 +99,23 @@ class _$UniversityResearchMinimisedExaminerViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'examinerRef':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.examinerRef = valueDes;
           break;
         case r'purpose':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              UniversityResearchMinimisedExaminerViewPurposeEnum,
-            ),
-          ) as UniversityResearchMinimisedExaminerViewPurposeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      UniversityResearchMinimisedExaminerViewPurposeEnum,
+                    ),
+                  )
+                  as UniversityResearchMinimisedExaminerViewPurposeEnum;
           result.purpose = valueDes;
           break;
         default:

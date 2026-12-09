@@ -92,17 +92,21 @@ class _$ProcessGatePassDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(ProcessGatePassDtoStatusEnum),
-          ) as ProcessGatePassDtoStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(ProcessGatePassDtoStatusEnum),
+                  )
+                  as ProcessGatePassDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'security_notes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.securityNotes = valueDes;
           break;
         default:

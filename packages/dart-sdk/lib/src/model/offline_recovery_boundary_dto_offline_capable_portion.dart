@@ -83,10 +83,9 @@ class _$OfflineRecoveryBoundaryDtoOfflineCapablePortionSerializer
       FullType(BuiltList, [FullType(String)]),
     ]);
     oneOfDataSrc = serialized;
-    result.oneOf = serializers.deserialize(
-      oneOfDataSrc,
-      specifiedType: targetType,
-    ) as OneOf;
+    result.oneOf =
+        serializers.deserialize(oneOfDataSrc, specifiedType: targetType)
+            as OneOf;
     return result.build();
   }
 }

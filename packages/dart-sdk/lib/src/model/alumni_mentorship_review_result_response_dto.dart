@@ -100,19 +100,25 @@ class _$AlumniMentorshipReviewResultResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'review':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(AlumniMentorshipReviewRowResponseDto),
-          ) as AlumniMentorshipReviewRowResponseDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AlumniMentorshipReviewRowResponseDto,
+                    ),
+                  )
+                  as AlumniMentorshipReviewRowResponseDto;
           result.review.replace(valueDes);
           break;
         case r'relationship':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              AlumniMentorshipRelationshipRowResponseDto,
-            ),
-          ) as AlumniMentorshipRelationshipRowResponseDto?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      AlumniMentorshipRelationshipRowResponseDto,
+                    ),
+                  )
+                  as AlumniMentorshipRelationshipRowResponseDto?;
           if (valueDes == null) continue;
           result.relationship.replace(valueDes);
           break;

@@ -118,33 +118,40 @@ class _$FullPlatformCoverageFamilyResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'familyId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.familyId = valueDes;
           break;
         case r'state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              FullPlatformCoverageFamilyResponseDtoStateEnum,
-            ),
-          ) as FullPlatformCoverageFamilyResponseDtoStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      FullPlatformCoverageFamilyResponseDtoStateEnum,
+                    ),
+                  )
+                  as FullPlatformCoverageFamilyResponseDtoStateEnum;
           result.state = valueDes;
           break;
         case r'outstandingOutcome':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.outstandingOutcome = valueDes;
           break;
         case r'evidenceRefs':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.evidenceRefs.replace(valueDes);
           break;
         default:

@@ -83,10 +83,14 @@ class _$PublishAssessmentsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'assessmentIds':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.assessmentIds.replace(valueDes);
           break;
         default:

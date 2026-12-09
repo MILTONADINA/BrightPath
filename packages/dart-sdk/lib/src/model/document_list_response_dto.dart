@@ -93,19 +93,23 @@ class _$DocumentListResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'items':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(DocumentResponseDto),
-            ]),
-          ) as BuiltList<DocumentResponseDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(DocumentResponseDto),
+                    ]),
+                  )
+                  as BuiltList<DocumentResponseDto>;
           result.items.replace(valueDes);
           break;
         case r'pageInfo':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DocumentPageInfoDto),
-          ) as DocumentPageInfoDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DocumentPageInfoDto),
+                  )
+                  as DocumentPageInfoDto;
           result.pageInfo.replace(valueDes);
           break;
         default:

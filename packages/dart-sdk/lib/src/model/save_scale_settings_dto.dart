@@ -83,12 +83,14 @@ class _$SaveScaleSettingsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'settings':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(GradeScaleItemDto),
-            ]),
-          ) as BuiltList<GradeScaleItemDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(GradeScaleItemDto),
+                    ]),
+                  )
+                  as BuiltList<GradeScaleItemDto>;
           result.settings.replace(valueDes);
           break;
         default:

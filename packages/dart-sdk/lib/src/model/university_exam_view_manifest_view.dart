@@ -162,67 +162,85 @@ class _$UniversityExamViewManifestViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'principal_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.principalId = valueDes;
           break;
         case r'tenant_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.tenantId = valueDes;
           break;
         case r'school_scope':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              UniversityExamViewManifestViewSchoolScopeEnum,
-            ),
-          ) as UniversityExamViewManifestViewSchoolScopeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      UniversityExamViewManifestViewSchoolScopeEnum,
+                    ),
+                  )
+                  as UniversityExamViewManifestViewSchoolScopeEnum;
           result.schoolScope = valueDes;
           break;
         case r'issued_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.issuedAt = valueDes;
           break;
         case r'views':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(UniversityExamViewManifestEntryView),
-            ]),
-          ) as BuiltList<UniversityExamViewManifestEntryView>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(UniversityExamViewManifestEntryView),
+                    ]),
+                  )
+                  as BuiltList<UniversityExamViewManifestEntryView>;
           result.views.replace(valueDes);
           break;
         case r'connected_only':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.connectedOnly.replace(valueDes);
           break;
         case r'purge_on':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(UniversityExamViewManifestViewPurgeOnEnum),
-            ]),
-          ) as BuiltList<UniversityExamViewManifestViewPurgeOnEnum>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(UniversityExamViewManifestViewPurgeOnEnum),
+                    ]),
+                  )
+                  as BuiltList<UniversityExamViewManifestViewPurgeOnEnum>;
           result.purgeOn.replace(valueDes);
           break;
         case r'uncached_first_load_offline':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              UniversityExamViewManifestViewUncachedFirstLoadOfflineEnum,
-            ),
-          ) as UniversityExamViewManifestViewUncachedFirstLoadOfflineEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      UniversityExamViewManifestViewUncachedFirstLoadOfflineEnum,
+                    ),
+                  )
+                  as UniversityExamViewManifestViewUncachedFirstLoadOfflineEnum;
           result.uncachedFirstLoadOffline = valueDes;
           break;
         default:

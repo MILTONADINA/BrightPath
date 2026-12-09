@@ -113,19 +113,23 @@ class _$ProviderDataExchangeImportControllerImportResults422ResponseSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'success':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.success = valueDes;
           break;
         case r'error':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              ProviderDataExchangeImportControllerImportResults422ResponseError,
-            ),
-          ) as ProviderDataExchangeImportControllerImportResults422ResponseError;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      ProviderDataExchangeImportControllerImportResults422ResponseError,
+                    ),
+                  )
+                  as ProviderDataExchangeImportControllerImportResults422ResponseError;
           result.error.replace(valueDes);
           break;
         default:

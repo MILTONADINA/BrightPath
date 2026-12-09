@@ -95,17 +95,23 @@ class _$UniversityExamRegistrationReportRowSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.status = valueDes;
           break;
         case r'count':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(UniversityExamSuppressibleCellView),
-          ) as UniversityExamSuppressibleCellView;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      UniversityExamSuppressibleCellView,
+                    ),
+                  )
+                  as UniversityExamSuppressibleCellView;
           result.count.replace(valueDes);
           break;
         default:

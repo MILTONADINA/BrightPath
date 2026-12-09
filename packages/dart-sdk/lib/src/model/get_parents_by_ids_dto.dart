@@ -79,10 +79,14 @@ class _$GetParentsByIdsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'ids':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.ids.replace(valueDes);
           break;
         default:

@@ -121,33 +121,41 @@ class _$EnrolmentExitCorrectionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'effective_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.effectiveAt = valueDes;
           break;
         case r'reason_code':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              EnrolmentExitCorrectionDtoReasonCodeEnum,
-            ),
-          ) as EnrolmentExitCorrectionDtoReasonCodeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      EnrolmentExitCorrectionDtoReasonCodeEnum,
+                    ),
+                  )
+                  as EnrolmentExitCorrectionDtoReasonCodeEnum;
           result.reasonCode = valueDes;
           break;
         case r'reason_text':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.reasonText = valueDes;
           break;
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         default:

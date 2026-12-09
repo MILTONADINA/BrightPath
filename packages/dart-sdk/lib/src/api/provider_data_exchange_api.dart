@@ -106,11 +106,12 @@ class ProviderDataExchangeApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ProviderDataExchangeControllerCreateExportSnapshot201Response,
-              ),
-            ) as ProviderDataExchangeControllerCreateExportSnapshot201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ProviderDataExchangeControllerCreateExportSnapshot201Response,
+                  ),
+                )
+                as ProviderDataExchangeControllerCreateExportSnapshot201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -192,11 +193,12 @@ class ProviderDataExchangeApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ProviderDataExchangeControllerSubmit201Response,
-              ),
-            ) as ProviderDataExchangeControllerSubmit201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ProviderDataExchangeControllerSubmit201Response,
+                  ),
+                )
+                as ProviderDataExchangeControllerSubmit201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -298,11 +300,12 @@ class ProviderDataExchangeApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ProviderDataExchangeControllerRecordReceipt201Response,
-              ),
-            ) as ProviderDataExchangeControllerRecordReceipt201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ProviderDataExchangeControllerRecordReceipt201Response,
+                  ),
+                )
+                as ProviderDataExchangeControllerRecordReceipt201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -397,11 +400,12 @@ class ProviderDataExchangeApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ProviderDataExchangeControllerRegisterRecipient201Response,
-              ),
-            ) as ProviderDataExchangeControllerRegisterRecipient201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ProviderDataExchangeControllerRegisterRecipient201Response,
+                  ),
+                )
+                as ProviderDataExchangeControllerRegisterRecipient201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -495,11 +499,12 @@ class ProviderDataExchangeApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ProviderDataExchangeControllerSubmit201Response,
-              ),
-            ) as ProviderDataExchangeControllerSubmit201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ProviderDataExchangeControllerSubmit201Response,
+                  ),
+                )
+                as ProviderDataExchangeControllerSubmit201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -663,11 +668,12 @@ class ProviderDataExchangeApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ProviderDataExchangeListControllerExportSnapshots200Response,
-              ),
-            ) as ProviderDataExchangeListControllerExportSnapshots200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ProviderDataExchangeListControllerExportSnapshots200Response,
+                  ),
+                )
+                as ProviderDataExchangeListControllerExportSnapshots200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -762,11 +768,12 @@ class ProviderDataExchangeApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ProviderDataExchangeListControllerRecipients200Response,
-              ),
-            ) as ProviderDataExchangeListControllerRecipients200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ProviderDataExchangeListControllerRecipients200Response,
+                  ),
+                )
+                as ProviderDataExchangeListControllerRecipients200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -859,11 +866,12 @@ class ProviderDataExchangeApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ProviderDataExchangeListControllerSubmissions200Response,
-              ),
-            ) as ProviderDataExchangeListControllerSubmissions200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ProviderDataExchangeListControllerSubmissions200Response,
+                  ),
+                )
+                as ProviderDataExchangeListControllerSubmissions200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

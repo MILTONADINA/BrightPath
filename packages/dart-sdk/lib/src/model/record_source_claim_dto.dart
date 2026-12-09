@@ -144,54 +144,72 @@ class _$RecordSourceClaimDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'organization_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.organizationId = valueDes;
           break;
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'claim_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.claimId = valueDes;
           break;
         case r'source_class':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(RecordSourceClaimDtoSourceClassEnum),
-          ) as RecordSourceClaimDtoSourceClassEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordSourceClaimDtoSourceClassEnum,
+                    ),
+                  )
+                  as RecordSourceClaimDtoSourceClassEnum;
           result.sourceClass = valueDes;
           break;
         case r'source_trace':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.sourceTrace.replace(valueDes);
           break;
         case r'requested_status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              RecordSourceClaimDtoRequestedStatusEnum,
-            ),
-          ) as RecordSourceClaimDtoRequestedStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      RecordSourceClaimDtoRequestedStatusEnum,
+                    ),
+                  )
+                  as RecordSourceClaimDtoRequestedStatusEnum;
           result.requestedStatus = valueDes;
           break;
         case r'matrix_evidence_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.matrixEvidenceRef = valueDes;
           break;
         default:

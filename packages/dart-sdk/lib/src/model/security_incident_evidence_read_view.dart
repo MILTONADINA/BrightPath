@@ -124,38 +124,46 @@ class _$SecurityIncidentEvidenceReadViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'incident':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(SecurityIncidentSummaryView),
-          ) as SecurityIncidentSummaryView;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(SecurityIncidentSummaryView),
+                  )
+                  as SecurityIncidentSummaryView;
           result.incident.replace(valueDes);
           break;
         case r'reader_role':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              SecurityIncidentEvidenceReadViewReaderRoleEnum,
-            ),
-          ) as SecurityIncidentEvidenceReadViewReaderRoleEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      SecurityIncidentEvidenceReadViewReaderRoleEnum,
+                    ),
+                  )
+                  as SecurityIncidentEvidenceReadViewReaderRoleEnum;
           result.readerRole = valueDes;
           break;
         case r'current':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              SecurityIncidentEvidenceVersionView,
-            ),
-          ) as SecurityIncidentEvidenceVersionView?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      SecurityIncidentEvidenceVersionView,
+                    ),
+                  )
+                  as SecurityIncidentEvidenceVersionView?;
           if (valueDes == null) continue;
           result.current.replace(valueDes);
           break;
         case r'versions':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(SecurityIncidentEvidenceVersionView),
-            ]),
-          ) as BuiltList<SecurityIncidentEvidenceVersionView>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(SecurityIncidentEvidenceVersionView),
+                    ]),
+                  )
+                  as BuiltList<SecurityIncidentEvidenceVersionView>;
           result.versions.replace(valueDes);
           break;
         default:

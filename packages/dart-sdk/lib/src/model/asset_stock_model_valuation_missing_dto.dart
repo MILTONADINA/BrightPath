@@ -119,35 +119,43 @@ class _$AssetStockModelValuationMissingDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AssetStockModelValuationMissingDtoStatusEnum,
-            ),
-          ) as AssetStockModelValuationMissingDtoStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AssetStockModelValuationMissingDtoStatusEnum,
+                    ),
+                  )
+                  as AssetStockModelValuationMissingDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'reason':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AssetStockModelValuationMissingDtoReasonEnum,
-            ),
-          ) as AssetStockModelValuationMissingDtoReasonEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AssetStockModelValuationMissingDtoReasonEnum,
+                    ),
+                  )
+                  as AssetStockModelValuationMissingDtoReasonEnum;
           result.reason = valueDes;
           break;
         case r'asset_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.assetId = valueDes;
           break;
         case r'as_of':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.asOf = valueDes;
           break;
         default:

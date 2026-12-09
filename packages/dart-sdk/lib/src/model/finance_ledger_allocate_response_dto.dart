@@ -109,26 +109,34 @@ class _$FinanceLedgerAllocateResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'allocations':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(FinanceLedgerAllocationResponseDto),
-            ]),
-          ) as BuiltList<FinanceLedgerAllocationResponseDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(FinanceLedgerAllocationResponseDto),
+                    ]),
+                  )
+                  as BuiltList<FinanceLedgerAllocationResponseDto>;
           result.allocations.replace(valueDes);
           break;
         case r'settlement':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(FinanceLedgerSettlementSummaryDto),
-          ) as FinanceLedgerSettlementSummaryDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      FinanceLedgerSettlementSummaryDto,
+                    ),
+                  )
+                  as FinanceLedgerSettlementSummaryDto;
           result.settlement.replace(valueDes);
           break;
         case r'replayed':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.replayed = valueDes;
           break;
         default:

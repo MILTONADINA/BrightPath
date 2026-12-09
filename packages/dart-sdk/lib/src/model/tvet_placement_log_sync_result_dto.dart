@@ -144,51 +144,62 @@ class _$TvetPlacementLogSyncResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'outcome':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              TvetPlacementLogSyncResultDtoOutcomeEnum,
-            ),
-          ) as TvetPlacementLogSyncResultDtoOutcomeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TvetPlacementLogSyncResultDtoOutcomeEnum,
+                    ),
+                  )
+                  as TvetPlacementLogSyncResultDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
         case r'sync':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(TvetPlacementLogSyncRecordDto),
-          ) as TvetPlacementLogSyncRecordDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TvetPlacementLogSyncRecordDto,
+                    ),
+                  )
+                  as TvetPlacementLogSyncRecordDto;
           result.sync_.replace(valueDes);
           break;
         case r'current_entry_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.currentEntryVersion = valueDes;
           break;
         case r'superseded':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.superseded = valueDes;
           break;
         case r'claim_status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              TvetPlacementLogSyncResultDtoClaimStatusEnum,
-            ),
-          ) as TvetPlacementLogSyncResultDtoClaimStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TvetPlacementLogSyncResultDtoClaimStatusEnum,
+                    ),
+                  )
+                  as TvetPlacementLogSyncResultDtoClaimStatusEnum;
           result.claimStatus = valueDes;
           break;
         case r'verification':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              TvetPlacementLogSyncResultDtoVerificationEnum,
-            ),
-          ) as TvetPlacementLogSyncResultDtoVerificationEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TvetPlacementLogSyncResultDtoVerificationEnum,
+                    ),
+                  )
+                  as TvetPlacementLogSyncResultDtoVerificationEnum;
           result.verification = valueDes;
           break;
         default:

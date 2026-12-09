@@ -111,29 +111,35 @@ class _$ResearchCapstoneActivityDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'allowed':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.allowed = valueDes;
           break;
         case r'code':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              ResearchCapstoneActivityDtoCodeEnum,
-            ),
-          ) as ResearchCapstoneActivityDtoCodeEnum?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      ResearchCapstoneActivityDtoCodeEnum,
+                    ),
+                  )
+                  as ResearchCapstoneActivityDtoCodeEnum?;
           if (valueDes == null) continue;
           result.code = valueDes;
           break;
         case r'missing':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ResearchCapstoneActivityDtoMissingEnum),
-            ]),
-          ) as BuiltList<ResearchCapstoneActivityDtoMissingEnum>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(ResearchCapstoneActivityDtoMissingEnum),
+                    ]),
+                  )
+                  as BuiltList<ResearchCapstoneActivityDtoMissingEnum>;
           result.missing.replace(valueDes);
           break;
         default:

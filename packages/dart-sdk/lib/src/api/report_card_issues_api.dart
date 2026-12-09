@@ -78,11 +78,12 @@ class ReportCardIssuesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecordBoundariesReportCardIssuesControllerIssue201Response,
-              ),
-            ) as RecordBoundariesReportCardIssuesControllerIssue201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecordBoundariesReportCardIssuesControllerIssue201Response,
+                  ),
+                )
+                as RecordBoundariesReportCardIssuesControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -177,11 +178,12 @@ class ReportCardIssuesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecordBoundariesReportCardIssuesControllerIssue201Response,
-              ),
-            ) as RecordBoundariesReportCardIssuesControllerIssue201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecordBoundariesReportCardIssuesControllerIssue201Response,
+                  ),
+                )
+                as RecordBoundariesReportCardIssuesControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -289,11 +291,12 @@ class ReportCardIssuesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecordBoundariesReportCardIssuesControllerList200Response,
-              ),
-            ) as RecordBoundariesReportCardIssuesControllerList200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecordBoundariesReportCardIssuesControllerList200Response,
+                  ),
+                )
+                as RecordBoundariesReportCardIssuesControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -395,11 +398,12 @@ class ReportCardIssuesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                RecordBoundariesReportCardIssuesControllerIssue201Response,
-              ),
-            ) as RecordBoundariesReportCardIssuesControllerIssue201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    RecordBoundariesReportCardIssuesControllerIssue201Response,
+                  ),
+                )
+                as RecordBoundariesReportCardIssuesControllerIssue201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

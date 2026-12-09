@@ -93,17 +93,23 @@ class _$TranscriptLabelResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'course_code':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.courseCode = valueDes;
           break;
         case r'state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(TranscriptLabelResultDtoStateEnum),
-          ) as TranscriptLabelResultDtoStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TranscriptLabelResultDtoStateEnum,
+                    ),
+                  )
+                  as TranscriptLabelResultDtoStateEnum;
           result.state = valueDes;
           break;
         default:

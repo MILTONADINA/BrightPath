@@ -104,24 +104,24 @@ class _$UpdateCalendarSettingsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'weekend_days':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(num)]),
-          ) as BuiltList<num>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [FullType(num)]),
+                  )
+                  as BuiltList<num>;
           result.weekendDays.replace(valueDes);
           break;
         case r'work_week_start':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.workWeekStart = valueDes;
           break;
         case r'academic_year_start_month':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.academicYearStartMonth = valueDes;
           break;
         default:

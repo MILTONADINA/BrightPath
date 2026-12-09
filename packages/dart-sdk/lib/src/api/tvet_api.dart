@@ -1309,11 +1309,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetCompetencyAttemptsControllerApproveAccommodation201Response,
-              ),
-            ) as TvetCompetencyAttemptsControllerApproveAccommodation201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetCompetencyAttemptsControllerApproveAccommodation201Response,
+                  ),
+                )
+                as TvetCompetencyAttemptsControllerApproveAccommodation201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1433,11 +1434,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetCompetencyAttemptsControllerOpenAttempt201Response,
-              ),
-            ) as TvetCompetencyAttemptsControllerOpenAttempt201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetCompetencyAttemptsControllerOpenAttempt201Response,
+                  ),
+                )
+                as TvetCompetencyAttemptsControllerOpenAttempt201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1542,11 +1544,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetCompetencyAttemptsControllerRecordOutcome201Response,
-              ),
-            ) as TvetCompetencyAttemptsControllerRecordOutcome201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetCompetencyAttemptsControllerRecordOutcome201Response,
+                  ),
+                )
+                as TvetCompetencyAttemptsControllerRecordOutcome201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1652,11 +1655,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetCompetencyAwardsControllerDecide201Response,
-              ),
-            ) as TvetCompetencyAwardsControllerDecide201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetCompetencyAwardsControllerDecide201Response,
+                  ),
+                )
+                as TvetCompetencyAwardsControllerDecide201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1771,11 +1775,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetCompetencyAwardsControllerGetEligibility200Response,
-              ),
-            ) as TvetCompetencyAwardsControllerGetEligibility200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetCompetencyAwardsControllerGetEligibility200Response,
+                  ),
+                )
+                as TvetCompetencyAwardsControllerGetEligibility200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1890,11 +1895,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetCompetencyAwardsControllerGetProgress200Response,
-              ),
-            ) as TvetCompetencyAwardsControllerGetProgress200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetCompetencyAwardsControllerGetProgress200Response,
+                  ),
+                )
+                as TvetCompetencyAwardsControllerGetProgress200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2001,11 +2007,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetCompetencyProgrammesControllerCreateReference201Response,
-              ),
-            ) as TvetCompetencyProgrammesControllerCreateReference201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetCompetencyProgrammesControllerCreateReference201Response,
+                  ),
+                )
+                as TvetCompetencyProgrammesControllerCreateReference201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2114,11 +2121,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetCompetencyUnitsControllerCreateVersion201Response,
-              ),
-            ) as TvetCompetencyUnitsControllerCreateVersion201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetCompetencyUnitsControllerCreateVersion201Response,
+                  ),
+                )
+                as TvetCompetencyUnitsControllerCreateVersion201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2226,11 +2234,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetCompetencyUnitsControllerListUnitVersions200Response,
-              ),
-            ) as TvetCompetencyUnitsControllerListUnitVersions200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetCompetencyUnitsControllerListUnitVersions200Response,
+                  ),
+                )
+                as TvetCompetencyUnitsControllerListUnitVersions200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -2326,11 +2335,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetCompetencyUnitsControllerListUnitVersions200Response,
-              ),
-            ) as TvetCompetencyUnitsControllerListUnitVersions200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetCompetencyUnitsControllerListUnitVersions200Response,
+                  ),
+                )
+                as TvetCompetencyUnitsControllerListUnitVersions200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -3570,11 +3580,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetLogbookAttestControllerAttestEntry201Response,
-              ),
-            ) as TvetLogbookAttestControllerAttestEntry201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetLogbookAttestControllerAttestEntry201Response,
+                  ),
+                )
+                as TvetLogbookAttestControllerAttestEntry201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -4179,11 +4190,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetLogbookEvidenceControllerAttachEvidence201Response,
-              ),
-            ) as TvetLogbookEvidenceControllerAttachEvidence201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetLogbookEvidenceControllerAttachEvidence201Response,
+                  ),
+                )
+                as TvetLogbookEvidenceControllerAttachEvidence201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -4284,11 +4296,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetLogbookEvidenceControllerCorrectEntry201Response,
-              ),
-            ) as TvetLogbookEvidenceControllerCorrectEntry201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetLogbookEvidenceControllerCorrectEntry201Response,
+                  ),
+                )
+                as TvetLogbookEvidenceControllerCorrectEntry201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -4389,11 +4402,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetLogbookSyncControllerDeviceAcks200Response,
-              ),
-            ) as TvetLogbookSyncControllerDeviceAcks200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetLogbookSyncControllerDeviceAcks200Response,
+                  ),
+                )
+                as TvetLogbookSyncControllerDeviceAcks200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -4499,11 +4513,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetLogbookSyncControllerSync200Response,
-              ),
-            ) as TvetLogbookSyncControllerSync200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetLogbookSyncControllerSync200Response,
+                  ),
+                )
+                as TvetLogbookSyncControllerSync200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -4604,11 +4619,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetPlacementAssessmentControllerRecord201Response,
-              ),
-            ) as TvetPlacementAssessmentControllerRecord201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetPlacementAssessmentControllerRecord201Response,
+                  ),
+                )
+                as TvetPlacementAssessmentControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -4655,17 +4671,18 @@ class TVETApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/api/v1/tvet/programs/{programId}/placement-assessment-schemas/current'
-        .replaceAll(
-          '{'
-          r'programId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            programId,
-            const FullType(String),
-          ).toString(),
-        );
+    final _path =
+        r'/api/v1/tvet/programs/{programId}/placement-assessment-schemas/current'
+            .replaceAll(
+              '{'
+              r'programId'
+              '}',
+              encodeQueryParameter(
+                _serializers,
+                programId,
+                const FullType(String),
+              ).toString(),
+            );
     final _options = Options(
       method: r'GET',
       headers: <String, dynamic>{...?headers},
@@ -4693,11 +4710,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetPlacementAssessmentSchemaControllerCurrent200Response,
-              ),
-            ) as TvetPlacementAssessmentSchemaControllerCurrent200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetPlacementAssessmentSchemaControllerCurrent200Response,
+                  ),
+                )
+                as TvetPlacementAssessmentSchemaControllerCurrent200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -4804,11 +4822,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetPlacementAssessmentSchemaControllerPublish201Response,
-              ),
-            ) as TvetPlacementAssessmentSchemaControllerPublish201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetPlacementAssessmentSchemaControllerPublish201Response,
+                  ),
+                )
+                as TvetPlacementAssessmentSchemaControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -4896,11 +4915,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetPlacementAssessmentSchemaControllerRequirements200Response,
-              ),
-            ) as TvetPlacementAssessmentSchemaControllerRequirements200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetPlacementAssessmentSchemaControllerRequirements200Response,
+                  ),
+                )
+                as TvetPlacementAssessmentSchemaControllerRequirements200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -4975,11 +4995,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetPlacementCaseControllerCatalogue200Response,
-              ),
-            ) as TvetPlacementCaseControllerCatalogue200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetPlacementCaseControllerCatalogue200Response,
+                  ),
+                )
+                as TvetPlacementCaseControllerCatalogue200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -5079,11 +5100,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetPlacementCaseControllerList200Response,
-              ),
-            ) as TvetPlacementCaseControllerList200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetPlacementCaseControllerList200Response,
+                  ),
+                )
+                as TvetPlacementCaseControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -5184,11 +5206,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetPlacementCaseControllerOpen201Response,
-              ),
-            ) as TvetPlacementCaseControllerOpen201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetPlacementCaseControllerOpen201Response,
+                  ),
+                )
+                as TvetPlacementCaseControllerOpen201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -5272,11 +5295,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetPlacementCaseControllerOpen201Response,
-              ),
-            ) as TvetPlacementCaseControllerOpen201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetPlacementCaseControllerOpen201Response,
+                  ),
+                )
+                as TvetPlacementCaseControllerOpen201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -5381,11 +5405,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetPlacementCaseControllerRoute201Response,
-              ),
-            ) as TvetPlacementCaseControllerRoute201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetPlacementCaseControllerRoute201Response,
+                  ),
+                )
+                as TvetPlacementCaseControllerRoute201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -5491,11 +5516,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetPlacementConflictControllerDeclareConflict201Response,
-              ),
-            ) as TvetPlacementConflictControllerDeclareConflict201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetPlacementConflictControllerDeclareConflict201Response,
+                  ),
+                )
+                as TvetPlacementConflictControllerDeclareConflict201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -5575,11 +5601,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetPlacementEvidenceControllerEvidenceGaps200Response,
-              ),
-            ) as TvetPlacementEvidenceControllerEvidenceGaps200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetPlacementEvidenceControllerEvidenceGaps200Response,
+                  ),
+                )
+                as TvetPlacementEvidenceControllerEvidenceGaps200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -5683,11 +5710,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetPlacementEvidenceControllerPublishPlanObligations201Response,
-              ),
-            ) as TvetPlacementEvidenceControllerPublishPlanObligations201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetPlacementEvidenceControllerPublishPlanObligations201Response,
+                  ),
+                )
+                as TvetPlacementEvidenceControllerPublishPlanObligations201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -5783,11 +5811,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetPlacementEvidenceControllerPublishRequirement201Response,
-              ),
-            ) as TvetPlacementEvidenceControllerPublishRequirement201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetPlacementEvidenceControllerPublishRequirement201Response,
+                  ),
+                )
+                as TvetPlacementEvidenceControllerPublishRequirement201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -5883,11 +5912,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetPlacementEvidenceControllerRecordEvidence201Response,
-              ),
-            ) as TvetPlacementEvidenceControllerRecordEvidence201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetPlacementEvidenceControllerRecordEvidence201Response,
+                  ),
+                )
+                as TvetPlacementEvidenceControllerRecordEvidence201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -5987,11 +6017,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetPlacementOutcomeControllerList200Response,
-              ),
-            ) as TvetPlacementOutcomeControllerList200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetPlacementOutcomeControllerList200Response,
+                  ),
+                )
+                as TvetPlacementOutcomeControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -6092,11 +6123,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetPlacementOutcomeControllerRecord201Response,
-              ),
-            ) as TvetPlacementOutcomeControllerRecord201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetPlacementOutcomeControllerRecord201Response,
+                  ),
+                )
+                as TvetPlacementOutcomeControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -6196,11 +6228,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetPlacementResultAppealControllerList200Response,
-              ),
-            ) as TvetPlacementResultAppealControllerList200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetPlacementResultAppealControllerList200Response,
+                  ),
+                )
+                as TvetPlacementResultAppealControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -6309,11 +6342,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetPlacementResultAppealControllerOpen201Response,
-              ),
-            ) as TvetPlacementResultAppealControllerOpen201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetPlacementResultAppealControllerOpen201Response,
+                  ),
+                )
+                as TvetPlacementResultAppealControllerOpen201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -6440,11 +6474,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetPlacementResultControllerPublish201Response,
-              ),
-            ) as TvetPlacementResultControllerPublish201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetPlacementResultControllerPublish201Response,
+                  ),
+                )
+                as TvetPlacementResultControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -6544,11 +6579,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetPlacementResultControllerHistory200Response,
-              ),
-            ) as TvetPlacementResultControllerHistory200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetPlacementResultControllerHistory200Response,
+                  ),
+                )
+                as TvetPlacementResultControllerHistory200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -6633,11 +6669,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetPlacementResultControllerProjection200Response,
-              ),
-            ) as TvetPlacementResultControllerProjection200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetPlacementResultControllerProjection200Response,
+                  ),
+                )
+                as TvetPlacementResultControllerProjection200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -6746,11 +6783,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetPlacementResultControllerPublish201Response,
-              ),
-            ) as TvetPlacementResultControllerPublish201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetPlacementResultControllerPublish201Response,
+                  ),
+                )
+                as TvetPlacementResultControllerPublish201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -6854,11 +6892,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetPlacementSupervisionControllerAssignSupervisor201Response,
-              ),
-            ) as TvetPlacementSupervisionControllerAssignSupervisor201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetPlacementSupervisionControllerAssignSupervisor201Response,
+                  ),
+                )
+                as TvetPlacementSupervisionControllerAssignSupervisor201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -6961,11 +7000,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetLogbookAttestControllerAttestEntry201Response,
-              ),
-            ) as TvetLogbookAttestControllerAttestEntry201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetLogbookAttestControllerAttestEntry201Response,
+                  ),
+                )
+                as TvetLogbookAttestControllerAttestEntry201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -7045,11 +7085,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetPlacementSupervisionControllerClaimState200Response,
-              ),
-            ) as TvetPlacementSupervisionControllerClaimState200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetPlacementSupervisionControllerClaimState200Response,
+                  ),
+                )
+                as TvetPlacementSupervisionControllerClaimState200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -7150,11 +7191,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetPlacementSupervisionControllerRaiseDispute201Response,
-              ),
-            ) as TvetPlacementSupervisionControllerRaiseDispute201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetPlacementSupervisionControllerRaiseDispute201Response,
+                  ),
+                )
+                as TvetPlacementSupervisionControllerRaiseDispute201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -7260,11 +7302,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetPlacementSupervisionControllerResolveDispute201Response,
-              ),
-            ) as TvetPlacementSupervisionControllerResolveDispute201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetPlacementSupervisionControllerResolveDispute201Response,
+                  ),
+                )
+                as TvetPlacementSupervisionControllerResolveDispute201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -7632,11 +7675,12 @@ class TVETApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TvetSupervisorViewControllerView200Response,
-              ),
-            ) as TvetSupervisorViewControllerView200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TvetSupervisorViewControllerView200Response,
+                  ),
+                )
+                as TvetSupervisorViewControllerView200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

@@ -112,11 +112,12 @@ class SyncApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                NativeOfflineJourneysControllerRegister200Response,
-              ),
-            ) as NativeOfflineJourneysControllerRegister200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    NativeOfflineJourneysControllerRegister200Response,
+                  ),
+                )
+                as NativeOfflineJourneysControllerRegister200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -209,11 +210,12 @@ class SyncApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                NativeOfflineJourneysControllerRegistry200Response,
-              ),
-            ) as NativeOfflineJourneysControllerRegistry200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    NativeOfflineJourneysControllerRegistry200Response,
+                  ),
+                )
+                as NativeOfflineJourneysControllerRegistry200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -308,11 +310,12 @@ class SyncApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                NativeOfflineJourneysControllerRegister200Response,
-              ),
-            ) as NativeOfflineJourneysControllerRegister200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    NativeOfflineJourneysControllerRegister200Response,
+                  ),
+                )
+                as NativeOfflineJourneysControllerRegister200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -396,11 +399,12 @@ class SyncApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                SyncConflictReadControllerGetConflict200Response,
-              ),
-            ) as SyncConflictReadControllerGetConflict200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    SyncConflictReadControllerGetConflict200Response,
+                  ),
+                )
+                as SyncConflictReadControllerGetConflict200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -574,11 +578,12 @@ class SyncApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                SyncConflictReadControllerResolve201Response,
-              ),
-            ) as SyncConflictReadControllerResolve201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    SyncConflictReadControllerResolve201Response,
+                  ),
+                )
+                as SyncConflictReadControllerResolve201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -746,11 +751,12 @@ class SyncApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                SyncDatasetPreloadControllerPreload200Response,
-              ),
-            ) as SyncDatasetPreloadControllerPreload200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    SyncDatasetPreloadControllerPreload200Response,
+                  ),
+                )
+                as SyncDatasetPreloadControllerPreload200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -866,11 +872,12 @@ class SyncApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                SyncDatasetPreloadControllerRenew200Response,
-              ),
-            ) as SyncDatasetPreloadControllerRenew200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    SyncDatasetPreloadControllerRenew200Response,
+                  ),
+                )
+                as SyncDatasetPreloadControllerRenew200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -964,11 +971,12 @@ class SyncApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                SyncOfflineControllerGetOfflinePack200Response,
-              ),
-            ) as SyncOfflineControllerGetOfflinePack200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    SyncOfflineControllerGetOfflinePack200Response,
+                  ),
+                )
+                as SyncOfflineControllerGetOfflinePack200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1060,11 +1068,12 @@ class SyncApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                SyncOperationControllerStatus200Response,
-              ),
-            ) as SyncOperationControllerStatus200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    SyncOperationControllerStatus200Response,
+                  ),
+                )
+                as SyncOperationControllerStatus200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1168,9 +1177,10 @@ class SyncApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(SyncOperationResultView),
-            ) as SyncOperationResultView;
+                  rawResponse,
+                  specifiedType: const FullType(SyncOperationResultView),
+                )
+                as SyncOperationResultView;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1275,11 +1285,12 @@ class SyncApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                SyncOperationControllerSubmitBatch201Response,
-              ),
-            ) as SyncOperationControllerSubmitBatch201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    SyncOperationControllerSubmitBatch201Response,
+                  ),
+                )
+                as SyncOperationControllerSubmitBatch201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1635,11 +1646,12 @@ class SyncApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                SyncRepairAdvisoryControllerAcknowledge201Response,
-              ),
-            ) as SyncRepairAdvisoryControllerAcknowledge201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    SyncRepairAdvisoryControllerAcknowledge201Response,
+                  ),
+                )
+                as SyncRepairAdvisoryControllerAcknowledge201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1723,11 +1735,12 @@ class SyncApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                SyncRetainedReportControllerRead200Response,
-              ),
-            ) as SyncRetainedReportControllerRead200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    SyncRetainedReportControllerRead200Response,
+                  ),
+                )
+                as SyncRetainedReportControllerRead200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1826,11 +1839,12 @@ class SyncApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                TypedOperationIntakeControllerSubmit200Response,
-              ),
-            ) as TypedOperationIntakeControllerSubmit200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TypedOperationIntakeControllerSubmit200Response,
+                  ),
+                )
+                as TypedOperationIntakeControllerSubmit200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

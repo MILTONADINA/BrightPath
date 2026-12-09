@@ -114,30 +114,36 @@ class _$AlumniMentorshipProposalFactorsResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'programme':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AlumniMentorshipProposalFactorsResponseDtoProgrammeEnum,
-            ),
-          ) as AlumniMentorshipProposalFactorsResponseDtoProgrammeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AlumniMentorshipProposalFactorsResponseDtoProgrammeEnum,
+                    ),
+                  )
+                  as AlumniMentorshipProposalFactorsResponseDtoProgrammeEnum;
           result.programme = valueDes;
           break;
         case r'industry':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AlumniMentorshipProposalFactorsResponseDtoIndustryEnum,
-            ),
-          ) as AlumniMentorshipProposalFactorsResponseDtoIndustryEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AlumniMentorshipProposalFactorsResponseDtoIndustryEnum,
+                    ),
+                  )
+                  as AlumniMentorshipProposalFactorsResponseDtoIndustryEnum;
           result.industry = valueDes;
           break;
         case r'availability':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AlumniMentorshipProposalFactorsResponseDtoAvailabilityEnum,
-            ),
-          ) as AlumniMentorshipProposalFactorsResponseDtoAvailabilityEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AlumniMentorshipProposalFactorsResponseDtoAvailabilityEnum,
+                    ),
+                  )
+                  as AlumniMentorshipProposalFactorsResponseDtoAvailabilityEnum;
           result.availability = valueDes;
           break;
         default:

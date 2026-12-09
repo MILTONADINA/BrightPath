@@ -92,17 +92,23 @@ class _$SyncAttendanceEntryDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'student_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.studentId = valueDes;
           break;
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(SyncAttendanceEntryDtoStatusEnum),
-          ) as SyncAttendanceEntryDtoStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      SyncAttendanceEntryDtoStatusEnum,
+                    ),
+                  )
+                  as SyncAttendanceEntryDtoStatusEnum;
           result.status = valueDes;
           break;
         default:

@@ -111,31 +111,38 @@ class _$TvetCompetencyDurationViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'componentKey':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.componentKey = valueDes;
           break;
         case r'required':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.required_ = valueDes;
           break;
         case r'unit':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(TvetCompetencyDurationViewUnitEnum),
-          ) as TvetCompetencyDurationViewUnitEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TvetCompetencyDurationViewUnitEnum,
+                    ),
+                  )
+                  as TvetCompetencyDurationViewUnitEnum;
           result.unit = valueDes;
           break;
         case r'sourceRuleVersionId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.sourceRuleVersionId = valueDes;
           break;
         default:

@@ -127,40 +127,50 @@ class _$TertiaryFeaturePhoneCheckInDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'channel':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              TertiaryFeaturePhoneCheckInDtoChannelEnum,
-            ),
-          ) as TertiaryFeaturePhoneCheckInDtoChannelEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TertiaryFeaturePhoneCheckInDtoChannelEnum,
+                    ),
+                  )
+                  as TertiaryFeaturePhoneCheckInDtoChannelEnum;
           result.channel = valueDes;
           break;
         case r'replay_key':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.replayKey = valueDes;
           break;
         case r'msisdn_token':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.msisdnToken = valueDes;
           break;
         case r'code':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.code = valueDes;
           break;
         case r'session_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.sessionRef = valueDes;
           break;
         default:

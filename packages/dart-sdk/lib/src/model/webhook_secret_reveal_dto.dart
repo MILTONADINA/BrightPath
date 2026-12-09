@@ -103,25 +103,31 @@ class _$WebhookSecretRevealDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'subscription':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(WebhookSubscriptionViewDto),
-          ) as WebhookSubscriptionViewDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(WebhookSubscriptionViewDto),
+                  )
+                  as WebhookSubscriptionViewDto;
           result.subscription.replace(valueDes);
           break;
         case r'secret':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.secret = valueDes;
           break;
         case r'key_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.keyId = valueDes;
           break;
         default:

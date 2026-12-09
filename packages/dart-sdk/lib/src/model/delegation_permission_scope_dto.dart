@@ -87,12 +87,14 @@ class _$DelegationPermissionScopeDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'permission':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              DelegationPermissionScopeDtoPermissionEnum,
-            ),
-          ) as DelegationPermissionScopeDtoPermissionEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      DelegationPermissionScopeDtoPermissionEnum,
+                    ),
+                  )
+                  as DelegationPermissionScopeDtoPermissionEnum;
           result.permission = valueDes;
           break;
         default:

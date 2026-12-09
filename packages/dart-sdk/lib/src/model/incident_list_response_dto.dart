@@ -94,19 +94,23 @@ class _$IncidentListResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(IncidentListItemDto),
-            ]),
-          ) as BuiltList<IncidentListItemDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(IncidentListItemDto),
+                    ]),
+                  )
+                  as BuiltList<IncidentListItemDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(IncidentListMetaDto),
-          ) as IncidentListMetaDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(IncidentListMetaDto),
+                  )
+                  as IncidentListMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

@@ -84,10 +84,12 @@ class _$ProgramEnrollmentProfileDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'full_name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.fullName = valueDes;
           break;

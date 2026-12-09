@@ -128,40 +128,50 @@ class _$TertiaryAttendanceNfcCardRevocationViewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'card_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.cardId = valueDes;
           break;
         case r'revoked':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.revoked = valueDes;
           break;
         case r'shared':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.shared = valueDes;
           break;
         case r'reason':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              TertiaryAttendanceNfcCardRevocationViewDtoReasonEnum,
-            ),
-          ) as TertiaryAttendanceNfcCardRevocationViewDtoReasonEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TertiaryAttendanceNfcCardRevocationViewDtoReasonEnum,
+                    ),
+                  )
+                  as TertiaryAttendanceNfcCardRevocationViewDtoReasonEnum;
           result.reason = valueDes;
           break;
         case r'evidence_retained':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.evidenceRetained = valueDes;
           break;
         default:

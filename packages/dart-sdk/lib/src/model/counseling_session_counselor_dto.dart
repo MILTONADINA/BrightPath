@@ -101,20 +101,24 @@ class _$CounselingSessionCounselorDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'deleted_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(DateTime),
-          ) as DateTime?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(DateTime),
+                  )
+                  as DateTime?;
           if (valueDes == null) continue;
           result.deletedAt = valueDes;
           break;
         case r'users':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              CounselingSessionCounselorUserDto,
-            ),
-          ) as CounselingSessionCounselorUserDto?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      CounselingSessionCounselorUserDto,
+                    ),
+                  )
+                  as CounselingSessionCounselorUserDto?;
           if (valueDes == null) continue;
           result.users.replace(valueDes);
           break;

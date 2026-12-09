@@ -113,11 +113,12 @@ class HREmploymentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                EmploymentRelationshipsBoundaryControllerScheduleExit201Response,
-              ),
-            ) as EmploymentRelationshipsBoundaryControllerScheduleExit201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    EmploymentRelationshipsBoundaryControllerScheduleExit201Response,
+                  ),
+                )
+                as EmploymentRelationshipsBoundaryControllerScheduleExit201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -230,11 +231,12 @@ class HREmploymentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                EmploymentRelationshipsBoundaryControllerReadPartition200Response,
-              ),
-            ) as EmploymentRelationshipsBoundaryControllerReadPartition200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    EmploymentRelationshipsBoundaryControllerReadPartition200Response,
+                  ),
+                )
+                as EmploymentRelationshipsBoundaryControllerReadPartition200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -334,11 +336,12 @@ class HREmploymentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                EmploymentRelationshipsBoundaryControllerRecordLinkage201Response,
-              ),
-            ) as EmploymentRelationshipsBoundaryControllerRecordLinkage201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    EmploymentRelationshipsBoundaryControllerRecordLinkage201Response,
+                  ),
+                )
+                as EmploymentRelationshipsBoundaryControllerRecordLinkage201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -444,11 +447,12 @@ class HREmploymentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                EmploymentRelationshipsBoundaryControllerScheduleExit201Response,
-              ),
-            ) as EmploymentRelationshipsBoundaryControllerScheduleExit201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    EmploymentRelationshipsBoundaryControllerScheduleExit201Response,
+                  ),
+                )
+                as EmploymentRelationshipsBoundaryControllerScheduleExit201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -552,11 +556,12 @@ class HREmploymentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                EmploymentRelationshipsControllerAddVersion201Response,
-              ),
-            ) as EmploymentRelationshipsControllerAddVersion201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    EmploymentRelationshipsControllerAddVersion201Response,
+                  ),
+                )
+                as EmploymentRelationshipsControllerAddVersion201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -650,11 +655,12 @@ class HREmploymentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                EmploymentRelationshipsControllerCreate201Response,
-              ),
-            ) as EmploymentRelationshipsControllerCreate201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    EmploymentRelationshipsControllerCreate201Response,
+                  ),
+                )
+                as EmploymentRelationshipsControllerCreate201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -734,11 +740,12 @@ class HREmploymentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                EmploymentRelationshipsControllerFindOne200Response,
-              ),
-            ) as EmploymentRelationshipsControllerFindOne200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    EmploymentRelationshipsControllerFindOne200Response,
+                  ),
+                )
+                as EmploymentRelationshipsControllerFindOne200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -831,11 +838,12 @@ class HREmploymentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                EmploymentRelationshipsControllerList200Response,
-              ),
-            ) as EmploymentRelationshipsControllerList200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    EmploymentRelationshipsControllerList200Response,
+                  ),
+                )
+                as EmploymentRelationshipsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -946,11 +954,12 @@ class HREmploymentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                EmploymentRelationshipsLinkageControllerListLinkages200Response,
-              ),
-            ) as EmploymentRelationshipsLinkageControllerListLinkages200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    EmploymentRelationshipsLinkageControllerListLinkages200Response,
+                  ),
+                )
+                as EmploymentRelationshipsLinkageControllerListLinkages200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1057,11 +1066,12 @@ class HREmploymentApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                EmploymentRelationshipsLinkageControllerPossibleDuplicates200Response,
-              ),
-            ) as EmploymentRelationshipsLinkageControllerPossibleDuplicates200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    EmploymentRelationshipsLinkageControllerPossibleDuplicates200Response,
+                  ),
+                )
+                as EmploymentRelationshipsLinkageControllerPossibleDuplicates200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

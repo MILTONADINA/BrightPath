@@ -103,28 +103,34 @@ class _$LmsOfflineClaimsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'profile_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.profileId = valueDes;
           break;
         case r'claims':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsOfflineClaimDto),
-            ]),
-          ) as BuiltList<LmsOfflineClaimDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(LmsOfflineClaimDto),
+                    ]),
+                  )
+                  as BuiltList<LmsOfflineClaimDto>;
           result.claims.replace(valueDes);
           break;
         case r'journeys':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LmsOfflineJourneyEvidenceDto),
-            ]),
-          ) as BuiltList<LmsOfflineJourneyEvidenceDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(LmsOfflineJourneyEvidenceDto),
+                    ]),
+                  )
+                  as BuiltList<LmsOfflineJourneyEvidenceDto>;
           result.journeys.replace(valueDes);
           break;
         default:

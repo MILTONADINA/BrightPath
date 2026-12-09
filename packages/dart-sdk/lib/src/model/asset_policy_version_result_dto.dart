@@ -93,17 +93,21 @@ class _$AssetPolicyVersionResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(AssetPolicyVersionRecordDto),
-          ) as AssetPolicyVersionRecordDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(AssetPolicyVersionRecordDto),
+                  )
+                  as AssetPolicyVersionRecordDto;
           result.version.replace(valueDes);
           break;
         case r'replayed':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.replayed = valueDes;
           break;
         default:

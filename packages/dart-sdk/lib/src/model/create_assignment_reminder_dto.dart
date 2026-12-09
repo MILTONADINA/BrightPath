@@ -121,33 +121,38 @@ class _$CreateAssignmentReminderDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'reminder_type':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              CreateAssignmentReminderDtoReminderTypeEnum,
-            ),
-          ) as CreateAssignmentReminderDtoReminderTypeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CreateAssignmentReminderDtoReminderTypeEnum,
+                    ),
+                  )
+                  as CreateAssignmentReminderDtoReminderTypeEnum;
           result.reminderType = valueDes;
           break;
         case r'days_offset':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.daysOffset = valueDes;
           break;
         case r'message_template':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.messageTemplate = valueDes;
           break;
         case r'is_enabled':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.isEnabled = valueDes;
           break;
         default:

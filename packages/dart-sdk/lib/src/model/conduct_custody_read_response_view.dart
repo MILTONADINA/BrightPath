@@ -118,34 +118,42 @@ class _$ConductCustodyReadResponseViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'evidence_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.evidenceId = valueDes;
           break;
         case r'chain_ok':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.chainOk = valueDes;
           break;
         case r'broken_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(int),
-          ) as int?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(int),
+                  )
+                  as int?;
           if (valueDes == null) continue;
           result.brokenAt = valueDes;
           break;
         case r'events':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(ConductCustodyEventResponseView),
-            ]),
-          ) as BuiltList<ConductCustodyEventResponseView>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(ConductCustodyEventResponseView),
+                    ]),
+                  )
+                  as BuiltList<ConductCustodyEventResponseView>;
           result.events.replace(valueDes);
           break;
         default:

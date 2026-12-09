@@ -86,10 +86,14 @@ class _$PasskeyAuthenticationRequestOptionsDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'publicKey':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(PasskeyAuthenticationPublicKeyDto),
-          ) as PasskeyAuthenticationPublicKeyDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      PasskeyAuthenticationPublicKeyDto,
+                    ),
+                  )
+                  as PasskeyAuthenticationPublicKeyDto;
           result.publicKey.replace(valueDes);
           break;
         default:

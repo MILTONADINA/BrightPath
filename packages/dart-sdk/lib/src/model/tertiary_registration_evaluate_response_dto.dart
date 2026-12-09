@@ -168,74 +168,86 @@ class _$TertiaryRegistrationEvaluateResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              TertiaryRegistrationEvaluateResponseDtoStatusEnum,
-            ),
-          ) as TertiaryRegistrationEvaluateResponseDtoStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TertiaryRegistrationEvaluateResponseDtoStatusEnum,
+                    ),
+                  )
+                  as TertiaryRegistrationEvaluateResponseDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'student_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.studentId = valueDes;
           break;
         case r'academic_year_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.academicYearId = valueDes;
           break;
         case r'semester':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.semester = valueDes;
           break;
         case r'membership_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.membershipVersion = valueDes;
           break;
         case r'validated_versions':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              TertiaryRegistrationEvaluateVersionsDto,
-            ),
-          ) as TertiaryRegistrationEvaluateVersionsDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TertiaryRegistrationEvaluateVersionsDto,
+                    ),
+                  )
+                  as TertiaryRegistrationEvaluateVersionsDto;
           result.validatedVersions.replace(valueDes);
           break;
         case r'window':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              TertiaryRegistrationEvaluateWindowDto,
-            ),
-          ) as TertiaryRegistrationEvaluateWindowDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TertiaryRegistrationEvaluateWindowDto,
+                    ),
+                  )
+                  as TertiaryRegistrationEvaluateWindowDto;
           result.window.replace(valueDes);
           break;
         case r'eligible':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.eligible = valueDes;
           break;
         case r'offerings':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TertiaryRegistrationEvaluateOfferingDto),
-            ]),
-          ) as BuiltList<TertiaryRegistrationEvaluateOfferingDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(TertiaryRegistrationEvaluateOfferingDto),
+                    ]),
+                  )
+                  as BuiltList<TertiaryRegistrationEvaluateOfferingDto>;
           result.offerings.replace(valueDes);
           break;
         default:

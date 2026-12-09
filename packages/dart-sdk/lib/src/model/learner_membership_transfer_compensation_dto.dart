@@ -108,26 +108,32 @@ class _$LearnerMembershipTransferCompensationDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'reason_class':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              LearnerMembershipTransferCompensationDtoReasonClassEnum,
-            ),
-          ) as LearnerMembershipTransferCompensationDtoReasonClassEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      LearnerMembershipTransferCompensationDtoReasonClassEnum,
+                    ),
+                  )
+                  as LearnerMembershipTransferCompensationDtoReasonClassEnum;
           result.reasonClass = valueDes;
           break;
         case r'evidence_ref':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.evidenceRef = valueDes;
           break;
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         default:

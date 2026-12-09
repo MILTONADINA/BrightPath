@@ -106,24 +106,32 @@ class _$LogSensitiveActionDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'action_type':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(LogSensitiveActionDtoActionTypeEnum),
-          ) as LogSensitiveActionDtoActionTypeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      LogSensitiveActionDtoActionTypeEnum,
+                    ),
+                  )
+                  as LogSensitiveActionDtoActionTypeEnum;
           result.actionType = valueDes;
           break;
         case r'entity_type':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.entityType = valueDes;
           break;
         case r'entity_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.entityId = valueDes;
           break;

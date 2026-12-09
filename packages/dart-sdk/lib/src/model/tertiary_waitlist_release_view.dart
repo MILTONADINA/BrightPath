@@ -102,24 +102,32 @@ class _$TertiaryWaitlistReleaseViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'issued':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.issued = valueDes;
           break;
         case r'replayed':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.replayed = valueDes;
           break;
         case r'offer':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(TertiaryWaitlistReleasedOfferView),
-          ) as TertiaryWaitlistReleasedOfferView;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TertiaryWaitlistReleasedOfferView,
+                    ),
+                  )
+                  as TertiaryWaitlistReleasedOfferView;
           result.offer.replace(valueDes);
           break;
         default:

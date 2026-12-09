@@ -86,17 +86,23 @@ class _$BulkPlanDtoSerializer implements PrimitiveSerializer<BulkPlanDto> {
       final value = serializedList[i + 1];
       switch (key) {
         case r'tenantIds':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.tenantIds.replace(valueDes);
           break;
         case r'tier':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BulkPlanDtoTierEnum),
-          ) as BulkPlanDtoTierEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BulkPlanDtoTierEnum),
+                  )
+                  as BulkPlanDtoTierEnum;
           result.tier = valueDes;
           break;
         default:

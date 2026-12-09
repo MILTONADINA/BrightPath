@@ -139,47 +139,65 @@ class _$TimetableVersionCurrentViewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(TimetableVersionCurrentVersionDto),
-          ) as TimetableVersionCurrentVersionDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TimetableVersionCurrentVersionDto,
+                    ),
+                  )
+                  as TimetableVersionCurrentVersionDto;
           result.version.replace(valueDes);
           break;
         case r'freshness':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(TimetableVersionFreshnessDto),
-          ) as TimetableVersionFreshnessDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(TimetableVersionFreshnessDto),
+                  )
+                  as TimetableVersionFreshnessDto;
           result.freshness.replace(valueDes);
           break;
         case r'resync':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(TimetableVersionResyncDto),
-          ) as TimetableVersionResyncDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(TimetableVersionResyncDto),
+                  )
+                  as TimetableVersionResyncDto;
           result.resync.replace(valueDes);
           break;
         case r'labels':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(TimetableVersionViewLabelsDto),
-          ) as TimetableVersionViewLabelsDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TimetableVersionViewLabelsDto,
+                    ),
+                  )
+                  as TimetableVersionViewLabelsDto;
           result.labels.replace(valueDes);
           break;
         case r'slots':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TimetableVersionCurrentSlotDto),
-            ]),
-          ) as BuiltList<TimetableVersionCurrentSlotDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(TimetableVersionCurrentSlotDto),
+                    ]),
+                  )
+                  as BuiltList<TimetableVersionCurrentSlotDto>;
           result.slots.replace(valueDes);
           break;
         case r'meta':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(TimetableVersionCurrentMetaDto),
-          ) as TimetableVersionCurrentMetaDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TimetableVersionCurrentMetaDto,
+                    ),
+                  )
+                  as TimetableVersionCurrentMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

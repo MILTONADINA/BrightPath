@@ -144,11 +144,12 @@ class QueuesApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ProviderSandboxRecordsControllerList200Response,
-              ),
-            ) as ProviderSandboxRecordsControllerList200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ProviderSandboxRecordsControllerList200Response,
+                  ),
+                )
+                as ProviderSandboxRecordsControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

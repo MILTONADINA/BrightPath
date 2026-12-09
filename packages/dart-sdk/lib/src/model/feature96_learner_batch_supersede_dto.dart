@@ -121,37 +121,45 @@ class _$Feature96LearnerBatchSupersedeDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'kind':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              Feature96LearnerBatchSupersedeDtoKindEnum,
-            ),
-          ) as Feature96LearnerBatchSupersedeDtoKindEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      Feature96LearnerBatchSupersedeDtoKindEnum,
+                    ),
+                  )
+                  as Feature96LearnerBatchSupersedeDtoKindEnum;
           result.kind = valueDes;
           break;
         case r'reason_class':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              Feature96LearnerBatchSupersedeDtoReasonClassEnum,
-            ),
-          ) as Feature96LearnerBatchSupersedeDtoReasonClassEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      Feature96LearnerBatchSupersedeDtoReasonClassEnum,
+                    ),
+                  )
+                  as Feature96LearnerBatchSupersedeDtoReasonClassEnum;
           result.reasonClass = valueDes;
           break;
         case r'outcome':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              Feature96LearnerBatchSupersedeDtoOutcomeEnum,
-            ),
-          ) as Feature96LearnerBatchSupersedeDtoOutcomeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      Feature96LearnerBatchSupersedeDtoOutcomeEnum,
+                    ),
+                  )
+                  as Feature96LearnerBatchSupersedeDtoOutcomeEnum;
           result.outcome = valueDes;
           break;
         default:

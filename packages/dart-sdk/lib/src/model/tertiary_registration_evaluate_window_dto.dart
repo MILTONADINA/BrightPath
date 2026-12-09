@@ -120,34 +120,42 @@ class _$TertiaryRegistrationEvaluateWindowDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'open':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.open = valueDes;
           break;
         case r'source':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              TertiaryRegistrationEvaluateWindowDtoSource_Enum,
-            ),
-          ) as TertiaryRegistrationEvaluateWindowDtoSource_Enum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TertiaryRegistrationEvaluateWindowDtoSource_Enum,
+                    ),
+                  )
+                  as TertiaryRegistrationEvaluateWindowDtoSource_Enum;
           result.source_ = valueDes;
           break;
         case r'period_key':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.periodKey = valueDes;
           break;
         case r'period_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(num),
-          ) as num?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(num),
+                  )
+                  as num?;
           if (valueDes == null) continue;
           result.periodVersion = valueDes;
           break;

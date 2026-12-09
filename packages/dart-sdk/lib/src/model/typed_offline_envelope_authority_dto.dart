@@ -85,10 +85,12 @@ class _$TypedOfflineEnvelopeAuthorityDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'catalogue_operation_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.catalogueOperationId = valueDes;
           break;
         default:

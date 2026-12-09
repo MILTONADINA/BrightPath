@@ -99,19 +99,23 @@ class _$TenancyLifecycleActivationOffersDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'items':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(TenancyLifecycleActivationOfferDto),
-            ]),
-          ) as BuiltList<TenancyLifecycleActivationOfferDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(TenancyLifecycleActivationOfferDto),
+                    ]),
+                  )
+                  as BuiltList<TenancyLifecycleActivationOfferDto>;
           result.items.replace(valueDes);
           break;
         case r'truncated':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.truncated = valueDes;
           break;
         default:

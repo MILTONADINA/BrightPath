@@ -21,7 +21,7 @@
  *                      bound to the handler's keyless `@Query()` parameter,
  *                      resolved through the whole base-type chain
  *
- * VERDICTS. Only REJECTED and UNVALIDATED are defects; every other verdict
+ * VERDICTS. REJECTED, UNVALIDATED and UNBOUND are ratcheted defects; every other verdict
  * exists because a real site in this repo produced it and an earlier draft
  * called it a defect:
  *
@@ -39,9 +39,9 @@
  *                advertised key cannot be 400'd. Excluded from the defect set;
  *                reporting these would flag ~200 correct handlers.
  *   UNBOUND      a key is advertised on a handler that binds no query parameter
- *                at all. Nothing rejects it, but nothing reads it either — a
- *                documentation lie rather than a runtime failure. Counted and
- *                printed under its own tier, NOT in the ratcheted defect total.
+ *                at all. No whole-query DTO rejects unknown keys; a guard may
+ *                still read it, but does not replace DTO validation. Counted and
+ *                printed under its own tier and included in the shrink-only defect total.
  *   NESTED       the advertised name is a bracket/dotted path (`filter[x]`,
  *                `a.b`) into a nested object. class-validator whitelists on the
  *                top-level key, so matching the leaf name would be wrong.
@@ -67,15 +67,12 @@
  * (vacuous corpus, missing or corrupt baseline). Both are failures; 2 says the
  * ANSWER is unknown rather than bad.
  */
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { EMPTY_DTO_DECLARATION, typeIsDeclaredEmptyDto } from './declared-empty-dto.mjs';
-import {
-  compareScalarDebt,
-  updateShrinkOnlyRatchet,
-} from './shrink-only-ratchet.mjs';
+import { compareScalarDebt, updateShrinkOnlyRatchet } from './shrink-only-ratchet.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '..');
@@ -86,13 +83,26 @@ const BASELINE = join(HERE, '.query-contract-drift-baseline');
 const BASELINE_LABEL = 'scripts/.query-contract-drift-baseline';
 
 const HTTP_DECORATORS = new Set([
-  'Get', 'Post', 'Put', 'Patch', 'Delete', 'Options', 'Head', 'All',
+  'Get',
+  'Post',
+  'Put',
+  'Patch',
+  'Delete',
+  'Options',
+  'Head',
+  'All',
 ]);
 
 // Nest's ValidationPipe refuses to validate these metatypes, so a @Query()
 // bound to one of them is never whitelisted and never rejects anything.
 const PIPE_SKIPPED_METATYPES = new Set([
-  'String', 'Boolean', 'Number', 'Array', 'Object', 'Buffer', 'Date',
+  'String',
+  'Boolean',
+  'Number',
+  'Array',
+  'Object',
+  'Buffer',
+  'Date',
 ]);
 
 const CLASS_VALIDATOR_FILE = /node_modules[\\/]class-validator[\\/]/;
@@ -182,10 +192,7 @@ function callNamed(checker, node, name) {
 }
 
 function staticString(checker, expression) {
-  if (
-    ts.isStringLiteralLike(expression) ||
-    ts.isNoSubstitutionTemplateLiteral(expression)
-  ) {
+  if (ts.isStringLiteralLike(expression) || ts.isNoSubstitutionTemplateLiteral(expression)) {
     return expression.text;
   }
   const type = checker.getTypeAtLocation(expression);
@@ -202,7 +209,7 @@ function propertyNamed(object, name) {
     (property) =>
       ts.isPropertyAssignment(property) &&
       (ts.isIdentifier(property.name) || ts.isStringLiteralLike(property.name)) &&
-      property.name.text === name,
+      property.name.text === name
   );
 }
 
@@ -248,9 +255,9 @@ function declarationIsValidated(checker, declaration) {
   for (const decorator of decoratorsOf(declaration)) {
     const call = decoratorCall(decorator);
     const callee = call
-      ? (ts.isPropertyAccessExpression(call.expression)
-          ? call.expression.name
-          : call.expression)
+      ? ts.isPropertyAccessExpression(call.expression)
+        ? call.expression.name
+        : call.expression
       : decorator.expression;
     if (!ts.isIdentifier(callee)) continue;
     const symbol = aliasedSymbol(checker, callee);
@@ -280,8 +287,8 @@ function declarationIsValidated(checker, declaration) {
               const returnType = signature
                 ? checker.getReturnTypeOfSignature(signature)
                 : undefined;
-              const returnsPropertyDecorator = returnType &&
-                checker.typeToString(returnType).includes('PropertyDecorator');
+              const returnsPropertyDecorator =
+                returnType && checker.typeToString(returnType).includes('PropertyDecorator');
               if (returnsPropertyDecorator || called.text === 'registerDecorator') {
                 composesValidation = true;
                 return;
@@ -299,11 +306,12 @@ function declarationIsValidated(checker, declaration) {
 }
 
 function symbolIsValidated(checker, symbol) {
-  return (symbol?.declarations ?? []).some((declaration) =>
-    (ts.isPropertyDeclaration(declaration) ||
-      ts.isPropertySignature(declaration) ||
-      ts.isParameterPropertyDeclaration?.(declaration, declaration.parent)) &&
-    declarationIsValidated(checker, declaration),
+  return (symbol?.declarations ?? []).some(
+    (declaration) =>
+      (ts.isPropertyDeclaration(declaration) ||
+        ts.isPropertySignature(declaration) ||
+        ts.isParameterPropertyDeclaration?.(declaration, declaration.parent)) &&
+      declarationIsValidated(checker, declaration)
   );
 }
 
@@ -385,7 +393,7 @@ export function scanBackend() {
   const config = ts.parseJsonConfigFileContent(
     ts.readConfigFile(configPath, (file) => readFileSync(file, 'utf8')).config,
     ts.sys,
-    BACKEND_ROOT,
+    BACKEND_ROOT
   );
   const program = ts.createProgram(rootFiles, config.options);
   return scanProgram(program, program.getTypeChecker(), rootFiles);
@@ -397,9 +405,7 @@ export function scanBackend() {
  * the real tree has never been shown to fire.
  */
 export function scanProgram(program, checker, rootFiles) {
-  const sources = rootFiles
-    .map((file) => program.getSourceFile(file))
-    .filter(Boolean);
+  const sources = rootFiles.map((file) => program.getSourceFile(file)).filter(Boolean);
 
   const handlers = [];
   const unsupportedShapes = [];
@@ -414,7 +420,7 @@ export function scanProgram(program, checker, rootFiles) {
       const options = call.arguments[0];
       if (!options || !ts.isObjectLiteralExpression(options)) {
         unsupportedShapes.push(
-          `${locationOf(source, call)} @ApiQuery options are not an object literal`,
+          `${locationOf(source, call)} @ApiQuery options are not an object literal`
         );
         continue;
       }
@@ -426,7 +432,7 @@ export function scanProgram(program, checker, rootFiles) {
       const name = staticString(checker, nameProperty.initializer);
       if (name === undefined) {
         unsupportedShapes.push(
-          `${locationOf(source, nameProperty)} @ApiQuery name is not a compile-time string`,
+          `${locationOf(source, nameProperty)} @ApiQuery name is not a compile-time string`
         );
         continue;
       }
@@ -446,7 +452,7 @@ export function scanProgram(program, checker, rootFiles) {
       const prefix = prefixExpression ? staticString(checker, prefixExpression) : '';
       if (prefix === undefined) {
         unsupportedShapes.push(
-          `${locationOf(source, prefixExpression)} controller path is not a compile-time string`,
+          `${locationOf(source, prefixExpression)} controller path is not a compile-time string`
         );
         continue;
       }
@@ -459,9 +465,12 @@ export function scanProgram(program, checker, rootFiles) {
         const call = callNamed(checker, node, 'UsePipes');
         if (!call) return;
         const text = call.getText(source);
-        if (/ValidationPipe/.test(text) && /whitelist\s*:\s*false|forbidNonWhitelisted\s*:\s*false/.test(text)) {
+        if (
+          /ValidationPipe/.test(text) &&
+          /whitelist\s*:\s*false|forbidNonWhitelisted\s*:\s*false/.test(text)
+        ) {
           unsupportedShapes.push(
-            `${locationOf(source, call)} ${label} overrides the global whitelist semantics`,
+            `${locationOf(source, call)} ${label} overrides the global whitelist semantics`
           );
         }
       };
@@ -480,7 +489,7 @@ export function scanProgram(program, checker, rootFiles) {
           const relativePath = pathExpression ? staticString(checker, pathExpression) : '';
           if (relativePath === undefined) {
             unsupportedShapes.push(
-              `${locationOf(source, pathExpression)} route path is not a compile-time string`,
+              `${locationOf(source, pathExpression)} route path is not a compile-time string`
             );
             continue;
           }
@@ -499,40 +508,34 @@ export function scanProgram(program, checker, rootFiles) {
             if (!call || calledSymbolName(checker, call) !== 'Query') continue;
             const first = call.arguments[0];
             if (!first) {
-              wholeQueryType = checker.getNonNullableType(
-                checker.getTypeAtLocation(parameter),
-              );
+              wholeQueryType = checker.getNonNullableType(checker.getTypeAtLocation(parameter));
               wholeQueryNode = parameter;
               continue;
             }
             const firstType = checker.getTypeAtLocation(first);
             if (firstType.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown)) {
               unsupportedShapes.push(
-                `${locationOf(source, first)} @Query key/pipe type cannot be resolved`,
+                `${locationOf(source, first)} @Query key/pipe type cannot be resolved`
               );
             } else if (isStringLike(firstType)) {
               const key = staticString(checker, first);
               if (key === undefined) {
                 unsupportedShapes.push(
-                  `${locationOf(source, first)} @Query key is not a compile-time string`,
+                  `${locationOf(source, first)} @Query key is not a compile-time string`
                 );
               } else {
                 keyedNames.push(key);
               }
             } else {
               // @Query(pipe) binds the whole object.
-              wholeQueryType = checker.getNonNullableType(
-                checker.getTypeAtLocation(parameter),
-              );
+              wholeQueryType = checker.getNonNullableType(checker.getTypeAtLocation(parameter));
               wholeQueryNode = parameter;
             }
           }
         }
 
         const hasWhole = Boolean(wholeQueryNode);
-        const accepted = hasWhole
-          ? whitelistedNames(checker, wholeQueryType)
-          : new Set(keyedNames);
+        const accepted = hasWhole ? whitelistedNames(checker, wholeQueryType) : new Set(keyedNames);
         const metatype = hasWhole ? metatypeName(checker, wholeQueryType) : undefined;
         const unvalidated =
           hasWhole &&
@@ -634,7 +637,9 @@ export function correlate(scan, openApi) {
       candidates = byRoute.get(`${row.verb} ${normalizeOpenApiPath(row.path)}`);
     }
     if (!candidates?.length) {
-      unmatchedOperations.add(`${row.verb.toUpperCase()} ${row.path} (${row.operationId ?? 'no operationId'})`);
+      unmatchedOperations.add(
+        `${row.verb.toUpperCase()} ${row.path} (${row.operationId ?? 'no operationId'})`
+      );
       continue;
     }
     matchedOperations.add(row.operationId ?? `${row.verb} ${row.path}`);
@@ -642,8 +647,8 @@ export function correlate(scan, openApi) {
     // route; requiring the key on ALL of them would invent a defect on the one
     // Nest never registers. Attribute to the first that already accepts it,
     // otherwise to the first candidate.
-    const owner = candidates.find((handler) => handler.accepted.has(topLevelKey(row.name)))
-      ?? candidates[0];
+    const owner =
+      candidates.find((handler) => handler.accepted.has(topLevelKey(row.name))) ?? candidates[0];
     record(owner, row.name, 'openapi.json');
   }
 
@@ -662,8 +667,7 @@ export function correlate(scan, openApi) {
       const nested = key !== name;
 
       const fromDecorator = origins.has('@ApiQuery');
-      const fromDtoProperty =
-        handler.hasWhole && !handler.unvalidated && handler.accepted.has(key);
+      const fromDtoProperty = handler.hasWhole && !handler.unvalidated && handler.accepted.has(key);
       if (fromDecorator && fromDtoProperty) keySources.both += 1;
       else if (fromDecorator) keySources.decoratorOnly += 1;
       else if (fromDtoProperty) keySources.dtoPropertyOnly += 1;
@@ -750,12 +754,19 @@ export function parseScalarBaseline(text) {
 // Self-test — proves the detector can say both YES and NO
 // ---------------------------------------------------------------------------
 
+function ratchetedDefects(result) {
+  return result.findings.filter(
+    (f) => f.tier === 'REJECTED' || f.tier === 'UNVALIDATED' || f.tier === 'UNBOUND'
+  );
+}
+
 function selftest() {
   const failures = [];
   const check = (label, actual, expected) => {
     const ok = JSON.stringify(actual) === JSON.stringify(expected);
     console.log(`  ${ok ? 'pass' : 'FAIL'}  ${label}`);
-    if (!ok) failures.push(`${label}: got ${JSON.stringify(actual)} want ${JSON.stringify(expected)}`);
+    if (!ok)
+      failures.push(`${label}: got ${JSON.stringify(actual)} want ${JSON.stringify(expected)}`);
   };
 
   // --- unit: top-level key extraction -------------------------------------
@@ -768,34 +779,62 @@ function selftest() {
   // --- unit: baseline parser fails closed ---------------------------------
   check('baseline parses', parseScalarBaseline('# note\n7\n'), 7);
   let threw = false;
-  try { parseScalarBaseline('# only comments\n'); } catch { threw = true; }
+  try {
+    parseScalarBaseline('# only comments\n');
+  } catch {
+    threw = true;
+  }
   check('baseline rejects empty', threw, true);
   threw = false;
-  try { parseScalarBaseline('3\n4\n'); } catch { threw = true; }
+  try {
+    parseScalarBaseline('3\n4\n');
+  } catch {
+    threw = true;
+  }
   check('baseline rejects two records', threw, true);
 
   // --- end-to-end on a hand-built program ---------------------------------
   // A synthetic in-memory backend with one clean handler and three defects.
   const fixture = buildFixtureProgram();
-  const names = (tier) => fixture.findings.filter((f) => f.tier === tier).map((f) => `${f.location.split(' ').pop()}:${f.key}`).sort();
+  const names = (tier) =>
+    fixture.findings
+      .filter((f) => f.tier === tier)
+      .map((f) => `${f.location.split(' ').pop()}:${f.key}`)
+      .sort();
 
-  check('fixture flags the advertised-but-unwhitelisted key',
-    names('REJECTED'), ['CleanController.declared:leak', 'CleanController.mixed:onlyApiProperty', 'CleanController.stale:ghost']);
-  check('fixture flags the zero-validation DTO',
-    names('UNVALIDATED'), ['CleanController.bare:*', 'CleanController.loose:*']);
-  check('fixture accepts the whitelisted key (says NO)',
-    fixture.findings.some((f) => ['status', 'limit', 'currency'].includes(f.key)), false);
-  check('fixture resolves a composed custom validator as whitelist metadata',
-    fixture.tally.OK >= 3, true);
-  check('fixture counts the inherited property as whitelisted',
-    fixture.tally.OK >= 2, true);
-  check('fixture does not flag a keyed-only handler',
-    fixture.findings.some((f) => f.location.includes('.keyed')), false);
+  check('fixture flags the advertised-but-unwhitelisted key', names('REJECTED'), [
+    'CleanController.declared:leak',
+    'CleanController.mixed:onlyApiProperty',
+    'CleanController.stale:ghost',
+  ]);
+  check('fixture flags the zero-validation DTO', names('UNVALIDATED'), [
+    'CleanController.bare:*',
+    'CleanController.loose:*',
+  ]);
+  check(
+    'fixture accepts the whitelisted key (says NO)',
+    fixture.findings.some((f) => ['status', 'limit', 'currency'].includes(f.key)),
+    false
+  );
+  check(
+    'fixture resolves a composed custom validator as whitelist metadata',
+    fixture.tally.OK >= 3,
+    true
+  );
+  check('fixture counts the inherited property as whitelisted', fixture.tally.OK >= 2, true);
+  check(
+    'fixture does not flag a keyed-only handler',
+    fixture.findings.some((f) => f.location.includes('.keyed')),
+    false
+  );
   // Regression lock: `@Query() q?: Dto` is `Dto | undefined` statically but
   // `Dto` in design:type metadata. Reading the union symbol yields `Object` and
   // invents an UNVALIDATED defect — it did, on two real TVET handlers.
-  check('fixture does not call an optional @Query() parameter unvalidated',
-    fixture.findings.some((f) => f.location.includes('.optional')), false);
+  check(
+    'fixture does not call an optional @Query() parameter unvalidated',
+    fixture.findings.some((f) => f.location.includes('.optional')),
+    false
+  );
 
   // --- the openapi.json arm, driven with synthetic operations --------------
   // This is the arm that does the real work on the tree (478 of 478 compared
@@ -804,58 +843,109 @@ function selftest() {
     operationCount: 2,
     rows: [
       { path: '/api/v1/clean/ok', verb: 'get', operationId: 'CleanController_ok', name: 'status' },
-      { path: '/api/v1/clean/ok', verb: 'get', operationId: 'CleanController_ok', name: 'ghostFromSpec' },
+      {
+        path: '/api/v1/clean/ok',
+        verb: 'get',
+        operationId: 'CleanController_ok',
+        name: 'ghostFromSpec',
+      },
       // operationId absent -> path+verb fallback must still resolve it
       { path: '/api/v1/clean/stale', verb: 'get', operationId: undefined, name: 'alsoGhost' },
       // published only through the bound DTO's property (no decorator)
-      { path: '/api/v1/clean/stale', verb: 'get', operationId: 'CleanController_stale', name: 'status' },
+      {
+        path: '/api/v1/clean/stale',
+        verb: 'get',
+        operationId: 'CleanController_stale',
+        name: 'status',
+      },
     ],
   });
   const openApiRejects = viaOpenApi.findings
     .filter((f) => f.tier === 'REJECTED' && f.origins.includes('openapi.json'))
     .map((f) => f.key)
     .sort();
-  check('openapi arm flags a spec key the DTO does not whitelist',
-    openApiRejects, ['alsoGhost', 'ghostFromSpec']);
-  check('openapi arm stays silent on a whitelisted spec key',
-    viaOpenApi.findings.some((f) => f.key === 'status'), false);
-  check('openapi arm resolves every synthetic operation',
-    viaOpenApi.unmatchedOperations, []);
+  check('openapi arm flags a spec key the DTO does not whitelist', openApiRejects, [
+    'alsoGhost',
+    'ghostFromSpec',
+  ]);
+  check(
+    'openapi arm stays silent on a whitelisted spec key',
+    viaOpenApi.findings.some((f) => f.key === 'status'),
+    false
+  );
+  check('openapi arm resolves every synthetic operation', viaOpenApi.unmatchedOperations, []);
+
+  const unboundScan = {
+    ...fixture.scan,
+    handlers: fixture.scan.handlers.map((h) => ({ ...h, hasWhole: false, keyedNames: [] })),
+  };
+  const unboundResult = correlate(unboundScan, {
+    operationCount: 1,
+    rows: [
+      { path: '/api/v1/clean/ok', verb: 'get', operationId: 'CleanController_ok', name: 'status' },
+    ],
+  });
+  check(
+    'an advertised query with no binding is ratcheted as a defect',
+    ratchetedDefects(unboundResult).some((f) => f.tier === 'UNBOUND' && f.key === 'status'),
+    true
+  );
 
   // --- the decorator reader, proven on the fixture (not a production count)
   // The production floor counts keys from both readers together, so this is
   // the separate proof that the @ApiQuery reader itself still reads names.
-  check('decorator reader reads every @ApiQuery name in the fixture',
+  check(
+    'decorator reader reads every @ApiQuery name in the fixture',
     fixture.scan.handlers.flatMap((h) => h.apiQueryNames).sort(),
-    ['anything', 'currency', 'ghost', 'leak', 'limit', 'notDeclared',
-      'onlyApiProperty', 'status', 'status']);
+    [
+      'anything',
+      'currency',
+      'ghost',
+      'leak',
+      'limit',
+      'notDeclared',
+      'onlyApiProperty',
+      'status',
+      'status',
+    ]
+  );
   // --- the floored total attributes each key to the reader that declared it
   // decorator-only: stale.ghost, mixed.onlyApiProperty, loose.anything,
   // declared.leak, keyed.notDeclared; both: ok.status/limit/currency and
   // optional.status; DTO-property-only: stale.status (spec row, no
   // decorator). ghostFromSpec and alsoGhost have neither and do not count.
-  check('published keys are counted by the reader that declared them',
-    viaOpenApi.keySources,
-    { decoratorOnly: 5, dtoPropertyOnly: 1, both: 4, total: 10 });
+  check('published keys are counted by the reader that declared them', viaOpenApi.keySources, {
+    decoratorOnly: 5,
+    dtoPropertyOnly: 1,
+    both: 4,
+    total: 10,
+  });
 
   // --- fail-closed on a semantics-changing pipe override -------------------
-  check('a per-handler whitelist:false override is reported as uninspectable',
+  check(
+    'a per-handler whitelist:false override is reported as uninspectable',
     fixture.scan.unsupportedShapes.map((line) => line.replace(/^\S+ /, '')),
-    ['OverrideController.x overrides the global whitelist semantics']);
+    ['OverrideController.x overrides the global whitelist semantics']
+  );
 
   const unmatchable = correlate(fixture.scan, {
     operationCount: 1,
     rows: [{ path: '/api/v1/nowhere', verb: 'get', operationId: 'GhostController_x', name: 'q' }],
   });
-  check('openapi arm reports an operation that matches no handler',
-    unmatchable.unmatchedOperations.length, 1);
+  check(
+    'openapi arm reports an operation that matches no handler',
+    unmatchable.unmatchedOperations.length,
+    1
+  );
 
   if (failures.length) {
     console.error(`\nselftest FAILED (${failures.length}):`);
     for (const failure of failures) console.error(`  ${failure}`);
     process.exit(1);
   }
-  console.log('\nselftest OK — the detector fires on planted defects and stays silent on correct code');
+  console.log(
+    '\nselftest OK — the detector fires on planted defects and stays silent on correct code'
+  );
 }
 
 /** Compile a synthetic controller + DTO set entirely in memory. */
@@ -1020,50 +1110,64 @@ function main() {
   const distinctDtoTypes = new Set(wholeDtoHandlers.map((h) => h.metatype)).size;
 
   const vacuous = [];
-  if (scan.controllerFileCount < FLOORS.controllerFiles) vacuous.push(`controller files ${scan.controllerFileCount} < ${FLOORS.controllerFiles}`);
+  if (scan.controllerFileCount < FLOORS.controllerFiles)
+    vacuous.push(`controller files ${scan.controllerFileCount} < ${FLOORS.controllerFiles}`);
   if (scan.routeCount < FLOORS.routes) vacuous.push(`routes ${scan.routeCount} < ${FLOORS.routes}`);
-  if (queryHandlerCount < FLOORS.queryHandlers) vacuous.push(`query handlers ${queryHandlerCount} < ${FLOORS.queryHandlers}`);
+  if (queryHandlerCount < FLOORS.queryHandlers)
+    vacuous.push(`query handlers ${queryHandlerCount} < ${FLOORS.queryHandlers}`);
   if (result.keySources.total < FLOORS.publishedKeysReadFromCode) {
     vacuous.push(
       `published query keys read from code (@ApiQuery or query-DTO property) ` +
-        `${result.keySources.total} < ${FLOORS.publishedKeysReadFromCode}`,
+        `${result.keySources.total} < ${FLOORS.publishedKeysReadFromCode}`
     );
   }
-  if (openApi.rows.length < FLOORS.openApiQueryParams) vacuous.push(`openapi query params ${openApi.rows.length} < ${FLOORS.openApiQueryParams}`);
-  if (result.matchedOperationCount < FLOORS.matchedOperations) vacuous.push(`matched operations ${result.matchedOperationCount} < ${FLOORS.matchedOperations}`);
-  if (result.candidateKeys < FLOORS.candidateKeys) vacuous.push(`candidate keys ${result.candidateKeys} < ${FLOORS.candidateKeys}`);
-  if (wholeDtoHandlers.length < FLOORS.wholeDtoHandlers) vacuous.push(`whole-object @Query() handlers ${wholeDtoHandlers.length} < ${FLOORS.wholeDtoHandlers}`);
-  if (distinctDtoTypes < FLOORS.distinctDtoTypes) vacuous.push(`distinct query DTO types ${distinctDtoTypes} < ${FLOORS.distinctDtoTypes}`);
-  if (result.comparedKeys < FLOORS.comparedKeys) vacuous.push(`keys actually compared against a whitelist ${result.comparedKeys} < ${FLOORS.comparedKeys}`);
+  if (openApi.rows.length < FLOORS.openApiQueryParams)
+    vacuous.push(`openapi query params ${openApi.rows.length} < ${FLOORS.openApiQueryParams}`);
+  if (result.matchedOperationCount < FLOORS.matchedOperations)
+    vacuous.push(
+      `matched operations ${result.matchedOperationCount} < ${FLOORS.matchedOperations}`
+    );
+  if (result.candidateKeys < FLOORS.candidateKeys)
+    vacuous.push(`candidate keys ${result.candidateKeys} < ${FLOORS.candidateKeys}`);
+  if (wholeDtoHandlers.length < FLOORS.wholeDtoHandlers)
+    vacuous.push(
+      `whole-object @Query() handlers ${wholeDtoHandlers.length} < ${FLOORS.wholeDtoHandlers}`
+    );
+  if (distinctDtoTypes < FLOORS.distinctDtoTypes)
+    vacuous.push(`distinct query DTO types ${distinctDtoTypes} < ${FLOORS.distinctDtoTypes}`);
+  if (result.comparedKeys < FLOORS.comparedKeys)
+    vacuous.push(
+      `keys actually compared against a whitelist ${result.comparedKeys} < ${FLOORS.comparedKeys}`
+    );
 
   console.log(
     `INV-CONTRACT-009: ${scan.controllerFileCount} controller files, ${scan.routeCount} routes, ` +
       `${queryHandlerCount} query handlers, ${apiQueryNameCount} @ApiQuery names, ` +
       `${openApi.rows.length} openapi query params (${result.matchedOperationCount} operations matched), ` +
-      `${result.candidateKeys} advertised keys examined`,
+      `${result.candidateKeys} advertised keys examined`
   );
   console.log(
     `  ${wholeDtoHandlers.length} whole-object @Query() handlers over ${distinctDtoTypes} DTO types; ` +
-      `${result.comparedKeys} keys compared against a class-validator whitelist`,
+      `${result.comparedKeys} keys compared against a class-validator whitelist`
   );
   console.log(
     `  ${result.keySources.total} published keys read from code ` +
       `(decorator-only=${result.keySources.decoratorOnly} ` +
-      `dto-property-only=${result.keySources.dtoPropertyOnly} both=${result.keySources.both})`,
+      `dto-property-only=${result.keySources.dtoPropertyOnly} both=${result.keySources.both})`
   );
   console.log(
     `  ok=${result.tally.OK} nested=${result.tally.NESTED} keyed=${result.tally.KEYED} ` +
-      `unbound=${result.tally.UNBOUND} REJECTED=${result.tally.REJECTED} UNVALIDATED=${result.tally.UNVALIDATED}`,
+      `unbound=${result.tally.UNBOUND} REJECTED=${result.tally.REJECTED} UNVALIDATED=${result.tally.UNVALIDATED}`
   );
 
-  const defects = result.findings.filter((f) => f.tier === 'REJECTED' || f.tier === 'UNVALIDATED');
+  const defects = ratchetedDefects(result);
   for (const finding of defects) {
     console.log(`  [${finding.tier}] ${finding.location}  ?${finding.key}  (${finding.origins})`);
     console.log(`      ${finding.why}`);
   }
   const unbound = result.findings.filter((f) => f.tier === 'UNBOUND');
   if (unbound.length) {
-    console.log(`  -- ${unbound.length} UNBOUND (documented but no @Query binding; not ratcheted) --`);
+    console.log(`  -- ${unbound.length} UNBOUND (documented but no @Query binding; ratcheted) --`);
     for (const finding of unbound.slice(0, 20)) {
       console.log(`     ${finding.location}  ?${finding.key}  (${finding.origins})`);
     }
@@ -1080,7 +1184,9 @@ function main() {
     process.exit(1);
   }
   if (result.unmatchedOperations.length) {
-    console.error(`\nFAIL: ${result.unmatchedOperations.length} openapi operations with query params match no handler (stale openapi.json?):`);
+    console.error(
+      `\nFAIL: ${result.unmatchedOperations.length} openapi operations with query params match no handler (stale openapi.json?):`
+    );
     for (const line of result.unmatchedOperations.slice(0, 20)) console.error(`  ${line}`);
     process.exit(1);
   }
@@ -1109,13 +1215,15 @@ function main() {
     process.exit(2);
   }
   if (defects.length > baseline) {
-    console.error(`\nFAIL: advertised-but-rejected query keys ${defects.length} > baseline ${baseline}`);
+    console.error(
+      `\nFAIL: advertised-but-rejected query keys ${defects.length} > baseline ${baseline}`
+    );
     process.exit(1);
   }
   if (defects.length < baseline) {
     console.error(
       `\nadvertised-but-rejected query keys dropped ${baseline} -> ${defects.length}. ` +
-        'Tighten it: node scripts/scan-query-contract-drift.mjs --update',
+        'Tighten it: node scripts/scan-query-contract-drift.mjs --update'
     );
     process.exit(1);
   }

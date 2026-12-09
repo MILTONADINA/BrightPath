@@ -89,11 +89,12 @@ class ClinicalEmergencyApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                ClinicalEmergencyControllerRecord201Response,
-              ),
-            ) as ClinicalEmergencyControllerRecord201Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    ClinicalEmergencyControllerRecord201Response,
+                  ),
+                )
+                as ClinicalEmergencyControllerRecord201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

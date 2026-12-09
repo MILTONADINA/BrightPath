@@ -124,37 +124,42 @@ class _$LmsAssignmentJourneyLatenessReviewViewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'factVersion':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(int),
-          ) as int;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.factVersion = valueDes;
           break;
         case r'classification':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              LmsAssignmentJourneyLatenessReviewViewDtoClassificationEnum,
-            ),
-          ) as LmsAssignmentJourneyLatenessReviewViewDtoClassificationEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      LmsAssignmentJourneyLatenessReviewViewDtoClassificationEnum,
+                    ),
+                  )
+                  as LmsAssignmentJourneyLatenessReviewViewDtoClassificationEnum;
           result.classification = valueDes;
           break;
         case r'reviewState':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              LmsAssignmentJourneyLatenessReviewViewDtoReviewStateEnum,
-            ),
-          ) as LmsAssignmentJourneyLatenessReviewViewDtoReviewStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      LmsAssignmentJourneyLatenessReviewViewDtoReviewStateEnum,
+                    ),
+                  )
+                  as LmsAssignmentJourneyLatenessReviewViewDtoReviewStateEnum;
           result.reviewState = valueDes;
           break;
         case r'reviewOutcome':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              LmsAssignmentJourneyLatenessReviewViewDtoReviewOutcomeEnum,
-            ),
-          ) as LmsAssignmentJourneyLatenessReviewViewDtoReviewOutcomeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      LmsAssignmentJourneyLatenessReviewViewDtoReviewOutcomeEnum,
+                    ),
+                  )
+                  as LmsAssignmentJourneyLatenessReviewViewDtoReviewOutcomeEnum;
           result.reviewOutcome = valueDes;
           break;
         default:

@@ -184,86 +184,93 @@ class _$BulkImportValidationResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'valid':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.valid = valueDes;
           break;
         case r'totalRows':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.totalRows = valueDes;
           break;
         case r'validRows':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.validRows = valueDes;
           break;
         case r'invalidRows':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.invalidRows = valueDes;
           break;
         case r'errors':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(BulkImportIssueResponseDto),
-            ]),
-          ) as BuiltList<BulkImportIssueResponseDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(BulkImportIssueResponseDto),
+                    ]),
+                  )
+                  as BuiltList<BulkImportIssueResponseDto>;
           result.errors.replace(valueDes);
           break;
         case r'duplicates':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(BulkImportDuplicateResponseDto),
-            ]),
-          ) as BuiltList<BulkImportDuplicateResponseDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(BulkImportDuplicateResponseDto),
+                    ]),
+                  )
+                  as BuiltList<BulkImportDuplicateResponseDto>;
           result.duplicates.replace(valueDes);
           break;
         case r'warnings':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(BulkImportIssueResponseDto),
-            ]),
-          ) as BuiltList<BulkImportIssueResponseDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(BulkImportIssueResponseDto),
+                    ]),
+                  )
+                  as BuiltList<BulkImportIssueResponseDto>;
           result.warnings.replace(valueDes);
           break;
         case r'errorsTotal':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.errorsTotal = valueDes;
           break;
         case r'warningsTotal':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.warningsTotal = valueDes;
           break;
         case r'errorsTruncated':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.errorsTruncated = valueDes;
           break;
         case r'warningsTruncated':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.warningsTruncated = valueDes;
           break;
         default:

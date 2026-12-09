@@ -131,11 +131,12 @@ class DocumentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                DocumentsManagerControllerAccessLogs200Response,
-              ),
-            ) as DocumentsManagerControllerAccessLogs200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    DocumentsManagerControllerAccessLogs200Response,
+                  ),
+                )
+                as DocumentsManagerControllerAccessLogs200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -215,11 +216,12 @@ class DocumentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                DocumentsManagerControllerDownload200Response,
-              ),
-            ) as DocumentsManagerControllerDownload200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    DocumentsManagerControllerDownload200Response,
+                  ),
+                )
+                as DocumentsManagerControllerDownload200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -299,11 +301,12 @@ class DocumentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                DocumentsManagerControllerGetById200Response,
-              ),
-            ) as DocumentsManagerControllerGetById200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    DocumentsManagerControllerGetById200Response,
+                  ),
+                )
+                as DocumentsManagerControllerGetById200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -424,11 +427,12 @@ class DocumentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                DocumentsManagerControllerList200Response,
-              ),
-            ) as DocumentsManagerControllerList200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    DocumentsManagerControllerList200Response,
+                  ),
+                )
+                as DocumentsManagerControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -529,11 +533,12 @@ class DocumentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                DocumentsManagerControllerGetById200Response,
-              ),
-            ) as DocumentsManagerControllerGetById200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    DocumentsManagerControllerGetById200Response,
+                  ),
+                )
+                as DocumentsManagerControllerGetById200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -704,11 +709,12 @@ class DocumentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                DocumentsManagerControllerGetById200Response,
-              ),
-            ) as DocumentsManagerControllerGetById200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    DocumentsManagerControllerGetById200Response,
+                  ),
+                )
+                as DocumentsManagerControllerGetById200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -798,11 +804,12 @@ class DocumentsApi {
       _responseData = rawResponse == null
           ? null
           : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                DocumentsManagerControllerDownload200Response,
-              ),
-            ) as DocumentsManagerControllerDownload200Response;
+                  rawResponse,
+                  specifiedType: const FullType(
+                    DocumentsManagerControllerDownload200Response,
+                  ),
+                )
+                as DocumentsManagerControllerDownload200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,

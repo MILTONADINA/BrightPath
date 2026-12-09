@@ -215,84 +215,103 @@ class _$UpdateUserSecurityPreferencesDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'two_factor_enabled':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.twoFactorEnabled = valueDes;
           break;
         case r'two_factor_method':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              UpdateUserSecurityPreferencesDtoTwoFactorMethodEnum,
-            ),
-          ) as UpdateUserSecurityPreferencesDtoTwoFactorMethodEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      UpdateUserSecurityPreferencesDtoTwoFactorMethodEnum,
+                    ),
+                  )
+                  as UpdateUserSecurityPreferencesDtoTwoFactorMethodEnum;
           result.twoFactorMethod = valueDes;
           break;
         case r'session_timeout_minutes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.sessionTimeoutMinutes = valueDes;
           break;
         case r'auto_logout_enabled':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.autoLogoutEnabled = valueDes;
           break;
         case r'remember_device_enabled':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.rememberDeviceEnabled = valueDes;
           break;
         case r'profile_visibility':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              UpdateUserSecurityPreferencesDtoProfileVisibilityEnum,
-            ),
-          ) as UpdateUserSecurityPreferencesDtoProfileVisibilityEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      UpdateUserSecurityPreferencesDtoProfileVisibilityEnum,
+                    ),
+                  )
+                  as UpdateUserSecurityPreferencesDtoProfileVisibilityEnum;
           result.profileVisibility = valueDes;
           break;
         case r'data_sharing_enabled':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.dataSharingEnabled = valueDes;
           break;
         case r'analytics_tracking_enabled':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.analyticsTrackingEnabled = valueDes;
           break;
         case r'login_alerts_enabled':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.loginAlertsEnabled = valueDes;
           break;
         case r'password_change_alerts_enabled':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.passwordChangeAlertsEnabled = valueDes;
           break;
         case r'security_alerts_enabled':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.securityAlertsEnabled = valueDes;
           break;
         default:

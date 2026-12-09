@@ -95,17 +95,23 @@ class _$AdvancedOverviewScopeDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'level':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(AdvancedOverviewScopeDtoLevelEnum),
-          ) as AdvancedOverviewScopeDtoLevelEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AdvancedOverviewScopeDtoLevelEnum,
+                    ),
+                  )
+                  as AdvancedOverviewScopeDtoLevelEnum;
           result.level = valueDes;
           break;
         case r'organizationId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.organizationId = valueDes;
           break;

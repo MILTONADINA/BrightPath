@@ -99,19 +99,23 @@ class _$SecurityRoundObservationRecordViewSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'outcome':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              SecurityRoundObservationRecordViewOutcomeEnum,
-            ),
-          ) as SecurityRoundObservationRecordViewOutcomeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      SecurityRoundObservationRecordViewOutcomeEnum,
+                    ),
+                  )
+                  as SecurityRoundObservationRecordViewOutcomeEnum;
           result.outcome = valueDes;
           break;
         case r'observation':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(SecurityRoundObservationView),
-          ) as SecurityRoundObservationView;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(SecurityRoundObservationView),
+                  )
+                  as SecurityRoundObservationView;
           result.observation.replace(valueDes);
           break;
         default:

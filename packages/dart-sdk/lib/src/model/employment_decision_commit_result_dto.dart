@@ -96,17 +96,21 @@ class _$EmploymentDecisionCommitResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'decision':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(EmploymentDecisionRecordDto),
-          ) as EmploymentDecisionRecordDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(EmploymentDecisionRecordDto),
+                  )
+                  as EmploymentDecisionRecordDto;
           result.decision.replace(valueDes);
           break;
         case r'effect':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(EmploymentDecisionEffectDto),
-          ) as EmploymentDecisionEffectDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(EmploymentDecisionEffectDto),
+                  )
+                  as EmploymentDecisionEffectDto;
           result.effect.replace(valueDes);
           break;
         default:

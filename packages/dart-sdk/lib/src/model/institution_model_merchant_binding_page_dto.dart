@@ -99,19 +99,23 @@ class _$InstitutionModelMerchantBindingPageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(InstitutionModelMerchantBindingDto),
-            ]),
-          ) as BuiltList<InstitutionModelMerchantBindingDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(InstitutionModelMerchantBindingDto),
+                    ]),
+                  )
+                  as BuiltList<InstitutionModelMerchantBindingDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(InstitutionModelPageMetaDto),
-          ) as InstitutionModelPageMetaDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(InstitutionModelPageMetaDto),
+                  )
+                  as InstitutionModelPageMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

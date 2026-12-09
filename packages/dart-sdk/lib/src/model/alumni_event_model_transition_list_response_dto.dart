@@ -90,12 +90,14 @@ class _$AlumniEventModelTransitionListResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'items':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(AlumniEventModelTransitionResponseDto),
-            ]),
-          ) as BuiltList<AlumniEventModelTransitionResponseDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(AlumniEventModelTransitionResponseDto),
+                    ]),
+                  )
+                  as BuiltList<AlumniEventModelTransitionResponseDto>;
           result.items.replace(valueDes);
           break;
         default:

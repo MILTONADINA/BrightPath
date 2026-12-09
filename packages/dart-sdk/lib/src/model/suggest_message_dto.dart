@@ -101,24 +101,34 @@ class _$SuggestMessageDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'context':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.context = valueDes;
           break;
         case r'recipientType':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(SuggestMessageDtoRecipientTypeEnum),
-          ) as SuggestMessageDtoRecipientTypeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      SuggestMessageDtoRecipientTypeEnum,
+                    ),
+                  )
+                  as SuggestMessageDtoRecipientTypeEnum;
           result.recipientType = valueDes;
           break;
         case r'messageType':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(SuggestMessageDtoMessageTypeEnum),
-          ) as SuggestMessageDtoMessageTypeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      SuggestMessageDtoMessageTypeEnum,
+                    ),
+                  )
+                  as SuggestMessageDtoMessageTypeEnum;
           result.messageType = valueDes;
           break;
         default:

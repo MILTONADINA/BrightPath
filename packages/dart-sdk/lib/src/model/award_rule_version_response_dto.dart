@@ -207,113 +207,140 @@ class _$AwardRuleVersionResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.id = valueDes;
           break;
         case r'tenant_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.tenantId = valueDes;
           break;
         case r'intent_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.intentId = valueDes;
           break;
         case r'award_code':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.awardCode = valueDes;
           break;
         case r'rule_version_no':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.ruleVersionNo = valueDes;
           break;
         case r'eligibility':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AwardRuleVersionResponseDtoEligibilityEnum,
-            ),
-          ) as AwardRuleVersionResponseDtoEligibilityEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AwardRuleVersionResponseDtoEligibilityEnum,
+                    ),
+                  )
+                  as AwardRuleVersionResponseDtoEligibilityEnum;
           result.eligibility = valueDes;
           break;
         case r'exclusions':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AwardRuleVersionResponseDtoExclusionsEnum,
-            ),
-          ) as AwardRuleVersionResponseDtoExclusionsEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AwardRuleVersionResponseDtoExclusionsEnum,
+                    ),
+                  )
+                  as AwardRuleVersionResponseDtoExclusionsEnum;
           result.exclusions = valueDes;
           break;
         case r'ties':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(AwardRuleVersionResponseDtoTiesEnum),
-          ) as AwardRuleVersionResponseDtoTiesEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AwardRuleVersionResponseDtoTiesEnum,
+                    ),
+                  )
+                  as AwardRuleVersionResponseDtoTiesEnum;
           result.ties = valueDes;
           break;
         case r'correction':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AwardRuleVersionResponseDtoCorrectionEnum,
-            ),
-          ) as AwardRuleVersionResponseDtoCorrectionEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AwardRuleVersionResponseDtoCorrectionEnum,
+                    ),
+                  )
+                  as AwardRuleVersionResponseDtoCorrectionEnum;
           result.correction = valueDes;
           break;
         case r'consent':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AwardRuleVersionResponseDtoConsentEnum,
-            ),
-          ) as AwardRuleVersionResponseDtoConsentEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AwardRuleVersionResponseDtoConsentEnum,
+                    ),
+                  )
+                  as AwardRuleVersionResponseDtoConsentEnum;
           result.consent = valueDes;
           break;
         case r'audience':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AwardRuleVersionResponseDtoAudienceEnum,
-            ),
-          ) as AwardRuleVersionResponseDtoAudienceEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AwardRuleVersionResponseDtoAudienceEnum,
+                    ),
+                  )
+                  as AwardRuleVersionResponseDtoAudienceEnum;
           result.audience = valueDes;
           break;
         case r'publication':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AwardRuleVersionResponseDtoPublicationEnum,
-            ),
-          ) as AwardRuleVersionResponseDtoPublicationEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AwardRuleVersionResponseDtoPublicationEnum,
+                    ),
+                  )
+                  as AwardRuleVersionResponseDtoPublicationEnum;
           result.publication = valueDes;
           break;
         case r'approved_by':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.approvedBy = valueDes;
           break;
         case r'approved_at':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(DateTime),
-          ) as DateTime;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(DateTime),
+                  )
+                  as DateTime;
           result.approvedAt = valueDes;
           break;
         default:

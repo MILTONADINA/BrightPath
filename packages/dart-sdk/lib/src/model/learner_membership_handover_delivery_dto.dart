@@ -101,19 +101,23 @@ class _$LearnerMembershipHandoverDeliveryDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              LearnerMembershipHandoverDeliveryDtoStatusEnum,
-            ),
-          ) as LearnerMembershipHandoverDeliveryDtoStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      LearnerMembershipHandoverDeliveryDtoStatusEnum,
+                    ),
+                  )
+                  as LearnerMembershipHandoverDeliveryDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'reference':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.reference = valueDes;
           break;

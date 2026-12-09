@@ -114,26 +114,32 @@ class _$AlumniServiceContributionCompletedResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.id = valueDes;
           break;
         case r'state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              AlumniServiceContributionCompletedResponseDtoStateEnum,
-            ),
-          ) as AlumniServiceContributionCompletedResponseDtoStateEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AlumniServiceContributionCompletedResponseDtoStateEnum,
+                    ),
+                  )
+                  as AlumniServiceContributionCompletedResponseDtoStateEnum;
           result.state = valueDes;
           break;
         case r'indeterminate_age_seconds':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(int),
-          ) as int?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(int),
+                  )
+                  as int?;
           if (valueDes == null) continue;
           result.indeterminateAgeSeconds = valueDes;
           break;

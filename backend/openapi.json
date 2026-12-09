@@ -15735,19 +15735,23 @@
         "operationId": "ExportController_getStudentsJson",
         "parameters": [
           {
-            "name": "recipient_id",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "format": "uuid"
-            }
-          },
-          {
             "name": "purpose",
             "required": true,
             "in": "query",
             "schema": {
-              "example": "statutory_return"
+              "minLength": 2,
+              "maxLength": 64,
+              "example": "statutory_return",
+              "type": "string"
+            }
+          },
+          {
+            "name": "recipient_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
             }
           }
         ],
@@ -15815,19 +15819,23 @@
         "operationId": "ExportController_getStaffJson",
         "parameters": [
           {
-            "name": "recipient_id",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "format": "uuid"
-            }
-          },
-          {
             "name": "purpose",
             "required": true,
             "in": "query",
             "schema": {
-              "example": "statutory_return"
+              "minLength": 2,
+              "maxLength": 64,
+              "example": "statutory_return",
+              "type": "string"
+            }
+          },
+          {
+            "name": "recipient_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
             }
           }
         ],
@@ -15903,18 +15911,24 @@
             }
           },
           {
+            "name": "purpose",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minLength": 2,
+              "maxLength": 64,
+              "example": "statutory_return",
+              "type": "string"
+            }
+          },
+          {
             "name": "recipient_id",
             "required": true,
             "in": "query",
             "schema": {
-              "format": "uuid"
+              "format": "uuid",
+              "type": "string"
             }
-          },
-          {
-            "name": "purpose",
-            "required": true,
-            "in": "query",
-            "schema": {}
           }
         ],
         "responses": {
@@ -15956,6 +15970,26 @@
             }
           },
           {
+            "name": "purpose",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minLength": 2,
+              "maxLength": 64,
+              "example": "statutory_return",
+              "type": "string"
+            }
+          },
+          {
+            "name": "recipient_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
             "name": "studentId",
             "required": false,
             "in": "query",
@@ -15972,20 +16006,6 @@
               "format": "uuid",
               "type": "string"
             }
-          },
-          {
-            "name": "recipient_id",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "purpose",
-            "required": true,
-            "in": "query",
-            "schema": {}
           }
         ],
         "responses": {

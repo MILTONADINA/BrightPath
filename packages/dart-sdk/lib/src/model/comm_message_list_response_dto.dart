@@ -96,19 +96,23 @@ class _$CommMessageListResponseDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'data':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(CommMessageListItemDto),
-            ]),
-          ) as BuiltList<CommMessageListItemDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(CommMessageListItemDto),
+                    ]),
+                  )
+                  as BuiltList<CommMessageListItemDto>;
           result.data.replace(valueDes);
           break;
         case r'meta':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(CommMessagePageMetaDto),
-          ) as CommMessagePageMetaDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(CommMessagePageMetaDto),
+                  )
+                  as CommMessagePageMetaDto;
           result.meta.replace(valueDes);
           break;
         default:

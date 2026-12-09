@@ -107,27 +107,30 @@ class _$TimetableVersionResyncDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'required':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.required_ = valueDes;
           break;
         case r'reason':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(
-              TimetableVersionResyncDtoReasonEnum,
-            ),
-          ) as TimetableVersionResyncDtoReasonEnum?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      TimetableVersionResyncDtoReasonEnum,
+                    ),
+                  )
+                  as TimetableVersionResyncDtoReasonEnum?;
           if (valueDes == null) continue;
           result.reason = valueDes;
           break;
         case r'pointer_version':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.pointerVersion = valueDes;
           break;
         default:

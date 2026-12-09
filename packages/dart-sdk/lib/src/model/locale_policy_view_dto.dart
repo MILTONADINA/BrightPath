@@ -123,40 +123,50 @@ class _$LocalePolicyViewDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'organization_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.organizationId = valueDes;
           break;
         case r'institution_type':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.institutionType = valueDes;
           break;
         case r'jurisdiction':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(LocalePolicyJurisdictionDto),
-          ) as LocalePolicyJurisdictionDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(LocalePolicyJurisdictionDto),
+                  )
+                  as LocalePolicyJurisdictionDto;
           result.jurisdiction.replace(valueDes);
           break;
         case r'variants':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [
-              FullType(LocalePolicyVariantDto),
-            ]),
-          ) as BuiltList<LocalePolicyVariantDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(LocalePolicyVariantDto),
+                    ]),
+                  )
+                  as BuiltList<LocalePolicyVariantDto>;
           result.variants.replace(valueDes);
           break;
         case r'variants_truncated':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.variantsTruncated = valueDes;
           break;
         default:

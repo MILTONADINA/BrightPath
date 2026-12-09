@@ -87,12 +87,14 @@ class _$WebCeremonyMfaChallengeResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              WebCeremonyMfaChallengeResultDtoStatusEnum,
-            ),
-          ) as WebCeremonyMfaChallengeResultDtoStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      WebCeremonyMfaChallengeResultDtoStatusEnum,
+                    ),
+                  )
+                  as WebCeremonyMfaChallengeResultDtoStatusEnum;
           result.status = valueDes;
           break;
         default:

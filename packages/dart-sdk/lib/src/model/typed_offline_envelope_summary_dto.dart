@@ -158,61 +158,87 @@ class _$TypedOfflineEnvelopeSummaryDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'journey_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.journeyId = valueDes;
           break;
         case r'preload_authority':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(TypedOfflineEnvelopeAuthorityDto),
-          ) as TypedOfflineEnvelopeAuthorityDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TypedOfflineEnvelopeAuthorityDto,
+                    ),
+                  )
+                  as TypedOfflineEnvelopeAuthorityDto;
           result.preloadAuthority.replace(valueDes);
           break;
         case r'partition':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(TypedOfflineEnvelopePartitionDto),
-          ) as TypedOfflineEnvelopePartitionDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TypedOfflineEnvelopePartitionDto,
+                    ),
+                  )
+                  as TypedOfflineEnvelopePartitionDto;
           result.partition.replace(valueDes);
           break;
         case r'versions':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(TypedOfflineEnvelopeVersionsDto),
-          ) as TypedOfflineEnvelopeVersionsDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TypedOfflineEnvelopeVersionsDto,
+                    ),
+                  )
+                  as TypedOfflineEnvelopeVersionsDto;
           result.versions.replace(valueDes);
           break;
         case r'limits':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(TypedOfflineEnvelopeLimitsDto),
-          ) as TypedOfflineEnvelopeLimitsDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TypedOfflineEnvelopeLimitsDto,
+                    ),
+                  )
+                  as TypedOfflineEnvelopeLimitsDto;
           result.limits.replace(valueDes);
           break;
         case r'stale_state':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(TypedOfflineEnvelopeStaleStateDto),
-          ) as TypedOfflineEnvelopeStaleStateDto;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TypedOfflineEnvelopeStaleStateDto,
+                    ),
+                  )
+                  as TypedOfflineEnvelopeStaleStateDto;
           result.staleState.replace(valueDes);
           break;
         case r'local_result_label':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-              TypedOfflineEnvelopeSummaryDtoLocalResultLabelEnum,
-            ),
-          ) as TypedOfflineEnvelopeSummaryDtoLocalResultLabelEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      TypedOfflineEnvelopeSummaryDtoLocalResultLabelEnum,
+                    ),
+                  )
+                  as TypedOfflineEnvelopeSummaryDtoLocalResultLabelEnum;
           result.localResultLabel = valueDes;
           break;
         case r'device_loss_rpo_statement':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.deviceLossRpoStatement = valueDes;
           break;
         default:

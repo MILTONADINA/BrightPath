@@ -117,33 +117,43 @@ class _$UniversityExamVenueUtilisationReportRowSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'slot_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.slotId = valueDes;
           break;
         case r'venue_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.venueId = valueDes;
           break;
         case r'capacity':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(int),
-          ) as int?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(int),
+                  )
+                  as int?;
           if (valueDes == null) continue;
           result.capacity = valueDes;
           break;
         case r'seats_reserved':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(UniversityExamSuppressibleCellView),
-          ) as UniversityExamSuppressibleCellView;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      UniversityExamSuppressibleCellView,
+                    ),
+                  )
+                  as UniversityExamSuppressibleCellView;
           result.seatsReserved.replace(valueDes);
           break;
         default:

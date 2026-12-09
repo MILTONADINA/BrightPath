@@ -93,17 +93,23 @@ class _$AuthCeremoniesMfaResultDtoSerializer
       final value = serializedList[i + 1];
       switch (key) {
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(AuthCeremoniesMfaResultDtoStatusEnum),
-          ) as AuthCeremoniesMfaResultDtoStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      AuthCeremoniesMfaResultDtoStatusEnum,
+                    ),
+                  )
+                  as AuthCeremoniesMfaResultDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'reauthentication_required':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.reauthenticationRequired = valueDes;
           break;
         default:

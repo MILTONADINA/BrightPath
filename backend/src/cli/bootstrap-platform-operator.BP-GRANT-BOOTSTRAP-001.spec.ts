@@ -39,11 +39,12 @@ const ARGS = [
 ];
 
 describe('BP-GRANT-BOOTSTRAP-001 first platform operator (local CLI only)', () => {
-  it('writes exactly one PLATFORM operator grant and its control-plane audit fact', async () => {
+  it('writes exactly one PLATFORM operator grant, the first release-owner grant (ADR-007 Amendment 4) and their audit facts', async () => {
     const h = harness();
     expect(await h.run(ARGS)).toBe(0);
-    expect(h.db.access_grants.rows).toHaveLength(1);
-    expect(h.db.access_grants.rows[0]).toMatchObject({
+    expect(h.db.access_grants.rows).toHaveLength(2);
+    const [operator, owner] = h.db.access_grants.rows;
+    expect(operator).toMatchObject({
       tenant_id: null,
       organization_id: null,
       scope_kind: 'PLATFORM',
@@ -52,10 +53,28 @@ describe('BP-GRANT-BOOTSTRAP-001 first platform operator (local CLI only)', () =
       granted_by: BOOTSTRAP_GRANTOR,
       status: 'ACTIVE',
     });
-    expect(h.db.control_plane_audit_facts.rows).toHaveLength(1);
+    expect(owner).toMatchObject({
+      tenant_id: null,
+      organization_id: null,
+      scope_kind: 'PLATFORM',
+      role: 'platform_release_owner',
+      principal_id: OPERATOR,
+      granted_by: BOOTSTRAP_GRANTOR,
+      delegable: false,
+      mfa_condition: 'REQUIRED',
+      parent_grant_id: null,
+      status: 'ACTIVE',
+    });
+    expect(owner.intent_id).not.toBe(operator.intent_id);
+    expect(h.db.control_plane_audit_facts.rows).toHaveLength(2);
     expect(h.db.control_plane_audit_facts.rows[0]).toMatchObject({
       action: 'access.platform_grant.bootstrapped',
-      resource_id: h.db.access_grants.rows[0].id,
+      resource_id: operator.id,
+      outcome_code: 'BOOTSTRAPPED',
+    });
+    expect(h.db.control_plane_audit_facts.rows[1]).toMatchObject({
+      action: 'access.release_owner_grant.bootstrapped',
+      resource_id: owner.id,
       outcome_code: 'BOOTSTRAPPED',
     });
     expect(
@@ -79,7 +98,7 @@ describe('BP-GRANT-BOOTSTRAP-001 first platform operator (local CLI only)', () =
     const h = harness();
     expect(await h.run(ARGS)).toBe(0);
     expect(await h.run(ARGS)).toBe(1);
-    expect(h.db.access_grants.rows).toHaveLength(1);
+    expect(h.db.access_grants.rows).toHaveLength(2);
   });
 
   it.each([

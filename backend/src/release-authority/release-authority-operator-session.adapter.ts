@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import type { AdmissionContext } from './manifest-admission.helper';
 import { isPlainObject } from './release-authority-canonical.helper';
 import type {
@@ -17,12 +18,29 @@ import type {
  * cannot trust into either a closed, well-typed OperatorSession or null. The
  * owner signature still carries the authority (the store checks the receipt),
  * and the session facts are never read from the request body, a header or a
- * claim. Who implements the source, and which elevation purpose proves MFA, is
- * open (docs/evidence/practice-path-to-enabled-20261129.md, item 6).
+ * claim. The source is ReleaseControlOperatorSessionSource (ADR-007 Amendment
+ * 4, ruling R1): the PLATFORM_RELEASE_CONTROL step-up proves MFA, and the
+ * idempotency key and evidence digest come from the server-side elevation row
+ * the operator bound in that step-up.
  */
+export interface ControlOperationBinding {
+  readonly idempotency_key: string;
+  readonly evidence_digest: string;
+}
 export interface OperatorSessionSource {
   /** The server-owned session for an opaque reference; unknown/expired: null. */
   resolve(reference: string): Promise<unknown>;
+  /**
+   * Ruling R1: consume the one unconsumed step-up of this session bound to
+   * exactly this operation, inside `tx` (the operation's own transaction) or,
+   * without one, in a transaction of its own. True only when exactly one
+   * elevation was consumed; anything else is false.
+   */
+  consume(
+    reference: string,
+    binding: ControlOperationBinding,
+    tx?: Prisma.TransactionClient,
+  ): Promise<boolean>;
 }
 export interface ControlContextSource {
   /** Fresh verified boot/build/clock material; no default production policy. */
@@ -96,5 +114,18 @@ export class OperatorSessionControlAuthority implements ControlAuthority {
     } catch {
       return null;
     }
+  }
+
+  /**
+   * Single use (ruling R1). Not wrapped in a catch: inside an operation's
+   * transaction a database error must roll that transaction back.
+   */
+  async consume(
+    reference: string,
+    binding: ControlOperationBinding,
+    tx?: Prisma.TransactionClient,
+  ): Promise<boolean> {
+    if (typeof reference !== 'string' || reference === '') return false;
+    return (await this.sessions.consume(reference, binding, tx)) === true;
   }
 }

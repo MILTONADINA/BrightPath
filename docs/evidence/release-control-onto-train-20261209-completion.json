@@ -1,0 +1,204 @@
+{
+  "status": "verified_for_local_merge_commit",
+  "scope": "Final local merge continuation under the CTO answer dated 2026-12-09 11:03 CST; not release approval.",
+  "base_commit": "e84b0a432eea78d02f9c70e5f8009cff772b7d0b",
+  "incoming_commit": "fff12b61641181d7dd98f430e0e8fa1b631b2436",
+  "original_conflict_count": 17,
+  "unresolved_path_count": 0,
+  "prior_session_report": "docs/evidence/release-control-onto-train-20261209-hermes-continuation.json",
+  "prior_session_results_not_reclaimed_as_current_execution": true,
+  "decisions_taken": [
+    "Waited for the previously started write-mode generator to exit without killing it or starting another writer.",
+    "Formatted only the three files named in the prior report; excluded canonical generated OpenAPI bytes from the authored-source Prettier check and verified them through the canonical freshness gate instead.",
+    "Left the named PHANTOM_BODY and two NULLABLE_LEAF findings unchanged and non-blocking, as instructed by the CTO.",
+    "Preserved both amendment documents byte-for-byte and left existing migration executable SQL unchanged."
+  ],
+  "current_session_checks": [
+    {
+      "command": "nice -n 10 bash packages/dart-sdk/tool/regenerate_contract_apis.sh --check (first independent check)",
+      "exit_code": 0,
+      "evidence_log_line": "LEGACY_DART_CHECK_1_EXIT=0"
+    },
+    {
+      "command": "nice -n 10 bash packages/dart-sdk/tool/regenerate_contract_apis.sh --check (second independent check)",
+      "exit_code": 0,
+      "evidence_log_line": "LEGACY_DART_CHECK_2_EXIT=0"
+    },
+    {
+      "command": "nice -n 10 bash scripts/mobile-dart-sdk.sh --check (first independent check)",
+      "exit_code": 0,
+      "evidence_log_line": "MOBILE_DART_CHECK_1_EXIT=0"
+    },
+    {
+      "command": "nice -n 10 bash scripts/mobile-dart-sdk.sh --check (second independent check)",
+      "exit_code": 0,
+      "evidence_log_line": "MOBILE_DART_CHECK_2_EXIT=0"
+    },
+    {
+      "command": "npx jest --config jest.repo-contract.config.js --runTestsByPath src/common/surface-repo-conformance.repo-contract.test.ts --testNamePattern=FR-011 --maxWorkers=2 --colors=false",
+      "cwd": "backend",
+      "exit_code": 0,
+      "evidence_log_line": "REVIEWED_DART_SURFACE_CONFORMANCE_EXIT=0",
+      "scope_note": "Three selected FR-011 cases; the other fifteen cases were not selected."
+    },
+    {
+      "command": "readProjectionIdentity and loadBaseline with the explicit backend/src/common/surface-repo-conformance.baseline.json path via the compiled canonical helper",
+      "exit_code": 0,
+      "evidence_log_line": "REVIEWED_DART_PIN_MATCH=true",
+      "reviewed_digest": "sha256:9d0695544d73d0b9d0f4eec0dd36ee7e9d4cf75ef916ea18814631f94a484599",
+      "scope_note": "The existing FILES-based pin remains equal; no baseline edit or new debt was needed. Full legacy/mobile freshness is proved separately above."
+    },
+    {
+      "command": "NODE_OPTIONS=--max-old-space-size=8192 nice -n 10 npx tsc --noEmit -p tsconfig.build.json",
+      "cwd": "backend",
+      "exit_code": 0,
+      "evidence_log_line": "BUILD_TYPECHECK_EXIT=0"
+    },
+    {
+      "command": "nice -n 10 npm run lint:ci",
+      "cwd": "backend",
+      "exit_code": 0,
+      "evidence_log_line": "BACKEND_LINT_CI_EXIT=0"
+    },
+    {
+      "command": "node scripts/hosted-release-shipping.test.mjs",
+      "exit_code": 0,
+      "evidence_log_line": "HOSTED_ACCEPTANCE_SHIPPING included=true missing_refused=true invalid_refused=true",
+      "exit_evidence_log_line": "HOSTED_RELEASE_SHIPPING_EXIT=0"
+    },
+    {
+      "command": "nice -n 10 node scripts/check-openapi-freshness.mjs",
+      "exit_code": 0,
+      "evidence_log_line": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+      "exit_evidence_log_line": "OPENAPI_FRESHNESS_EXIT=0"
+    },
+    {
+      "command": "bash -n scripts/ci-local-gates.sh",
+      "exit_code": 0,
+      "evidence_log_line": "EVIDENCE_EXIT=0"
+    },
+    {
+      "command": "node scripts/check-spec-traceability.mjs",
+      "exit_code": 0,
+      "evidence_log_line": "spec traceability: 458 clauses, 106 gates, 443 mechanical, 13 PROCESS, 0 UNENFORCED, 456 falsifiable / 0 not, 456 justified"
+    },
+    {
+      "command": "npx jest --runTestsByPath src/release-authority/release-control-runtime-admission.helper.spec.ts src/release-authority/release-control-acceptance.helper.spec.ts src/release-authority/practice-release-stack.matrix.spec.ts src/common/guards/release-operation.guard.spec.ts --maxWorkers=2 --verbose --colors=false",
+      "cwd": "backend",
+      "exit_code": 0,
+      "evidence_log_line": "Tests:       59 passed, 59 total",
+      "exit_evidence_log_line": "HOSTILE_PRODUCTION_REFUSALS_EXIT=0"
+    },
+    {
+      "command": "backend/node_modules/.bin/prettier --write apps/portal/src/components/web-session/step-up-purpose-labels.ts apps/portal/src/lib/web-session/bff-elevation.ts scripts/sign-adr007-amendment-4.test.mjs",
+      "exit_code": 0,
+      "evidence_log_line": "THREE_FILE_PRETTIER_WRITE_EXIT=0"
+    },
+    {
+      "command": "backend/node_modules/.bin/prettier --check (68 authored source/config paths selected from git diff --name-only MERGE_HEAD)",
+      "exit_code": 0,
+      "evidence_log_line": "All matched files use Prettier code style!",
+      "exit_evidence_log_line": "PRETTIER_CHANGED_AUTHORED_SOURCE_EXIT=0"
+    },
+    {
+      "command": "npx eslint src/components/web-session/step-up-purpose-labels.ts src/lib/web-session/bff-elevation.ts --max-warnings=0",
+      "cwd": "apps/portal",
+      "exit_code": 0,
+      "evidence_log_line": "FORMATTED_PORTAL_ESLINT_EXIT=0"
+    },
+    {
+      "command": "node --test --test-concurrency=2 --test-name-pattern='^(pure functions:|show runs end to end)' scripts/sign-adr007-amendment-4.test.mjs",
+      "exit_code": 0,
+      "evidence_log_line": "NON_SIGNING_FORMATTED_SCRIPT_TESTS_EXIT=0"
+    },
+    {
+      "command": "node --test --test-concurrency=2 packages/dart-sdk/tool/contract_surface.test.mjs packages/dart-sdk/tool/regenerate_contract_apis.test.mjs",
+      "exit_code": 0,
+      "evidence_log_line": "DART_GENERATOR_SELFTEST_EXIT=0"
+    },
+    {
+      "command": "node --test --test-concurrency=2 scripts/r122-verification-wiring.test.mjs",
+      "exit_code": 0,
+      "evidence_log_line": "R122_WIRING_EXIT=0"
+    },
+    {
+      "command": "node scripts/check-tenancy-invariants.mjs; node scripts/check-behavioural-proofs.mjs; node scripts/check-ratchet-maintenance-policy.mjs; node scripts/check-gate-floors.mjs (each exit collected)",
+      "exit_code": 0,
+      "evidence_log_line": "SELF_CHECK_RESULTS=0,0,0,0"
+    },
+    {
+      "command": "node scripts/check-wire-contract-roundtrip.mjs; python3 scripts/code-quality-subgates.py god-files; python3 scripts/code-quality-subgates.py unbounded-queries (each exit collected)",
+      "exit_code": 0,
+      "evidence_log_line": "WIRE_QUALITY_RESULTS=0,0,0"
+    },
+    {
+      "command": "node scripts/check-openapi-breaking.mjs",
+      "exit_code": 0,
+      "evidence_log_line": "OPENAPI_BREAKING_EXIT=0"
+    },
+    {
+      "command": "gitleaks detect --log-opts=\"origin/dev..HEAD\" --redact --no-banner",
+      "exit_code": 0,
+      "evidence_log_line": "GITLEAKS_HISTORY_EXIT=0"
+    },
+    {
+      "command": "gitleaks detect --log-opts=\"origin/dev..HEAD origin/dev..MERGE_HEAD\" --redact --no-banner",
+      "exit_code": 0,
+      "evidence_log_line": "GITLEAKS_BOTH_MERGE_PARENTS_EXIT=0"
+    },
+    {
+      "command": "backend/node_modules/.bin/eslint -c backend/scripts/eslint-hosted-bootstrap.config.mjs (seven changed JavaScript paths) --max-warnings=0",
+      "exit_code": 0,
+      "evidence_log_line": "CHANGED_JAVASCRIPT_ESLINT_EXIT=0"
+    },
+    {
+      "command": "gitleaks protect --staged --redact --no-banner",
+      "exit_code": 0,
+      "evidence_log_line": "FINAL_GITLEAKS_STAGED_EXIT=0",
+      "scope_note": "Final staged scan includes the formatting repairs and completion evidence."
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "evidence_log_line": "DIFF_WHITESPACE_EXIT=0"
+    }
+  ],
+  "self_check_ran": true,
+  "self_check_additional_evidence": [
+    "RELEASE_DELTA_ADDED_PROHIBITED_LINES=0",
+    "AMENDMENT_BYTES_UNCHANGED=True path=docs/architecture/ADR/ADR-007-AMENDMENT-4-RELEASE-CONTROL-RUNTIME.md",
+    "AMENDMENT_BYTES_UNCHANGED=True path=docs/architecture/ADR/ADR-007-AMENDMENT-4-RELEASE-CONTROL-RUNTIME.draft.md",
+    "EXISTING_MIGRATION_EXECUTABLE_CHANGED_LINES=0",
+    "RELEASE_MIGRATION_ORDER_AFTER_TRAIN=True train_latest=20261209100300",
+    "ORIGINAL_MERGE_CONFLICT_PATHS=17",
+    "UNMERGED_PATHS=0"
+  ],
+  "known_non_blocking_findings": [
+    {
+      "command": "node scripts/check-endpoint-dto-binding.mjs",
+      "exit_code": 1,
+      "evidence_log_line": "  backend/src/attendance/tertiary-feature-phone.controller.ts:30  PHANTOM_BODY  — POST /api/v1/integrations/{provider}/attendance publishes a requestBody the handler never reads",
+      "disposition": "Report only; assigned elsewhere on the combined branch by the CTO."
+    },
+    {
+      "command": "node scripts/check-domain-persistence-contract.mjs",
+      "exit_code": 1,
+      "evidence_log_line": "NEW   FR-014 NULLABLE_LEAF_ORGANIZATION batch_operations - organization_id is nullable; a NULL leaf is never a wildcard (ADR-006)",
+      "disposition": "Report only; assigned elsewhere on the combined branch by the CTO."
+    },
+    {
+      "command": "node scripts/check-domain-persistence-contract.mjs",
+      "exit_code": 1,
+      "evidence_log_line": "NEW   FR-014 NULLABLE_LEAF_ORGANIZATION exam_timetable_slots - organization_id is nullable; a NULL leaf is never a wildcard (ADR-006)",
+      "disposition": "Report only; assigned elsewhere on the combined branch by the CTO."
+    }
+  ],
+  "remaining_checks": [],
+  "blocking_findings": 0,
+  "commit_identity": "The enclosing merge commit records this report's immutable commit identity; no self-referential commit hash is embedded.",
+  "recovered_diagnostic": "The first direct compiled-helper digest comparison used loadBaseline's default dist-relative path and failed with ENOENT. Supplying the explicit source baseline path passed; the selected source-bound FR-011 suite also passed.",
+  "not_run": [
+    "Full backend, portal and Flutter suites and merge battery: orchestrator-owned.",
+    "Fresh dependency installs, broad targeted suites and disposable PostgreSQL proofs: retained as prior-session evidence under the latest CTO continuation, not claimed as executions in this session."
+  ]
+}

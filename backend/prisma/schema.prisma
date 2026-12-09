@@ -21116,6 +21116,11 @@ model session_elevations {
   expires_at         DateTime  @db.Timestamptz(6)
   revoked_at         DateTime? @db.Timestamptz(6)
   created_at         DateTime  @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  /// ADR-007 Amendment 4 ruling R1: the one control operation a PLATFORM_RELEASE_CONTROL
+  /// step-up authorizes (required for that purpose only, immutable) and its single use.
+  bound_idempotency_key String?
+  bound_evidence_digest String?
+  consumed_at           DateTime? @db.Timestamptz(6)
 
   @@index([tenant_id, user_id], map: "idx_session_elevations_principal_active", where: raw("(revoked_at IS NULL)"))
   @@schema("public")

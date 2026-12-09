@@ -4899,13 +4899,55 @@ platform_operator (bootstrap CLI, `platform-operator-bootstrap.helper.ts`) and
 school_administrator (above) are issued by a school administrator through
 `POST /access/role-grants`.
 
+**Amendment (ADR-007 Amendment 4 OD-RUNTIME-1/2, accepted by the owner 2026-12-08):**
+`PLATFORM_RELEASE_CONTROL` is a third platform purpose (`tenant_id` NULL, database
+CHECK in `20261209110000_42_session_elevations_release_control_purpose.sql`). It MUST be
+elevated and honoured only for a tenant-less session whose principal holds BOTH a live
+platform-operator grant AND a live `platform_release_owner` grant
+(`liveReleaseOwnerGrantRead`; with no release-owner lookup wired nobody may elevate),
+both re-read at USE time. It is fresh for 5 minutes
+(`RELEASE_CONTROL_ELEVATION_WINDOW_MS`), never the general 15, whatever the stored expiry
+says; it satisfies no other purpose and no other purpose satisfies it. The
+`platform_release_owner` role is issued only by the first-operator bootstrap or by a live
+release owner under this purpose to another live operator
+(`release-owner-grant.helper.ts`, INV-AUTHZ-090); it is non-delegable (database CHECK in
+`20261209110100_30_access_grants_release_owner_role.sql`) and is never operator
+authority, nor the reverse.
+
+**Amendment (ADR-007 Amendment 4 ruling R1, CTO-RELEASE-CONTROL-RUNTIME-002):** a
+`PLATFORM_RELEASE_CONTROL` elevation MUST carry the idempotency key and evidence digest
+of exactly one control operation, supplied in the step-up request and stored on the row
+(`bound_idempotency_key`, `bound_evidence_digest`); every other purpose MUST carry none
+(database CHECK and immutability trigger in
+`20261209110200_42_session_elevations_release_control_binding.sql`). It MUST be spent at
+most once, in the same transaction as the control operation whose key and digest match
+(`consumeReleaseControlElevation`; a spent row is also revoked), and a rolled-back
+operation leaves it unspent. The operator-session source
+MUST revalidate the live release-owner and operator grants, current authenticated
+session generation, and ACTIVE factor identity/version in the spending transaction
+before the conditional elevation update; an earlier successful resolve is not spend
+authority. A false consumer MUST prevent admission, replay lookup and control-store
+effects. These boundaries are proved by the invalidation cases in
+`release-control-operator-session.repo-contract.test.ts` and false-consumer cases in
+`release-authority-store-transition.run.cov.spec.ts`. The operator-session source
+(`release-authority-operator-session.source.ts`) MUST read the binding from the row and
+nothing from the control request, keyed by the BFF web-session id only
+(`bffSessionIdOf`). It is falsified by a release-control elevation without a binding; a
+control operation succeeding with a step-up bound to another key or digest, an already
+spent step-up, or a bearer principal; two operations spending one step-up. It is proved by
+backend Jest `release-control-elevation.INV-AUTHZ-044.spec.ts`,
+`release-control-operator-session.repo-contract.test.ts` (PGlite),
+`release-owner-revocation.postgres.integration.spec.ts` (real PostgreSQL, run by
+`scripts/run-r124-finance-postgres-regression.sh`) and
+`supabase/migrations/tests/adr007_amendment4_release_control_storage.test.mjs`.
+
 **Falsified by:** a catalogue role whose only issuing route demands an elevation its
 grantor cannot obtain; a tenant-less session granted a tenant purpose, or a tenant session
 or a non-operator granted a platform purpose; a platform elevation admitting a tenant
 route or the reverse; a platform elevation skipping proof, budget, replay or expiry or
 surviving factor removal; an operator invitation into an unknown, restricted or foreign
 tenant or a leaf of another tenant, for a role other than school_administrator, for
-the operator themselves, or without aal2 / the platform elevation; a platform elevation honoured after the operator grant was revoked or expired; a label-only `platform_admin` reaching tenant lifecycle; an invitation accepted into a tenant restricted after issue.
+the operator themselves, or without aal2 / the platform elevation; a platform elevation honoured after the operator grant was revoked or expired; a label-only `platform_admin` reaching tenant lifecycle; an invitation accepted into a tenant restricted after issue; a `PLATFORM_RELEASE_CONTROL` elevation created or honoured without a live release-owner grant, honoured 5 minutes or more after it was granted, or satisfying another purpose; a release-owner grant issued to oneself, without a fresh release-control step-up, to a non-operator, delegable, or read as operator authority.
 
 **Why:** the operator is tenant-less, so "identity-scope sessions cannot hold elevation"
 made the platform routes unreachable on the portal (staging: `403
@@ -4921,7 +4963,14 @@ operator-grant check, the verifier or policy scope check, the budget mapping, th
 impersonation, aal2, operator-grant, tenant-live, lifecycle, leaf-school or self-contact
 check, or the fixed ceiling each fail one of them), plus
 `role-grants-tenantless.spec.ts`, `role-grants-elevation.spec.ts`,
-`role-grants-reauth-wiring.spec.ts` and `fr-009-elevation-enforced-on-routes.spec.ts`.
+`role-grants-reauth-wiring.spec.ts` and `fr-009-elevation-enforced-on-routes.spec.ts`;
+`backend/src/auth/web-credentials/release-control-elevation.INV-AUTHZ-044.spec.ts` and
+`backend/src/auth/role-grants/release-owner-grant.helper.spec.ts` and
+`backend/src/auth/web-ceremonies/release-control-runtime-wiring.INV-AUTHZ-044.spec.ts`
+(mutation proofs: the verifier's and the ceremony's release-owner check, the 5-minute
+window, self-issue, the issuer step-up, the non-delegable row, the role predicate of the
+release-owner read, and the runtime's release-owner wiring (always true, unwired, or read
+from operator grants) each fail one of them).
 
 ### INV-AUTHZ-055 — A storage proxy or signed-URL mint MUST derive its object from a tenant- and school-scoped server record, never from caller path input
 
@@ -16318,30 +16367,73 @@ secrets and provider errors MUST NOT escape. The owner MUST delete the bootstrap
 secret after read-back. No HTTP route, release-control exemption, owner
 signature, tenant membership or enabled profile is created by this ceremony.
 
+**Amendment (ADR-007 Amendment 4 OD-RUNTIME-2, accepted by the owner 2026-12-08):** the
+local bootstrap (`platform-operator-bootstrap.helper.ts`) MUST also write, in the same
+transaction and under the same lock, the first `platform_release_owner` grant for the same
+principal (PLATFORM scope, delegable false, MFA REQUIRED, no parent, fixed operation list)
+and its own redacted control-plane audit fact (`access.release_owner_grant.bootstrapped`).
+This grant carries ingress accountability only; it is not an owner signature and enables
+no profile. The hosted CLI `backend/scripts/bootstrap-hosted-operator.mjs` MUST write
+the same first release-owner grant and audit fact atomically with the operator grant;
+failure of either grant or audit MUST roll back the entire bootstrap.
+
+**Amendment (ADR-007 Amendment 4 ruling R2, CTO-RELEASE-CONTROL-RUNTIME-002):** a
+`platform_release_owner` grant MUST count only while the same principal holds a live
+platform-operator grant effective no later than it (`liveReleaseOwnerGrantRead`), so a
+reissued operator grant never revives ownership. It MUST be revocable only by a different
+current release owner under a `PLATFORM_RELEASE_CONTROL` step-up bound to that revocation,
+audited (`revokeReleaseOwnerGrant`); the revocation fact is append-only and permanent;
+self-revocation and the revocation of the last current release owner MUST be refused, by
+the helper and by the database guard
+(`20261209110300_30_release_owner_grant_revocation.sql`), both under the platform-grant
+advisory lock so two concurrent revocations of the last two owners cannot both commit.
+Recovery when no release owner remains is not provided (a separate owner-signed
+ceremony). It is falsified by a revoked or operator-reissued owner acting; a
+self-revocation or last-owner revocation committing; both of two concurrent mutual
+revocations committing. It is proved by `release-control-operator-session.repo-contract.test.ts`,
+`release-owner-revocation.postgres.integration.spec.ts`,
+`release-owner-grant.helper.spec.ts` and the storage migration test above.
+
 **Falsified by:** a second bootstrap after disable/revoke, a wrong secret
 opening a connection, a tenant-bound profile promoted, an audit failure leaving
 a profile/grant, contact-based lookup, role injection, or a local bootstrap
-reopening a hosted installation.
+reopening a hosted installation; a local bootstrap that commits the operator grant without the release-owner grant or its audit fact.
 
 **Why:** NYP-03 had no production-capable profile/grant ceremony; a live-only
 absence check also reopened after the first operator became inactive.
 
 **Enforced by:** gate `[6]` in `scripts/ci-local-gates.sh` runs
 `scripts/hosted-operator-bootstrap.test.mjs`; backend Jest runs
-`backend/src/auth/role-grants/platform-operator-bootstrap.capped-read.spec.ts`.
+`backend/src/auth/role-grants/platform-operator-bootstrap.capped-read.spec.ts` and
+`backend/src/cli/bootstrap-platform-operator.BP-GRANT-BOOTSTRAP-001.spec.ts` (mutation
+proof: omitting the release-owner write fails it).
 
 ### INV-AUTHZ-110 — The release-control operator authority MUST install only in a verified practice runtime until the owner signs its amendment
 
 **Applies to:** `backend/src/release-authority/release-control-runtime-admission.helper.ts`,
-`backend/src/release-authority/release-authority-control.providers.ts` and
-`docs/architecture/ADR/ADR-007-AMENDMENT-4-RELEASE-CONTROL-RUNTIME.draft.md`.
+`backend/src/release-authority/release-control-acceptance.helper.ts`,
+`backend/src/release-authority/release-authority-control.providers.ts`,
+`scripts/sign-adr007-amendment-4.py` and
+`docs/architecture/ADR/ADR-007-AMENDMENT-4-RELEASE-CONTROL-RUNTIME.md`.
 
 **Normative:** The ADR-007 control authority (operator session plus control
 context) MUST be installed only when the boot source is fully installed, its
 policy bytes re-verify against their external anchor and boot observation, and
 EITHER the runtime carries the exact practice-stack marker with a practice
 policy throughout on an observed practice target and no practice-stack finding,
-OR the owner's signed acceptance of ADR-007 Amendment 4 exists. A registered
+OR the owner's signed acceptance of ADR-007 Amendment 4 verifies. That
+acceptance is ONLY the receipt file
+`backend/release-control-acceptance/ADR-007-AMENDMENT-4.receipt` holding exactly
+the bytes the owner-only SIGN mode of `scripts/sign-adr007-amendment-4.py`
+writes (naming the amendment's SHA-256
+`sha256:490f481338c2bd51e0b8c6f4766ea643cce4beb6eeae40e3d3b70323057d1ff9`), with a
+detached SSHSIG (`.sig`) over those bytes in namespace
+`brightpath-release-control-amendment`, ED25519 with SHA-512, by the key whose
+fingerprint is `SHA256:sYw5s4aqGAQ9TqFdgI6oCX8K8F978kICyJhTMHArGJQ`: the owner's
+registered signing key that signed the TRUST-R2 (`ad4df21b`) and TRUST-R4
+(`e66bf478`) receipt commits. This fingerprint is a runtime trust pin sourced
+from those signed commits; no other key, namespace, receipt byte or environment
+value may stand in for it. A registered
 operator-session source MUST NOT install the authority by itself. Every other
 runtime, including a verified production boot, MUST keep the fail-closed
 authority, so each control operation refuses before the session source or any
@@ -16350,14 +16442,19 @@ marker, and no request input, may select installation.
 
 **Falsified by:** a verified production boot, an uninstalled or tampered boot,
 an unmarked runtime, a Vercel runtime or a production-identified target that
-installs the operator-session adapter while a session source is registered.
+installs the operator-session adapter while a session source is registered; or
+a verified production boot that installs it with an absent, malformed,
+wrong-digest, wrong-namespace or wrong-signer receipt.
 
 **Why:** the release-control proposal (CTO-RELEASE-CONTROL-PROPOSAL-001) may be
 rehearsed only on disposable practice material; production stays refusing until
 the owner signs.
 
 **Enforced by:** backend Jest runs
-`backend/src/release-authority/release-control-runtime-admission.helper.spec.ts`.
+`backend/src/release-authority/release-control-runtime-admission.helper.spec.ts`
+and `backend/src/release-authority/release-control-acceptance.helper.spec.ts`;
+gate `[6]` in `scripts/ci-local-gates.sh` runs
+`scripts/sign-adr007-amendment-4.test.mjs`.
 
 ### INV-VERIFY-118 — Hosted release-root shipping MUST bind deterministic built bytes without asking automation to sign
 
@@ -16394,6 +16491,7 @@ the runtime build allow-list and provenance.
 **Enforced by:** gate `[6]` in `scripts/ci-local-gates.sh` runs
 `scripts/hosted-release-shipping.test.mjs` against the compiled production
 loader and HTTP boundary.
+
 ### INV-SEC-145 — First-release system mail needs exact signed child admission; Edge relays stay unreachable
 
 **Applies to:** backend system-email boundary, Resend selection, legacy provisioning,

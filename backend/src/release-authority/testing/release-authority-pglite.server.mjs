@@ -40,6 +40,24 @@ for (const name of [
   '20261122200000_adr007_control_plane_completion',
 ])
   await db.exec(readFileSync(join(migrations, `${name}.sql`), 'utf8'));
+// ADR-007 Amendment 4 release-control runtime: modelled identity/grant tables,
+// then the repository's own migrations for the constraints under test.
+if (process.env.RELEASE_AUTHORITY_PGLITE_PROFILE === 'release-control') {
+  await db.exec(
+    readFileSync(join(here, 'release-control-runtime.pglite.sql'), 'utf8'),
+  );
+  for (const name of [
+    '20261110124409_42_session_elevations',
+    '20261120150000_42_session_elevations_platform_scope',
+    '20261209042939_bff_session_authority_snapshot',
+    '20261209110000_42_session_elevations_release_control_purpose',
+    '20261209110200_42_session_elevations_release_control_binding',
+    '20261209110100_30_access_grants_release_owner_role',
+    '20261118120000_30_platform_grant_revocations',
+    '20261209110300_30_release_owner_grant_revocation',
+  ])
+    await db.exec(readFileSync(join(migrations, `${name}.sql`), 'utf8'));
+}
 
 const server = new PGLiteSocketServer({ db, port: 0, host: '127.0.0.1' });
 await server.start();

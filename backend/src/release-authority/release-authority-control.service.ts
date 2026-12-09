@@ -6,8 +6,12 @@ import {
 import { ReleaseAuthorityStore } from './release-authority-store.service';
 import { sha256Digest } from './release-authority-canonical.helper';
 import { admissionIdempotencyKey } from './release-authority-admission-write.helper';
+import { STEP_UP_NOT_CONSUMED } from './release-authority-admission-run.helper';
 import { deploymentTargetKey } from './release-authority.types';
-import { authenticateOperator } from './release-authority-control-auth.helper';
+import {
+  authenticateOperator,
+  type ControlAuthority,
+} from './release-authority-control-auth.helper';
 import type { ReleaseAuthorityControlStore } from './release-authority-control-store.service';
 import {
   cohortChangeIdempotencyKey,
@@ -20,24 +24,10 @@ import {
   type TransitionRequest,
 } from './release-authority-transition.helper';
 
-/** Server authentication adapter, not an HTTP DTO or caller assertion. */
-export interface OperatorSession {
-  principal: string;
-  owner: boolean;
-  platform_operator: boolean;
-  mfa_stepped_up: boolean;
-  channel: 'BFF' | 'OPERATOR';
-  csrf_verified: boolean;
-  rate_limit_allowed: boolean;
-  idempotency_key: string;
-  evidence_digest: string;
-}
-export interface ControlAuthority {
-  /** Must resolve a live server-owned session; unknown/expired sessions return null. */
-  session(reference: string): Promise<OperatorSession | null>;
-  /** Fresh verified boot/build/clock material. No default production policy. */
-  context(): Promise<AdmissionContext | null>;
-}
+export type {
+  ControlAuthority,
+  OperatorSession,
+} from './release-authority-control-auth.helper';
 const refused = (code: string) => ({ outcome: 'REFUSED' as const, code });
 
 /** D-CP-1: only seven application operations; no independent raw writes. */
@@ -58,28 +48,16 @@ export class ReleaseAuthorityControlService {
     >,
   ) {}
 
-  async admitArtifact(
-    reference: string,
-    bytes: string,
-    intent: AdmissionIntent,
-  ) {
-    const auth = await this.authenticate(
-      reference,
-      sha256Digest(bytes),
-      (ctx) =>
-        admissionIdempotencyKey(
-          'ADMIT_ARTIFACT',
-          deploymentTargetKey(ctx.target),
-          sha256Digest(bytes),
-          intent,
-        ),
-    );
-    if (!auth || auth.session.principal !== intent.actor_ref)
-      return refused('OPERATOR_SESSION_REQUIRED');
-    return this.admissions.admitArtifact(bytes, auth.context, intent);
+  admitArtifact(reference: string, bytes: string, intent: AdmissionIntent) {
+    return this.admit('ADMIT_ARTIFACT', reference, bytes, intent);
   }
 
-  async admitProfile(
+  admitProfile(reference: string, bytes: string, intent: AdmissionIntent) {
+    return this.admit('ADMIT', reference, bytes, intent);
+  }
+
+  private async admit(
+    action: 'ADMIT' | 'ADMIT_ARTIFACT',
     reference: string,
     bytes: string,
     intent: AdmissionIntent,
@@ -89,7 +67,7 @@ export class ReleaseAuthorityControlService {
       sha256Digest(bytes),
       (ctx) =>
         admissionIdempotencyKey(
-          'ADMIT',
+          action,
           deploymentTargetKey(ctx.target),
           sha256Digest(bytes),
           intent,
@@ -97,7 +75,22 @@ export class ReleaseAuthorityControlService {
     );
     if (!auth || auth.session.principal !== intent.actor_ref)
       return refused('OPERATOR_SESSION_REQUIRED');
-    return this.admissions.admitProfile(bytes, auth.context, intent);
+    const admit =
+      action === 'ADMIT'
+        ? this.admissions.admitProfile
+        : this.admissions.admitArtifact;
+    const out = await admit.call(
+      this.admissions,
+      bytes,
+      auth.context,
+      intent,
+      auth.consume,
+    );
+    // An unspent bound step-up is the registered session refusal, not a 503.
+    return out.outcome === 'REFUSED' &&
+      out.findings.includes(STEP_UP_NOT_CONSUMED)
+      ? refused(STEP_UP_NOT_CONSUMED)
+      : out;
   }
 
   async transition(reference: string, request: TransitionRequest) {
@@ -119,6 +112,7 @@ export class ReleaseAuthorityControlService {
       request,
       auth.context.policy,
       auth.context.profile_contract,
+      auth.consume,
     );
   }
 
@@ -149,6 +143,7 @@ export class ReleaseAuthorityControlService {
       membership,
       auth.context,
       auth.session.principal,
+      auth.consume,
     );
   }
 
@@ -163,7 +158,12 @@ export class ReleaseAuthorityControlService {
       },
     );
     if (!auth) return refused('OPERATOR_SESSION_REQUIRED');
-    return this.effects.revokeKey(bytes, auth.context, auth.session.principal);
+    return this.effects.revokeKey(
+      bytes,
+      auth.context,
+      auth.session.principal,
+      auth.consume,
+    );
   }
 
   async recover(reference: string, request: TransitionRequest) {
@@ -180,7 +180,9 @@ export class ReleaseAuthorityControlService {
       sha256Digest(intentId),
       intentId,
     );
-    if (!auth) return refused('OPERATOR_SESSION_REQUIRED');
+    // Ruling R1: a lookup writes nothing, so its step-up is spent on its own.
+    if (!auth || !(await auth.consume()))
+      return refused('OPERATOR_SESSION_REQUIRED');
     return this.store.lookupIntent(
       deploymentTargetKey(auth.context.target),
       intentId,

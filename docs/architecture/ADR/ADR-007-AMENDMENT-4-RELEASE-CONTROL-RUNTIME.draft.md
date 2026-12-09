@@ -1,5 +1,8 @@
 # ADR-007 Amendment 4 — release-control runtime (DRAFT)
 
+Superseded: the final text is
+[ADR-007-AMENDMENT-4-RELEASE-CONTROL-RUNTIME.md](ADR-007-AMENDMENT-4-RELEASE-CONTROL-RUNTIME.md).
+
 Status: DRAFT / PROPOSED. Not accepted, not signed, activates nothing. Decision
 id: CTO-RELEASE-CONTROL-PROPOSAL-001 (CTO, under the owner's delegation). The
 owner accepts by signature only; agents never sign. This file does not edit

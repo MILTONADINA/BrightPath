@@ -385,9 +385,12 @@ echo "     observation measures, and a route/OpenAPI set that differs from the a
 node_test_floor 'release artifact build emission' scripts/release-artifact-build.test.mjs 6
 [ $? -ne 0 ] && fail=1
 echo "     INV-AUTHZ-090 / INV-VERIFY-118: hosted bootstrap is one-time and public release-root inputs match shipped bytes."
-node_test_floor 'hosted operator bootstrap hostile cases' scripts/hosted-operator-bootstrap.test.mjs 7
+node_test_floor 'hosted operator bootstrap hostile cases' scripts/hosted-operator-bootstrap.test.mjs 9
 [ $? -ne 0 ] && fail=1
-node_test_floor 'hosted release-root production boot and shipping' scripts/hosted-release-shipping.test.mjs 4
+node_test_floor 'hosted release-root production boot and shipping' scripts/hosted-release-shipping.test.mjs 5
+[ $? -ne 0 ] && fail=1
+echo "     INV-AUTHZ-110: the owner-only Amendment 4 signing script's show path and SIGN refusals run without a signature."
+node_test_floor 'ADR-007 Amendment 4 signing script (no signature)' scripts/sign-adr007-amendment-4.test.mjs 5
 [ $? -ne 0 ] && fail=1
 echo "     INV-AUTHZ-047 / ADR-007 AC-006 (gate [6]): the pre-principal response proof is produced"
 echo "     only from the built artifact, and a leaked userId, a missing subject key or another"

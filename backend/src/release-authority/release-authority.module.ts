@@ -21,14 +21,18 @@ import { ReleaseAuthorityStore } from './release-authority-store.service';
 import { ReleaseAuthorityProfileReader } from './release-authority-profile-read.service';
 import { ReleaseAuthorityControlController } from './release-authority-control.controller';
 import { ReleaseAuthorityControlStore } from './release-authority-control-store.service';
-import { releaseAuthorityControlProviders } from './release-authority-control.providers';
+import {
+  releaseAuthorityControlProviders,
+  releaseAuthorityOperatorSessionSourceProvider,
+} from './release-authority-control.providers';
 
 /**
  * ADR-007 (Proposed) release-authority runtime: durable store, operation gate
  * and first-byte fence recheck. The only routes are the nine-operation
  * control-plane transport (release-authority-control.controller), which adds
- * no authority and refuses every request while no operator-session adapter is
- * installed. The global
+ * no authority and refuses every request unless the operator-session adapter
+ * is installed (verified practice runtime, or the owner's signed ADR-007
+ * Amendment 4 receipt) and the operator's bound step-up matches. The global
  * ReleaseAdmissionGuard consults RELEASE_AUTHORITY_GATE in a restricted
  * runtime. The boot source is installed only from a fully verified and
  * durably recorded AC-012 receipt; no real policy, receipt or key exists
@@ -77,6 +81,7 @@ import { releaseAuthorityControlProviders } from './release-authority-control.pr
     ReleaseAuthorityProfileReader,
     ReleaseAuthorityFenceInterceptor,
     { provide: APP_INTERCEPTOR, useExisting: ReleaseAuthorityFenceInterceptor },
+    releaseAuthorityOperatorSessionSourceProvider(),
     ...releaseAuthorityControlProviders(),
   ],
   controllers: [ReleaseAuthorityControlController],

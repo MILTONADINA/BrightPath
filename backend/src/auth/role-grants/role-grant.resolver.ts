@@ -188,6 +188,55 @@ export async function livePlatformRoleGrantRead(
   client: RoleGrantClient,
   input: { principalId: string; now: Date },
 ): Promise<{ rows: RoleGrantRow[]; complete: boolean }> {
+  return livePlatformGrantReadFor(client, 'platform_operator', input);
+}
+
+/**
+ * ADR-007 Amendment 4 OD-RUNTIME-2: the principal's current release-owner
+ * grants (role platform_release_owner, PLATFORM scope), with the same window,
+ * status, revocation and profile-liveness rules as the operator read. A
+ * release-owner row is never read as operator authority, nor the reverse.
+ *
+ * Ruling R2 (CTO-RELEASE-CONTROL-RUNTIME-002): ownership cannot be revived by
+ * accident. A release-owner grant counts only while a platform-operator grant
+ * of the same principal that was ALREADY in effect when the release-owner
+ * grant took effect is still live (`effective_from` not later than the
+ * owner grant's). Revoking that operator grant therefore ends the ownership
+ * for good: reissuing the person's operator grant creates a newer row that
+ * never anchors the older ownership; only a release owner can grant it anew.
+ * A revoked release-owner row stays revoked (append-only revocation fact).
+ */
+export async function liveReleaseOwnerGrantRead(
+  client: RoleGrantClient,
+  input: { principalId: string; now: Date },
+): Promise<{ rows: RoleGrantRow[]; complete: boolean }> {
+  const owner = await livePlatformGrantReadFor(
+    client,
+    'platform_release_owner',
+    input,
+  );
+  if (owner.rows.length === 0) return owner;
+  const operator = await livePlatformGrantReadFor(
+    client,
+    'platform_operator',
+    input,
+  );
+  return {
+    rows: owner.rows.filter((grant) =>
+      operator.rows.some(
+        (anchor) =>
+          anchor.effective_from.getTime() <= grant.effective_from.getTime(),
+      ),
+    ),
+    complete: owner.complete && operator.complete,
+  };
+}
+
+async function livePlatformGrantReadFor(
+  client: RoleGrantClient,
+  role: 'platform_operator' | 'platform_release_owner',
+  input: { principalId: string; now: Date },
+): Promise<{ rows: RoleGrantRow[]; complete: boolean }> {
   if (!input.principalId) return { rows: [], complete: true };
   const read = await readLiveGrantPages({
     cap: LIVE_ROLE_GRANT_MAX,
@@ -197,7 +246,7 @@ export async function livePlatformRoleGrantRead(
           tenant_id: null,
           organization_id: null,
           scope_kind: 'PLATFORM',
-          role: 'platform_operator',
+          role,
           principal_id: input.principalId,
           ...currentWindow(input.now),
           ...afterId(after),

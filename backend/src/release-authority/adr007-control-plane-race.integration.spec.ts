@@ -41,8 +41,6 @@ import {
   ownerReceipt,
   signEnvelope,
   testArtifactBody,
-  testBaselineBody,
-  testBaselineContract,
   testBuildObservation,
   testPolicy,
   testProfileBody,
@@ -51,6 +49,7 @@ import {
   withPrePrincipalContract,
   withPrePrincipalOps,
 } from './testing/release-authority.fixtures';
+import { responseFixture } from './testing/response-evidence.fixtures';
 
 const URL_ENV = 'BP_RELEASE_AUTHORITY_POSTGRES_URL';
 function ownedDatabaseUrl(): string {
@@ -133,14 +132,15 @@ const RECEIPT_WINDOW = {
 let targets = 0;
 
 /** A fresh deployment target per case: fences, manifests and digests never collide. */
-function freshTarget() {
+function freshTarget(withResponseProof = false) {
   targets += 1;
   const target: DeploymentTarget = {
     kind: 'SELF_HOSTED',
     instance_id: `race-${process.pid}-${Date.now()}-${targets}`,
     environment: 'local-test',
   };
-  const artifact = testArtifactBody({ target });
+  const response = withResponseProof ? responseFixture(target) : null;
+  const artifact = response?.artifact ?? testArtifactBody({ target });
   const ART = manifestDigest(artifact);
   const ctx: AdmissionContext = {
     policy,
@@ -149,13 +149,25 @@ function freshTarget() {
     catalogue_digest: TEST_CATALOGUE_DIGEST,
     catalogue_ids: TEST_CATALOGUE_IDS,
     now: new Date('2026-06-01T00:00:00Z'),
-    observed_build: testBuildObservation(),
+    observed_build: response
+      ? {
+          members: response.artifact.members,
+          provenance_digest: response.artifact.provenance_digest,
+        }
+      : testBuildObservation(),
     profile_contract: {
       ...testProfileContract(),
       artifact_manifest_digest: ART,
     },
   };
-  return { target, key: deploymentTargetKey(target), artifact, ART, ctx };
+  return {
+    target,
+    key: deploymentTargetKey(target),
+    artifact,
+    ART,
+    ctx,
+    response,
+  };
 }
 
 describePg(
@@ -515,7 +527,8 @@ describePg(
     }
     /** An ENABLED PUBLICATION baseline (the three) and a STAGED two-operation pilot cohort profile (revision 1). */
     async function cohortTarget() {
-      const t = freshTarget();
+      const t = freshTarget(true);
+      if (!t.response) throw new Error('response fixture is required');
       await pool.query(
         `INSERT INTO public.tenants (id) VALUES ($1), ($2) ON CONFLICT DO NOTHING`,
         [TENANT_A, TENANT_B],
@@ -531,10 +544,7 @@ describePg(
       ).toBe('ADMITTED');
       // T1: the baseline is the target's PUBLICATION(target key) manifest;
       // T3 (ii): it and the pilot cohort both list sign-in, refresh, logout.
-      const baseline = testBaselineBody(t.ART, {
-        target: t.target,
-        sequence: 1,
-      });
+      const baseline = t.response.body;
       // The pilot serves two business operations (TEST_OPS[0] and [1]).
       const pilot = withPrePrincipalOps(
         testProfileBody(t.ART, {
@@ -546,7 +556,7 @@ describePg(
         }),
       );
       const contracts = [
-        testBaselineContract(t.target),
+        t.response.contract,
         withPrePrincipalContract(testProfileContract()),
       ];
       for (const [i, body] of [baseline, pilot].entries())
@@ -577,6 +587,7 @@ describePg(
           await store.transition(
             widen(t, b, 'STAGED', 'ENABLED', `${t.key}:b2`, 2),
             policy,
+            contracts[0],
           )
         ).outcome,
       ).toBe('COMMITTED');

@@ -2,9 +2,8 @@ import { ReleaseAuthorityStore } from './release-authority-store.service';
 import { readCohortAssignments } from './release-authority-cohort-read.helper';
 import {
   databaseNow,
-  lookupTransition,
+  runTransition,
 } from './release-authority-store-transition.helper';
-import { isPreCommitFailure } from './release-authority-transition.helper';
 
 jest.mock('./release-authority-cohort-read.helper', () => ({
   readCohortAssignments: jest.fn(),
@@ -13,6 +12,7 @@ jest.mock('./release-authority-store-transition.helper', () => ({
   commitTransition: jest.fn(),
   databaseNow: jest.fn(),
   lookupTransition: jest.fn(),
+  runTransition: jest.fn(),
 }));
 jest.mock('./release-authority-transition.helper', () => ({
   isPreCommitFailure: jest.fn(),
@@ -126,75 +126,22 @@ describe('ReleaseAuthorityStore reads', () => {
   });
 });
 
-describe('ReleaseAuthorityStore.transition failure mapping', () => {
+describe('ReleaseAuthorityStore.transition', () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it('returns the recorded outcome when the intent already exists', async () => {
-    (lookupTransition as jest.Mock).mockResolvedValue({ outcome: 'APPLIED' });
+  it('delegates to runTransition with the policy, contract and step-up consumer', async () => {
+    (runTransition as jest.Mock).mockResolvedValue({ outcome: 'REPLAYED' });
     const { store: s, prisma } = store();
-    await expect(s.transition(req, null)).resolves.toEqual({
-      outcome: 'APPLIED',
+    const consume = jest.fn();
+    await expect(s.transition(req, null, undefined, consume)).resolves.toEqual({
+      outcome: 'REPLAYED',
     });
-    expect(prisma.$transaction).not.toHaveBeenCalled();
-  });
-
-  it('maps pre-commit failures without reconciling', async () => {
-    (lookupTransition as jest.Mock).mockResolvedValue(null);
-    const { store: s, prisma } = store();
-    prisma.$transaction.mockRejectedValue(new Error('x'));
-    (isPreCommitFailure as jest.Mock).mockReturnValueOnce('UNAVAILABLE');
-    await expect(s.transition(req, null)).resolves.toEqual({
-      outcome: 'UNAVAILABLE',
-    });
-    (isPreCommitFailure as jest.Mock).mockReturnValueOnce('SEQUENCE_TAKEN');
-    await expect(s.transition(req, null)).resolves.toEqual({
-      outcome: 'REFUSED',
-      code: 'SEQUENCE_TAKEN',
-    });
-  });
-
-  it('re-reads an intent conflict, else refuses it', async () => {
-    const { store: s, prisma } = store();
-    prisma.$transaction.mockRejectedValue(new Error('x'));
-    (isPreCommitFailure as jest.Mock).mockReturnValue('INTENT_CONFLICT');
-    (lookupTransition as jest.Mock)
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ outcome: 'APPLIED' });
-    await expect(s.transition(req, null)).resolves.toEqual({
-      outcome: 'APPLIED',
-    });
-    (lookupTransition as jest.Mock)
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce(null);
-    await expect(s.transition(req, null)).resolves.toEqual({
-      outcome: 'REFUSED',
-      code: 'INTENT_CONFLICT',
-    });
-  });
-
-  it('reconciles an unknown failure, and is indeterminate when it cannot', async () => {
-    const { store: s, prisma } = store();
-    prisma.$transaction.mockRejectedValue(new Error('x'));
-    (isPreCommitFailure as jest.Mock).mockReturnValue(null);
-    (lookupTransition as jest.Mock)
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ outcome: 'APPLIED' });
-    await expect(s.transition(req, null)).resolves.toEqual({
-      outcome: 'APPLIED',
-    });
-    (lookupTransition as jest.Mock)
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce(null);
-    await expect(s.transition(req, null)).resolves.toEqual({
-      outcome: 'INDETERMINATE',
-      intent_id: 'i1',
-    });
-    (lookupTransition as jest.Mock)
-      .mockResolvedValueOnce(null)
-      .mockRejectedValueOnce(new Error('db down'));
-    await expect(s.transition(req, null)).resolves.toEqual({
-      outcome: 'INDETERMINATE',
-      intent_id: 'i1',
-    });
+    expect(runTransition).toHaveBeenCalledWith(
+      prisma,
+      req,
+      null,
+      undefined,
+      consume,
+    );
   });
 });

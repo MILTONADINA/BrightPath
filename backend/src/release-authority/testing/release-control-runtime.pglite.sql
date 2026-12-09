@@ -1,0 +1,102 @@
+-- TEST support (ADR-007 Amendment 4 release-control runtime). Modelled
+-- stand-ins for the tables the release-control session source, the step-up
+-- and the release-owner grant read and write, with exactly the columns the
+-- backend reads. The constraints and triggers under test are NOT modelled
+-- here: release-authority-pglite.server.mjs applies the repository's own
+-- migrations on top (session_elevations, the release-owner role, the
+-- platform-grant revocation guard).
+CREATE SCHEMA IF NOT EXISTS auth;
+CREATE TABLE auth.users (id uuid PRIMARY KEY);
+CREATE TABLE public.profiles (
+  id uuid PRIMARY KEY,
+  status text,
+  archived_at timestamptz
+);
+CREATE TABLE public.access_grants (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid,
+  scope_kind varchar(16) NOT NULL,
+  organization_id uuid,
+  principal_id uuid NOT NULL,
+  operations text[] NOT NULL,
+  purposes text[] NOT NULL DEFAULT '{}',
+  forbidden_purposes text[] NOT NULL DEFAULT '{}',
+  delegable boolean NOT NULL DEFAULT false,
+  mfa_condition varchar(16) NOT NULL DEFAULT 'NONE',
+  effective_from timestamptz NOT NULL,
+  effective_to timestamptz,
+  status varchar(16) NOT NULL,
+  version integer NOT NULL DEFAULT 1,
+  parent_grant_id uuid,
+  granted_by uuid NOT NULL,
+  intent_id uuid NOT NULL,
+  request_digest varchar(64) NOT NULL,
+  grant_key varchar(64) NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  role varchar(32),
+  CONSTRAINT access_grants_tenant_intent_key UNIQUE (tenant_id, intent_id)
+);
+CREATE TABLE public.access_grant_revocations (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL,
+  grant_id uuid NOT NULL
+);
+CREATE TABLE public.control_plane_audit_facts (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  action varchar(64) NOT NULL,
+  resource_type varchar(64) NOT NULL,
+  resource_id uuid,
+  outcome_code varchar(64) NOT NULL,
+  actor_id uuid,
+  details jsonb NOT NULL DEFAULT '{}',
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE public.bff_session_principals (
+  user_id uuid PRIMARY KEY,
+  epoch integer NOT NULL DEFAULT 0
+);
+-- The immutable-session snapshot trigger reads these four authority columns.
+-- Its implementation is applied from the real INV-SEC-166 migration below.
+CREATE TABLE public.authority_generations (
+  tenant_id uuid NOT NULL,
+  subject_kind varchar(16) NOT NULL,
+  subject_id uuid NOT NULL,
+  generation bigint NOT NULL,
+  PRIMARY KEY (tenant_id, subject_kind, subject_id)
+);
+CREATE TABLE public.bff_sessions (
+  id uuid PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES public.bff_session_principals (user_id),
+  scope text NOT NULL,
+  tenant_id uuid,
+  principal_epoch integer NOT NULL,
+  handle_hash text NOT NULL UNIQUE,
+  credential_envelope text,
+  generation integer NOT NULL DEFAULT 0,
+  state text NOT NULL DEFAULT 'ACTIVE',
+  refresh_attempt uuid,
+  refresh_deadline timestamptz,
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  idle_expires_at timestamptz NOT NULL,
+  absolute_expires_at timestamptz NOT NULL,
+  terminal_at timestamptz
+);
+CREATE TABLE public.mfa_factor_bindings (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL,
+  provider_factor_id text NOT NULL,
+  status text NOT NULL,
+  factor_version integer NOT NULL DEFAULT 0,
+  enrolment_session_id uuid NOT NULL,
+  enrolment_generation integer NOT NULL,
+  enrolment_handle_digest text NOT NULL,
+  enrolment_tenant_id uuid,
+  replaces_binding_id uuid,
+  enrol_intent_id uuid,
+  last_verified_step bigint,
+  pending_expires_at timestamptz NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  activated_at timestamptz,
+  ended_at timestamptz
+);

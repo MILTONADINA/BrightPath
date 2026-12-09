@@ -80,6 +80,8 @@ function setup(overrides: Partial<OperatorSession> = {}) {
   const authority = {
     session: jest.fn(async (): Promise<OperatorSession | null> => session),
     context: jest.fn(async (): Promise<AdmissionContext | null> => context),
+    // ADR-007 Amendment 4 ruling R1: the step-up spend (always granted here).
+    consume: jest.fn(async () => true),
   };
   const effects = {
     revokeKey: jest.fn(async () => ({ outcome: 'UNAVAILABLE' as const })),
@@ -160,6 +162,7 @@ describe('ADR007 authenticated control application service', () => {
       request,
       context.policy,
       context.profile_contract,
+      expect.any(Function),
     );
   });
 
@@ -236,6 +239,7 @@ describe('ADR007 authenticated control application service', () => {
         'unsigned',
         context,
         intent,
+        expect.any(Function),
       );
       expect(
         (
@@ -272,6 +276,44 @@ describe('ADR007 authenticated control application service', () => {
         code: 'OPERATOR_SESSION_REQUIRED',
       });
       expect(admissions[operation]).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['admitArtifact', 'admitProfile'] as const)(
+    '%s: an unspent bound step-up is the registered session refusal (ruling R1)',
+    async (operation) => {
+      const intent = {
+        intent_id: 'intent',
+        request_id: 'request',
+        actor_ref: 'owner',
+      };
+      const action = operation === 'admitArtifact' ? 'ADMIT_ARTIFACT' : 'ADMIT';
+      const { service, admissions } = setup({
+        evidence_digest: sha256Digest('unsigned'),
+        idempotency_key: admissionIdempotencyKey(
+          action,
+          deploymentTargetKey(TEST_TARGET),
+          sha256Digest('unsigned'),
+          intent,
+        ),
+      });
+      (admissions[operation] as jest.Mock).mockResolvedValueOnce({
+        outcome: 'REFUSED',
+        findings: ['OPERATOR_SESSION_REQUIRED'],
+      });
+      expect(await service[operation]('session', 'unsigned', intent)).toEqual({
+        outcome: 'REFUSED',
+        code: 'OPERATOR_SESSION_REQUIRED',
+      });
+      // Any other admission refusal is passed through unchanged.
+      (admissions[operation] as jest.Mock).mockResolvedValueOnce({
+        outcome: 'REFUSED',
+        findings: ['KEY_REVOKED'],
+      });
+      expect(await service[operation]('session', 'unsigned', intent)).toEqual({
+        outcome: 'REFUSED',
+        findings: ['KEY_REVOKED'],
+      });
     },
   );
 
@@ -327,6 +369,7 @@ describe('ADR007 authenticated control application service', () => {
       r,
       context.policy,
       context.profile_contract,
+      expect.any(Function),
     );
     expect(transitionRequestDigest(r)).not.toBe(
       transitionRequestDigest({ ...r, recovery: false }),

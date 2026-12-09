@@ -1,3 +1,11 @@
+// The BFF intake attaches the server-side web session id to the principal it
+// authenticated (bffSessionIdOf); this unit spec stands in for that intake
+// with the request's own field. The real intake is proved in
+// release-authority-control.transport.bff-session.spec.ts and over HTTP.
+jest.mock('../auth/bff-session-authenticator', () => ({
+  bffSessionIdOf: (principal: { sessionId?: unknown } | undefined) =>
+    typeof principal?.sessionId === 'string' ? principal.sessionId : null,
+}));
 import { HttpException } from '@nestjs/common';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { PrismaService } from '../prisma/prisma.service';
@@ -138,7 +146,11 @@ function authorityFor(
     idempotency_key: transitionIdempotencyKey(req),
     ...overrides,
   };
-  return { session: async () => session, context: async () => context };
+  return {
+    session: async () => session,
+    context: async () => context,
+    consume: async () => true,
+  };
 }
 
 /**
@@ -493,6 +505,7 @@ describe('ADR-007 control-plane transport (T3)', () => {
           idempotency_key: bound,
         }),
         context: async () => context,
+        consume: async () => true,
       },
       { revokeKey: jest.fn(), changeCohort: jest.fn() },
     );
@@ -504,6 +517,7 @@ describe('ADR-007 control-plane transport (T3)', () => {
       document,
       context,
       intent,
+      expect.any(Function),
     );
   });
 

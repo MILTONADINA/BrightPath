@@ -72,6 +72,16 @@
 - **FR-014** (all four rows; `BP-GLOBAL-AC-013`): Register applicability differs per row and MUST be honoured: `BP-BLUEPRINT-0017-001` has `BP_GLOBAL_AC_001` to `012` `PENDING`; `BP-RELEASE-MANIFEST-001`, `BP-RELEASE-OPERATIONS-001` and `BP-RELEASE-TCB-001` have `BP_GLOBAL_AC_001` to `006`, `008` and `009` `PENDING` and `007`, `010`, `011`, `012`, `013` `APPLIES`. The `APPLIES` cells are binding now: AC-007 (minimised, redacted manifest and receipt data), AC-010 (mixed-version coexistence, rollback and feature-disable paths rehearsed against the real topology), AC-011 (signals with owner, threshold and runbook) and AC-012 (mutation proof; content-addressed production build). Each `PENDING` cell blocks activation of its row until the LB-06 review records `APPLIES` or `N/A:<decision-receipt-ref>`.
 - **FR-015** (BP-RELEASE-MANIFEST-001, BP-RELEASE-TCB-001): Release-control operations (manifest admission, activation, emergency disable, rollback) MUST be operator-only catalogue operations bound to the BFF session credential channel (ADR-007-A7), rate-limited on the shared `short` throttler tier, idempotent by `intent_id` with a `ZERO_OR_ONE` effect class, and audited atomically; the emergency disable MUST stay available when the throttler store, key registry or manifest store is unavailable (pre-admitted local policy).
 
+Amendment 4 continuation for FR-004/FR-011/FR-012 (signature pending):
+`backend/src/release-authority/boot-policy-v2.helper.ts` and its behavioural
+spec validate the separate v2 shape, exact route/operation/purpose table and
+bootstrap-baseline/contract digest pins under Amendment 4 points 6–8. They
+do not install v2, exempt a route or enable the bootstrap baseline. The
+production loader remains v1-only; runtime integration and the complete HTTP
+journey remain open. Source-bound continuation evidence is in
+`docs/evidence/release-control-runtime-20261208.md` (Finish-D). This note is
+not graph completion or activation evidence.
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.

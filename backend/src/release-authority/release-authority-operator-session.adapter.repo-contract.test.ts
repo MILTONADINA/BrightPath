@@ -57,6 +57,8 @@ describe('operator-session adapter (D-CP-2) through the real control service', (
   let answer: (reference: string) => unknown = () => null;
   const sessions: OperatorSessionSource = {
     resolve: async (reference) => answer(reference),
+    // ADR-007 Amendment 4 ruling R1: the step-up spend (real source: release-authority-operator-session.source).
+    consume: async () => true,
   };
   const contexts: ControlContextSource = {
     resolve: async () => world.context(contract),
@@ -210,7 +212,10 @@ describe('operator-session adapter: pure shape and wiring', () => {
   });
 
   it('is installed only when BOTH sources exist; otherwise nothing resolves', async () => {
-    const source: OperatorSessionSource = { resolve: async () => ({}) };
+    const source: OperatorSessionSource = {
+      resolve: async () => ({}),
+      consume: async () => true,
+    };
     const ctx: ControlContextSource = { resolve: async () => null };
     for (const authority of [
       controlAuthorityFrom(undefined, undefined),

@@ -150,6 +150,26 @@ describe('ExamTimetableSlotsService', () => {
   });
 
   describe('create', () => {
+    it('FR-014 never takes the required leaf from a forged client field', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.terms.findFirst.mockResolvedValue({ id: createDto.term_id });
+      prisma.courses.findFirst.mockResolvedValue({ id: createDto.course_id });
+      prisma.exam_timetable_slots.findFirst.mockResolvedValue(null);
+      prisma.exam_timetable_slots.create.mockResolvedValue({
+        id: 'scoped-slot',
+      });
+      const forged = { ...createDto, organization_id: 'foreign-school' };
+
+      await service.create(USER, forged, SCOPE, []);
+
+      expect(prisma.exam_timetable_slots.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: TENANT,
+          organization_id: 'org-1',
+        }),
+      });
+    });
+
     it('creates a slot for the caller tenant after FK checks', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.terms.findFirst.mockResolvedValue({ id: createDto.term_id });

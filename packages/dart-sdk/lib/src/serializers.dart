@@ -4291,7 +4291,6 @@ import 'package:brightpath_api/src/model/tertiary_excuse_evidence_item_dto.dart'
 import 'package:brightpath_api/src/model/tertiary_excuse_evidence_view_dto.dart';
 import 'package:brightpath_api/src/model/tertiary_excuse_outcome_view_dto.dart';
 import 'package:brightpath_api/src/model/tertiary_feature_phone_ack_dto.dart';
-import 'package:brightpath_api/src/model/tertiary_feature_phone_check_in_dto.dart';
 import 'package:brightpath_api/src/model/tertiary_feature_phone_controller_receive200_response.dart';
 import 'package:brightpath_api/src/model/tertiary_file_appeal_dto.dart';
 import 'package:brightpath_api/src/model/tertiary_graduation_attendance_version_dto.dart';
@@ -9490,7 +9489,6 @@ part 'serializers.g.dart';
   TertiaryExcuseEvidenceViewDto,
   TertiaryExcuseOutcomeViewDto,
   TertiaryFeaturePhoneAckDto,
-  TertiaryFeaturePhoneCheckInDto,
   TertiaryFeaturePhoneControllerReceive200Response,
   TertiaryFileAppealDto,
   TertiaryGraduationAttendanceVersionDto,

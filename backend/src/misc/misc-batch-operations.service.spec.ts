@@ -53,6 +53,16 @@ describe('MiscBatchOperationsService — surviving read/cancel paths', () => {
       status: 'cancelled',
     });
     expect(prisma.batch_operations.updateMany).toHaveBeenCalledTimes(1);
+    // FR-014: cancellation preserves the stored required leaf, never rewrites it.
+    expect(prisma.batch_operations.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: {
+          status: 'cancelled',
+          completed_at: expect.any(Date),
+          updated_at: expect.any(Date),
+        },
+      }),
+    );
   });
 
   it('404s an operation outside the caller tenant', async () => {

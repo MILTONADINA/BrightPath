@@ -275,7 +275,7 @@ authenticator and all release, operation and resource predicates.
 | --- | --- | --- |
 | Scheduled jobs and identity hooks | The configured bearer reaches an enabled handler through the production global chain; wrong, absent, duplicate, cookie and valid user-JWT credentials do not. Disabled operations stay disabled. | `backend/src/common/guards/machine-routes.http.spec.ts` |
 | Feature 55 FR-002/003, feature 09 FR-013, feature 72 FR-003 | Provider-owned Bearer headers never invoke user-session verification. Wire authentication/intake refusals project internal reason codes to the registered fixed-size 401 `AUTH.MACHINE.REFUSED`; provider constant ACKs, verified conflicts, rate limits and internal retry failures retain their contracts. | `backend/src/common/guards/machine-routes.http.spec.ts` |
-| Feature 86 FR-009 / US-86.8 | The attendance adapter authenticates the capped exact raw bytes before JSON or DTO validation; absent/unknown adapters give the same machine refusal and never create presence. | `backend/src/common/guards/machine-routes.http.spec.ts`; `backend/src/attendance/tertiary-feature-phone.service.spec.ts` |
+| Feature 86 FR-009 / US-86.8 | The attendance adapter authenticates the capped exact raw bytes before JSON or DTO validation; absent/unknown adapters give the same machine refusal and never create presence. This provider-protocol receiver publishes no application-client JSON request DTO in OpenAPI; the post-authentication DTO is internal to the adapter path. | `backend/src/common/guards/machine-routes.http.spec.ts`; `backend/src/attendance/tertiary-feature-phone.service.spec.ts`; `scripts/check-endpoint-dto-binding.mjs` |
 
 #### First-cohort upload decision (production concern 33)
 

@@ -28,7 +28,6 @@ import 'package:brightpath_api/src/model/tertiary_configure_late_policy_dto.dart
 import 'package:brightpath_api/src/model/tertiary_decide_appeal_dto.dart';
 import 'package:brightpath_api/src/model/tertiary_decide_exception_dto.dart';
 import 'package:brightpath_api/src/model/tertiary_decide_excuse_dto.dart';
-import 'package:brightpath_api/src/model/tertiary_feature_phone_check_in_dto.dart';
 import 'package:brightpath_api/src/model/tertiary_feature_phone_controller_receive200_response.dart';
 import 'package:brightpath_api/src/model/tertiary_file_appeal_dto.dart';
 import 'package:brightpath_api/src/model/tertiary_issue_notice_dto.dart';
@@ -2325,11 +2324,10 @@ class TertiaryAttendanceDecisionsApi {
   }
 
   /// Provider webhook: SMS/USSD attendance check-in (evidence only, never presence)
-  ///
+  /// Provider protocol: capped exact raw bytes are authenticated before parsing and DTO validation. No application-client JSON request DTO is published.
   ///
   /// Parameters:
   /// * [provider]
-  /// * [tertiaryFeaturePhoneCheckInDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -2342,7 +2340,6 @@ class TertiaryAttendanceDecisionsApi {
   Future<Response<TertiaryFeaturePhoneControllerReceive200Response>>
       tertiaryFeaturePhoneControllerReceive({
     required String provider,
-    required TertiaryFeaturePhoneCheckInDto tertiaryFeaturePhoneCheckInDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2363,31 +2360,11 @@ class TertiaryAttendanceDecisionsApi {
         'secure': <Map<String, String>>[],
         ...?extra,
       },
-      contentType: 'application/json',
       validateStatus: validateStatus,
     );
 
-    dynamic _bodyData;
-
-    try {
-      const _type = FullType(TertiaryFeaturePhoneCheckInDto);
-      _bodyData = _serializers.serialize(tertiaryFeaturePhoneCheckInDto,
-          specifiedType: _type);
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _options.compose(
-          _dio.options,
-          _path,
-        ),
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
     final _response = await _dio.request<Object>(
       _path,
-      data: _bodyData,
       options: _options,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,

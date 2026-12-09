@@ -4480,7 +4480,6 @@ export 'package:brightpath_api/src/model/tertiary_excuse_evidence_item_dto.dart'
 export 'package:brightpath_api/src/model/tertiary_excuse_evidence_view_dto.dart';
 export 'package:brightpath_api/src/model/tertiary_excuse_outcome_view_dto.dart';
 export 'package:brightpath_api/src/model/tertiary_feature_phone_ack_dto.dart';
-export 'package:brightpath_api/src/model/tertiary_feature_phone_check_in_dto.dart';
 export 'package:brightpath_api/src/model/tertiary_feature_phone_controller_receive200_response.dart';
 export 'package:brightpath_api/src/model/tertiary_file_appeal_dto.dart';
 export 'package:brightpath_api/src/model/tertiary_graduation_attendance_version_dto.dart';

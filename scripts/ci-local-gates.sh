@@ -982,6 +982,10 @@ if ! node scripts/migration-credential-scan.mjs supabase/migrations; then
 else echo "PASS"; fi
 
 hr; echo "[17] All migration semantic regression suites."
+node_test_floor 'FR-014 required leaf scope on whole-chain PostgreSQL' scripts/required-leaf-scope.postgres.test.mjs 4
+[ $? -ne 0 ] && fail=1
+node_test_floor 'R10/R11 owned database negative-control admission' scripts/w2-01a-r10-postgres-mutations.test.mjs 1
+[ $? -ne 0 ] && fail=1
 # INV-TENANCY-027: whole-chain PostgreSQL profile binding and real writer flows.
 if ! node scripts/run-w2-01a-r10-postgres.mjs; then
   fail=1

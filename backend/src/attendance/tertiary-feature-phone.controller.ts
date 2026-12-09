@@ -1,17 +1,14 @@
 import { Controller, HttpCode, Param, Post, Req } from '@nestjs/common';
 import type { Request } from 'express';
 import {
-  ApiBody,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
-  ApiConsumes,
   ApiTags,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import {
   TertiaryFeaturePhoneAckDto,
-  TertiaryFeaturePhoneCheckInDto,
   TertiaryFeaturePhoneProviderParamDto,
 } from './dto/tertiary-feature-phone.dto';
 import { TertiaryFeaturePhoneService } from './tertiary-feature-phone.service';
@@ -37,13 +34,10 @@ export class TertiaryFeaturePhoneController {
   @ApiOperation({
     summary:
       'Provider webhook: SMS/USSD attendance check-in (evidence only, never presence)',
+    description:
+      'Provider protocol: capped exact raw bytes are authenticated before parsing and DTO validation. No application-client JSON request DTO is published.',
   })
-  // The signed wire message is documented with @ApiBody but not bound: the
-  // handler binds no @Body (INV-SEC-008). It reads the raw bytes (app-setup
-  // mounts a capped raw parser on this path) so the adapter authenticates
-  // them before anything parses or validates them.
-  @ApiConsumes('application/json')
-  @ApiBody({ type: TertiaryFeaturePhoneCheckInDto })
+  // FR-009: never bind @Body before the provider authenticates the raw bytes.
   @ApiOkResponse({ type: TertiaryFeaturePhoneAckDto })
   @ApiNotFoundResponse({
     description: 'TERTIARY_ATTENDANCE.OPERATION.DISABLED',

@@ -6,7 +6,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { getRoleLevel } from './app-roles';
+import { assertImpersonationRoleCeiling } from './impersonation.service';
 import { resolveImpersonationAuthority } from './impersonation-authority.helper';
 import {
   computeSupportElevationExpiry,
@@ -71,19 +71,11 @@ export class BrowserSupportElevationService {
         undefined,
         true,
       );
-      if (
-        Math.min(
-          ...authority.targetRoles.map((r) => getRoleLevel(r.role)),
-          Infinity,
-        ) <=
-        Math.min(
-          ...authority.impersonatorRoles.map((r) => getRoleLevel(r.role)),
-          Infinity,
-        )
-      )
-        throw new ForbiddenException(
-          'Cannot impersonate equal or higher authority',
-        );
+      assertImpersonationRoleCeiling(
+        authority.impersonatorRoles,
+        authority.targetRoles,
+        this.logger,
+      );
       if (!data.reason.trim())
         throw new BadRequestException('A support reason is required');
       await tx.$executeRaw`SELECT public.bff_close_support_elevations(${sessionId}::uuid,${actorId}::uuid,false)`;

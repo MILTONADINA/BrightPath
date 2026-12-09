@@ -10,7 +10,7 @@ import { setTimeout } from 'node:timers/promises';
 const root = resolve(import.meta.dirname, '..');
 const require = createRequire(resolve(root, 'backend/package.json'));
 const { Client } = require('pg');
-const name = `bp-w2-01a-r10-${randomUUID()}`;
+const name = `bp-job-w2-01a-r10-${randomUUID()}`;
 const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8' }).trim();
 const guardMigrations = new Set([
   '20261208010000_profile_tenant_binding_guard.sql',
@@ -102,36 +102,21 @@ try {
   const triggers = await db.query(`SELECT tgname, pg_get_triggerdef(oid) AS definition
     FROM pg_trigger WHERE tgrelid='public.profiles'::regclass AND NOT tgisinternal ORDER BY tgname`);
   for (const trigger of triggers.rows) console.log(`R10_PROFILE_TRIGGER ${trigger.definition}`);
-  // Mutation only on this disposable database; never changes a migration file.
-  if (process.argv.includes('--drop-trigger')) {
-    await db.query('DROP TRIGGER profiles_tenant_binding_guard ON public.profiles');
-    console.log('R10_MUTATION dropped profiles_tenant_binding_guard');
-  }
-  if (process.argv.includes('--without-prior-membership-check')) {
-    const definition = (
-      await db.query(
-        "SELECT pg_get_functiondef('public.guard_profile_tenant_binding()'::regprocedure) AS definition"
-      )
-    ).rows[0].definition;
-    const check = `IF NEW.tenant_id IS NOT NULL AND NOT
-        public.profile_has_active_tenant_membership(NEW.id, NEW.tenant_id) THEN`;
-    if (!definition.includes(check)) throw new Error('Prior membership mutation target missing');
-    await db.query(definition.replace(check, 'IF false THEN'));
-    console.log('R11_MUTATION removed only prior destination membership check');
-  }
-  if (process.argv.includes('--without-departure-check')) {
-    await db.query('DROP TRIGGER profiles_tenant_departure_guard ON public.profiles');
-    console.log('R11_MUTATION removed only commit-time departure check');
-  }
-  if (process.argv.includes('--volatile-admission')) {
-    const definition = (
-      await db.query(
-        "SELECT pg_get_functiondef('public.guard_profile_tenant_binding()'::regprocedure) AS definition"
-      )
-    ).rows[0].definition;
-    if (!definition.includes('STABLE')) throw new Error('Stable admission mutation target missing');
-    await db.query(definition.replace('STABLE', 'VOLATILE'));
-    console.log('R11_MUTATION admission sees same-statement memberships');
+  // DDL negative controls belong to the test proof, never normal schema setup.
+  const mutation = process.argv
+    .slice(2)
+    .find((arg) =>
+      [
+        '--drop-trigger',
+        '--without-prior-membership-check',
+        '--without-departure-check',
+        '--volatile-admission',
+      ].includes(arg)
+    );
+  if (mutation) {
+    const { applyProfileTenantProofMutation } =
+      await import('./w2-01a-r10-postgres-mutations.test.mjs');
+    await applyProfileTenantProofMutation(url, name, mutation);
   }
   await db.end();
   db = undefined;

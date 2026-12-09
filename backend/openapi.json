@@ -56220,6 +56220,7 @@
     },
     "/api/v1/integrations/{provider}/attendance": {
       "post": {
+        "description": "Provider protocol: capped exact raw bytes are authenticated before parsing and DTO validation. No application-client JSON request DTO is published.",
         "operationId": "TertiaryFeaturePhoneController_receive",
         "parameters": [
           {
@@ -56232,16 +56233,6 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TertiaryFeaturePhoneCheckInDto"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "",
@@ -246384,42 +246375,6 @@
           "denominator_effect",
           "decision_version",
           "evidence"
-        ]
-      },
-      "TertiaryFeaturePhoneCheckInDto": {
-        "type": "object",
-        "properties": {
-          "channel": {
-            "type": "string",
-            "enum": [
-              "SMS",
-              "USSD"
-            ]
-          },
-          "replay_key": {
-            "type": "string",
-            "maxLength": 200,
-            "description": "Provider message id; unique per provider (replay key)"
-          },
-          "msisdn_token": {
-            "type": "string",
-            "maxLength": 200,
-            "description": "Provider-tokenised sender; never a raw phone number"
-          },
-          "code": {
-            "type": "string",
-            "maxLength": 32
-          },
-          "session_ref": {
-            "type": "string",
-            "maxLength": 200
-          }
-        },
-        "required": [
-          "channel",
-          "replay_key",
-          "msisdn_token",
-          "code"
         ]
       },
       "TertiaryFeaturePhoneAckDto": {

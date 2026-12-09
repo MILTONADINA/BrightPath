@@ -11075,6 +11075,91 @@ password before sibling retirement.
 (`INV-SEC-165 concurrent sibling completions call setPassword exactly once`, real
 PostgreSQL execution through its PGlite runner), executed by the backend unit and
 repository-contract gates in `scripts/ci-local-gates.sh`.
+### INV-SEC-127 — Tracked agent tools MUST be local-only for database access and exact-pinned when fetched
+
+**Applies to:** tracked `.mcp.json` files, JSON/TOML/YAML configuration under
+`.codex/`, `.cursor/`, `.gemini/` and `.hermes/`, and tracked `mcp*.json`,
+`mcp*.toml`, `mcp*.yaml` and `mcp*.yml` files at any depth. The owner-controlled
+`.claude/settings.json` and `.claude/settings.local.json` are excluded from this
+automated edit/check authority; violations there require exact-line owner reports.
+
+**Normative:** Before launch, tracked agent configuration MUST NOT grant access
+to a hosted database MCP service. Remote MCP URLs fail closed, including renamed
+services and custom domains; only HTTP(S) literal loopback endpoints are admitted.
+Launchers MUST use a fail-closed, per-runner allowlist, not discovery of known
+runner names followed by silent acceptance of unknown forms. Unsupported
+executables, subcommands, option positions and options MUST be rejected with
+`unsupported launcher form`, including unseen launchers such as `bunx` and
+`corepack`. The admitted static grammar is:
+
+- `npx [options] package [tool-args]`; `npm [global-options] exec|x [options]
+  package [options]`; `pnpm|yarn [global-options] dlx [options] package
+  [tool-args]`; `uvx [--from exact-package] package-or-command [tool-args]`.
+  An explicit `--` ends runner options; a package-selector form MUST still
+  name its executable. npm options after a positional package remain runner
+  options until `--`; other runners stop option parsing at their command.
+- npm/npx admit `-y`, `--yes`, `-q`, `--quiet`, `--no-install`, `-p` and
+  `--package`; pnpm/yarn admit `-q`, `--quiet`, `-p` and `--package`; uvx
+  admits only `--from`. Long package selectors may use `=value`. npm global
+  options admit its boolean flags and `--prefix`; pnpm globals admit `-q`,
+  `--quiet`, `--dir` and `-C`; yarn globals admit `-q`, `--quiet` and `--cwd`.
+  Directory options precede the required subcommand and consume exactly one
+  value (long forms may use `=value`); package selectors follow the subcommand.
+- `env [--] launcher` may wrap the same grammar, without environment assignments
+  or other options. `sh`, `bash`, `dash`, `ash`, `zsh`, `ksh` and `fish` may
+  wrap exactly one static `-c`, `-lc` or `-cl` payload inspected recursively;
+  shell escapes, expansion and composition are forbidden. `node`, `python`
+  and `python3` admit only a local script, optionally after `--`, then script
+  arguments; inline evaluation/module execution is not admitted. Explicit
+  repository-contained executable paths are also admitted. Unknown bare
+  executable names are not implicitly local-only. Launcher identity recognizes
+  Windows `.cmd`/`.exe` suffixes without bypassing its grammar or containment.
+
+Every fetched executable package MUST name an exact complete version, not an
+omitted version, tag, range, moving URL or malformed version. npm pins use
+`name@major.minor.patch`, Python pins use `name==major.minor.patch`; optional
+dot-separated prerelease/build identifiers MUST be non-empty ASCII
+alphanumeric/hyphen identifiers, with no leading zeros in numeric prerelease
+identifiers. Locally installed tools invoked by the admitted non-fetching
+forms remain permitted; `--no-install` MUST NOT coexist with fetch-enabling
+flags or package selectors. Local executable paths, interpreter script paths,
+configured `cwd` and runner working directories MUST remain within the checked
+repository, including after symlink resolution and `..` traversal. A path on
+another platform that cannot be proven contained MUST fail closed.
+
+MCP servers maps (`mcpServers`, `mcp_servers`, `mcp` and VS Code-style `servers`
+in tracked `mcp.json`) MUST be objects containing server objects. A server
+MUST supply a non-empty string command or an endpoint; a present command MUST
+be a non-empty string and its optional args MUST be an array of strings.
+Missing, null and non-string commands MUST NOT bypass launcher inspection;
+endpoint-only loopback HTTP transports remain permitted. Schema validation
+MUST precede inspecting launcher contents.
+
+An integrity pin MUST be supplied where the runner supports one;
+`npx` exposes no per-invocation expected-integrity option. The repository check
+MUST discover the tracked corpus rather than a single adapter, parse the
+configuration formats, reject malformed/unreadable inputs and empty discovery,
+and never invoke a configured service to inspect it.
+
+**Falsified by:** a tracked agent configuration accepted with a hosted database
+MCP URL, an unversioned `npx -y` package, an equivalent unpinned fetch in another
+adapter or shell wrapper, an unknown launcher silently accepted, a local path
+escaping the repository, a numeric/missing command accepted as a launcher,
+a hosted endpoint hidden in a VS Code `servers` map, an empty prerelease
+identifier accepted as an exact pin, or a missing/unparsable configuration
+silently counted as clean; a clean exact-pinned local documentation tool
+rejected by the check.
+
+**Why:** SEC-016 found hosted Supabase MCP access and an unversioned Context7
+fetch in both `.mcp.json` and `.codex/config.toml`. Pinning one adapter alone
+leaves the same database and supply-chain authority available in another.
+Retirement effects and pin provenance are recorded in
+`docs/audit/SEC_016_AGENT_CONFIG.md`.
+
+**Enforced by:** gate `[8]` of `scripts/ci-local-gates.sh` through the existing
+`scripts/check-direct-db-calls.mjs` gate, its `scripts/agent-tool-config.mjs`
+tracked-configuration check and `scripts/agent-tool-config.test.mjs` hostile and
+preservation self-tests.
 
 ## INV-VERIFY — the integrity of the checks themselves
 

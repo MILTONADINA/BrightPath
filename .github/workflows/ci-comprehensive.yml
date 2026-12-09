@@ -143,6 +143,10 @@ jobs:
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
       - name: Run ESLint (zero warnings, fail closed)
+        # One production-only TS program (4,905 roots) still peaks above 4 GB RSS locally.
+        # A 2 GiB heap reproduces CI's SIGABRT; 6 GiB leaves room in the 10 GiB runner.
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
         run: pnpm --filter @brightpath/portal --fail-if-no-match exec eslint . --max-warnings=0
 
   # Job 4: Unit tests — portal (~2,236 files), sharded 16 ways (~140 files each).
@@ -399,7 +403,7 @@ jobs:
           # require-api.ts's honest "NOT VERIFIED" path and are visibly not
           # verified, rather than either lying or blocking every merge. Turning
           # them on is one owner action — see docs/OWNER_ACTIONS.md.
-          VITE_ENABLE_PWA: "false"
+          VITE_ENABLE_PWA: 'false'
           VITE_ENV: test
 
       - name: Upload E2E report

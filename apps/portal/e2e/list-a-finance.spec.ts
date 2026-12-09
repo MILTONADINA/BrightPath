@@ -2,6 +2,7 @@ import { test, expect } from './auth.fixture';
 import { declareListAJourney } from './list-a-gate';
 import { expectAuthenticatedView } from './authenticated-view';
 import { skipToursLikeAUser } from './list-a-tour';
+import { declareUnsavedInputJourneys } from './list-a-unsaved-input';
 import type { Page } from '@playwright/test';
 
 /**
@@ -48,6 +49,7 @@ import type { Page } from '@playwright/test';
  */
 const RUN = Date.now().toString(36).toUpperCase();
 const DRAFT_NAME = `E2E ${RUN} tuition draft`;
+declareUnsavedInputJourneys('finance');
 const CASH_REFERENCE = `E2E-${RUN}-CASH`;
 const AMOUNT = '1500.50';
 const CURRENCY = 'KES';

@@ -1,0 +1,8 @@
+
+ RUN  v4.1.12 /Users/milto/Projects/BrightPath-runtime/work/w-salv-pf-g5-8-unsaved-input-1206/apps/portal
+
+
+ Test Files  1 passed (1)
+      Tests  10 passed (10)
+   Start at  20:35:47
+   Duration  7.30s (transform 195ms, setup 710ms, import 1.16s, tests 3.54s, environment 1.43s)

@@ -1,0 +1,3268 @@
+
+ RUN  v4.1.12 /Users/milto/Projects/BrightPath-runtime/work/w-salv-pf-g5-8-unsaved-input-1206/apps/portal
+
+ ✓ src/tests/contexts/useSessionManager.test.ts > useSessionManager identity transitions > clears the prior identity synchronously when another user signs in 201ms
+ ✓ src/tests/contexts/useSessionManager.test.ts > useSessionManager identity transitions > does not clear identity state for a same-user token refresh 121ms
+ ✓ src/tests/contexts/useSessionManager.test.ts > useSessionManager identity transitions > treats same-user SIGNED_IN tab refocus as an authority probe 108ms
+ ✓ src/tests/contexts/useSessionManager.test.ts > useSessionManager identity transitions > does not let a TOKEN_REFRESHED label suppress a cross-identity transition 140ms
+ ✓ src/tests/contexts/useSessionManager.test.ts > useSessionManager identity transitions > invalidates authority for a same-user profile or role update event 60ms
+ ✓ src/tests/contexts/useSessionManager.test.ts > useSessionManager identity transitions > invalidates authority for genuine sign-in and sign-out transitions 58ms
+ ✓ src/tests/contexts/useSessionManager.test.ts > useSessionManager identity transitions > does not remount the tree for a repeated signed-out status probe 90ms
+ ✓ src/tests/contexts/useSessionManager.test.ts > useSessionManager identity transitions > clears identity state synchronously on a cross-tab sign-out 118ms
+ ✓ src/tests/contexts/useSessionManager.test.ts > useSessionManager identity transitions > ignores a stale initial session snapshot after a newer auth event 8ms
+ ✓ src/tests/contexts/useSessionManager.test.ts > useSessionManager identity transitions > stops loading without accepting a session when status restoration fails 72ms
+ ✓ src/tests/contexts/useSessionManager.test.ts > useSessionManager identity transitions > cancels a queued prior-user load when a newer identity arrives 46ms
+ × src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > a refused issue stays guarded and a corrected request retains all authored fields 9025ms
+   → [2mexpect([22m[31melement[39m[2m).toBeEnabled()[22m
+
+Received element is not enabled:
+  [31m<button
+  class="MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"
+  disabled=""
+  tabindex="-1"
+  type="button"
+/>[39m
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m""[39m
+      [33mname[39m=[32m"emotion-insertion-point"[39m
+    [36m/>[39m
+  [36m</head>[39m
+  [36m<body>[39m
+    [36m<div>[39m
+      [36m<main[39m
+        [33mclass[39m=[32m"MuiBox-root css-pys9vg"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+        [36m>[39m
+          [36m<h1[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-h4 css-f84ov1-MuiTypography-root"[39m
+          [36m>[39m
+            [0mPeople · School access[0m
+          [36m</h1>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body1 css-rizt0-MuiTypography-root"[39m
+          [36m>[39m
+            [0mYou can grant only what you can do yourself within your delegation authority. Access changes need a connection.[0m
+          [36m</p>[39m
+          [36m<div[39m
+            [33maria-live[39m=[32m"polite"[39m
+            [33mclass[39m=[32m"MuiBox-root css-0"[39m
+            [33mtabindex[39m=[32m"-1"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+          [36m>[39m
+            [36m<label[39m
+              [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+              [33mdata-shrink[39m=[32m"false"[39m
+              [33mfor[39m=[32m":r0:"[39m
+              [33mid[39m=[32m":r0:-label"[39m
+            [36m>[39m
+              [0mSearch staff[0m
+            [36m</label>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+            [36m>[39m
+              [36m<input[39m
+                [33maria-invalid[39m=[32m"false"[39m
+                [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                [33mid[39m=[32m":r0:"[39m
+                [33mmaxlength[39m=[32m"100"[39m
+                [33mtype[39m=[32m"text"[39m
+                [33mvalue[39m=[32m""[39m
+              [36m/>[39m
+              [36m<fieldset[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"MuiOutlinedInput-notchedOutline css-18p5xg2-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"[39m
+              [36m>[39m
+                [36m<legend[39m
+                  [33mclass[39m=[32m"css-1n64csd-MuiNotchedOutlined-root"[39m
+                [36m>[39m
+                  [36m<span>[39m
+                    [0mSearch staff[0m
+                  [36m</span>[39m
+                [36m</legend>[39m
+              [36m</fieldset>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"Loading staff"[39m
+            [33mclass[39m=[32m"MuiSkeleton-root MuiSkeleton-text MuiSkeleton-pulse css-kkcbhd-MuiSkeleton-root"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-niqf4j-MuiStack-root"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mtabindex[39m=[32m"-1"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mPrevious staff page[0m
+            [36m</button>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mtabindex[39m=[32m"-1"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mNext staff page[0m
+            [36m</button>[39m
+          [36m</div>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"[39m
+            [33mdisabled[39m=[32m""[39m
+            [33mtabindex[39m=[32m"-1"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mGrant access[0m
+          [36m</button>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+          [36m>[39m
+            [36m<h2[39m
+              [33mclass[39m=[32m"MuiTypography-root MuiTypography-h6 css-1miy0lu-MuiTypography-root"[39m
+            [36m>[39m
+              [0mSchool access grants[0m
+            [36m</h2>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+            [36m>[39m
+              [36m<label[39m
+                [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+                [33mdata-shrink[39m=[32m"false"[39m
+                [33mfor[39m=[32m":r4:"[39m
+                [33mid[39m=[32m":r4:-label"[39m
+              [36m>[39m
+                [0mPerson principal ID[0m
+              [36m</label>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+              [36m>[39m
+                [36m<input[39m
+                  [33maria-describedby[39m=[32m":r4:-helper-text"[39m
+                  [33maria-invalid[39m=[32m"false"[39m
+                  [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                  [33mid[39m=[32m":r4:"[39m
+                  [33mtype[39m=[32m"text"[39m
+                  [33mvalue[39m=[32m""...
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > renders server rows and paginates the access list 9108ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > sends status and person filters and resets pagination 750ms
+ × src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > steps up on server refusal, retries the identical intent, and confines the password to the ceremony 2855ms
+   → [2mexpect([22m[31melement[39m[2m).toBeEnabled()[22m
+
+Received element is not enabled:
+  [31m<button
+  class="MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"
+  disabled=""
+  tabindex="-1"
+  type="button"
+/>[39m
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m""[39m
+      [33mname[39m=[32m"emotion-insertion-point"[39m
+    [36m/>[39m
+  [36m</head>[39m
+  [36m<body>[39m
+    [36m<div>[39m
+      [36m<main[39m
+        [33mclass[39m=[32m"MuiBox-root css-pys9vg"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+        [36m>[39m
+          [36m<h1[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-h4 css-f84ov1-MuiTypography-root"[39m
+          [36m>[39m
+            [0mPeople · School access[0m
+          [36m</h1>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body1 css-rizt0-MuiTypography-root"[39m
+          [36m>[39m
+            [0mYou can grant only what you can do yourself within your delegation authority. Access changes need a connection.[0m
+          [36m</p>[39m
+          [36m<div[39m
+            [33maria-live[39m=[32m"polite"[39m
+            [33mclass[39m=[32m"MuiBox-root css-0"[39m
+            [33mtabindex[39m=[32m"-1"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+          [36m>[39m
+            [36m<label[39m
+              [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+              [33mdata-shrink[39m=[32m"false"[39m
+              [33mfor[39m=[32m":rm:"[39m
+              [33mid[39m=[32m":rm:-label"[39m
+            [36m>[39m
+              [0mSearch staff[0m
+            [36m</label>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+            [36m>[39m
+              [36m<input[39m
+                [33maria-invalid[39m=[32m"false"[39m
+                [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                [33mid[39m=[32m":rm:"[39m
+                [33mmaxlength[39m=[32m"100"[39m
+                [33mtype[39m=[32m"text"[39m
+                [33mvalue[39m=[32m""[39m
+              [36m/>[39m
+              [36m<fieldset[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"MuiOutlinedInput-notchedOutline css-18p5xg2-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"[39m
+              [36m>[39m
+                [36m<legend[39m
+                  [33mclass[39m=[32m"css-1n64csd-MuiNotchedOutlined-root"[39m
+                [36m>[39m
+                  [36m<span>[39m
+                    [0mSearch staff[0m
+                  [36m</span>[39m
+                [36m</legend>[39m
+              [36m</fieldset>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"Loading staff"[39m
+            [33mclass[39m=[32m"MuiSkeleton-root MuiSkeleton-text MuiSkeleton-pulse css-kkcbhd-MuiSkeleton-root"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-niqf4j-MuiStack-root"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mtabindex[39m=[32m"-1"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mPrevious staff page[0m
+            [36m</button>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mtabindex[39m=[32m"-1"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mNext staff page[0m
+            [36m</button>[39m
+          [36m</div>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"[39m
+            [33mdisabled[39m=[32m""[39m
+            [33mtabindex[39m=[32m"-1"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mGrant access[0m
+          [36m</button>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+          [36m>[39m
+            [36m<h2[39m
+              [33mclass[39m=[32m"MuiTypography-root MuiTypography-h6 css-1miy0lu-MuiTypography-root"[39m
+            [36m>[39m
+              [0mSchool access grants[0m
+            [36m</h2>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+            [36m>[39m
+              [36m<label[39m
+                [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+                [33mdata-shrink[39m=[32m"false"[39m
+                [33mfor[39m=[32m":rq:"[39m
+                [33mid[39m=[32m":rq:-label"[39m
+              [36m>[39m
+                [0mPerson principal ID[0m
+              [36m</label>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+              [36m>[39m
+                [36m<input[39m
+                  [33maria-describedby[39m=[32m":rq:-helper-text"[39m
+                  [33maria-invalid[39m=[32m"false"[39m
+                  [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                  [33mid[39m=[32m":rq:"[39m
+                  [33mtype[39m=[32m"text"[39m
+                  [33mvalue[39m=[32m""...
+ × src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > skips the ceremony when the server accepts an existing live elevation and refreshes the list 10469ms
+   → Unable to find an element with the text: Access granted.. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body[39m
+  [33mstyle[39m=[32m"padding-right: 1024px; overflow: hidden;"[39m
+[36m>[39m
+  [36m<div[39m
+    [33maria-hidden[39m=[32m"true"[39m
+  [36m>[39m
+    [36m<main[39m
+      [33mclass[39m=[32m"MuiBox-root css-pys9vg"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+      [36m>[39m
+        [36m<h1[39m
+          [33mclass[39m=[32m"MuiTypography-root MuiTypography-h4 css-f84ov1-MuiTypography-root"[39m
+        [36m>[39m
+          [0mPeople · School access[0m
+        [36m</h1>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"MuiTypography-root MuiTypography-body1 css-rizt0-MuiTypography-root"[39m
+        [36m>[39m
+          [0mYou can grant only what you can do yourself within your delegation authority. Access changes need a connection.[0m
+        [36m</p>[39m
+        [36m<div[39m
+          [33maria-live[39m=[32m"polite"[39m
+          [33mclass[39m=[32m"MuiBox-root css-0"[39m
+          [33mtabindex[39m=[32m"-1"[39m
+        [36m>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body1 css-rizt0-MuiTypography-root"[39m
+            [33mrole[39m=[32m"status"[39m
+          [36m>[39m
+            [0mVerifying and sending access change…[0m
+          [36m</p>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+        [36m>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary Mui-disabled MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+            [33mdata-shrink[39m=[32m"false"[39m
+            [33mfor[39m=[32m":rv:"[39m
+            [33mid[39m=[32m":rv:-label"[39m
+          [36m>[39m
+            [0mSearch staff[0m
+          [36m</label>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary Mui-disabled MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+          [36m>[39m
+            [36m<input[39m
+              [33maria-invalid[39m=[32m"false"[39m
+              [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input Mui-disabled css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mid[39m=[32m":rv:"[39m
+              [33mmaxlength[39m=[32m"100"[39m
+              [33mtype[39m=[32m"text"[39m
+              [33mvalue[39m=[32m""[39m
+            [36m/>[39m
+            [36m<fieldset[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"MuiOutlinedInput-notchedOutline css-18p5xg2-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"[39m
+            [36m>[39m
+              [36m<legend[39m
+                [33mclass[39m=[32m"css-1n64csd-MuiNotchedOutlined-root"[39m
+              [36m>[39m
+                [36m<span>[39m
+                  [0mSearch staff[0m
+                [36m</span>[39m
+              [36m</legend>[39m
+            [36m</fieldset>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiStack-root css-niqf4j-MuiStack-root"[39m
+        [36m>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+            [33mdisabled[39m=[32m""[39m
+            [33mtabindex[39m=[32m"-1"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mPrevious staff page[0m
+          [36m</button>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+            [33mdisabled[39m=[32m""[39m
+            [33mtabindex[39m=[32m"-1"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mNext staff page[0m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"[39m
+          [33mdisabled[39m=[32m""[39m
+          [33mtabindex[39m=[32m"-1"[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [0mGrant access[0m
+        [36m</button>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+        [36m>[39m
+          [36m<h2[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-h6 css-1miy0lu-MuiTypography-root"[39m
+          [36m>[39m
+            [0mSchool access grants[0m
+          [36m</h2>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+          [36m>[39m
+            [36m<label[39m
+              [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+              [33mdata-shrink[39m=[32m"false"[39m
+              [33mfor[39m=[32m":r13:"[39m
+              [33mid[39m=[32m":r13:-label"[39m
+            [36m>[39m
+              [0mPerson principal ID[0m
+            [36m</label>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+            [36m>[39m
+              [36m<input[39m
+                [33maria-describedby[39m=[32m":r13:-helper-text"[39m
+                [33maria-invalid[39m=[32m"false"[39m
+                [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                [33mid[39m=[32m":r13:"[39m
+                [33mtype[39m=[32m"text"[39m
+                [33mvalue[39m=[32m""[39m
+              [36m/>[39m
+              [36m<fieldset[39m
+                [33maria-hidden[39m=[32m"true"...
+
+Ignored nodes: comments, script, style
+[36m<body[39m
+  [33mstyle[39m=[32m"padding-right: 1024px; overflow: hidden;"[39m
+[36m>[39m
+  [36m<div[39m
+    [33maria-hidden[39m=[32m"true"[39m
+  [36m>[39m
+    [36m<main[39m
+      [33mclass[39m=[32m"MuiBox-root css-pys9vg"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+      [36m>[39m
+        [36m<h1[39m
+          [33mclass[39m=[32m"MuiTypography-root MuiTypography-h4 css-f84ov1-MuiTypography-root"[39m
+        [36m>[39m
+          [0mPeople · School access[0m
+        [36m</h1>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"MuiTypography-root MuiTypography-body1 css-rizt0-MuiTypography-root"[39m
+        [36m>[39m
+          [0mYou can grant only what you can do yourself within your delegation authority. Access changes need a connection.[0m
+        [36m</p>[39m
+        [36m<div[39m
+          [33maria-live[39m=[32m"polite"[39m
+          [33mclass[39m=[32m"MuiBox-root css-0"[39m
+          [33mtabindex[39m=[32m"-1"[39m
+        [36m>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body1 css-rizt0-MuiTypography-root"[39m
+            [33mrole[39m=[32m"status"[39m
+          [36m>[39m
+            [0mVerifying and sending access change…[0m
+          [36m</p>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+        [36m>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary Mui-disabled MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+            [33mdata-shrink[39m=[32m"false"[39m
+            [33mfor[39m=[32m":rv:"[39m
+            [33mid[39m=[32m":rv:-label"[39m
+          [36m>[39m
+            [0mSearch staff[0m
+          [36m</label>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary Mui-disabled MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+          [36m>[39m
+            [36m<input[39m
+              [33maria-invalid[39m=[32m"false"[39m
+              [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input Mui-disabled css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mid[39m=[32m":rv:"[39m
+              [33mmaxlength[39m=[32m"100"[39m
+              [33mtype[39m=[32m"text"[39m
+              [33mvalue[39m=[32m""[39m
+            [36m/>[39m
+            [36m<fieldset[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"MuiOutlinedInput-notchedOutline css-18p5xg2-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"[39m
+            [36m>[39m
+              [36m<legend[39m
+                [33mclass[39m=[32m"css-1n64csd-MuiNotchedOutlined-root"[39m
+              [36m>[39m
+                [36m<span>[39m
+                  [0mSearch staff[0m
+                [36m</span>[39m
+              [36m</legend>[39m
+            [36m</fieldset>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiStack-root css-niqf4j-MuiStack-root"[39m
+        [36m>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+            [33mdisabled[39m=[32m""[39m
+            [33mtabindex[39m=[32m"-1"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mPrevious staff page[0m
+          [36m</button>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+            [33mdisabled[39m=[32m""[39m
+            [33mtabindex[39m=[32m"-1"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mNext staff page[0m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"[39m
+          [33mdisabled[39m=[32m""[39m
+          [33mtabindex[39m=[32m"-1"[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [0mGrant access[0m
+        [36m</button>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+        [36m>[39m
+          [36m<h2[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-h6 css-1miy0lu-MuiTypography-root"[39m
+          [36m>[39m
+            [0mSchool access grants[0m
+          [36m</h2>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+          [36m>[39m
+            [36m<label[39m
+              [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+              [33mdata-shrink[39m=[32m"false"[39m
+              [33mfor[39m=[32m":r13:"[39m
+              [33mid[39m=[32m":r13:-label"[39m
+            [36m>[39m
+              [0mPerson principal ID[0m
+            [36m</label>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+            [36m>[39m
+              [36m<input[39m
+                [33maria-describedby[39m=[32m":r13:-helper-text"[39m
+                [33maria-invalid[39m=[32m"false"[39m
+                [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                [33mid[39m=[32m":r13:"[39m
+                [33mtype[39m=[32m"text"[39m
+                [33mvalue[39m=[32m""[39m
+              [36m/>[39m
+              [36m<fieldset[39m
+                [33maria-hidden[39m=[32m"true"...
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > revokes a row after in-page confirmation and refreshes server state 4113ms
+ ✓ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > an indeterminate issue stays guarded through a refused retry and reuses the exact request 26488ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > does not retry a grant when the ceremony is cancelled 7782ms
+ ✓ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > a pending issue is guarded until an authoritative success, which clears the draft 10682ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > renders typed denial ACCESS.GRANT.SELF_ESCALATION without claiming success 9149ms
+ × src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > renders typed denial ACCESS.GRANT.CEILING_EXCEEDED without claiming success 2366ms
+   → [2mexpect([22m[31melement[39m[2m).toBeEnabled()[22m
+
+Received element is not enabled:
+  [31m<button
+  class="MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"
+  disabled=""
+  tabindex="-1"
+  type="button"
+/>[39m
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m""[39m
+      [33mname[39m=[32m"emotion-insertion-point"[39m
+    [36m/>[39m
+  [36m</head>[39m
+  [36m<body[39m
+    [33mstyle[39m=[32m""[39m
+  [36m>[39m
+    [36m<div>[39m
+      [36m<main[39m
+        [33mclass[39m=[32m"MuiBox-root css-pys9vg"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+        [36m>[39m
+          [36m<h1[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-h4 css-f84ov1-MuiTypography-root"[39m
+          [36m>[39m
+            [0mPeople · School access[0m
+          [36m</h1>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body1 css-rizt0-MuiTypography-root"[39m
+          [36m>[39m
+            [0mYou can grant only what you can do yourself within your delegation authority. Access changes need a connection.[0m
+          [36m</p>[39m
+          [36m<div[39m
+            [33maria-live[39m=[32m"polite"[39m
+            [33mclass[39m=[32m"MuiBox-root css-0"[39m
+            [33mtabindex[39m=[32m"-1"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+          [36m>[39m
+            [36m<label[39m
+              [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+              [33mdata-shrink[39m=[32m"false"[39m
+              [33mfor[39m=[32m":r3h:"[39m
+              [33mid[39m=[32m":r3h:-label"[39m
+            [36m>[39m
+              [0mSearch staff[0m
+            [36m</label>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+            [36m>[39m
+              [36m<input[39m
+                [33maria-invalid[39m=[32m"false"[39m
+                [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                [33mid[39m=[32m":r3h:"[39m
+                [33mmaxlength[39m=[32m"100"[39m
+                [33mtype[39m=[32m"text"[39m
+                [33mvalue[39m=[32m""[39m
+              [36m/>[39m
+              [36m<fieldset[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"MuiOutlinedInput-notchedOutline css-18p5xg2-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"[39m
+              [36m>[39m
+                [36m<legend[39m
+                  [33mclass[39m=[32m"css-1n64csd-MuiNotchedOutlined-root"[39m
+                [36m>[39m
+                  [36m<span>[39m
+                    [0mSearch staff[0m
+                  [36m</span>[39m
+                [36m</legend>[39m
+              [36m</fieldset>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"Loading staff"[39m
+            [33mclass[39m=[32m"MuiSkeleton-root MuiSkeleton-text MuiSkeleton-pulse css-kkcbhd-MuiSkeleton-root"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-niqf4j-MuiStack-root"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mtabindex[39m=[32m"-1"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mPrevious staff page[0m
+            [36m</button>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mtabindex[39m=[32m"-1"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mNext staff page[0m
+            [36m</button>[39m
+          [36m</div>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"[39m
+            [33mdisabled[39m=[32m""[39m
+            [33mtabindex[39m=[32m"-1"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mGrant access[0m
+          [36m</button>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+          [36m>[39m
+            [36m<h2[39m
+              [33mclass[39m=[32m"MuiTypography-root MuiTypography-h6 css-1miy0lu-MuiTypography-root"[39m
+            [36m>[39m
+              [0mSchool access grants[0m
+            [36m</h2>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+            [36m>[39m
+              [36m<label[39m
+                [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+                [33mdata-shrink[39m=[32m"false"[39m
+                [33mfor[39m=[32m":r3l:"[39m
+                [33mid[39m=[32m":r3l:-label"[39m
+              [36m>[39m
+                [0mPerson principal ID[0m
+              [36m</label>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+              [36m>[39m
+                [36m<input[39m
+                  [33maria-describedby[39m=[32m":r3l:-helper-text"[39m
+                  [33maria-invalid[39m=[32m"false"[39m
+                  [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                  [33mid[39m=[32m":r3l:"[39m
+                  [33mtype[39m=[32m"...
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > renders typed denial ACCESS.GRANT.DUPLICATE without claiming success 4599ms
+ ✓ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > guards a revoke reason on Cancel; Stay retains it and discard exits 11185ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > renders typed denial ACCESS.GRANT.DUTY_CONFLICT without claiming success 2082ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > renders typed denial ACCESS.GRANT.NOT_FOUND without claiming success 2519ms
+ ✓ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > guards a revoke reason on Escape; Stay retains it and discard exits 3616ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > renders typed denial ACCESS.GRANT.STALE_GRANTOR without claiming success 3634ms
+ ✓ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > guards a revoke reason on backdrop; Stay retains it and discard exits 8927ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > renders typed denial ACCESS.GRANT.VERSION_CONFLICT without claiming success 8146ms
+ ✓ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > guards a revoke reason on navigation; Stay retains it and discard exits 17350ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > renders typed denial ACCESS.GRANT.LAST_ADMINISTRATOR without claiming success 14890ms
+ × src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > a refused revocation keeps the reason and frozen request guarded 1742ms
+   → [2mexpect([22m[31melement[39m[2m).toBeEnabled()[22m
+
+Received element is not enabled:
+  [31m<button
+  class="MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"
+  disabled=""
+  tabindex="-1"
+  type="button"
+/>[39m
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m""[39m
+      [33mname[39m=[32m"emotion-insertion-point"[39m
+    [36m/>[39m
+  [36m</head>[39m
+  [36m<body[39m
+    [33mstyle[39m=[32m""[39m
+  [36m>[39m
+    [36m<div>[39m
+      [36m<main[39m
+        [33mclass[39m=[32m"MuiBox-root css-pys9vg"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+        [36m>[39m
+          [36m<h1[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-h4 css-f84ov1-MuiTypography-root"[39m
+          [36m>[39m
+            [0mPeople · School access[0m
+          [36m</h1>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body1 css-rizt0-MuiTypography-root"[39m
+          [36m>[39m
+            [0mYou can grant only what you can do yourself within your delegation authority. Access changes need a connection.[0m
+          [36m</p>[39m
+          [36m<div[39m
+            [33maria-live[39m=[32m"polite"[39m
+            [33mclass[39m=[32m"MuiBox-root css-0"[39m
+            [33mtabindex[39m=[32m"-1"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+          [36m>[39m
+            [36m<label[39m
+              [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+              [33mdata-shrink[39m=[32m"false"[39m
+              [33mfor[39m=[32m":r4b:"[39m
+              [33mid[39m=[32m":r4b:-label"[39m
+            [36m>[39m
+              [0mSearch staff[0m
+            [36m</label>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+            [36m>[39m
+              [36m<input[39m
+                [33maria-invalid[39m=[32m"false"[39m
+                [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                [33mid[39m=[32m":r4b:"[39m
+                [33mmaxlength[39m=[32m"100"[39m
+                [33mtype[39m=[32m"text"[39m
+                [33mvalue[39m=[32m""[39m
+              [36m/>[39m
+              [36m<fieldset[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"MuiOutlinedInput-notchedOutline css-18p5xg2-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"[39m
+              [36m>[39m
+                [36m<legend[39m
+                  [33mclass[39m=[32m"css-1n64csd-MuiNotchedOutlined-root"[39m
+                [36m>[39m
+                  [36m<span>[39m
+                    [0mSearch staff[0m
+                  [36m</span>[39m
+                [36m</legend>[39m
+              [36m</fieldset>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"Loading staff"[39m
+            [33mclass[39m=[32m"MuiSkeleton-root MuiSkeleton-text MuiSkeleton-pulse css-kkcbhd-MuiSkeleton-root"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-niqf4j-MuiStack-root"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mtabindex[39m=[32m"-1"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mPrevious staff page[0m
+            [36m</button>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mtabindex[39m=[32m"-1"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mNext staff page[0m
+            [36m</button>[39m
+          [36m</div>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"[39m
+            [33mdisabled[39m=[32m""[39m
+            [33mtabindex[39m=[32m"-1"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mGrant access[0m
+          [36m</button>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+          [36m>[39m
+            [36m<h2[39m
+              [33mclass[39m=[32m"MuiTypography-root MuiTypography-h6 css-1miy0lu-MuiTypography-root"[39m
+            [36m>[39m
+              [0mSchool access grants[0m
+            [36m</h2>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+            [36m>[39m
+              [36m<label[39m
+                [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+                [33mdata-shrink[39m=[32m"false"[39m
+                [33mfor[39m=[32m":r4f:"[39m
+                [33mid[39m=[32m":r4f:-label"[39m
+              [36m>[39m
+                [0mPerson principal ID[0m
+              [36m</label>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+              [36m>[39m
+                [36m<input[39m
+                  [33maria-describedby[39m=[32m":r4f:-helper-text"[39m
+                  [33maria-invalid[39m=[32m"false"[39m
+                  [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                  [33mid[39m=[32m":r4f:"[39m
+                  [33mtype[39m=[32m"...
+ × src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > renders typed denial IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST without claiming success 1687ms
+   → [2mexpect([22m[31melement[39m[2m).toBeEnabled()[22m
+
+Received element is not enabled:
+  [31m<button
+  class="MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"
+  disabled=""
+  tabindex="-1"
+  type="button"
+/>[39m
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m""[39m
+      [33mname[39m=[32m"emotion-insertion-point"[39m
+    [36m/>[39m
+  [36m</head>[39m
+  [36m<body[39m
+    [33mstyle[39m=[32m""[39m
+  [36m>[39m
+    [36m<div>[39m
+      [36m<main[39m
+        [33mclass[39m=[32m"MuiBox-root css-pys9vg"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+        [36m>[39m
+          [36m<h1[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-h4 css-f84ov1-MuiTypography-root"[39m
+          [36m>[39m
+            [0mPeople · School access[0m
+          [36m</h1>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body1 css-rizt0-MuiTypography-root"[39m
+          [36m>[39m
+            [0mYou can grant only what you can do yourself within your delegation authority. Access changes need a connection.[0m
+          [36m</p>[39m
+          [36m<div[39m
+            [33maria-live[39m=[32m"polite"[39m
+            [33mclass[39m=[32m"MuiBox-root css-0"[39m
+            [33mtabindex[39m=[32m"-1"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+          [36m>[39m
+            [36m<label[39m
+              [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+              [33mdata-shrink[39m=[32m"false"[39m
+              [33mfor[39m=[32m":r7i:"[39m
+              [33mid[39m=[32m":r7i:-label"[39m
+            [36m>[39m
+              [0mSearch staff[0m
+            [36m</label>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+            [36m>[39m
+              [36m<input[39m
+                [33maria-invalid[39m=[32m"false"[39m
+                [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                [33mid[39m=[32m":r7i:"[39m
+                [33mmaxlength[39m=[32m"100"[39m
+                [33mtype[39m=[32m"text"[39m
+                [33mvalue[39m=[32m""[39m
+              [36m/>[39m
+              [36m<fieldset[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"MuiOutlinedInput-notchedOutline css-18p5xg2-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"[39m
+              [36m>[39m
+                [36m<legend[39m
+                  [33mclass[39m=[32m"css-1n64csd-MuiNotchedOutlined-root"[39m
+                [36m>[39m
+                  [36m<span>[39m
+                    [0mSearch staff[0m
+                  [36m</span>[39m
+                [36m</legend>[39m
+              [36m</fieldset>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"Loading staff"[39m
+            [33mclass[39m=[32m"MuiSkeleton-root MuiSkeleton-text MuiSkeleton-pulse css-kkcbhd-MuiSkeleton-root"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-niqf4j-MuiStack-root"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mtabindex[39m=[32m"-1"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mPrevious staff page[0m
+            [36m</button>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mtabindex[39m=[32m"-1"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mNext staff page[0m
+            [36m</button>[39m
+          [36m</div>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"[39m
+            [33mdisabled[39m=[32m""[39m
+            [33mtabindex[39m=[32m"-1"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mGrant access[0m
+          [36m</button>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+          [36m>[39m
+            [36m<h2[39m
+              [33mclass[39m=[32m"MuiTypography-root MuiTypography-h6 css-1miy0lu-MuiTypography-root"[39m
+            [36m>[39m
+              [0mSchool access grants[0m
+            [36m</h2>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+            [36m>[39m
+              [36m<label[39m
+                [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+                [33mdata-shrink[39m=[32m"false"[39m
+                [33mfor[39m=[32m":r7m:"[39m
+                [33mid[39m=[32m":r7m:-label"[39m
+              [36m>[39m
+                [0mPerson principal ID[0m
+              [36m</label>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+              [36m>[39m
+                [36m<input[39m
+                  [33maria-describedby[39m=[32m":r7m:-helper-text"[39m
+                  [33maria-invalid[39m=[32m"false"[39m
+                  [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                  [33mid[39m=[32m":r7m:"[39m
+                  [33mtype[39m=[32m"...
+ ✓ src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx > G5.8 unsaved input: attendance marking > reopening waits for discard; Stay keeps marks and Leave opens the replacement 28810ms
+ ✓ src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx > G5.8 unsaved input: attendance marking > keeps navigation guarded during roster reconciliation with local marks 15919ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > allows a corrected new request after a definite typed refusal 16326ms
+ × src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > offers only the three delegable roles and binds the school 1876ms
+   → [2mexpect([22m[31melement[39m[2m).toBeEnabled()[22m
+
+Received element is not enabled:
+  [31m<button
+  class="MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"
+  disabled=""
+  tabindex="-1"
+  type="button"
+/>[39m
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m""[39m
+      [33mname[39m=[32m"emotion-insertion-point"[39m
+    [36m/>[39m
+  [36m</head>[39m
+  [36m<body[39m
+    [33mstyle[39m=[32m""[39m
+  [36m>[39m
+    [36m<div>[39m
+      [36m<main[39m
+        [33mclass[39m=[32m"MuiBox-root css-pys9vg"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+        [36m>[39m
+          [36m<h1[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-h4 css-f84ov1-MuiTypography-root"[39m
+          [36m>[39m
+            [0mPeople · School access[0m
+          [36m</h1>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body1 css-rizt0-MuiTypography-root"[39m
+          [36m>[39m
+            [0mYou can grant only what you can do yourself within your delegation authority. Access changes need a connection.[0m
+          [36m</p>[39m
+          [36m<div[39m
+            [33maria-live[39m=[32m"polite"[39m
+            [33mclass[39m=[32m"MuiBox-root css-0"[39m
+            [33mtabindex[39m=[32m"-1"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+          [36m>[39m
+            [36m<label[39m
+              [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+              [33mdata-shrink[39m=[32m"false"[39m
+              [33mfor[39m=[32m":r8p:"[39m
+              [33mid[39m=[32m":r8p:-label"[39m
+            [36m>[39m
+              [0mSearch staff[0m
+            [36m</label>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+            [36m>[39m
+              [36m<input[39m
+                [33maria-invalid[39m=[32m"false"[39m
+                [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                [33mid[39m=[32m":r8p:"[39m
+                [33mmaxlength[39m=[32m"100"[39m
+                [33mtype[39m=[32m"text"[39m
+                [33mvalue[39m=[32m""[39m
+              [36m/>[39m
+              [36m<fieldset[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"MuiOutlinedInput-notchedOutline css-18p5xg2-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"[39m
+              [36m>[39m
+                [36m<legend[39m
+                  [33mclass[39m=[32m"css-1n64csd-MuiNotchedOutlined-root"[39m
+                [36m>[39m
+                  [36m<span>[39m
+                    [0mSearch staff[0m
+                  [36m</span>[39m
+                [36m</legend>[39m
+              [36m</fieldset>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"Loading staff"[39m
+            [33mclass[39m=[32m"MuiSkeleton-root MuiSkeleton-text MuiSkeleton-pulse css-kkcbhd-MuiSkeleton-root"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-niqf4j-MuiStack-root"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mtabindex[39m=[32m"-1"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mPrevious staff page[0m
+            [36m</button>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mtabindex[39m=[32m"-1"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mNext staff page[0m
+            [36m</button>[39m
+          [36m</div>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"[39m
+            [33mdisabled[39m=[32m""[39m
+            [33mtabindex[39m=[32m"-1"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mGrant access[0m
+          [36m</button>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+          [36m>[39m
+            [36m<h2[39m
+              [33mclass[39m=[32m"MuiTypography-root MuiTypography-h6 css-1miy0lu-MuiTypography-root"[39m
+            [36m>[39m
+              [0mSchool access grants[0m
+            [36m</h2>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+            [36m>[39m
+              [36m<label[39m
+                [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+                [33mdata-shrink[39m=[32m"false"[39m
+                [33mfor[39m=[32m":r8t:"[39m
+                [33mid[39m=[32m":r8t:-label"[39m
+              [36m>[39m
+                [0mPerson principal ID[0m
+              [36m</label>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+              [36m>[39m
+                [36m<input[39m
+                  [33maria-describedby[39m=[32m":r8t:-helper-text"[39m
+                  [33maria-invalid[39m=[32m"false"[39m
+                  [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                  [33mid[39m=[32m":r8t:"[39m
+                  [33mtype[39m=[32m"...
+ ✓ src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx > G5.8 unsaved input: attendance marking > keeps local marks guarded when reconciliation reports a committed session without a receipt 8375ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > keeps an ambiguous issue frozen when a later retry is refused before replay 17377ms
+ ✓ src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx > G5.8 unsaved input: attendance marking > warns on in-app navigation with unsaved marks, and Stay keeps them 14505ms
+ × src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > reuses the header, body intent and payload after a lost response 3317ms
+   → [2mexpect([22m[31melement[39m[2m).toBeEnabled()[22m
+
+Received element is not enabled:
+  [31m<button
+  class="MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"
+  disabled=""
+  tabindex="-1"
+  type="button"
+/>[39m
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m""[39m
+      [33mname[39m=[32m"emotion-insertion-point"[39m
+    [36m/>[39m
+  [36m</head>[39m
+  [36m<body[39m
+    [33mstyle[39m=[32m""[39m
+  [36m>[39m
+    [36m<div>[39m
+      [36m<main[39m
+        [33mclass[39m=[32m"MuiBox-root css-pys9vg"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+        [36m>[39m
+          [36m<h1[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-h4 css-f84ov1-MuiTypography-root"[39m
+          [36m>[39m
+            [0mPeople · School access[0m
+          [36m</h1>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body1 css-rizt0-MuiTypography-root"[39m
+          [36m>[39m
+            [0mYou can grant only what you can do yourself within your delegation authority. Access changes need a connection.[0m
+          [36m</p>[39m
+          [36m<div[39m
+            [33maria-live[39m=[32m"polite"[39m
+            [33mclass[39m=[32m"MuiBox-root css-0"[39m
+            [33mtabindex[39m=[32m"-1"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+          [36m>[39m
+            [36m<label[39m
+              [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+              [33mdata-shrink[39m=[32m"false"[39m
+              [33mfor[39m=[32m":r9l:"[39m
+              [33mid[39m=[32m":r9l:-label"[39m
+            [36m>[39m
+              [0mSearch staff[0m
+            [36m</label>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+            [36m>[39m
+              [36m<input[39m
+                [33maria-invalid[39m=[32m"false"[39m
+                [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                [33mid[39m=[32m":r9l:"[39m
+                [33mmaxlength[39m=[32m"100"[39m
+                [33mtype[39m=[32m"text"[39m
+                [33mvalue[39m=[32m""[39m
+              [36m/>[39m
+              [36m<fieldset[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"MuiOutlinedInput-notchedOutline css-18p5xg2-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"[39m
+              [36m>[39m
+                [36m<legend[39m
+                  [33mclass[39m=[32m"css-1n64csd-MuiNotchedOutlined-root"[39m
+                [36m>[39m
+                  [36m<span>[39m
+                    [0mSearch staff[0m
+                  [36m</span>[39m
+                [36m</legend>[39m
+              [36m</fieldset>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"Loading staff"[39m
+            [33mclass[39m=[32m"MuiSkeleton-root MuiSkeleton-text MuiSkeleton-pulse css-kkcbhd-MuiSkeleton-root"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-niqf4j-MuiStack-root"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mtabindex[39m=[32m"-1"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mPrevious staff page[0m
+            [36m</button>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mtabindex[39m=[32m"-1"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mNext staff page[0m
+            [36m</button>[39m
+          [36m</div>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"[39m
+            [33mdisabled[39m=[32m""[39m
+            [33mtabindex[39m=[32m"-1"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mGrant access[0m
+          [36m</button>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+          [36m>[39m
+            [36m<h2[39m
+              [33mclass[39m=[32m"MuiTypography-root MuiTypography-h6 css-1miy0lu-MuiTypography-root"[39m
+            [36m>[39m
+              [0mSchool access grants[0m
+            [36m</h2>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+            [36m>[39m
+              [36m<label[39m
+                [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+                [33mdata-shrink[39m=[32m"false"[39m
+                [33mfor[39m=[32m":r9p:"[39m
+                [33mid[39m=[32m":r9p:-label"[39m
+              [36m>[39m
+                [0mPerson principal ID[0m
+              [36m</label>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+              [36m>[39m
+                [36m<input[39m
+                  [33maria-describedby[39m=[32m":r9p:-helper-text"[39m
+                  [33maria-invalid[39m=[32m"false"[39m
+                  [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                  [33mid[39m=[32m":r9p:"[39m
+                  [33mtype[39m=[32m"...
+ × src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > has labelled, keyboard-focusable dialogs without detectable axe violations 2098ms
+   → [2mexpect([22m[31melement[39m[2m).toBeEnabled()[22m
+
+Received element is not enabled:
+  [31m<button
+  class="MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"
+  disabled=""
+  tabindex="-1"
+  type="button"
+/>[39m
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m""[39m
+      [33mname[39m=[32m"emotion-insertion-point"[39m
+    [36m/>[39m
+  [36m</head>[39m
+  [36m<body[39m
+    [33mstyle[39m=[32m""[39m
+  [36m>[39m
+    [36m<div>[39m
+      [36m<main[39m
+        [33mclass[39m=[32m"MuiBox-root css-pys9vg"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+        [36m>[39m
+          [36m<h1[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-h4 css-f84ov1-MuiTypography-root"[39m
+          [36m>[39m
+            [0mPeople · School access[0m
+          [36m</h1>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body1 css-rizt0-MuiTypography-root"[39m
+          [36m>[39m
+            [0mYou can grant only what you can do yourself within your delegation authority. Access changes need a connection.[0m
+          [36m</p>[39m
+          [36m<div[39m
+            [33maria-live[39m=[32m"polite"[39m
+            [33mclass[39m=[32m"MuiBox-root css-0"[39m
+            [33mtabindex[39m=[32m"-1"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+          [36m>[39m
+            [36m<label[39m
+              [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+              [33mdata-shrink[39m=[32m"false"[39m
+              [33mfor[39m=[32m":r9u:"[39m
+              [33mid[39m=[32m":r9u:-label"[39m
+            [36m>[39m
+              [0mSearch staff[0m
+            [36m</label>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+            [36m>[39m
+              [36m<input[39m
+                [33maria-invalid[39m=[32m"false"[39m
+                [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                [33mid[39m=[32m":r9u:"[39m
+                [33mmaxlength[39m=[32m"100"[39m
+                [33mtype[39m=[32m"text"[39m
+                [33mvalue[39m=[32m""[39m
+              [36m/>[39m
+              [36m<fieldset[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"MuiOutlinedInput-notchedOutline css-18p5xg2-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"[39m
+              [36m>[39m
+                [36m<legend[39m
+                  [33mclass[39m=[32m"css-1n64csd-MuiNotchedOutlined-root"[39m
+                [36m>[39m
+                  [36m<span>[39m
+                    [0mSearch staff[0m
+                  [36m</span>[39m
+                [36m</legend>[39m
+              [36m</fieldset>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"Loading staff"[39m
+            [33mclass[39m=[32m"MuiSkeleton-root MuiSkeleton-text MuiSkeleton-pulse css-kkcbhd-MuiSkeleton-root"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-niqf4j-MuiStack-root"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mtabindex[39m=[32m"-1"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mPrevious staff page[0m
+            [36m</button>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mtabindex[39m=[32m"-1"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mNext staff page[0m
+            [36m</button>[39m
+          [36m</div>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"[39m
+            [33mdisabled[39m=[32m""[39m
+            [33mtabindex[39m=[32m"-1"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mGrant access[0m
+          [36m</button>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+          [36m>[39m
+            [36m<h2[39m
+              [33mclass[39m=[32m"MuiTypography-root MuiTypography-h6 css-1miy0lu-MuiTypography-root"[39m
+            [36m>[39m
+              [0mSchool access grants[0m
+            [36m</h2>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+            [36m>[39m
+              [36m<label[39m
+                [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+                [33mdata-shrink[39m=[32m"false"[39m
+                [33mfor[39m=[32m":ra2:"[39m
+                [33mid[39m=[32m":ra2:-label"[39m
+              [36m>[39m
+                [0mPerson principal ID[0m
+              [36m</label>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+              [36m>[39m
+                [36m<input[39m
+                  [33maria-describedby[39m=[32m":ra2:-helper-text"[39m
+                  [33maria-invalid[39m=[32m"false"[39m
+                  [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                  [33mid[39m=[32m":ra2:"[39m
+                  [33mtype[39m=[32m"...
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > denies direct page access for teacher when the projection admits no grant operation (OWNER-GRANT-001) 255ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > denies direct page access for finance when the projection admits no grant operation (OWNER-GRANT-001) 24ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > denies direct page access for principal when the projection admits no grant operation (OWNER-GRANT-001) 14ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > denies direct page access for platform_admin when the projection admits no grant operation (OWNER-GRANT-001) 9ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > denies direct page access for school_owner when the projection admits no grant operation (OWNER-GRANT-001) 5ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > denies direct page access for school_admin when the projection admits no grant operation (OWNER-GRANT-001) 13ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > cancels row revocation without sending a mutation or opening the ceremony 7047ms
+ ✓ src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx > G5.8 unsaved input: attendance marking > Leave discards the marks and navigates away 9338ms
+ × src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > does not replay an old request after unmount during step-up 1565ms
+   → [2mexpect([22m[31melement[39m[2m).toBeEnabled()[22m
+
+Received element is not enabled:
+  [31m<button
+  class="MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"
+  disabled=""
+  tabindex="-1"
+  type="button"
+/>[39m
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m""[39m
+      [33mname[39m=[32m"emotion-insertion-point"[39m
+    [36m/>[39m
+  [36m</head>[39m
+  [36m<body[39m
+    [33mstyle[39m=[32m""[39m
+  [36m>[39m
+    [36m<div>[39m
+      [36m<main[39m
+        [33mclass[39m=[32m"MuiBox-root css-pys9vg"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+        [36m>[39m
+          [36m<h1[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-h4 css-f84ov1-MuiTypography-root"[39m
+          [36m>[39m
+            [0mPeople · School access[0m
+          [36m</h1>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body1 css-rizt0-MuiTypography-root"[39m
+          [36m>[39m
+            [0mYou can grant only what you can do yourself within your delegation authority. Access changes need a connection.[0m
+          [36m</p>[39m
+          [36m<div[39m
+            [33maria-live[39m=[32m"polite"[39m
+            [33mclass[39m=[32m"MuiBox-root css-0"[39m
+            [33mtabindex[39m=[32m"-1"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+          [36m>[39m
+            [36m<label[39m
+              [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+              [33mdata-shrink[39m=[32m"false"[39m
+              [33mfor[39m=[32m":rak:"[39m
+              [33mid[39m=[32m":rak:-label"[39m
+            [36m>[39m
+              [0mSearch staff[0m
+            [36m</label>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+            [36m>[39m
+              [36m<input[39m
+                [33maria-invalid[39m=[32m"false"[39m
+                [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                [33mid[39m=[32m":rak:"[39m
+                [33mmaxlength[39m=[32m"100"[39m
+                [33mtype[39m=[32m"text"[39m
+                [33mvalue[39m=[32m""[39m
+              [36m/>[39m
+              [36m<fieldset[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"MuiOutlinedInput-notchedOutline css-18p5xg2-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"[39m
+              [36m>[39m
+                [36m<legend[39m
+                  [33mclass[39m=[32m"css-1n64csd-MuiNotchedOutlined-root"[39m
+                [36m>[39m
+                  [36m<span>[39m
+                    [0mSearch staff[0m
+                  [36m</span>[39m
+                [36m</legend>[39m
+              [36m</fieldset>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"Loading staff"[39m
+            [33mclass[39m=[32m"MuiSkeleton-root MuiSkeleton-text MuiSkeleton-pulse css-kkcbhd-MuiSkeleton-root"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-niqf4j-MuiStack-root"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mtabindex[39m=[32m"-1"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mPrevious staff page[0m
+            [36m</button>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mtabindex[39m=[32m"-1"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mNext staff page[0m
+            [36m</button>[39m
+          [36m</div>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"[39m
+            [33mdisabled[39m=[32m""[39m
+            [33mtabindex[39m=[32m"-1"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mGrant access[0m
+          [36m</button>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+          [36m>[39m
+            [36m<h2[39m
+              [33mclass[39m=[32m"MuiTypography-root MuiTypography-h6 css-1miy0lu-MuiTypography-root"[39m
+            [36m>[39m
+              [0mSchool access grants[0m
+            [36m</h2>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+            [36m>[39m
+              [36m<label[39m
+                [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+                [33mdata-shrink[39m=[32m"false"[39m
+                [33mfor[39m=[32m":rao:"[39m
+                [33mid[39m=[32m":rao:-label"[39m
+              [36m>[39m
+                [0mPerson principal ID[0m
+              [36m</label>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+              [36m>[39m
+                [36m<input[39m
+                  [33maria-describedby[39m=[32m":rao:-helper-text"[39m
+                  [33maria-invalid[39m=[32m"false"[39m
+                  [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                  [33mid[39m=[32m":rao:"[39m
+                  [33mtype[39m=[32m"...
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > OWNER-GRANT-001: an invited administrator with no profile school acts in the single school of its own active grants 801ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > OWNER-GRANT-001: grants in several schools fail closed instead of picking one 7ms
+ ✓ src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx > G5.8 unsaved input: attendance marking > a refused commit keeps every mark and shows the refusal; leaving still warns 6431ms
+ ✓ src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx > G5.8 unsaved input: attendance marking > a committed session does not warn when leaving 6441ms
+ ✓ src/tests/pages/grades/g58-assessment-replacement-unsaved-input.test.tsx > G5.8 assessment replacement before keyed grade entry unmounts > Stay retains the old score without fetching B; confirmed discard replaces the editor 12382ms
+ ✓ src/tests/pages/grades/g58-assessment-replacement-unsaved-input.test.tsx > G5.8 assessment replacement before keyed grade entry unmounts > opening the current assessment leaves the mounted dirty editor intact without a warning 1082ms
+ ✓ src/tests/pages/grades/g58-assessment-replacement-unsaved-input.test.tsx > G5.8 assessment replacement before keyed grade entry unmounts > a clean editor can change assessment without a discard warning 2003ms
+ ✓ src/tests/components/unsaved-input/UnsavedInputGuard.test.tsx > UnsavedInputGuard > shows a dialog and keeps the draft when a link is followed with typed input 2485ms
+ ✓ src/tests/components/unsaved-input/UnsavedInputGuard.test.tsx > UnsavedInputGuard > makes Stay the default action and keeps the input 1826ms
+ ✓ src/tests/components/unsaved-input/UnsavedInputGuard.test.tsx > UnsavedInputGuard > discards the input and leaves when Leave is chosen 1611ms
+ ✓ src/tests/components/unsaved-input/UnsavedInputGuard.test.tsx > UnsavedInputGuard > intercepts programmatic back navigation too 585ms
+ ✓ src/tests/components/unsaved-input/UnsavedInputGuard.test.tsx > UnsavedInputGuard > does not warn when nothing is typed or the draft is back to its saved value 81ms
+ ✓ src/tests/components/unsaved-input/UnsavedInputGuard.test.tsx > UnsavedInputGuard > does not warn once the typed value is reverted to the saved value 293ms
+ ✓ src/tests/components/unsaved-input/UnsavedInputGuard.test.tsx > UnsavedInputGuard > guards a sign-out path the same way 498ms
+ ✓ src/tests/components/unsaved-input/UnsavedInputGuard.test.tsx > UnsavedInputGuard > marks the page for the browser tab-close prompt only while input is unsaved 18ms
+ ✓ src/tests/contexts/AuthContext.unsaved-forced-end.test.tsx > G5.8 forced session end with unsaved input > a forced end while a screen is dirty says the input was not saved 1211ms
+ ✓ src/tests/components/unsaved-input/UnsavedInputGuard.test.tsx > UnsavedInputGuard > warns on browser back and keeps the page and input 509ms
+ ✓ src/tests/components/unsaved-input/UnsavedInputGuard.test.tsx > UnsavedInputGuard > warns on browser forward, restores the dirty entry, and only traverses on Leave 1784ms
+ ✓ src/tests/contexts/AuthContext.unsaved-forced-end.test.tsx > G5.8 forced session end with unsaved input > a forced end with no dirty screen says nothing about input 91ms
+ ✓ src/tests/contexts/AuthContext.unsaved-forced-end.test.tsx > G5.8 forced session end with unsaved input > a dead refresh leaves a dirty screen without waiting for a discard decision 24ms
+ ✓ src/tests/contexts/AuthContext.unsaved-forced-end.test.tsx > G5.8 forced session end with unsaved input > Stay prevents user sign-out, but a later forced end dismisses the pending warning 6711ms
+ ✓ src/tests/contexts/AuthContext.unsaved-forced-end.test.tsx > G5.8 forced session end with unsaved input > confirmed user sign-out navigates once without a forced-loss notice 1768ms
+ ✓ src/tests/contexts/AuthContext.session-event-unsaved-input.test.tsx > G5.8 actual session events before authority teardown > SIGNED_OUT discloses dirty loss before unmount, dismisses a pending guard and never persists input 5617ms
+ ✓ src/tests/contexts/AuthContext.session-event-unsaved-input.test.tsx > G5.8 actual session events before authority teardown > authority invalidation discloses before remounting dirty fields and cancels pending discard 690ms
+ ✓ src/tests/contexts/AuthContext.session-event-unsaved-input.test.tsx > G5.8 actual session events before authority teardown > clean SIGNED_OUT tears down without a loss notice 28ms
+ ✓ src/tests/contexts/AuthContext.session-event-unsaved-input.test.tsx > G5.8 actual session events before authority teardown > confirmed voluntary logout followed by SIGNED_OUT does not claim unexpected loss 1286ms
+ ✓ src/tests/contexts/useSessionManager.bff.test.ts > FR-004 session manager in BFF mode > FR-004 restores identity from the cookie session and never touches the Supabase session 216ms
+ ✓ src/tests/contexts/useSessionManager.bff.test.ts > FR-004 session manager in BFF mode > FR-004 a missing cookie session leaves the user signed out and stops loading 107ms
+ ✓ src/tests/contexts/useSessionManager.bff.test.ts > FR-004 session manager in BFF mode > FR-004 a BFF sign-in event loads the new identity and a sign-out clears it 172ms
+ ✓ src/tests/contexts/useSessionManager.bff.test.ts > FR-004 session manager in BFF mode > FR-004 unmounting unsubscribes from the BFF session 26ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 10 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > steps up on server refusal, retries the identical intent, and confines the password to the ceremony
+Error: [2mexpect([22m[31melement[39m[2m).toBeEnabled()[22m
+
+Received element is not enabled:
+  [31m<button
+  class="MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"
+  disabled=""
+  tabindex="-1"
+  type="button"
+/>[39m
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m""[39m
+      [33mname[39m=[32m"emotion-insertion-point"[39m
+    [36m/>[39m
+  [36m</head>[39m
+  [36m<body>[39m
+    [36m<div>[39m
+      [36m<main[39m
+        [33mclass[39m=[32m"MuiBox-root css-pys9vg"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+        [36m>[39m
+          [36m<h1[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-h4 css-f84ov1-MuiTypography-root"[39m
+          [36m>[39m
+            [0mPeople · School access[0m
+          [36m</h1>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body1 css-rizt0-MuiTypography-root"[39m
+          [36m>[39m
+            [0mYou can grant only what you can do yourself within your delegation authority. Access changes need a connection.[0m
+          [36m</p>[39m
+          [36m<div[39m
+            [33maria-live[39m=[32m"polite"[39m
+            [33mclass[39m=[32m"MuiBox-root css-0"[39m
+            [33mtabindex[39m=[32m"-1"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+          [36m>[39m
+            [36m<label[39m
+              [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+              [33mdata-shrink[39m=[32m"false"[39m
+              [33mfor[39m=[32m":rm:"[39m
+              [33mid[39m=[32m":rm:-label"[39m
+            [36m>[39m
+              [0mSearch staff[0m
+            [36m</label>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+            [36m>[39m
+              [36m<input[39m
+                [33maria-invalid[39m=[32m"false"[39m
+                [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                [33mid[39m=[32m":rm:"[39m
+                [33mmaxlength[39m=[32m"100"[39m
+                [33mtype[39m=[32m"text"[39m
+                [33mvalue[39m=[32m""[39m
+              [36m/>[39m
+              [36m<fieldset[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"MuiOutlinedInput-notchedOutline css-18p5xg2-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"[39m
+              [36m>[39m
+                [36m<legend[39m
+                  [33mclass[39m=[32m"css-1n64csd-MuiNotchedOutlined-root"[39m
+                [36m>[39m
+                  [36m<span>[39m
+                    [0mSearch staff[0m
+                  [36m</span>[39m
+                [36m</legend>[39m
+              [36m</fieldset>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"Loading staff"[39m
+            [33mclass[39m=[32m"MuiSkeleton-root MuiSkeleton-text MuiSkeleton-pulse css-kkcbhd-MuiSkeleton-root"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-niqf4j-MuiStack-root"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mtabindex[39m=[32m"-1"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mPrevious staff page[0m
+            [36m</button>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mtabindex[39m=[32m"-1"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mNext staff page[0m
+            [36m</button>[39m
+          [36m</div>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"[39m
+            [33mdisabled[39m=[32m""[39m
+            [33mtabindex[39m=[32m"-1"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mGrant access[0m
+          [36m</button>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+          [36m>[39m
+            [36m<h2[39m
+              [33mclass[39m=[32m"MuiTypography-root MuiTypography-h6 css-1miy0lu-MuiTypography-root"[39m
+            [36m>[39m
+              [0mSchool access grants[0m
+            [36m</h2>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+            [36m>[39m
+              [36m<label[39m
+                [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+                [33mdata-shrink[39m=[32m"false"[39m
+                [33mfor[39m=[32m":rq:"[39m
+                [33mid[39m=[32m":rq:-label"[39m
+              [36m>[39m
+                [0mPerson principal ID[0m
+              [36m</label>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+              [36m>[39m
+                [36m<input[39m
+                  [33maria-describedby[39m=[32m":rq:-helper-text"[39m
+                  [33maria-invalid[39m=[32m"false"[39m
+                  [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                  [33mid[39m=[32m":rq:"[39m
+                  [33mtype[39m=[32m"text"[39m
+                  [33mvalue[39m=[32m""...
+ ❯ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx:33:84
+     31| }
+     32| async function issue() {
+     33|   await waitFor(() => expect(screen.getByRole('button', { name: 'Grant…
+       |                                                                                    ^
+     34|   fireEvent.click(screen.getByRole('button', { name: 'Grant access' })…
+     35|   fireEvent.change(screen.getByLabelText(/^Staff member/), { target: {…
+ ❯ runWithExpensiveErrorDiagnosticsDisabled ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/10]⎯
+
+ FAIL  src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > skips the ceremony when the server accepts an existing live elevation and refreshes the list
+TestingLibraryElementError: Unable to find an element with the text: Access granted.. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body[39m
+  [33mstyle[39m=[32m"padding-right: 1024px; overflow: hidden;"[39m
+[36m>[39m
+  [36m<div[39m
+    [33maria-hidden[39m=[32m"true"[39m
+  [36m>[39m
+    [36m<main[39m
+      [33mclass[39m=[32m"MuiBox-root css-pys9vg"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+      [36m>[39m
+        [36m<h1[39m
+          [33mclass[39m=[32m"MuiTypography-root MuiTypography-h4 css-f84ov1-MuiTypography-root"[39m
+        [36m>[39m
+          [0mPeople · School access[0m
+        [36m</h1>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"MuiTypography-root MuiTypography-body1 css-rizt0-MuiTypography-root"[39m
+        [36m>[39m
+          [0mYou can grant only what you can do yourself within your delegation authority. Access changes need a connection.[0m
+        [36m</p>[39m
+        [36m<div[39m
+          [33maria-live[39m=[32m"polite"[39m
+          [33mclass[39m=[32m"MuiBox-root css-0"[39m
+          [33mtabindex[39m=[32m"-1"[39m
+        [36m>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body1 css-rizt0-MuiTypography-root"[39m
+            [33mrole[39m=[32m"status"[39m
+          [36m>[39m
+            [0mVerifying and sending access change…[0m
+          [36m</p>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+        [36m>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary Mui-disabled MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+            [33mdata-shrink[39m=[32m"false"[39m
+            [33mfor[39m=[32m":rv:"[39m
+            [33mid[39m=[32m":rv:-label"[39m
+          [36m>[39m
+            [0mSearch staff[0m
+          [36m</label>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary Mui-disabled MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+          [36m>[39m
+            [36m<input[39m
+              [33maria-invalid[39m=[32m"false"[39m
+              [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input Mui-disabled css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mid[39m=[32m":rv:"[39m
+              [33mmaxlength[39m=[32m"100"[39m
+              [33mtype[39m=[32m"text"[39m
+              [33mvalue[39m=[32m""[39m
+            [36m/>[39m
+            [36m<fieldset[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"MuiOutlinedInput-notchedOutline css-18p5xg2-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"[39m
+            [36m>[39m
+              [36m<legend[39m
+                [33mclass[39m=[32m"css-1n64csd-MuiNotchedOutlined-root"[39m
+              [36m>[39m
+                [36m<span>[39m
+                  [0mSearch staff[0m
+                [36m</span>[39m
+              [36m</legend>[39m
+            [36m</fieldset>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiStack-root css-niqf4j-MuiStack-root"[39m
+        [36m>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+            [33mdisabled[39m=[32m""[39m
+            [33mtabindex[39m=[32m"-1"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mPrevious staff page[0m
+          [36m</button>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+            [33mdisabled[39m=[32m""[39m
+            [33mtabindex[39m=[32m"-1"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mNext staff page[0m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"[39m
+          [33mdisabled[39m=[32m""[39m
+          [33mtabindex[39m=[32m"-1"[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [0mGrant access[0m
+        [36m</button>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+        [36m>[39m
+          [36m<h2[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-h6 css-1miy0lu-MuiTypography-root"[39m
+          [36m>[39m
+            [0mSchool access grants[0m
+          [36m</h2>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+          [36m>[39m
+            [36m<label[39m
+              [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+              [33mdata-shrink[39m=[32m"false"[39m
+              [33mfor[39m=[32m":r13:"[39m
+              [33mid[39m=[32m":r13:-label"[39m
+            [36m>[39m
+              [0mPerson principal ID[0m
+            [36m</label>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+            [36m>[39m
+              [36m<input[39m
+                [33maria-describedby[39m=[32m":r13:-helper-text"[39m
+                [33maria-invalid[39m=[32m"false"[39m
+                [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                [33mid[39m=[32m":r13:"[39m
+                [33mtype[39m=[32m"text"[39m
+                [33mvalue[39m=[32m""[39m
+              [36m/>[39m
+              [36m<fieldset[39m
+                [33maria-hidden[39m=[32m"true"...
+
+Ignored nodes: comments, script, style
+[36m<body[39m
+  [33mstyle[39m=[32m"padding-right: 1024px; overflow: hidden;"[39m
+[36m>[39m
+  [36m<div[39m
+    [33maria-hidden[39m=[32m"true"[39m
+  [36m>[39m
+    [36m<main[39m
+      [33mclass[39m=[32m"MuiBox-root css-pys9vg"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+      [36m>[39m
+        [36m<h1[39m
+          [33mclass[39m=[32m"MuiTypography-root MuiTypography-h4 css-f84ov1-MuiTypography-root"[39m
+        [36m>[39m
+          [0mPeople · School access[0m
+        [36m</h1>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"MuiTypography-root MuiTypography-body1 css-rizt0-MuiTypography-root"[39m
+        [36m>[39m
+          [0mYou can grant only what you can do yourself within your delegation authority. Access changes need a connection.[0m
+        [36m</p>[39m
+        [36m<div[39m
+          [33maria-live[39m=[32m"polite"[39m
+          [33mclass[39m=[32m"MuiBox-root css-0"[39m
+          [33mtabindex[39m=[32m"-1"[39m
+        [36m>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body1 css-rizt0-MuiTypography-root"[39m
+            [33mrole[39m=[32m"status"[39m
+          [36m>[39m
+            [0mVerifying and sending access change…[0m
+          [36m</p>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+        [36m>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary Mui-disabled MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+            [33mdata-shrink[39m=[32m"false"[39m
+            [33mfor[39m=[32m":rv:"[39m
+            [33mid[39m=[32m":rv:-label"[39m
+          [36m>[39m
+            [0mSearch staff[0m
+          [36m</label>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary Mui-disabled MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+          [36m>[39m
+            [36m<input[39m
+              [33maria-invalid[39m=[32m"false"[39m
+              [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input Mui-disabled css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mid[39m=[32m":rv:"[39m
+              [33mmaxlength[39m=[32m"100"[39m
+              [33mtype[39m=[32m"text"[39m
+              [33mvalue[39m=[32m""[39m
+            [36m/>[39m
+            [36m<fieldset[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"MuiOutlinedInput-notchedOutline css-18p5xg2-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"[39m
+            [36m>[39m
+              [36m<legend[39m
+                [33mclass[39m=[32m"css-1n64csd-MuiNotchedOutlined-root"[39m
+              [36m>[39m
+                [36m<span>[39m
+                  [0mSearch staff[0m
+                [36m</span>[39m
+              [36m</legend>[39m
+            [36m</fieldset>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiStack-root css-niqf4j-MuiStack-root"[39m
+        [36m>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+            [33mdisabled[39m=[32m""[39m
+            [33mtabindex[39m=[32m"-1"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mPrevious staff page[0m
+          [36m</button>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+            [33mdisabled[39m=[32m""[39m
+            [33mtabindex[39m=[32m"-1"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mNext staff page[0m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"[39m
+          [33mdisabled[39m=[32m""[39m
+          [33mtabindex[39m=[32m"-1"[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [0mGrant access[0m
+        [36m</button>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+        [36m>[39m
+          [36m<h2[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-h6 css-1miy0lu-MuiTypography-root"[39m
+          [36m>[39m
+            [0mSchool access grants[0m
+          [36m</h2>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+          [36m>[39m
+            [36m<label[39m
+              [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+              [33mdata-shrink[39m=[32m"false"[39m
+              [33mfor[39m=[32m":r13:"[39m
+              [33mid[39m=[32m":r13:-label"[39m
+            [36m>[39m
+              [0mPerson principal ID[0m
+            [36m</label>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+            [36m>[39m
+              [36m<input[39m
+                [33maria-describedby[39m=[32m":r13:-helper-text"[39m
+                [33maria-invalid[39m=[32m"false"[39m
+                [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                [33mid[39m=[32m":r13:"[39m
+                [33mtype[39m=[32m"text"[39m
+                [33mvalue[39m=[32m""[39m
+              [36m/>[39m
+              [36m<fieldset[39m
+                [33maria-hidden[39m=[32m"true"...
+ ❯ waitForWrapper ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ findByText ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx:94:31
+     92|   mount(); await screen.findByText('School Administrator');
+     93|   const before = mocks.get.mock.calls.filter(([url]) => url === '/acce…
+     94|   await issue(); await screen.findByText('Access granted.');
+       |                               ^
+     95|   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+     96|   expect(mocks.fetch).not.toHaveBeenCalled();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/10]⎯
+
+ FAIL  src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > renders typed denial ACCESS.GRANT.CEILING_EXCEEDED without claiming success
+Error: [2mexpect([22m[31melement[39m[2m).toBeEnabled()[22m
+
+Received element is not enabled:
+  [31m<button
+  class="MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"
+  disabled=""
+  tabindex="-1"
+  type="button"
+/>[39m
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m""[39m
+      [33mname[39m=[32m"emotion-insertion-point"[39m
+    [36m/>[39m
+  [36m</head>[39m
+  [36m<body[39m
+    [33mstyle[39m=[32m""[39m
+  [36m>[39m
+    [36m<div>[39m
+      [36m<main[39m
+        [33mclass[39m=[32m"MuiBox-root css-pys9vg"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+        [36m>[39m
+          [36m<h1[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-h4 css-f84ov1-MuiTypography-root"[39m
+          [36m>[39m
+            [0mPeople · School access[0m
+          [36m</h1>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body1 css-rizt0-MuiTypography-root"[39m
+          [36m>[39m
+            [0mYou can grant only what you can do yourself within your delegation authority. Access changes need a connection.[0m
+          [36m</p>[39m
+          [36m<div[39m
+            [33maria-live[39m=[32m"polite"[39m
+            [33mclass[39m=[32m"MuiBox-root css-0"[39m
+            [33mtabindex[39m=[32m"-1"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+          [36m>[39m
+            [36m<label[39m
+              [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+              [33mdata-shrink[39m=[32m"false"[39m
+              [33mfor[39m=[32m":r3h:"[39m
+              [33mid[39m=[32m":r3h:-label"[39m
+            [36m>[39m
+              [0mSearch staff[0m
+            [36m</label>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+            [36m>[39m
+              [36m<input[39m
+                [33maria-invalid[39m=[32m"false"[39m
+                [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                [33mid[39m=[32m":r3h:"[39m
+                [33mmaxlength[39m=[32m"100"[39m
+                [33mtype[39m=[32m"text"[39m
+                [33mvalue[39m=[32m""[39m
+              [36m/>[39m
+              [36m<fieldset[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"MuiOutlinedInput-notchedOutline css-18p5xg2-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"[39m
+              [36m>[39m
+                [36m<legend[39m
+                  [33mclass[39m=[32m"css-1n64csd-MuiNotchedOutlined-root"[39m
+                [36m>[39m
+                  [36m<span>[39m
+                    [0mSearch staff[0m
+                  [36m</span>[39m
+                [36m</legend>[39m
+              [36m</fieldset>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"Loading staff"[39m
+            [33mclass[39m=[32m"MuiSkeleton-root MuiSkeleton-text MuiSkeleton-pulse css-kkcbhd-MuiSkeleton-root"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-niqf4j-MuiStack-root"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mtabindex[39m=[32m"-1"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mPrevious staff page[0m
+            [36m</button>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mtabindex[39m=[32m"-1"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mNext staff page[0m
+            [36m</button>[39m
+          [36m</div>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"[39m
+            [33mdisabled[39m=[32m""[39m
+            [33mtabindex[39m=[32m"-1"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mGrant access[0m
+          [36m</button>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+          [36m>[39m
+            [36m<h2[39m
+              [33mclass[39m=[32m"MuiTypography-root MuiTypography-h6 css-1miy0lu-MuiTypography-root"[39m
+            [36m>[39m
+              [0mSchool access grants[0m
+            [36m</h2>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+            [36m>[39m
+              [36m<label[39m
+                [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+                [33mdata-shrink[39m=[32m"false"[39m
+                [33mfor[39m=[32m":r3l:"[39m
+                [33mid[39m=[32m":r3l:-label"[39m
+              [36m>[39m
+                [0mPerson principal ID[0m
+              [36m</label>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+              [36m>[39m
+                [36m<input[39m
+                  [33maria-describedby[39m=[32m":r3l:-helper-text"[39m
+                  [33maria-invalid[39m=[32m"false"[39m
+                  [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                  [33mid[39m=[32m":r3l:"[39m
+                  [33mtype[39m=[32m"...
+ ❯ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx:33:84
+     31| }
+     32| async function issue() {
+     33|   await waitFor(() => expect(screen.getByRole('button', { name: 'Grant…
+       |                                                                                    ^
+     34|   fireEvent.click(screen.getByRole('button', { name: 'Grant access' })…
+     35|   fireEvent.change(screen.getByLabelText(/^Staff member/), { target: {…
+ ❯ runWithExpensiveErrorDiagnosticsDisabled ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/10]⎯
+
+ FAIL  src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > renders typed denial IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST without claiming success
+Error: [2mexpect([22m[31melement[39m[2m).toBeEnabled()[22m
+
+Received element is not enabled:
+  [31m<button
+  class="MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"
+  disabled=""
+  tabindex="-1"
+  type="button"
+/>[39m
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m""[39m
+      [33mname[39m=[32m"emotion-insertion-point"[39m
+    [36m/>[39m
+  [36m</head>[39m
+  [36m<body[39m
+    [33mstyle[39m=[32m""[39m
+  [36m>[39m
+    [36m<div>[39m
+      [36m<main[39m
+        [33mclass[39m=[32m"MuiBox-root css-pys9vg"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+        [36m>[39m
+          [36m<h1[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-h4 css-f84ov1-MuiTypography-root"[39m
+          [36m>[39m
+            [0mPeople · School access[0m
+          [36m</h1>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body1 css-rizt0-MuiTypography-root"[39m
+          [36m>[39m
+            [0mYou can grant only what you can do yourself within your delegation authority. Access changes need a connection.[0m
+          [36m</p>[39m
+          [36m<div[39m
+            [33maria-live[39m=[32m"polite"[39m
+            [33mclass[39m=[32m"MuiBox-root css-0"[39m
+            [33mtabindex[39m=[32m"-1"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+          [36m>[39m
+            [36m<label[39m
+              [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+              [33mdata-shrink[39m=[32m"false"[39m
+              [33mfor[39m=[32m":r7i:"[39m
+              [33mid[39m=[32m":r7i:-label"[39m
+            [36m>[39m
+              [0mSearch staff[0m
+            [36m</label>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+            [36m>[39m
+              [36m<input[39m
+                [33maria-invalid[39m=[32m"false"[39m
+                [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                [33mid[39m=[32m":r7i:"[39m
+                [33mmaxlength[39m=[32m"100"[39m
+                [33mtype[39m=[32m"text"[39m
+                [33mvalue[39m=[32m""[39m
+              [36m/>[39m
+              [36m<fieldset[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"MuiOutlinedInput-notchedOutline css-18p5xg2-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"[39m
+              [36m>[39m
+                [36m<legend[39m
+                  [33mclass[39m=[32m"css-1n64csd-MuiNotchedOutlined-root"[39m
+                [36m>[39m
+                  [36m<span>[39m
+                    [0mSearch staff[0m
+                  [36m</span>[39m
+                [36m</legend>[39m
+              [36m</fieldset>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"Loading staff"[39m
+            [33mclass[39m=[32m"MuiSkeleton-root MuiSkeleton-text MuiSkeleton-pulse css-kkcbhd-MuiSkeleton-root"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-niqf4j-MuiStack-root"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mtabindex[39m=[32m"-1"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mPrevious staff page[0m
+            [36m</button>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mtabindex[39m=[32m"-1"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mNext staff page[0m
+            [36m</button>[39m
+          [36m</div>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"[39m
+            [33mdisabled[39m=[32m""[39m
+            [33mtabindex[39m=[32m"-1"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mGrant access[0m
+          [36m</button>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+          [36m>[39m
+            [36m<h2[39m
+              [33mclass[39m=[32m"MuiTypography-root MuiTypography-h6 css-1miy0lu-MuiTypography-root"[39m
+            [36m>[39m
+              [0mSchool access grants[0m
+            [36m</h2>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+            [36m>[39m
+              [36m<label[39m
+                [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+                [33mdata-shrink[39m=[32m"false"[39m
+                [33mfor[39m=[32m":r7m:"[39m
+                [33mid[39m=[32m":r7m:-label"[39m
+              [36m>[39m
+                [0mPerson principal ID[0m
+              [36m</label>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+              [36m>[39m
+                [36m<input[39m
+                  [33maria-describedby[39m=[32m":r7m:-helper-text"[39m
+                  [33maria-invalid[39m=[32m"false"[39m
+                  [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                  [33mid[39m=[32m":r7m:"[39m
+                  [33mtype[39m=[32m"...
+ ❯ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx:33:84
+     31| }
+     32| async function issue() {
+     33|   await waitFor(() => expect(screen.getByRole('button', { name: 'Grant…
+       |                                                                                    ^
+     34|   fireEvent.click(screen.getByRole('button', { name: 'Grant access' })…
+     35|   fireEvent.change(screen.getByLabelText(/^Staff member/), { target: {…
+ ❯ runWithExpensiveErrorDiagnosticsDisabled ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/10]⎯
+
+ FAIL  src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > offers only the three delegable roles and binds the school
+Error: [2mexpect([22m[31melement[39m[2m).toBeEnabled()[22m
+
+Received element is not enabled:
+  [31m<button
+  class="MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"
+  disabled=""
+  tabindex="-1"
+  type="button"
+/>[39m
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m""[39m
+      [33mname[39m=[32m"emotion-insertion-point"[39m
+    [36m/>[39m
+  [36m</head>[39m
+  [36m<body[39m
+    [33mstyle[39m=[32m""[39m
+  [36m>[39m
+    [36m<div>[39m
+      [36m<main[39m
+        [33mclass[39m=[32m"MuiBox-root css-pys9vg"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+        [36m>[39m
+          [36m<h1[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-h4 css-f84ov1-MuiTypography-root"[39m
+          [36m>[39m
+            [0mPeople · School access[0m
+          [36m</h1>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body1 css-rizt0-MuiTypography-root"[39m
+          [36m>[39m
+            [0mYou can grant only what you can do yourself within your delegation authority. Access changes need a connection.[0m
+          [36m</p>[39m
+          [36m<div[39m
+            [33maria-live[39m=[32m"polite"[39m
+            [33mclass[39m=[32m"MuiBox-root css-0"[39m
+            [33mtabindex[39m=[32m"-1"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+          [36m>[39m
+            [36m<label[39m
+              [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+              [33mdata-shrink[39m=[32m"false"[39m
+              [33mfor[39m=[32m":r8p:"[39m
+              [33mid[39m=[32m":r8p:-label"[39m
+            [36m>[39m
+              [0mSearch staff[0m
+            [36m</label>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+            [36m>[39m
+              [36m<input[39m
+                [33maria-invalid[39m=[32m"false"[39m
+                [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                [33mid[39m=[32m":r8p:"[39m
+                [33mmaxlength[39m=[32m"100"[39m
+                [33mtype[39m=[32m"text"[39m
+                [33mvalue[39m=[32m""[39m
+              [36m/>[39m
+              [36m<fieldset[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"MuiOutlinedInput-notchedOutline css-18p5xg2-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"[39m
+              [36m>[39m
+                [36m<legend[39m
+                  [33mclass[39m=[32m"css-1n64csd-MuiNotchedOutlined-root"[39m
+                [36m>[39m
+                  [36m<span>[39m
+                    [0mSearch staff[0m
+                  [36m</span>[39m
+                [36m</legend>[39m
+              [36m</fieldset>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"Loading staff"[39m
+            [33mclass[39m=[32m"MuiSkeleton-root MuiSkeleton-text MuiSkeleton-pulse css-kkcbhd-MuiSkeleton-root"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-niqf4j-MuiStack-root"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mtabindex[39m=[32m"-1"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mPrevious staff page[0m
+            [36m</button>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mtabindex[39m=[32m"-1"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mNext staff page[0m
+            [36m</button>[39m
+          [36m</div>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"[39m
+            [33mdisabled[39m=[32m""[39m
+            [33mtabindex[39m=[32m"-1"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mGrant access[0m
+          [36m</button>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+          [36m>[39m
+            [36m<h2[39m
+              [33mclass[39m=[32m"MuiTypography-root MuiTypography-h6 css-1miy0lu-MuiTypography-root"[39m
+            [36m>[39m
+              [0mSchool access grants[0m
+            [36m</h2>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+            [36m>[39m
+              [36m<label[39m
+                [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+                [33mdata-shrink[39m=[32m"false"[39m
+                [33mfor[39m=[32m":r8t:"[39m
+                [33mid[39m=[32m":r8t:-label"[39m
+              [36m>[39m
+                [0mPerson principal ID[0m
+              [36m</label>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+              [36m>[39m
+                [36m<input[39m
+                  [33maria-describedby[39m=[32m":r8t:-helper-text"[39m
+                  [33maria-invalid[39m=[32m"false"[39m
+                  [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                  [33mid[39m=[32m":r8t:"[39m
+                  [33mtype[39m=[32m"...
+ ❯ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx:145:95
+    143|
+    144|   it('offers only the three delegable roles and binds the school', asy…
+    145|     mount(); await waitFor(() => expect(screen.getByRole('button', { n…
+       |                                                                                               ^
+    146|     fireEvent.click(screen.getByRole('button', { name: 'Grant access' …
+    147|     const roles = screen.getByLabelText('Role') as HTMLSelectElement;
+ ❯ runWithExpensiveErrorDiagnosticsDisabled ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/10]⎯
+
+ FAIL  src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > reuses the header, body intent and payload after a lost response
+Error: [2mexpect([22m[31melement[39m[2m).toBeEnabled()[22m
+
+Received element is not enabled:
+  [31m<button
+  class="MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"
+  disabled=""
+  tabindex="-1"
+  type="button"
+/>[39m
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m""[39m
+      [33mname[39m=[32m"emotion-insertion-point"[39m
+    [36m/>[39m
+  [36m</head>[39m
+  [36m<body[39m
+    [33mstyle[39m=[32m""[39m
+  [36m>[39m
+    [36m<div>[39m
+      [36m<main[39m
+        [33mclass[39m=[32m"MuiBox-root css-pys9vg"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+        [36m>[39m
+          [36m<h1[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-h4 css-f84ov1-MuiTypography-root"[39m
+          [36m>[39m
+            [0mPeople · School access[0m
+          [36m</h1>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body1 css-rizt0-MuiTypography-root"[39m
+          [36m>[39m
+            [0mYou can grant only what you can do yourself within your delegation authority. Access changes need a connection.[0m
+          [36m</p>[39m
+          [36m<div[39m
+            [33maria-live[39m=[32m"polite"[39m
+            [33mclass[39m=[32m"MuiBox-root css-0"[39m
+            [33mtabindex[39m=[32m"-1"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+          [36m>[39m
+            [36m<label[39m
+              [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+              [33mdata-shrink[39m=[32m"false"[39m
+              [33mfor[39m=[32m":r9l:"[39m
+              [33mid[39m=[32m":r9l:-label"[39m
+            [36m>[39m
+              [0mSearch staff[0m
+            [36m</label>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+            [36m>[39m
+              [36m<input[39m
+                [33maria-invalid[39m=[32m"false"[39m
+                [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                [33mid[39m=[32m":r9l:"[39m
+                [33mmaxlength[39m=[32m"100"[39m
+                [33mtype[39m=[32m"text"[39m
+                [33mvalue[39m=[32m""[39m
+              [36m/>[39m
+              [36m<fieldset[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"MuiOutlinedInput-notchedOutline css-18p5xg2-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"[39m
+              [36m>[39m
+                [36m<legend[39m
+                  [33mclass[39m=[32m"css-1n64csd-MuiNotchedOutlined-root"[39m
+                [36m>[39m
+                  [36m<span>[39m
+                    [0mSearch staff[0m
+                  [36m</span>[39m
+                [36m</legend>[39m
+              [36m</fieldset>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"Loading staff"[39m
+            [33mclass[39m=[32m"MuiSkeleton-root MuiSkeleton-text MuiSkeleton-pulse css-kkcbhd-MuiSkeleton-root"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-niqf4j-MuiStack-root"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mtabindex[39m=[32m"-1"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mPrevious staff page[0m
+            [36m</button>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mtabindex[39m=[32m"-1"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mNext staff page[0m
+            [36m</button>[39m
+          [36m</div>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"[39m
+            [33mdisabled[39m=[32m""[39m
+            [33mtabindex[39m=[32m"-1"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mGrant access[0m
+          [36m</button>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+          [36m>[39m
+            [36m<h2[39m
+              [33mclass[39m=[32m"MuiTypography-root MuiTypography-h6 css-1miy0lu-MuiTypography-root"[39m
+            [36m>[39m
+              [0mSchool access grants[0m
+            [36m</h2>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+            [36m>[39m
+              [36m<label[39m
+                [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+                [33mdata-shrink[39m=[32m"false"[39m
+                [33mfor[39m=[32m":r9p:"[39m
+                [33mid[39m=[32m":r9p:-label"[39m
+              [36m>[39m
+                [0mPerson principal ID[0m
+              [36m</label>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+              [36m>[39m
+                [36m<input[39m
+                  [33maria-describedby[39m=[32m":r9p:-helper-text"[39m
+                  [33maria-invalid[39m=[32m"false"[39m
+                  [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                  [33mid[39m=[32m":r9p:"[39m
+                  [33mtype[39m=[32m"...
+ ❯ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx:33:84
+     31| }
+     32| async function issue() {
+     33|   await waitFor(() => expect(screen.getByRole('button', { name: 'Grant…
+       |                                                                                    ^
+     34|   fireEvent.click(screen.getByRole('button', { name: 'Grant access' })…
+     35|   fireEvent.change(screen.getByLabelText(/^Staff member/), { target: {…
+ ❯ runWithExpensiveErrorDiagnosticsDisabled ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/10]⎯
+
+ FAIL  src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > has labelled, keyboard-focusable dialogs without detectable axe violations
+Error: [2mexpect([22m[31melement[39m[2m).toBeEnabled()[22m
+
+Received element is not enabled:
+  [31m<button
+  class="MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"
+  disabled=""
+  tabindex="-1"
+  type="button"
+/>[39m
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m""[39m
+      [33mname[39m=[32m"emotion-insertion-point"[39m
+    [36m/>[39m
+  [36m</head>[39m
+  [36m<body[39m
+    [33mstyle[39m=[32m""[39m
+  [36m>[39m
+    [36m<div>[39m
+      [36m<main[39m
+        [33mclass[39m=[32m"MuiBox-root css-pys9vg"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+        [36m>[39m
+          [36m<h1[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-h4 css-f84ov1-MuiTypography-root"[39m
+          [36m>[39m
+            [0mPeople · School access[0m
+          [36m</h1>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body1 css-rizt0-MuiTypography-root"[39m
+          [36m>[39m
+            [0mYou can grant only what you can do yourself within your delegation authority. Access changes need a connection.[0m
+          [36m</p>[39m
+          [36m<div[39m
+            [33maria-live[39m=[32m"polite"[39m
+            [33mclass[39m=[32m"MuiBox-root css-0"[39m
+            [33mtabindex[39m=[32m"-1"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+          [36m>[39m
+            [36m<label[39m
+              [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+              [33mdata-shrink[39m=[32m"false"[39m
+              [33mfor[39m=[32m":r9u:"[39m
+              [33mid[39m=[32m":r9u:-label"[39m
+            [36m>[39m
+              [0mSearch staff[0m
+            [36m</label>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+            [36m>[39m
+              [36m<input[39m
+                [33maria-invalid[39m=[32m"false"[39m
+                [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                [33mid[39m=[32m":r9u:"[39m
+                [33mmaxlength[39m=[32m"100"[39m
+                [33mtype[39m=[32m"text"[39m
+                [33mvalue[39m=[32m""[39m
+              [36m/>[39m
+              [36m<fieldset[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"MuiOutlinedInput-notchedOutline css-18p5xg2-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"[39m
+              [36m>[39m
+                [36m<legend[39m
+                  [33mclass[39m=[32m"css-1n64csd-MuiNotchedOutlined-root"[39m
+                [36m>[39m
+                  [36m<span>[39m
+                    [0mSearch staff[0m
+                  [36m</span>[39m
+                [36m</legend>[39m
+              [36m</fieldset>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"Loading staff"[39m
+            [33mclass[39m=[32m"MuiSkeleton-root MuiSkeleton-text MuiSkeleton-pulse css-kkcbhd-MuiSkeleton-root"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-niqf4j-MuiStack-root"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mtabindex[39m=[32m"-1"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mPrevious staff page[0m
+            [36m</button>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mtabindex[39m=[32m"-1"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mNext staff page[0m
+            [36m</button>[39m
+          [36m</div>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"[39m
+            [33mdisabled[39m=[32m""[39m
+            [33mtabindex[39m=[32m"-1"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mGrant access[0m
+          [36m</button>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+          [36m>[39m
+            [36m<h2[39m
+              [33mclass[39m=[32m"MuiTypography-root MuiTypography-h6 css-1miy0lu-MuiTypography-root"[39m
+            [36m>[39m
+              [0mSchool access grants[0m
+            [36m</h2>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+            [36m>[39m
+              [36m<label[39m
+                [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+                [33mdata-shrink[39m=[32m"false"[39m
+                [33mfor[39m=[32m":ra2:"[39m
+                [33mid[39m=[32m":ra2:-label"[39m
+              [36m>[39m
+                [0mPerson principal ID[0m
+              [36m</label>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+              [36m>[39m
+                [36m<input[39m
+                  [33maria-describedby[39m=[32m":ra2:-helper-text"[39m
+                  [33maria-invalid[39m=[32m"false"[39m
+                  [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                  [33mid[39m=[32m":ra2:"[39m
+                  [33mtype[39m=[32m"...
+ ❯ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx:177:95
+    175|
+    176|   it('has labelled, keyboard-focusable dialogs without detectable axe …
+    177|     mount(); await waitFor(() => expect(screen.getByRole('button', { n…
+       |                                                                                               ^
+    178|     expect((await axe(document.body)).violations).toEqual([]);
+    179|     fireEvent.click(screen.getByRole('button', { name: 'Grant access' …
+ ❯ runWithExpensiveErrorDiagnosticsDisabled ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/10]⎯
+
+ FAIL  src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > does not replay an old request after unmount during step-up
+Error: [2mexpect([22m[31melement[39m[2m).toBeEnabled()[22m
+
+Received element is not enabled:
+  [31m<button
+  class="MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"
+  disabled=""
+  tabindex="-1"
+  type="button"
+/>[39m
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m""[39m
+      [33mname[39m=[32m"emotion-insertion-point"[39m
+    [36m/>[39m
+  [36m</head>[39m
+  [36m<body[39m
+    [33mstyle[39m=[32m""[39m
+  [36m>[39m
+    [36m<div>[39m
+      [36m<main[39m
+        [33mclass[39m=[32m"MuiBox-root css-pys9vg"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+        [36m>[39m
+          [36m<h1[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-h4 css-f84ov1-MuiTypography-root"[39m
+          [36m>[39m
+            [0mPeople · School access[0m
+          [36m</h1>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body1 css-rizt0-MuiTypography-root"[39m
+          [36m>[39m
+            [0mYou can grant only what you can do yourself within your delegation authority. Access changes need a connection.[0m
+          [36m</p>[39m
+          [36m<div[39m
+            [33maria-live[39m=[32m"polite"[39m
+            [33mclass[39m=[32m"MuiBox-root css-0"[39m
+            [33mtabindex[39m=[32m"-1"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+          [36m>[39m
+            [36m<label[39m
+              [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+              [33mdata-shrink[39m=[32m"false"[39m
+              [33mfor[39m=[32m":rak:"[39m
+              [33mid[39m=[32m":rak:-label"[39m
+            [36m>[39m
+              [0mSearch staff[0m
+            [36m</label>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+            [36m>[39m
+              [36m<input[39m
+                [33maria-invalid[39m=[32m"false"[39m
+                [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                [33mid[39m=[32m":rak:"[39m
+                [33mmaxlength[39m=[32m"100"[39m
+                [33mtype[39m=[32m"text"[39m
+                [33mvalue[39m=[32m""[39m
+              [36m/>[39m
+              [36m<fieldset[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"MuiOutlinedInput-notchedOutline css-18p5xg2-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"[39m
+              [36m>[39m
+                [36m<legend[39m
+                  [33mclass[39m=[32m"css-1n64csd-MuiNotchedOutlined-root"[39m
+                [36m>[39m
+                  [36m<span>[39m
+                    [0mSearch staff[0m
+                  [36m</span>[39m
+                [36m</legend>[39m
+              [36m</fieldset>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"Loading staff"[39m
+            [33mclass[39m=[32m"MuiSkeleton-root MuiSkeleton-text MuiSkeleton-pulse css-kkcbhd-MuiSkeleton-root"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-niqf4j-MuiStack-root"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mtabindex[39m=[32m"-1"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mPrevious staff page[0m
+            [36m</button>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mtabindex[39m=[32m"-1"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mNext staff page[0m
+            [36m</button>[39m
+          [36m</div>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"[39m
+            [33mdisabled[39m=[32m""[39m
+            [33mtabindex[39m=[32m"-1"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mGrant access[0m
+          [36m</button>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+          [36m>[39m
+            [36m<h2[39m
+              [33mclass[39m=[32m"MuiTypography-root MuiTypography-h6 css-1miy0lu-MuiTypography-root"[39m
+            [36m>[39m
+              [0mSchool access grants[0m
+            [36m</h2>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+            [36m>[39m
+              [36m<label[39m
+                [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+                [33mdata-shrink[39m=[32m"false"[39m
+                [33mfor[39m=[32m":rao:"[39m
+                [33mid[39m=[32m":rao:-label"[39m
+              [36m>[39m
+                [0mPerson principal ID[0m
+              [36m</label>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+              [36m>[39m
+                [36m<input[39m
+                  [33maria-describedby[39m=[32m":rao:-helper-text"[39m
+                  [33maria-invalid[39m=[32m"false"[39m
+                  [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                  [33mid[39m=[32m":rao:"[39m
+                  [33mtype[39m=[32m"...
+ ❯ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx:33:84
+     31| }
+     32| async function issue() {
+     33|   await waitFor(() => expect(screen.getByRole('button', { name: 'Grant…
+       |                                                                                    ^
+     34|   fireEvent.click(screen.getByRole('button', { name: 'Grant access' })…
+     35|   fireEvent.change(screen.getByLabelText(/^Staff member/), { target: {…
+ ❯ runWithExpensiveErrorDiagnosticsDisabled ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/10]⎯
+
+ FAIL  src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > a refused issue stays guarded and a corrected request retains all authored fields
+Error: [2mexpect([22m[31melement[39m[2m).toBeEnabled()[22m
+
+Received element is not enabled:
+  [31m<button
+  class="MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"
+  disabled=""
+  tabindex="-1"
+  type="button"
+/>[39m
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m""[39m
+      [33mname[39m=[32m"emotion-insertion-point"[39m
+    [36m/>[39m
+  [36m</head>[39m
+  [36m<body>[39m
+    [36m<div>[39m
+      [36m<main[39m
+        [33mclass[39m=[32m"MuiBox-root css-pys9vg"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+        [36m>[39m
+          [36m<h1[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-h4 css-f84ov1-MuiTypography-root"[39m
+          [36m>[39m
+            [0mPeople · School access[0m
+          [36m</h1>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body1 css-rizt0-MuiTypography-root"[39m
+          [36m>[39m
+            [0mYou can grant only what you can do yourself within your delegation authority. Access changes need a connection.[0m
+          [36m</p>[39m
+          [36m<div[39m
+            [33maria-live[39m=[32m"polite"[39m
+            [33mclass[39m=[32m"MuiBox-root css-0"[39m
+            [33mtabindex[39m=[32m"-1"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+          [36m>[39m
+            [36m<label[39m
+              [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+              [33mdata-shrink[39m=[32m"false"[39m
+              [33mfor[39m=[32m":r0:"[39m
+              [33mid[39m=[32m":r0:-label"[39m
+            [36m>[39m
+              [0mSearch staff[0m
+            [36m</label>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+            [36m>[39m
+              [36m<input[39m
+                [33maria-invalid[39m=[32m"false"[39m
+                [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                [33mid[39m=[32m":r0:"[39m
+                [33mmaxlength[39m=[32m"100"[39m
+                [33mtype[39m=[32m"text"[39m
+                [33mvalue[39m=[32m""[39m
+              [36m/>[39m
+              [36m<fieldset[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"MuiOutlinedInput-notchedOutline css-18p5xg2-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"[39m
+              [36m>[39m
+                [36m<legend[39m
+                  [33mclass[39m=[32m"css-1n64csd-MuiNotchedOutlined-root"[39m
+                [36m>[39m
+                  [36m<span>[39m
+                    [0mSearch staff[0m
+                  [36m</span>[39m
+                [36m</legend>[39m
+              [36m</fieldset>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"Loading staff"[39m
+            [33mclass[39m=[32m"MuiSkeleton-root MuiSkeleton-text MuiSkeleton-pulse css-kkcbhd-MuiSkeleton-root"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-niqf4j-MuiStack-root"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mtabindex[39m=[32m"-1"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mPrevious staff page[0m
+            [36m</button>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mtabindex[39m=[32m"-1"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mNext staff page[0m
+            [36m</button>[39m
+          [36m</div>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"[39m
+            [33mdisabled[39m=[32m""[39m
+            [33mtabindex[39m=[32m"-1"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mGrant access[0m
+          [36m</button>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+          [36m>[39m
+            [36m<h2[39m
+              [33mclass[39m=[32m"MuiTypography-root MuiTypography-h6 css-1miy0lu-MuiTypography-root"[39m
+            [36m>[39m
+              [0mSchool access grants[0m
+            [36m</h2>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+            [36m>[39m
+              [36m<label[39m
+                [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+                [33mdata-shrink[39m=[32m"false"[39m
+                [33mfor[39m=[32m":r4:"[39m
+                [33mid[39m=[32m":r4:-label"[39m
+              [36m>[39m
+                [0mPerson principal ID[0m
+              [36m</label>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+              [36m>[39m
+                [36m<input[39m
+                  [33maria-describedby[39m=[32m":r4:-helper-text"[39m
+                  [33maria-invalid[39m=[32m"false"[39m
+                  [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                  [33mid[39m=[32m":r4:"[39m
+                  [33mtype[39m=[32m"text"[39m
+                  [33mvalue[39m=[32m""...
+ ❯ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx:55:84
+     53|     </QueryClientProvider>
+     54|   );
+     55|   await waitFor(() => expect(screen.getByRole('button', { name: 'Grant…
+       |                                                                                    ^
+     56| }
+     57| async function issue() {
+ ❯ runWithExpensiveErrorDiagnosticsDisabled ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/10]⎯
+
+ FAIL  src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > a refused revocation keeps the reason and frozen request guarded
+Error: [2mexpect([22m[31melement[39m[2m).toBeEnabled()[22m
+
+Received element is not enabled:
+  [31m<button
+  class="MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"
+  disabled=""
+  tabindex="-1"
+  type="button"
+/>[39m
+
+Ignored nodes: comments, script, style
+[36m<html>[39m
+  [36m<head>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m""[39m
+      [33mname[39m=[32m"emotion-insertion-point"[39m
+    [36m/>[39m
+  [36m</head>[39m
+  [36m<body[39m
+    [33mstyle[39m=[32m""[39m
+  [36m>[39m
+    [36m<div>[39m
+      [36m<main[39m
+        [33mclass[39m=[32m"MuiBox-root css-pys9vg"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+        [36m>[39m
+          [36m<h1[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-h4 css-f84ov1-MuiTypography-root"[39m
+          [36m>[39m
+            [0mPeople · School access[0m
+          [36m</h1>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"MuiTypography-root MuiTypography-body1 css-rizt0-MuiTypography-root"[39m
+          [36m>[39m
+            [0mYou can grant only what you can do yourself within your delegation authority. Access changes need a connection.[0m
+          [36m</p>[39m
+          [36m<div[39m
+            [33maria-live[39m=[32m"polite"[39m
+            [33mclass[39m=[32m"MuiBox-root css-0"[39m
+            [33mtabindex[39m=[32m"-1"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+          [36m>[39m
+            [36m<label[39m
+              [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+              [33mdata-shrink[39m=[32m"false"[39m
+              [33mfor[39m=[32m":r4b:"[39m
+              [33mid[39m=[32m":r4b:-label"[39m
+            [36m>[39m
+              [0mSearch staff[0m
+            [36m</label>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+            [36m>[39m
+              [36m<input[39m
+                [33maria-invalid[39m=[32m"false"[39m
+                [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                [33mid[39m=[32m":r4b:"[39m
+                [33mmaxlength[39m=[32m"100"[39m
+                [33mtype[39m=[32m"text"[39m
+                [33mvalue[39m=[32m""[39m
+              [36m/>[39m
+              [36m<fieldset[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"MuiOutlinedInput-notchedOutline css-18p5xg2-MuiNotchedOutlined-root-MuiOutlinedInput-notchedOutline"[39m
+              [36m>[39m
+                [36m<legend[39m
+                  [33mclass[39m=[32m"css-1n64csd-MuiNotchedOutlined-root"[39m
+                [36m>[39m
+                  [36m<span>[39m
+                    [0mSearch staff[0m
+                  [36m</span>[39m
+                [36m</legend>[39m
+              [36m</fieldset>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"Loading staff"[39m
+            [33mclass[39m=[32m"MuiSkeleton-root MuiSkeleton-text MuiSkeleton-pulse css-kkcbhd-MuiSkeleton-root"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-niqf4j-MuiStack-root"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mtabindex[39m=[32m"-1"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mPrevious staff page[0m
+            [36m</button>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-text MuiButton-textPrimary MuiButton-sizeMedium MuiButton-textSizeMedium MuiButton-colorPrimary css-1uent87-MuiButtonBase-root-MuiButton-root"[39m
+              [33mdisabled[39m=[32m""[39m
+              [33mtabindex[39m=[32m"-1"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mNext staff page[0m
+            [36m</button>[39m
+          [36m</div>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"MuiButtonBase-root Mui-disabled MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-colorPrimary css-74d805-MuiButtonBase-root-MuiButton-root"[39m
+            [33mdisabled[39m=[32m""[39m
+            [33mtabindex[39m=[32m"-1"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mGrant access[0m
+          [36m</button>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"MuiStack-root css-1sazv7p-MuiStack-root"[39m
+          [36m>[39m
+            [36m<h2[39m
+              [33mclass[39m=[32m"MuiTypography-root MuiTypography-h6 css-1miy0lu-MuiTypography-root"[39m
+            [36m>[39m
+              [0mSchool access grants[0m
+            [36m</h2>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"[39m
+            [36m>[39m
+              [36m<label[39m
+                [33mclass[39m=[32m"MuiFormLabel-root MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined MuiFormLabel-colorPrimary MuiInputLabel-root MuiInputLabel-formControl MuiInputLabel-animated MuiInputLabel-outlined css-19qnlrw-MuiFormLabel-root-MuiInputLabel-root"[39m
+                [33mdata-shrink[39m=[32m"false"[39m
+                [33mfor[39m=[32m":r4f:"[39m
+                [33mid[39m=[32m":r4f:-label"[39m
+              [36m>[39m
+                [0mPerson principal ID[0m
+              [36m</label>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"MuiInputBase-root MuiOutlinedInput-root MuiInputBase-colorPrimary MuiInputBase-formControl css-quhxjy-MuiInputBase-root-MuiOutlinedInput-root"[39m
+              [36m>[39m
+                [36m<input[39m
+                  [33maria-describedby[39m=[32m":r4f:-helper-text"[39m
+                  [33maria-invalid[39m=[32m"false"[39m
+                  [33mclass[39m=[32m"MuiInputBase-input MuiOutlinedInput-input css-16wblaj-MuiInputBase-input-MuiOutlinedInput-input"[39m
+                  [33mid[39m=[32m":r4f:"[39m
+                  [33mtype[39m=[32m"...
+ ❯ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx:55:84
+     53|     </QueryClientProvider>
+     54|   );
+     55|   await waitFor(() => expect(screen.getByRole('button', { name: 'Grant…
+       |                                                                                    ^
+     56| }
+     57| async function issue() {
+ ❯ runWithExpensiveErrorDiagnosticsDisabled ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback ../../node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/10]⎯
+
+
+ Test Files  2 failed | 7 passed (9)
+      Tests  10 failed | 72 passed (82)
+   Start at  02:30:47
+   Duration  317.92s (transform 52.15s, setup 88.76s, import 249.35s, tests 358.40s, environment 157.64s)
+
+undefined
+/Users/milto/Projects/BrightPath-runtime/work/w-salv-pf-g5-8-unsaved-input-1206/apps/portal:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: vitest run src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx src/tests/pages/grades/g58-assessment-replacement-unsaved-input.test.tsx src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx src/tests/contexts/AuthContext.session-event-unsaved-input.test.tsx src/tests/components/unsaved-input src/tests/contexts/useSessionManager.test.ts src/tests/contexts/useSessionManager.bff.test.ts src/tests/contexts/AuthContext.unsaved-forced-end.test.tsx src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx --maxWorkers=3 --reporter=verbose

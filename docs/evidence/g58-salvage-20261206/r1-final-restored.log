@@ -1,0 +1,90 @@
+
+ RUN  v4.1.12 /Users/milto/Projects/BrightPath-runtime/work/w-salv-pf-g5-8-unsaved-input-1206/apps/portal
+
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > renders server rows and paginates the access list 2265ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > sends status and person filters and resets pagination 708ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > steps up on server refusal, retries the identical intent, and confines the password to the ceremony 5120ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > skips the ceremony when the server accepts an existing live elevation and refreshes the list 4123ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > revokes a row after in-page confirmation and refreshes server state 3282ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > does not retry a grant when the ceremony is cancelled 3493ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > renders typed denial ACCESS.GRANT.SELF_ESCALATION without claiming success 1818ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > renders typed denial ACCESS.GRANT.CEILING_EXCEEDED without claiming success 1612ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > renders typed denial ACCESS.GRANT.DUPLICATE without claiming success 1098ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > renders typed denial ACCESS.GRANT.DUTY_CONFLICT without claiming success 1192ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > renders typed denial ACCESS.GRANT.NOT_FOUND without claiming success 2007ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > renders typed denial ACCESS.GRANT.STALE_GRANTOR without claiming success 1204ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > renders typed denial ACCESS.GRANT.VERSION_CONFLICT without claiming success 1474ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > renders typed denial ACCESS.GRANT.LAST_ADMINISTRATOR without claiming success 2270ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > renders typed denial IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST without claiming success 1411ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > allows a corrected new request after a definite typed refusal 4306ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > offers only the three delegable roles and binds the school 1194ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > keeps an ambiguous issue frozen when a later retry is refused before replay 2615ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > reuses the header, body intent and payload after a lost response 1687ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > has labelled, keyboard-focusable dialogs without detectable axe violations 5918ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > denies direct page access for teacher when the projection admits no grant operation (OWNER-GRANT-001) 16ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > denies direct page access for finance when the projection admits no grant operation (OWNER-GRANT-001) 3ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > denies direct page access for principal when the projection admits no grant operation (OWNER-GRANT-001) 4ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > denies direct page access for platform_admin when the projection admits no grant operation (OWNER-GRANT-001) 44ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > denies direct page access for school_owner when the projection admits no grant operation (OWNER-GRANT-001) 6ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > denies direct page access for school_admin when the projection admits no grant operation (OWNER-GRANT-001) 8ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > cancels row revocation without sending a mutation or opening the ceremony 2583ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > does not replay an old request after unmount during step-up 2858ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > OWNER-GRANT-001: an invited administrator with no profile school acts in the single school of its own active grants 561ms
+ ✓ src/tests/pages/admin/role-grants/RoleGrantsPage.test.tsx > OWNER-GRANT-001: grants in several schools fail closed instead of picking one 10ms
+ ✓ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > a refused issue stays guarded and a corrected request retains all authored fields 10073ms
+ ✓ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > an indeterminate issue stays guarded through a refused retry and reuses the exact request 5300ms
+ ✓ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > a pending issue is guarded until an authoritative success, which clears the draft 3107ms
+ ✓ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > guards a revoke reason on Cancel; Stay retains it and discard exits 4234ms
+ ✓ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > guards a revoke reason on Escape; Stay retains it and discard exits 3856ms
+ ✓ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > guards a revoke reason on backdrop; Stay retains it and discard exits 4339ms
+ ✓ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > guards a revoke reason on navigation; Stay retains it and discard exits 1793ms
+ ✓ src/tests/pages/admin/role-grants/g58-workspace-unsaved-input.test.tsx > G5.8 real grant workspace request custody > a refused revocation keeps the reason and frozen request guarded 2905ms
+ ✓ src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx > G5.8 unsaved input: attendance marking > reopening waits for discard; Stay keeps marks and Leave opens the replacement 4879ms
+ ✓ src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx > G5.8 unsaved input: attendance marking > keeps navigation guarded during roster reconciliation with local marks 3390ms
+ ✓ src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx > G5.8 unsaved input: attendance marking > keeps local marks guarded when reconciliation reports a committed session without a receipt 2213ms
+ ✓ src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx > G5.8 unsaved input: attendance marking > warns on in-app navigation with unsaved marks, and Stay keeps them 2713ms
+ ✓ src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx > G5.8 unsaved input: attendance marking > Leave discards the marks and navigates away 2730ms
+ ✓ src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx > G5.8 unsaved input: attendance marking > a refused commit keeps every mark and shows the refusal; leaving still warns 2249ms
+ ✓ src/tests/pages/attendance/g58-configured-session-unsaved-input.test.tsx > G5.8 unsaved input: attendance marking > a committed session does not warn when leaving 2412ms
+ ✓ src/tests/pages/grades/g58-assessment-replacement-unsaved-input.test.tsx > G5.8 assessment replacement before keyed grade entry unmounts > Stay retains the old score without fetching B; confirmed discard replaces the editor 4614ms
+ ✓ src/tests/pages/grades/g58-assessment-replacement-unsaved-input.test.tsx > G5.8 assessment replacement before keyed grade entry unmounts > opening the current assessment leaves the mounted dirty editor intact without a warning 215ms
+ ✓ src/tests/pages/grades/g58-assessment-replacement-unsaved-input.test.tsx > G5.8 assessment replacement before keyed grade entry unmounts > a clean editor can change assessment without a discard warning 540ms
+ ✓ src/tests/contexts/AuthContext.unsaved-forced-end.test.tsx > G5.8 forced session end with unsaved input > a forced end while a screen is dirty says the input was not saved 1295ms
+ ✓ src/tests/contexts/AuthContext.unsaved-forced-end.test.tsx > G5.8 forced session end with unsaved input > a forced end with no dirty screen says nothing about input 14ms
+ ✓ src/tests/contexts/AuthContext.unsaved-forced-end.test.tsx > G5.8 forced session end with unsaved input > a dead refresh leaves a dirty screen without waiting for a discard decision 9ms
+ ✓ src/tests/contexts/AuthContext.unsaved-forced-end.test.tsx > G5.8 forced session end with unsaved input > Stay prevents user sign-out, but a later forced end dismisses the pending warning 3104ms
+ ✓ src/tests/contexts/AuthContext.unsaved-forced-end.test.tsx > G5.8 forced session end with unsaved input > confirmed user sign-out navigates once without a forced-loss notice 513ms
+ ✓ src/tests/components/unsaved-input/UnsavedInputGuard.test.tsx > UnsavedInputGuard > shows a dialog and keeps the draft when a link is followed with typed input 1330ms
+ ✓ src/tests/components/unsaved-input/UnsavedInputGuard.test.tsx > UnsavedInputGuard > makes Stay the default action and keeps the input 874ms
+ ✓ src/tests/components/unsaved-input/UnsavedInputGuard.test.tsx > UnsavedInputGuard > discards the input and leaves when Leave is chosen 528ms
+ ✓ src/tests/components/unsaved-input/UnsavedInputGuard.test.tsx > UnsavedInputGuard > intercepts programmatic back navigation too 302ms
+ ✓ src/tests/components/unsaved-input/UnsavedInputGuard.test.tsx > UnsavedInputGuard > does not warn when nothing is typed or the draft is back to its saved value 285ms
+ ✓ src/tests/components/unsaved-input/UnsavedInputGuard.test.tsx > UnsavedInputGuard > does not warn once the typed value is reverted to the saved value 393ms
+ ✓ src/tests/components/unsaved-input/UnsavedInputGuard.test.tsx > UnsavedInputGuard > guards a sign-out path the same way 792ms
+ ✓ src/tests/components/unsaved-input/UnsavedInputGuard.test.tsx > UnsavedInputGuard > marks the page for the browser tab-close prompt only while input is unsaved 17ms
+ ✓ src/tests/components/unsaved-input/UnsavedInputGuard.test.tsx > UnsavedInputGuard > warns on browser back and keeps the page and input 791ms
+ ✓ src/tests/components/unsaved-input/UnsavedInputGuard.test.tsx > UnsavedInputGuard > warns on browser forward, restores the dirty entry, and only traverses on Leave 1019ms
+ ✓ src/tests/contexts/AuthContext.session-event-unsaved-input.test.tsx > G5.8 actual session events before authority teardown > SIGNED_OUT discloses dirty loss before unmount, dismisses a pending guard and never persists input 3459ms
+ ✓ src/tests/contexts/AuthContext.session-event-unsaved-input.test.tsx > G5.8 actual session events before authority teardown > authority invalidation discloses before remounting dirty fields and cancels pending discard 630ms
+ ✓ src/tests/contexts/AuthContext.session-event-unsaved-input.test.tsx > G5.8 actual session events before authority teardown > clean SIGNED_OUT tears down without a loss notice 25ms
+ ✓ src/tests/contexts/AuthContext.session-event-unsaved-input.test.tsx > G5.8 actual session events before authority teardown > confirmed voluntary logout followed by SIGNED_OUT does not claim unexpected loss 249ms
+ ✓ src/tests/contexts/useSessionManager.test.ts > useSessionManager identity transitions > clears the prior identity synchronously when another user signs in 221ms
+ ✓ src/tests/contexts/useSessionManager.test.ts > useSessionManager identity transitions > does not clear identity state for a same-user token refresh 129ms
+ ✓ src/tests/contexts/useSessionManager.test.ts > useSessionManager identity transitions > treats same-user SIGNED_IN tab refocus as an authority probe 152ms
+ ✓ src/tests/contexts/useSessionManager.test.ts > useSessionManager identity transitions > does not let a TOKEN_REFRESHED label suppress a cross-identity transition 145ms
+ ✓ src/tests/contexts/useSessionManager.test.ts > useSessionManager identity transitions > invalidates authority for a same-user profile or role update event 60ms
+ ✓ src/tests/contexts/useSessionManager.test.ts > useSessionManager identity transitions > invalidates authority for genuine sign-in and sign-out transitions 80ms
+ ✓ src/tests/contexts/useSessionManager.test.ts > useSessionManager identity transitions > does not remount the tree for a repeated signed-out status probe 66ms
+ ✓ src/tests/contexts/useSessionManager.test.ts > useSessionManager identity transitions > clears identity state synchronously on a cross-tab sign-out 150ms
+ ✓ src/tests/contexts/useSessionManager.test.ts > useSessionManager identity transitions > ignores a stale initial session snapshot after a newer auth event 22ms
+ ✓ src/tests/contexts/useSessionManager.test.ts > useSessionManager identity transitions > stops loading without accepting a session when status restoration fails 68ms
+ ✓ src/tests/contexts/useSessionManager.test.ts > useSessionManager identity transitions > cancels a queued prior-user load when a newer identity arrives 17ms
+ ✓ src/tests/contexts/useSessionManager.bff.test.ts > FR-004 session manager in BFF mode > FR-004 restores identity from the cookie session and never touches the Supabase session 165ms
+ ✓ src/tests/contexts/useSessionManager.bff.test.ts > FR-004 session manager in BFF mode > FR-004 a missing cookie session leaves the user signed out and stops loading 102ms
+ ✓ src/tests/contexts/useSessionManager.bff.test.ts > FR-004 session manager in BFF mode > FR-004 a BFF sign-in event loads the new identity and a sign-out clears it 101ms
+ ✓ src/tests/contexts/useSessionManager.bff.test.ts > FR-004 session manager in BFF mode > FR-004 unmounting unsubscribes from the BFF session 5ms
+
+ Test Files  9 passed (9)
+      Tests  82 passed (82)
+   Start at  03:32:02
+   Duration  338.02s (transform 13.68s, setup 33.65s, import 80.86s, tests 133.62s, environment 74.10s)

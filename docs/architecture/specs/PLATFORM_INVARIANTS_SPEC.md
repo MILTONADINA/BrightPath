@@ -4158,7 +4158,7 @@ mutation to the tenant, and return a canonical tenant-bound representation.
 This snapshot rule does not claim to exclude an independently deployed legacy
 writer that inserts a different raw alias after that point.
 
-**Falsified by:** projecting a stored ` sms ` row as `sms` while a send guard or
+**Falsified by:** projecting a stored `" sms "` row as `sms` while a send guard or
 paid-dispatch transaction excludes it and treats the role as unconfigured;
 updating only one of two equivalent legacy rows so a stale grant survives; or
 letting an assigned `class_teacher` reach a teacher route through a route-only
@@ -15826,6 +15826,71 @@ ci-local-gates receipt blocks Tier A.
 **Why:** Feature 40 (US-40.4, FR-005, FR-014) records release journey evidence in a CONTROL_PLANE append-only table, and the workflow-only proof that the writer refuses insufficient artifacts was executed by `.github/workflows/workflow-guard-tests.yml` while no clause stated the guarantee it protects — so weakening the writer was indistinguishable from narrowing it.
 
 **Enforced by:** `scripts/release-evidence/record-ux-evidence.test.mjs`, run by `.github/workflows/workflow-guard-tests.yml` with a floor of 7 executed proofs, and the writer it exercises, `scripts/release-evidence/record-ux-evidence.mjs`.
+
+### INV-VERIFY-099 — A first-school portal screen that holds typed input MUST warn before that input is lost, and a refused save MUST keep it
+
+**Applies to:** every enabled first-school portal screen that holds unsaved
+typed input (attendance, grade entry, learner onboarding, fee drafts, manual
+settlement, corrections, identity and access grants, statements), the shared
+provider
+`apps/portal/src/components/unsaved-input/UnsavedInputGuardProvider.tsx`, and
+the shared hook `apps/portal/src/hooks/useUnsavedInputGuard.ts`.
+
+**Normative:** While a screen's typed input is unsaved, in-app navigation
+(links, `navigate()`, back and forward) and a user-initiated sign-out MUST show
+a modal warning whose default action is Stay, and a confirmed Leave MUST be the
+only path that discards the input. The browser's own prompt MUST be armed for
+tab close and reload. A refused save MUST keep every typed value and MUST show
+the refusal. A saved screen MUST NOT warn. A forced session end (idle timeout,
+dead refresh) MUST NOT be deferred by the warning.
+
+**Falsified by:** a screen with typed input that navigates away without the
+warning; Stay that discards or navigates; a refused save that clears a field; a
+saved screen that still warns; a user-initiated sign-out that signs out without
+the warning; an idle or dead-session sign-out that waits for the warning; or a
+per-screen test deleted, skipped or run without the provider.
+
+**Why:** G5.8 (PREFLIGHT_CHECKLIST) found that only a few portal screens
+disclosed that typed input is lost, and none stopped in-app navigation, so a
+user could lose a half-typed correction or grade entry with one click and no
+warning.
+
+**Enforced by:**
+`apps/portal/src/tests/components/unsaved-input/UnsavedInputGuard.test.tsx` and
+the per-screen `apps/portal/src/tests/pages/**/g58-*-unsaved-input.test.tsx`
+suites, run by `apps/portal` vitest.
+
+### INV-VERIFY-100 — A forced session end MUST tell the user that unsaved input on the screen was not saved
+
+**Applies to:** every portal screen registered with the shared guard
+(`useUnsavedInputGuard`), the notice and forced navigation bypass in
+`apps/portal/src/hooks/useUnsavedInputGuard.ts` (`useForcedLeave`),
+`apps/portal/src/contexts/use-session-end.ts`, and the teardown callback in
+`apps/portal/src/contexts/AuthContext.tsx`.
+
+**Normative:** When a session ends without a user decision (dead refresh,
+hidden-tab or idle expiry) while a registered screen holds unsaved typed input,
+the portal MUST show a notice that the unsaved input was not saved. A clean
+forced end MUST NOT show it. Forced teardown MUST dismiss any pending discard
+warning and its navigation MUST NOT wait for another decision. Confirmed actions
+MUST NOT disarm a different dirty screen that remains mounted. The portal MUST
+NOT write typed input to localStorage, sessionStorage or IndexedDB to preserve
+it across the session end.
+
+**Falsified by:** a forced end with a dirty screen that shows no notice; a
+notice on a clean forced end; a confirmed Leave that also shows the notice;
+typed input persisted to browser storage across a session end; a deleted or
+skipped test of the notice.
+
+**Why:** ADR-005, SECURITY_SPEC and BFF_SESSION_STORAGE_SPEC name idle and
+absolute expiry but require no pre-expiry warning, so a forced end cannot be
+deferred by a dialog. Without the notice a session end would drop typed input
+silently (G5.8 round 2 ruling 2).
+
+**Enforced by:**
+`apps/portal/src/tests/contexts/AuthContext.unsaved-forced-end.test.tsx`, run by
+`apps/portal` vitest. The storage prohibition is review-enforced only; no check
+covers it yet.
 
 ## INV-SCALE — capacity of the shared request path under load
 

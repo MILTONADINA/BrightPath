@@ -6,6 +6,7 @@ import { declareAssessmentJourneys } from './list-a-assessment';
 import { declarePeopleJourneys } from './list-a-people';
 import { declareAcademicSetupJourneys } from './list-a-academic';
 import { captureAuditMutation, expectAuditSearchFindsMutation } from './list-a-audit';
+import { declareUnsavedInputJourneys } from './list-a-unsaved-input';
 
 /**
  * FIRST_SCHOOL_PORTAL_V1 list A journeys: learner records (LB-06-F01 Path 1
@@ -121,6 +122,7 @@ declareListAJourney('withdrawal', ['admin'], { E2E_WITHDRAW_ENROLMENT_ID: ENROLM
 );
 
 // The administrator's people journeys (list A rows 10, 12 and 50), in the same sign-in.
+declareUnsavedInputJourneys('admin');
 declarePeopleJourneys();
 
 // The administrator's named-principal session revocation journey, in the sign-in this file already made.

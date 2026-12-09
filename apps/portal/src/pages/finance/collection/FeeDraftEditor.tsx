@@ -25,6 +25,8 @@ import {
 import { CollectionCommitNotices, CollectionFailureNotice } from './CollectionStates';
 import { TARGET_SX } from './CollectionStates.helpers';
 import { useCollectionAction } from './use-collection-action';
+import { useGuardedLeave } from '@/hooks/useUnsavedInputGuard';
+import { useVersionedCollectionEditor } from './use-versioned-collection-editor';
 
 const DUE_RULES: { value: FeePolicyDueRule; label: string }[] = [
   { value: 'day_of_month', label: 'Day of the month (1-31)' },
@@ -34,32 +36,41 @@ const DUE_RULES: { value: FeePolicyDueRule; label: string }[] = [
 export function FeeDraftEditor({
   draft,
   onSaved,
+  onSavedWithNewerInput,
   onCancel,
 }: {
   draft: FeePolicyVersion | null;
   onSaved: (saved: FeePolicyVersion) => void;
+  onSavedWithNewerInput?: (saved: FeePolicyVersion) => void;
   onCancel: () => void;
 }) {
-  const [form, setForm] = useState<FeeDraftForm>(() => initialFeeDraftForm(draft));
-  const [errors, setErrors] = useState<Partial<Record<keyof FeeDraftForm, string>>>({});
-  const creating = draft === null;
-  const action = useCollectionAction((intentId) =>
-    draft
-      ? updateFeeDraft(intentId, draft.id, draft.revision, toUpdateInput(form))
-      : createFeeDraft(intentId, toCreateInput(form)),
+  const editor = useVersionedCollectionEditor(
+    draft,
+    initialFeeDraftForm,
+    onSaved,
+    onSavedWithNewerInput,
+    (current, saved) => current.academic_year_id.trim() === saved.academic_year_id
   );
+  const { form, resource } = editor;
+  const [errors, setErrors] = useState<Partial<Record<keyof FeeDraftForm, string>>>({});
+  const creating = resource === null;
+  const action = useCollectionAction((intentId) =>
+    resource
+      ? updateFeeDraft(intentId, resource.id, resource.revision, toUpdateInput(form))
+      : createFeeDraft(intentId, toCreateInput(form))
+  );
+
+  // Cancel discards the edit, so it goes through the same guard as navigation.
+  const guardedLeave = useGuardedLeave();
 
   const change = <K extends keyof FeeDraftForm>(field: K, value: FeeDraftForm[K]) => {
     // Changed input is a different request: drop any kept intent.
     if (action.phase === 'failed') action.abandon();
-    setForm((prev) => ({ ...prev, [field]: value }));
+    editor.change(field, value);
   };
 
   /** Runs the save; the parent hears about it only from the server's 2xx. Retry uses the same path. */
-  const persist = async () => {
-    const saved = await action.execute();
-    if (saved) onSaved(saved);
-  };
+  const persist = () => editor.persist(action.execute);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -71,7 +82,14 @@ export function FeeDraftEditor({
 
   const heading = draft ? `Edit draft: ${draft.name}` : 'New fee draft';
   return (
-    <Box component="form" noValidate onSubmit={(event) => { void submit(event); }} aria-labelledby="fee-draft-editor-title">
+    <Box
+      component="form"
+      noValidate
+      onSubmit={(event) => {
+        void submit(event);
+      }}
+      aria-labelledby="fee-draft-editor-title"
+    >
       <Typography id="fee-draft-editor-title" variant="h6" component="h3" sx={{ mb: 1 }}>
         {heading}
       </Typography>
@@ -120,8 +138,12 @@ export function FeeDraftEditor({
           onChange={(e) => change('cohort', e.target.value as FeeDraftForm['cohort'])}
           helperText="Choose all grade levels or exactly one grade level."
         >
-          <MenuItem value="all_grades" sx={{ minHeight: 48 }}>All grade levels</MenuItem>
-          <MenuItem value="grade_level" sx={{ minHeight: 48 }}>One grade level</MenuItem>
+          <MenuItem value="all_grades" sx={{ minHeight: 48 }}>
+            All grade levels
+          </MenuItem>
+          <MenuItem value="grade_level" sx={{ minHeight: 48 }}>
+            One grade level
+          </MenuItem>
         </TextField>
         <TextField
           id="fee-draft-cohort-grade-level"
@@ -152,7 +174,9 @@ export function FeeDraftEditor({
           onChange={(e) => change('due_rule', e.target.value as FeeDraftForm['due_rule'])}
           helperText="Set the rule and its offset together."
         >
-          <MenuItem value="" sx={{ minHeight: 48 }}>Not set</MenuItem>
+          <MenuItem value="" sx={{ minHeight: 48 }}>
+            Not set
+          </MenuItem>
           {DUE_RULES.map((rule) => (
             <MenuItem key={rule.value} value={rule.value} sx={{ minHeight: 48 }}>
               {rule.label}
@@ -198,7 +222,7 @@ export function FeeDraftEditor({
         >
           {action.phase === 'running' ? 'Saving…' : 'Save draft'}
         </Button>
-        <Button onClick={onCancel} sx={TARGET_SX}>
+        <Button onClick={() => void guardedLeave(async () => onCancel())} sx={TARGET_SX}>
           Cancel
         </Button>
       </Box>

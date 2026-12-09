@@ -24,6 +24,8 @@ import type { FeeItem } from './fee-item-types';
 import { CollectionCommitNotices, CollectionFailureNotice } from './CollectionStates';
 import { TARGET_SX } from './CollectionStates.helpers';
 import { useCollectionAction } from './use-collection-action';
+import { useVersionedCollectionEditor } from './use-versioned-collection-editor';
+import { useGuardedLeave } from '@/hooks/useUnsavedInputGuard';
 
 const DUE_RULES = [
   { value: 'day_of_month', label: 'Day of the month (1-31)' },
@@ -35,48 +37,84 @@ const toDueRule = (value: string): FeeItemForm['due_rule'] =>
 
 type TextKey = Exclude<keyof FeeItemForm, 'due_rule'>;
 
-const FIELDS: ReadonlyArray<{ key: TextKey; label: string; scope: boolean; max: number; help?: string }> = [
+const FIELDS: ReadonlyArray<{
+  key: TextKey;
+  label: string;
+  scope: boolean;
+  max: number;
+  help?: string;
+}> = [
   { key: 'name', label: 'Fee name', scope: false, max: 255 },
-  { key: 'category', label: 'Category', scope: false, max: 50, help: 'For example tuition or levy.' },
-  { key: 'amount', label: 'Amount', scope: false, max: 20, help: 'Exact amount with two decimals.' },
+  {
+    key: 'category',
+    label: 'Category',
+    scope: false,
+    max: 50,
+    help: 'For example tuition or levy.',
+  },
+  {
+    key: 'amount',
+    label: 'Amount',
+    scope: false,
+    max: 20,
+    help: 'Exact amount with two decimals.',
+  },
   { key: 'due_offset', label: 'Due offset', scope: false, max: 3 },
   { key: 'currency', label: 'Currency code (3 letters)', scope: true, max: 3 },
   { key: 'organization_id', label: 'School (UUID)', scope: true, max: 36 },
   { key: 'academic_year_id', label: 'Academic year (UUID)', scope: true, max: 36 },
-  { key: 'term_id', label: 'Term (UUID, optional)', scope: true, max: 36, help: 'Leave empty for a year-wide fee.' },
+  {
+    key: 'term_id',
+    label: 'Term (UUID, optional)',
+    scope: true,
+    max: 36,
+    help: 'Leave empty for a year-wide fee.',
+  },
   { key: 'cohort_grade_level_id', label: 'Grade level (UUID)', scope: true, max: 36 },
 ];
 
 export function FeeItemEditor({
   item,
   onSaved,
+  onSavedWithNewerInput,
   onCancel,
 }: {
   /** The current version to supersede, or null to create a new fee item. */
   item: FeeItem | null;
   onSaved: (saved: FeeItem) => void;
+  onSavedWithNewerInput?: (saved: FeeItem) => void;
   onCancel: () => void;
 }) {
-  const [form, setForm] = useState<FeeItemForm>(() => initialFeeItemForm(item));
+  const editor = useVersionedCollectionEditor(
+    item,
+    initialFeeItemForm,
+    onSaved,
+    onSavedWithNewerInput,
+    (current, saved) => {
+      const savedForm = initialFeeItemForm(saved);
+      return FIELDS.filter((field) => field.scope).every(
+        ({ key }) => current[key].trim() === savedForm[key].trim()
+      );
+    }
+  );
+  const { form, resource } = editor;
+  const guardedLeave = useGuardedLeave();
   const [errors, setErrors] = useState<FeeItemErrors>({});
-  const creating = item === null;
+  const creating = resource === null;
   const action = useCollectionAction((intentId) =>
-    item
-      ? supersedeFeeItem(intentId, item.id, toSupersedeFields(form, item))
-      : createFeeItem(intentId, toCreateFields(form)),
+    resource
+      ? supersedeFeeItem(intentId, resource.id, toSupersedeFields(form, resource))
+      : createFeeItem(intentId, toCreateFields(form))
   );
 
   const change = <K extends keyof FeeItemForm>(field: K, value: FeeItemForm[K]) => {
     // Changed input is a different request: drop any kept intent.
     if (action.phase === 'failed') action.abandon();
-    setForm((prev) => ({ ...prev, [field]: value }));
+    editor.change(field, value);
   };
 
   /** Runs the save; the parent hears about it only from the server's 2xx. Retry uses the same path. */
-  const persist = async () => {
-    const saved = await action.execute();
-    if (saved) onSaved(saved);
-  };
+  const persist = () => editor.persist(action.execute);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -90,7 +128,9 @@ export function FeeItemEditor({
     <Box
       component="form"
       noValidate
-      onSubmit={(event) => { void submit(event); }}
+      onSubmit={(event) => {
+        void submit(event);
+      }}
       aria-labelledby="fee-item-editor-title"
     >
       <Typography id="fee-item-editor-title" variant="h6" component="h3" sx={{ mb: 1 }}>
@@ -133,10 +173,16 @@ export function FeeItemEditor({
             value={form[field.key]}
             onChange={(e) => change(field.key, e.target.value)}
             error={Boolean(errors[field.key])}
-            helperText={errors[field.key] ?? (field.scope && !creating ? 'Fixed for this fee item.' : field.help ?? ' ')}
+            helperText={
+              errors[field.key] ??
+              (field.scope && !creating ? 'Fixed for this fee item.' : (field.help ?? ' '))
+            }
             required={field.key !== 'term_id' && (creating || !field.scope)}
             disabled={field.scope && !creating}
-            inputProps={{ maxLength: field.max, ...(field.key === 'due_offset' ? { inputMode: 'numeric' } : {}) }}
+            inputProps={{
+              maxLength: field.max,
+              ...(field.key === 'due_offset' ? { inputMode: 'numeric' } : {}),
+            }}
           />
         ))}
       </Box>
@@ -149,7 +195,7 @@ export function FeeItemEditor({
         >
           {action.phase === 'running' ? 'Saving…' : item ? 'Save new version' : 'Save fee item'}
         </Button>
-        <Button onClick={onCancel} sx={TARGET_SX}>
+        <Button onClick={() => void guardedLeave(async () => onCancel())} sx={TARGET_SX}>
           Cancel
         </Button>
       </Box>

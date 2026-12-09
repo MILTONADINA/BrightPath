@@ -10,6 +10,7 @@ import {
 import { principalToUser } from './web-session-user';
 import { flushClientSessionData } from './auth-helpers';
 import { resetUserDataReads } from '@/lib/auth/user-data-reads';
+import { useForcedLeave } from '@/hooks/useUnsavedInputGuard';
 import type { Profile, UserRole } from './auth-types';
 import type { UserDataLoadOptions, UserDataLoadResult } from './useProfileManager';
 
@@ -53,6 +54,7 @@ export function useSessionManager({
   fetchUserData,
   enabled = true,
 }: SessionManagerCallbacks) {
+  const forceLeave = useForcedLeave();
   // Auth state listener + initial session check
   useEffect(() => {
     if (!enabled) return;
@@ -85,33 +87,38 @@ export function useSessionManager({
         !isRepeatedSignOut &&
         (identityChanged || (event !== undefined && !isSameIdentityAuthorityProbe));
 
-      if (authorityChanged) transitionAuthority();
+      const applySession = () => {
+        if (authorityChanged) transitionAuthority();
 
-      if (shouldClearIdentity) {
-        resetAuthorityVersion();
-        invalidateUserData();
-        resetUserDataReads();
-        setProfile(null);
-        setRoles([]);
-        if (nextUserId) setIsLoading(true);
-      } else if (nextUserId && event) {
-        // Same identity, new token/event: keep rendered state, but fence any
-        // older background load so the scheduled refresh remains latest-wins.
-        invalidateUserData();
-      }
+        if (shouldClearIdentity) {
+          resetAuthorityVersion();
+          invalidateUserData();
+          resetUserDataReads();
+          setProfile(null);
+          setRoles([]);
+          if (nextUserId) setIsLoading(true);
+        } else if (nextUserId && event) {
+          // Same identity, new token/event: keep rendered state, but fence any
+          // older background load so the scheduled refresh remains latest-wins.
+          invalidateUserData();
+        }
 
-      const shouldFlush = event === 'SIGNED_OUT' || (identityChanged && hadIdentity);
-      if (shouldFlush) {
-        // Serialize rapid A -> B -> C transitions so an older purge can never
-        // finish after C loads and erase C's fresh caches.
-        flushChain = flushChain.catch(() => undefined).then(() => flushClientSessionData());
-      }
+        const shouldFlush = event === 'SIGNED_OUT' || (identityChanged && hadIdentity);
+        if (shouldFlush) {
+          // Serialize rapid A -> B -> C transitions so an older purge can never
+          // finish after C loads and erase C's fresh caches.
+          flushChain = flushChain.catch(() => undefined).then(() => flushClientSessionData());
+        }
 
-      activeUserId = nextUserId;
-      setSession(null);
-      setUser(principal ? principalToUser(principal) : null);
-      if (!nextUserId) setIsLoading(false);
-      return flushChain;
+        activeUserId = nextUserId;
+        setSession(null);
+        setUser(principal ? principalToUser(principal) : null);
+        if (!nextUserId) setIsLoading(false);
+        return flushChain;
+      };
+      // Disclose before any epoch/profile/user update can unmount authored fields.
+      // The action starts synchronously; security teardown never waits for consent.
+      return authorityChanged && hadIdentity ? forceLeave(applySession) : applySession();
     };
 
     const scheduleUserData = (
@@ -238,6 +245,7 @@ export function useSessionManager({
     };
   }, [
     enabled,
+    forceLeave,
     fetchUserData,
     invalidateUserData,
     resetAuthorityVersion,

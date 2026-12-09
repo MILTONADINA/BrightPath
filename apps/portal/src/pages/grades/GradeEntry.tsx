@@ -29,13 +29,18 @@ import { fetchAssessmentById } from '@/lib/api/grades/assessments';
 import { fetchGradeDraftCohort } from '@/lib/api/academic-publication/grade-drafts';
 import { GradeLifecycleEntry } from '@/components/grades/lifecycle-entry/GradeLifecycleEntry';
 import { resolveBulkDraftAvailability } from '@/components/grades/lifecycle-entry/bulk-draft-availability';
-import { toExactMaximum, type LifecycleLearner } from '@/components/grades/lifecycle-entry/grade-entry-model';
+import { useGuardedLeave } from '@/hooks/useUnsavedInputGuard';
+import {
+  toExactMaximum,
+  type LifecycleLearner,
+} from '@/components/grades/lifecycle-entry/grade-entry-model';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default function GradeEntry() {
   const [assessmentInput, setAssessmentInput] = useState('');
   const [assessmentId, setAssessmentId] = useState('');
+  const guardedLeave = useGuardedLeave();
   const inputValid = UUID_PATTERN.test(assessmentInput.trim());
 
   const assessment = useQuery({
@@ -58,7 +63,7 @@ export default function GradeEntry() {
         learnerId: learner.learner_id,
         label: learner.label,
       })),
-    [cohort.data],
+    [cohort.data]
   );
   const maxValue = toExactMaximum(cohort.data?.max_value);
   const bulkAvailability = resolveBulkDraftAvailability(null);
@@ -67,7 +72,9 @@ export default function GradeEntry() {
     if (!assessmentId) {
       return (
         <Paper variant="outlined" sx={{ py: 6, textAlign: 'center' }}>
-          <Typography component="h2" variant="h6">Choose an assessment</Typography>
+          <Typography component="h2" variant="h6">
+            Choose an assessment
+          </Typography>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
             Enter the assessment to draft and submit grades for its current roster.
           </Typography>
@@ -123,7 +130,10 @@ export default function GradeEntry() {
         sx={{ display: 'flex', gap: 2, alignItems: 'flex-start', flexWrap: 'wrap' }}
         onSubmit={(event) => {
           event.preventDefault();
-          if (inputValid) setAssessmentId(assessmentInput.trim());
+          const nextAssessmentId = assessmentInput.trim();
+          if (inputValid && nextAssessmentId !== assessmentId) {
+            void guardedLeave(async () => setAssessmentId(nextAssessmentId));
+          }
         }}
       >
         <TextField

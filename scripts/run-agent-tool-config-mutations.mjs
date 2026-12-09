@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /** INV-SEC-127 / INV-VERIFY-001: replay rejection/preservation proofs on guard copies. */
+// INV-VERIFY-038-SHRINK-ONLY: revision inputs are read-only; writes target fresh replay copies.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

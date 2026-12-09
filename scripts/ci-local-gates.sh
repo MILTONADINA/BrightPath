@@ -495,6 +495,8 @@ sh scripts/semgrep-invariants-ratchet.sh --selftest && bash scripts/semgrep-inva
 node scripts/check-direct-db-calls.mjs --selftest \
   && node scripts/check-direct-db-calls.mjs
 [ $? -ne 0 ] && fail=1
+node --test scripts/agent-tool-config.test.mjs
+[ $? -ne 0 ] && fail=1
 node --test scripts/check-portal-csv-encoding.test.mjs \
   && node scripts/check-portal-csv-encoding.mjs
 [ $? -ne 0 ] && fail=1
@@ -1863,6 +1865,8 @@ node scripts/check-flutter-transport-trust.mjs --selftest \
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[41] Spec-driven development: every rule is a clause, every gate"
+node --test scripts/unsaved-input-spec-literal.test.mjs
+[ $? -ne 0 ] && fail=1
 echo "     is traceable to one. docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md"
 echo "     is the loop's source of truth. Forty-two gates had accumulated with"
 echo "     no written statement of WHICH guarantee each one protects, so a"

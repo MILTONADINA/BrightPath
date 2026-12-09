@@ -3,15 +3,15 @@
   "command": "pnpm --filter @brightpath/portal exec playwright test --config playwright.selfhost.config.ts --workers=2",
   "source_report": "apps/portal/test-results/selfhost-headers-report.json",
   "input_sha256": {
-    "apps/portal/dist/index.html": "f665111276c1d57ec812717cf42e58456a70b1ffbeee85f30589466db7d26c7e",
-    "apps/portal/dist/shell.css": "2bb5f902361a231a56b40d37ba742134a95776dbdd1416c815460ba37b990ce1",
-    "deploy/selfhost/Caddyfile": "b38d37343f3c4bf91a826460bfdaa4eff00175148734e2a4b65e9a506a752dc2",
-    "deploy/selfhost/staging/Caddyfile.staging": "246f8fadc8c39b730e9d1d6102e2f1ce12d91ceaf74dc898820986b50365336f",
-    "apps/portal/e2e/selfhost-header-fixture.mjs": "e835ac2d29d08d546df7f0ff2627c1bef4a8c854ba69e319d0bcbe0cd44397e3",
-    "apps/portal/e2e/selfhost-headers.spec.ts": "5cd1acf123e969018fc052cf0415730d35eccb9b9f906b52376a487110e368f1",
-    "apps/portal/src/tests/security/fixtures/selfhost-styles.tsx": "3f9a816550663fc0a81ac5bf692c6fe81725c2d0eaa561eba046ed131517c969",
-    "apps/portal/e2e/fixtures/selfhost-styles/vite.config.ts": "97739581d832680a185c8583052df9ec0362ec09228e53a445915ea71aa92dcf",
-    "scripts/selfhost-portal-policy.mjs": "6d34e84892476a0f8a7d4502d61954107f39bc4f711955db6d002164ad3a79e1"
+    "apps/portal/dist/index.html": "sha256:f665111276c1d57ec812717cf42e58456a70b1ffbeee85f30589466db7d26c7e",
+    "apps/portal/dist/shell.css": "sha256:2bb5f902361a231a56b40d37ba742134a95776dbdd1416c815460ba37b990ce1",
+    "deploy/selfhost/Caddyfile": "sha256:b38d37343f3c4bf91a826460bfdaa4eff00175148734e2a4b65e9a506a752dc2",
+    "deploy/selfhost/staging/Caddyfile.staging": "sha256:246f8fadc8c39b730e9d1d6102e2f1ce12d91ceaf74dc898820986b50365336f",
+    "apps/portal/e2e/selfhost-header-fixture.mjs": "sha256:e835ac2d29d08d546df7f0ff2627c1bef4a8c854ba69e319d0bcbe0cd44397e3",
+    "apps/portal/e2e/selfhost-headers.spec.ts": "sha256:5cd1acf123e969018fc052cf0415730d35eccb9b9f906b52376a487110e368f1",
+    "apps/portal/src/tests/security/fixtures/selfhost-styles.tsx": "sha256:3f9a816550663fc0a81ac5bf692c6fe81725c2d0eaa561eba046ed131517c969",
+    "apps/portal/e2e/fixtures/selfhost-styles/vite.config.ts": "sha256:97739581d832680a185c8583052df9ec0362ec09228e53a445915ea71aa92dcf",
+    "scripts/selfhost-portal-policy.mjs": "sha256:6d34e84892476a0f8a7d4502d61954107f39bc4f711955db6d002164ad3a79e1"
   },
   "run_stats": {
     "startTime": "2026-12-07T04:24:28.913Z",

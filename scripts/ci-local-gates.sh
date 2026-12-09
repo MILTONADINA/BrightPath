@@ -1510,6 +1510,9 @@ node_test_floor 'ci-local gates receipt fail-closed' scripts/ci-local-gates-rece
 hr; echo "[29] Portal CSP is singular, profile-driven, and not broadly widened (INV-SEC-002)."
 node scripts/check-portal-csp.mjs --selftest && node scripts/check-portal-csp.mjs
 [ $? -ne 0 ] && fail=1
+node_test_floor 'self-host portal actual-input rejection regressions' \
+  scripts/selfhost-portal-policy-inputs.test.mjs 27
+[ $? -ne 0 ] && fail=1
 node_test_floor 'portal CSP single layer and profile-driven target (INV-SEC-002)' \
   scripts/fr-010-portal-csp-single-layer.test.mjs 17
 [ $? -ne 0 ] && fail=1

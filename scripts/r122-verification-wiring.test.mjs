@@ -305,7 +305,7 @@ test('the guarded-history proofs run on an isolated whole-chain PostgreSQL datab
   assert.match(financePostgresRunner, /-T "\$WRITER_POSTGRES_DATABASE" \\\n\s+"\$GUARDED_HISTORY_POSTGRES_DATABASE"/);
   assert.match(financePostgresRunner, /BP_GUARDED_HISTORY_POSTGRES_URL="\$GUARDED_HISTORY_POSTGRES_URL"/);
   assert.match(financePostgresRunner, /--runTestsByPath "\$\{GUARDED_HISTORY_JEST_TEST_FILES\[@\]\}"/);
-  assert.match(financePostgresRunner, /require_jest_floor \\\n    "guarded-history PostgreSQL proof/);
+  assert.match(financePostgresRunner, /require_jest_floor \\\n {4}"guarded-history PostgreSQL proof/);
 });
 
 test('the school authorization topology has an isolated exact-migration PostgreSQL floor', () => {
@@ -731,7 +731,7 @@ test('portal full-suite wiring rejects production-mode and suite-narrowing mutat
 
 function assertPortalReportContract(verifier, manifest, config) {
   assert.equal(
-    manifest.match(/^  Object\.freeze\(\[/gm)?.length,
+    manifest.match(/^ {2}Object\.freeze\(\[/gm)?.length,
     135,
     'the exact portal E2E manifest must bind all 135 tests'
   );
@@ -778,7 +778,7 @@ test('portal report wiring rejects parser, manifest, category, and retry mutatio
     ],
     [
       portalE2EReportVerifier,
-      portalE2EManifest.replace(/^  Object\.freeze\(\[[^\n]+\),\n/m, ''),
+      portalE2EManifest.replace(/^ {2}Object\.freeze\(\[[^\n]+\),\n/m, ''),
       portalPlaywrightConfig,
     ],
     [
@@ -835,7 +835,7 @@ test('the source-ignore audit covers every repository source root and anchored r
   ]) {
     assert.ok(gates.includes(root), `source-ignore audit omits ${root}`);
   }
-  assert.doesNotMatch(gates, /pattern\.startswith\(\(\"!\", \"\/\"\)\)/);
+  assert.doesNotMatch(gates, /pattern\.startswith\(\("!", "\/"\)\)/);
 });
 
 test('one-off and generated ignore rules are scoped to their intended roots', () => {

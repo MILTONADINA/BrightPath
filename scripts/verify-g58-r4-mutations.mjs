@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { stripVTControlCharacters } from 'node:util';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const logs = new URL('../docs/evidence/g58-salvage-20261206/', import.meta.url);
@@ -21,7 +22,7 @@ for (const [name, test] of cases) {
     test,
     '--config',
     'vitest.g58-mutation.config.ts',
-    '--maxWorkers=3',
+    '--maxWorkers=2',
     '--reporter=dot',
   ];
   const result = spawnSync('pnpm', command, {
@@ -30,7 +31,7 @@ for (const [name, test] of cases) {
     encoding: 'utf8',
     maxBuffer: 8 * 1024 * 1024,
   });
-  const output = `${result.stdout ?? ''}${result.stderr ?? ''}`.replace(/\u001b\[[\d;]*m/g, '');
+  const output = stripVTControlCharacters(`${result.stdout ?? ''}${result.stderr ?? ''}`);
   writeFileSync(new URL(`${name}.log`, logs), output);
   assert.equal(result.status, 1, `${name}: expected test failure, got ${result.status}: ${output}`);
   assert.ok(output.includes(`G58_MUTATION_APPLIED ${name} `), `${name}: mutation was not applied`);

@@ -33,7 +33,7 @@ const result = spawnSync(
     'vitest',
     'run',
     '--no-coverage',
-    '--maxWorkers=3',
+    '--maxWorkers=2',
     '--reporter=dot',
     ...paths,
   ],

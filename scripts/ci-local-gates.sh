@@ -2543,6 +2543,18 @@ jest_repo_contract_floor() { # jest_repo_contract_floor <floor>
 jest_repo_contract_floor 346
 [ $? -ne 0 ] && fail=1
 
+# INV-CONC-067 / INV-STORAGE-031: registry-derived replay-safety and actual-byte
+# admission proofs. Keep the existing aggregate floor; these focused invocations
+# explicitly register the concurrency/idempotency and upload-content contracts.
+(cd backend && npx jest -c jest.repo-contract.config.js --runTestsByPath \
+  src/queues/job-handler-idempotency.repo-contract.test.ts --maxWorkers=2)
+[ $? -ne 0 ] && fail=1
+(cd backend && npx jest --runTestsByPath \
+  src/files/upload-content-contract.spec.ts \
+  src/files/lifecycle/upload-content-contract.spec.ts \
+  src/files/files-proxy.controller.spec.ts --maxWorkers=2)
+[ $? -ne 0 ] && fail=1
+
 # INV-VERIFY-097: no jest-collected backend spec may resolve a path above
 # backend/, where the canonical mount has nothing to read.
 node scripts/check-backend-jest-mount-scope.mjs --selftest

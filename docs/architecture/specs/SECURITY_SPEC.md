@@ -237,6 +237,33 @@ authenticator and all release, operation and resource predicates.
 | Feature 55 FR-002/003, feature 09 FR-013, feature 72 FR-003 | Provider-owned Bearer headers never invoke user-session verification. Wire authentication/intake refusals project internal reason codes to the registered fixed-size 401 `AUTH.MACHINE.REFUSED`; provider constant ACKs, verified conflicts, rate limits and internal retry failures retain their contracts. | `backend/src/common/guards/machine-routes.http.spec.ts` |
 | Feature 86 FR-009 / US-86.8 | The attendance adapter authenticates the capped exact raw bytes before JSON or DTO validation; absent/unknown adapters give the same machine refusal and never create presence. | `backend/src/common/guards/machine-routes.http.spec.ts`; `backend/src/attendance/tertiary-feature-phone.service.spec.ts` |
 
+#### First-cohort upload decision (production concern 33)
+
+CTO-delegated decision, 2026-12-08: the first release does not use a third-party
+malware-scanning service. This is not a claim that a magic-byte check detects
+malware, validates an entire document, or distinguishes every ZIP/OOXML subtype.
+Existing scan/promotion admission remains fail-closed; this decision does not
+enable a scanner adapter or make quarantined files usable.
+
+Uploads are restricted to the purpose-specific allowed types and size ceilings.
+Confirmation checks actual byte signatures against the declared type and exact
+reserved size, rechecks purpose admission, and normalizes display filenames
+without changing canonical request digests or bytes (INV-STORAGE-031). Files
+must be served only as attachments with `X-Content-Type-Options: nosniff` from
+a separate private storage origin/bucket, never rendered inline as HTML.
+
+| Acceptance criterion | Proof / remaining work |
+| --- | --- |
+| SEC-UPLOAD-AC-001: HTML/executable/wrong raster declared as PNG cannot confirm | `backend/src/files/upload-content-contract.spec.ts`; `backend/src/files/lifecycle/upload-content-contract.spec.ts` |
+| SEC-UPLOAD-AC-002: exact size and current purpose limits hold at confirmation | Same behavioural suites; INV-STORAGE-031 |
+| SEC-UPLOAD-AC-003: filename is normalized display metadata, not a storage address | `backend/src/files/upload-content-contract.spec.ts`, both filename-bearing reservations |
+| SEC-UPLOAD-AC-004: attachment plus nosniff on byte responses | Existing `backend/src/files/files-proxy.controller.spec.ts` exercises streamed bytes and both headers; provider-hosted header parity and all-path separate-origin enforcement remain OPEN |
+
+OPEN serving gaps are recorded in `docs/audit/PC_JOBS_UPLOAD_20261208.md`.
+Local proxy-header evidence is not proof of the provider's hosted response.
+The separate storage authorization/lifecycle work is not changed by this decision.
+
+
 ### 1.5 Idempotency Keys
 
 Applicable state-changing operations use a stable client-generated

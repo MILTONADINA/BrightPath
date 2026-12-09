@@ -7667,6 +7667,37 @@ failed receipt persistence, owner-CAS races and same-tick fresh compensation,
 and `backend/src/queues/provisioning-receipt-cas.r3.spec.ts` for stale worker
 resolution racing a durable creation receipt.
 
+### INV-CONC-067 — Every scheduled or queued handler MUST have a closed replay-safety disposition
+
+**Applies to:** backend job_queue drain and scheduled handler registries
+
+**Normative:** Every executable queue/name and scheduled handler MUST declare a
+durable marker checked and committed before its non-repeatable effect, or belong
+to an explicit closed list of naturally idempotent handlers with the precise
+reason. A live lease alone is not an unused effect marker: re-entry with that
+same lease after dispatch starts MUST send nothing. Indeterminate deliveries
+MUST NOT be retried automatically. The registry-derived contract MUST reject
+missing and stale declarations, including compiled cron-like triggers awaiting
+activation (derive their controller routes, not only hosted schedules). An unsafe
+handler requiring more than a bounded
+marker fix MUST remain explicitly OPEN with a source location and the exact
+possible double-effect; OPEN is not an idempotency exemption or release approval.
+
+**Falsified by:** a registry kind without a disposition; an external processor
+invoked before marker commit or after a failed marker check; or an already
+dispatched/indeterminate row passing the pre-effect SQL check under a live lease.
+
+**Why:** Production concern 109 identified an at-least-once delivery census gap;
+the lease check admitted dispatching rows even when their effect was started.
+Remaining scheduled-handler debt is enumerated in
+`docs/audit/PC_JOBS_UPLOAD_20261208.md`.
+
+**Enforced by:** gate `[84]`,
+`backend/src/queues/job-handler-idempotency.repo-contract.test.ts` (registry
+equality, processor ordering/refusal and execution of the production SQL in
+PGlite).
+
+
 ## INV-STORAGE — externally stored bytes and mutation outcomes
 
 ### INV-STORAGE-001 — A storage mutation's resolved failure MUST be observed
@@ -7897,6 +7928,32 @@ shipped the write path that section 6 forbids.
 detects a violation).
 
 ---
+
+### INV-STORAGE-031 — Confirmation MUST bind actual bytes to the reserved type, purpose and size
+
+**Applies to:** backend file reservation and confirmation paths, including legacy adapters
+
+**Normative:** Before an upload is registered or transitions out of RESERVED,
+the backend MUST verify the actual stored byte length and sniffed signature
+against the reservation's declared type and exact byte count, and recheck that
+the current purpose policy admits that type and size. Provider/client metadata
+alone is insufficient. HTML, executables and a different raster type declared
+as an image MUST be refused without consuming the reservation or creating a
+servable record. Successful confirmation enters QUARANTINED only. Filename-bearing
+reservations MUST store a bounded, normalized display basename without path,
+control or bidirectional-override characters; the display name MUST NOT choose
+the object address or rewrite signed inputs, digests or evidence bytes.
+
+**Falsified by:** HTML/executable/JPEG accepted as reserved PNG; a disallowed
+purpose/type pair, oversized or size-mismatched object becoming confirmed; or
+unsafe raw display metadata persisted at a filename-bearing reservation boundary.
+
+**Why:** Production concern 33 found that the legacy confirmation downloaded and
+hashed bytes but trusted provider MIME/size metadata rather than the reservation.
+
+**Enforced by:** gate `[84]` and the backend unit-test gate `[11]`,
+`backend/src/files/upload-content-contract.spec.ts` and
+`backend/src/files/lifecycle/upload-content-contract.spec.ts`.
 
 ## INV-STRUCT — the shape of the codebase itself
 

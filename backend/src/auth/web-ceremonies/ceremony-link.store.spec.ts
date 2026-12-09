@@ -111,6 +111,25 @@ describe('CeremonyLinkStore', () => {
       });
     });
 
+    it('reads a bounded number of live links, oldest first, when retiring beyond the live bound', async () => {
+      const t = build();
+      await t.store.issue('u1', 'PASSWORD_RECOVERY', 'o', NOW);
+      const query = t.links.findMany.mock.calls[0][0];
+      expect(query.take).toBe(100);
+      expect(query.orderBy).toEqual({ created_at: 'asc' });
+    });
+
+    it('retires the oldest beyond the bound from a full bounded page of older rows', async () => {
+      const t = build();
+      const page = Array.from({ length: 100 }, (_, i) => ({ id: `l${i}` }));
+      t.links.findMany.mockResolvedValue(page);
+      await t.store.issue('u1', 'PASSWORD_RECOVERY', 'o', NOW);
+      const retired = t.links.updateMany.mock.calls[0][0].where.id.in;
+      expect(retired).toHaveLength(100 - (LIMITS.issueLimit - 1));
+      expect(retired[0]).toBe('l0');
+      expect(retired).not.toContain('l99');
+    });
+
     describe('keyed (account, source) budget', () => {
       const keyed = () => {
         const t = build();

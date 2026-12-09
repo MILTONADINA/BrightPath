@@ -10,6 +10,9 @@ import {
   type WebCeremonyLimits,
 } from './ceremony-limits.config';
 
+/** Most live links read when retiring the oldest beyond the live bound. */
+const LIVE_LINK_SCAN_CAP = 100;
+
 /** In-flight claim lease; longer than the 10000 ms provider timeout. */
 const CLAIM_LEASE_MS = 30_000;
 
@@ -160,6 +163,11 @@ export class CeremonyLinkStore {
           },
           orderBy: { created_at: 'asc' },
           select: { id: true },
+          // Bounded read. Every issue leaves at most `issueLimit` live links,
+          // so a reachable account never has more; the cap only matters for
+          // rows that predate this rule, which are retired oldest-first over
+          // successive issues instead of being loaded all at once.
+          take: LIVE_LINK_SCAN_CAP,
         });
         const excess = live.length - (limits.issueLimit - 1);
         if (excess > 0) {

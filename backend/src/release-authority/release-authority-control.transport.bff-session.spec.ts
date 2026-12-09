@@ -6,6 +6,7 @@
  */
 import { ForbiddenException } from '@nestjs/common';
 import { BffSessionAuthenticator } from '../auth/bff-session-authenticator';
+import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import {
   CONTROL_SESSION_REQUIRED,
   operatorSession,
@@ -21,18 +22,31 @@ const binding = {
 };
 
 async function bffPrincipal() {
-  const material = { binding, credentials: { accessToken: 'at' } };
+  const material = {
+    binding,
+    credentials: { accessToken: 'at', refreshToken: 'rt' },
+    idleExpiresAt: new Date('2026-12-10'),
+    absoluteExpiresAt: new Date('2026-12-10'),
+  };
   const authenticator = new BffSessionAuthenticator(
-    { load: async () => material } as never,
+    { load: async () => material },
     {
-      validateProviderAccessToken: async () => ({
+      validateProviderAccessToken: jest.fn().mockResolvedValue({
+        sub: 'u-1',
         userId: 'u-1',
         tenant_id: null,
         sessionId: 'provider-session-from-the-jwt',
       }),
-    } as never,
+    },
   );
   return authenticator.authenticate('handle');
+}
+
+/** Preserve the exact intake object, including deliberately hostile shapes. */
+function request(user?: object): AuthenticatedRequest {
+  const req: AuthenticatedRequest = { user: { sub: 'anonymous' } };
+  if (user) Object.assign(req, { user });
+  return req;
 }
 
 const code = (fn: () => unknown) => {
@@ -49,25 +63,23 @@ const code = (fn: () => unknown) => {
 describe('control-plane session reference (ruling R1)', () => {
   it('is the BFF session id of a principal the BFF intake authenticated', async () => {
     const user = await bffPrincipal();
-    expect(operatorSession({ user } as never)).toBe(BFF_SESSION);
+    expect(operatorSession(request(user))).toBe(BFF_SESSION);
   });
 
   it('never the JWT session id: a bearer principal has no reference', () => {
     expect(
       code(() =>
-        operatorSession({
-          user: { sub: 'u-1', sessionId: BFF_SESSION },
-        } as never),
+        operatorSession(request({ sub: 'u-1', sessionId: BFF_SESSION })),
       ),
     ).toBe(CONTROL_SESSION_REQUIRED);
   });
 
   it('a copy of a BFF principal (not the intake object) has no reference', async () => {
     const user = await bffPrincipal();
-    expect(code(() => operatorSession({ user: { ...user } } as never))).toBe(
+    expect(code(() => operatorSession(request({ ...user })))).toBe(
       CONTROL_SESSION_REQUIRED,
     );
-    expect(code(() => operatorSession({} as never))).toBe(
+    expect(code(() => operatorSession(request()))).toBe(
       CONTROL_SESSION_REQUIRED,
     );
   });

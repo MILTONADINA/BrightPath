@@ -170,6 +170,68 @@ describe('release-control operator session and release ownership (PGlite)', () =
   const source = () => new ReleaseControlOperatorSessionSource(p(), clock);
 
   describe('D3 / R1: the operator-session source', () => {
+    it.each([
+      'owner-expiry',
+      'operator-expiry',
+      'generation',
+      'factor-version',
+      'factor-identity',
+      'factor-replaced',
+    ])(
+      'refuses spending after %s in the spending transaction',
+      async (change) => {
+        const owner = await bootstrapOwner();
+        const sid = await webSession(owner);
+        await stepUp(owner, sid);
+        const s = source();
+        await expect(s.resolve(sid)).resolves.not.toBeNull();
+        await p().$transaction(async (tx) => {
+          if (change === 'owner-expiry' || change === 'operator-expiry')
+            await tx.access_grants.updateMany({
+              where: {
+                principal_id: owner,
+                role:
+                  change === 'owner-expiry'
+                    ? 'platform_release_owner'
+                    : 'platform_operator',
+              },
+              data: { effective_to: new Date(now) },
+            });
+          if (change === 'generation')
+            await tx.bff_sessions.update({
+              where: { id: sid },
+              data: { generation: 4 },
+            });
+          if (change.startsWith('factor-'))
+            await tx.mfa_factor_bindings.updateMany({
+              where: { user_id: owner },
+              data:
+                change === 'factor-version'
+                  ? { factor_version: 2 }
+                  : change === 'factor-identity'
+                    ? { provider_factor_id: `replacement-${owner}` }
+                    : { status: 'REPLACED' },
+            });
+          await expect(
+            s.consume(
+              sid,
+              { idempotency_key: KEY, evidence_digest: DIGEST },
+              tx,
+            ),
+          ).resolves.toBe(false);
+          const elevation = await tx.session_elevations.findFirstOrThrow({
+            where: { session_id: sid },
+          });
+          expect(elevation.consumed_at).toBeNull();
+          expect(elevation.revoked_at).toBeNull();
+        });
+        await expect(s.resolve(sid)).resolves.toBeNull();
+        await expect(
+          s.consume(sid, { idempotency_key: KEY, evidence_digest: DIGEST }),
+        ).resolves.toBe(false);
+      },
+    );
+
     it('answers the bound key and digest for a live operator + release owner with an unspent step-up', async () => {
       const owner = await bootstrapOwner();
       const sid = await webSession(owner);
@@ -411,7 +473,7 @@ describe('release-control operator session and release ownership (PGlite)', () =
       // The revoked owner is refused as a revoker.
       await expect(revoke(b, await ownerGrantOf(a.id))).resolves.toEqual({
         ok: false,
-        reason: 'REVOKER_NOT_RELEASE_OWNER',
+        reason: 'STEP_UP_REQUIRED',
       });
       expect(await isOwner(a.id)).toBe(true);
     });
@@ -450,7 +512,7 @@ describe('release-control operator session and release ownership (PGlite)', () =
       const opSession = { id: op, sid: await webSession(op) };
       await expect(revoke(opSession, grant)).resolves.toEqual({
         ok: false,
-        reason: 'REVOKER_NOT_RELEASE_OWNER',
+        reason: 'STEP_UP_REQUIRED',
       });
       expect(await isOwner(a.id)).toBe(true);
     });

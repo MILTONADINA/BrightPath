@@ -4688,6 +4688,13 @@ of exactly one control operation, supplied in the step-up request and stored on 
 most once, in the same transaction as the control operation whose key and digest match
 (`consumeReleaseControlElevation`; a spent row is also revoked), and a rolled-back
 operation leaves it unspent. The operator-session source
+MUST revalidate the live release-owner and operator grants, current authenticated
+session generation, and ACTIVE factor identity/version in the spending transaction
+before the conditional elevation update; an earlier successful resolve is not spend
+authority. A false consumer MUST prevent admission, replay lookup and control-store
+effects. These boundaries are proved by the invalidation cases in
+`release-control-operator-session.repo-contract.test.ts` and false-consumer cases in
+`release-authority-store-transition.run.cov.spec.ts`. The operator-session source
 (`release-authority-operator-session.source.ts`) MUST read the binding from the row and
 nothing from the control request, keyed by the BFF web-session id only
 (`bffSessionIdOf`). It is falsified by a release-control elevation without a binding; a
@@ -15145,7 +15152,7 @@ acceptance is ONLY the receipt file
 `backend/release-control-acceptance/ADR-007-AMENDMENT-4.receipt` holding exactly
 the bytes the owner-only SIGN mode of `scripts/sign-adr007-amendment-4.py`
 writes (naming the amendment's SHA-256
-`5c7cf0edf980b9a5b787c682fba343d1ab148a3cf0e55eed2cf585e89d6e12df`), with a
+`sha256:490f481338c2bd51e0b8c6f4766ea643cce4beb6eeae40e3d3b70323057d1ff9`), with a
 detached SSHSIG (`.sig`) over those bytes in namespace
 `brightpath-release-control-amendment`, ED25519 with SHA-512, by the key whose
 fingerprint is `SHA256:sYw5s4aqGAQ9TqFdgI6oCX8K8F978kICyJhTMHArGJQ`: the owner's

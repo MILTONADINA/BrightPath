@@ -7,6 +7,11 @@
  */
 import { ElevationProofCeremony } from '../web-ceremonies/elevation-proof.helper';
 import type { CeremonyContext } from '../web-ceremonies/ceremony-context.helper';
+import { unitPrisma } from '../role-grants/role-grants.spec-helper';
+import type { Prisma } from '@prisma/client';
+import { MfaBindingStore } from '../web-ceremonies/mfa-binding.store';
+import { CeremonyBudgetStore } from '../web-ceremonies/ceremony-budget.store';
+import { DisabledWebCeremonyProvider } from '../web-ceremonies/ceremony-provider.port';
 import { PurposeElevationVerifier } from './purpose-elevation.helper';
 import { SessionElevationStore } from './session-elevation.store';
 import {
@@ -47,41 +52,77 @@ function store() {
     findFirst: async (a: { where: Record<string, unknown> }) =>
       [...data].reverse().find((r) => match(r, a.where)) ?? null,
   };
-  const tx = { session_elevations };
+  const prisma = unitPrisma();
+  jest
+    .spyOn(prisma.session_elevations, 'updateMany')
+    .mockImplementation(
+      jest.fn().mockImplementation(session_elevations.updateMany),
+    );
+  jest
+    .spyOn(prisma.session_elevations, 'create')
+    .mockImplementation(
+      jest.fn().mockImplementation(session_elevations.create),
+    );
+  jest
+    .spyOn(prisma.session_elevations, 'findFirst')
+    .mockImplementation(
+      jest.fn().mockImplementation(session_elevations.findFirst),
+    );
+  jest
+    .spyOn(prisma, '$transaction')
+    .mockImplementation(
+      jest
+        .fn()
+        .mockImplementation(
+          (cb: (tx: Prisma.TransactionClient) => Promise<unknown>) =>
+            cb(prisma),
+        ),
+    );
   return {
-    ...tx,
+    prisma,
     data,
-    $transaction: async (cb: (t: typeof tx) => unknown) => cb(tx),
   };
 }
 
 function build(grants: { operator: boolean; owner: boolean | undefined }) {
   let now = T0;
   const prisma = store();
-  const elevations = new SessionElevationStore(prisma as never);
-  const bindings = {
-    active: async () => [
-      { id: 'f1', providerFactorId: 'pf1', factorVersion: 1 },
-    ],
-    recordStep: jest.fn().mockResolvedValue(true),
-  };
+  const elevations = new SessionElevationStore(prisma.prisma);
+  const bindings = new MfaBindingStore(prisma.prisma);
+  jest.spyOn(bindings, 'active').mockResolvedValue([
+    {
+      id: 'f1',
+      userId: 'op',
+      providerFactorId: 'pf1',
+      status: 'ACTIVE',
+      factorVersion: 1,
+      enrolmentSessionId: 's1',
+      enrolmentGeneration: 1,
+      enrolmentHandleDigest: 'digest',
+      enrolmentTenantId: null,
+      replacesBindingId: null,
+      lastVerifiedStep: null,
+      pendingExpiresAt: new Date(T0),
+    },
+  ]);
+  jest.spyOn(bindings, 'recordStep').mockResolvedValue(true);
+  const budget = new CeremonyBudgetStore(prisma.prisma, null);
+  jest.spyOn(budget, 'reserve').mockResolvedValue('r');
+  jest.spyOn(budget, 'fail').mockResolvedValue(undefined);
+  jest.spyOn(budget, 'release').mockResolvedValue(undefined);
+  const provider = new DisabledWebCeremonyProvider();
+  jest.spyOn(provider, 'verifyPassword').mockResolvedValue(true);
+  jest.spyOn(provider, 'verifyTotp').mockResolvedValue(true);
   const signals = { emit: jest.fn() };
   const platformOperator = async () => grants.operator;
   const releaseOwner =
     grants.owner === undefined ? undefined : async () => grants.owner === true;
   const ceremony = new ElevationProofCeremony({
-    bindings: bindings as never,
-    budget: {
-      reserve: jest.fn().mockResolvedValue('r'),
-      fail: jest.fn(),
-      release: jest.fn(),
-    } as never,
-    provider: {
-      verifyPassword: async () => true,
-      verifyTotp: async () => true,
-    } as never,
+    bindings,
+    budget,
+    provider,
     elevations,
-    signals: signals as never,
+    signals,
     platformAudit: jest.fn().mockResolvedValue(undefined),
     platformOperator,
     releaseOwner,
@@ -94,12 +135,14 @@ function build(grants: { operator: boolean; owner: boolean | undefined }) {
     releaseOwner,
     now: () => now,
   });
-  const ctx = {
+  const ctx: CeremonyContext = {
     userId: 'op',
     tenantId: null,
     sessionId: 's1',
     generation: 1,
-  } as unknown as CeremonyContext;
+    role: 'platform_operator',
+    handleDigest: 'digest',
+  };
   return {
     ceremony,
     verifier,
@@ -206,7 +249,7 @@ describe('PLATFORM_RELEASE_CONTROL (ADR-007 Amendment 4 OD-RUNTIME-1)', () => {
 
   it('ruling R1: the store refuses a release-control grant without a binding', async () => {
     const prisma = store();
-    const elevations = new SessionElevationStore(prisma as never);
+    const elevations = new SessionElevationStore(prisma.prisma);
     await expect(
       elevations.grant(
         { tenantId: null, userId: 'op', sessionId: 's1', sessionGeneration: 1 },

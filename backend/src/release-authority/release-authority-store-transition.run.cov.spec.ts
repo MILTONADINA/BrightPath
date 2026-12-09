@@ -6,6 +6,13 @@
  */
 import { runTransition } from './release-authority-store-transition.helper';
 import { isPreCommitFailure } from './release-authority-transition.helper';
+import type { TransitionRequest } from './release-authority-transition.helper';
+import { unitPrisma } from '../auth/role-grants/role-grants.spec-helper';
+import { runAdmission } from './release-authority-admission-run.helper';
+import { ReleaseAuthorityControlStore } from './release-authority-control-store.service';
+import { practiceWorld } from './testing/practice-flow.fixtures';
+import * as revocation from './release-authority-revocation.helper';
+import * as cohort from './release-authority-cohort-change.helper';
 
 jest.mock('./release-authority-transition.helper', () => ({
   ...jest.requireActual('./release-authority-transition.helper'),
@@ -13,7 +20,16 @@ jest.mock('./release-authority-transition.helper', () => ({
   transitionRequestDigest: jest.fn(() => 'digest-1'),
 }));
 
-const req = { intent_id: 'i1' } as never;
+const req: TransitionRequest = {
+  intent_id: 'i1',
+  target_key: 'target-1',
+  manifest_digest: 'manifest-1',
+  from: 'STAGED',
+  to: 'ENABLED',
+  expected_row_version: 1,
+  request_id: 'r1',
+  actor_ref: 'owner-1',
+};
 const AUDIT = {
   request_digest: 'digest-1',
   action: 'TRANSITION',
@@ -29,11 +45,18 @@ const REPLAYED = {
 };
 
 function prisma() {
-  const tx = { marker: 'tx' };
+  const client = unitPrisma();
+  const findUnique = jest.fn();
+  const transaction = jest.fn();
+  jest
+    .spyOn(client.release_authority_audit, 'findUnique')
+    .mockImplementation(findUnique);
+  jest.spyOn(client, '$transaction').mockImplementation(transaction);
   return {
-    tx,
-    release_authority_audit: { findUnique: jest.fn() },
-    $transaction: jest.fn(),
+    client,
+    tx: client,
+    release_authority_audit: { findUnique },
+    $transaction: transaction,
   };
 }
 
@@ -43,9 +66,7 @@ describe('runTransition failure mapping', () => {
   it('returns the recorded outcome when the intent already exists', async () => {
     const p = prisma();
     p.release_authority_audit.findUnique.mockResolvedValue(AUDIT);
-    await expect(runTransition(p as never, req, null)).resolves.toEqual(
-      REPLAYED,
-    );
+    await expect(runTransition(p.client, req, null)).resolves.toEqual(REPLAYED);
     expect(p.$transaction).not.toHaveBeenCalled();
   });
 
@@ -53,12 +74,12 @@ describe('runTransition failure mapping', () => {
     const p = prisma();
     p.release_authority_audit.findUnique.mockResolvedValue(null);
     p.$transaction.mockRejectedValue(new Error('x'));
-    (isPreCommitFailure as jest.Mock).mockReturnValueOnce('UNAVAILABLE');
-    await expect(runTransition(p as never, req, null)).resolves.toEqual({
+    jest.mocked(isPreCommitFailure).mockReturnValueOnce('UNAVAILABLE');
+    await expect(runTransition(p.client, req, null)).resolves.toEqual({
       outcome: 'UNAVAILABLE',
     });
-    (isPreCommitFailure as jest.Mock).mockReturnValueOnce('SEQUENCE_ROLLBACK');
-    await expect(runTransition(p as never, req, null)).resolves.toEqual({
+    jest.mocked(isPreCommitFailure).mockReturnValueOnce('SEQUENCE_ROLLBACK');
+    await expect(runTransition(p.client, req, null)).resolves.toEqual({
       outcome: 'REFUSED',
       code: 'SEQUENCE_ROLLBACK',
     });
@@ -67,17 +88,15 @@ describe('runTransition failure mapping', () => {
   it('re-reads an intent conflict, else refuses it', async () => {
     const p = prisma();
     p.$transaction.mockRejectedValue(new Error('x'));
-    (isPreCommitFailure as jest.Mock).mockReturnValue('INTENT_CONFLICT');
+    jest.mocked(isPreCommitFailure).mockReturnValue('INTENT_CONFLICT');
     p.release_authority_audit.findUnique
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(AUDIT);
-    await expect(runTransition(p as never, req, null)).resolves.toEqual(
-      REPLAYED,
-    );
+    await expect(runTransition(p.client, req, null)).resolves.toEqual(REPLAYED);
     p.release_authority_audit.findUnique
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(null);
-    await expect(runTransition(p as never, req, null)).resolves.toEqual({
+    await expect(runTransition(p.client, req, null)).resolves.toEqual({
       outcome: 'REFUSED',
       code: 'INTENT_CONFLICT',
     });
@@ -86,24 +105,22 @@ describe('runTransition failure mapping', () => {
   it('reconciles an unknown failure, and is indeterminate when it cannot', async () => {
     const p = prisma();
     p.$transaction.mockRejectedValue(new Error('x'));
-    (isPreCommitFailure as jest.Mock).mockReturnValue(null);
+    jest.mocked(isPreCommitFailure).mockReturnValue(null);
     p.release_authority_audit.findUnique
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(AUDIT);
-    await expect(runTransition(p as never, req, null)).resolves.toEqual(
-      REPLAYED,
-    );
+    await expect(runTransition(p.client, req, null)).resolves.toEqual(REPLAYED);
     p.release_authority_audit.findUnique
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(null);
-    await expect(runTransition(p as never, req, null)).resolves.toEqual({
+    await expect(runTransition(p.client, req, null)).resolves.toEqual({
       outcome: 'INDETERMINATE',
       intent_id: 'i1',
     });
     p.release_authority_audit.findUnique
       .mockResolvedValueOnce(null)
       .mockRejectedValueOnce(new Error('db down'));
-    await expect(runTransition(p as never, req, null)).resolves.toEqual({
+    await expect(runTransition(p.client, req, null)).resolves.toEqual({
       outcome: 'INDETERMINATE',
       intent_id: 'i1',
     });
@@ -121,12 +138,12 @@ describe('runTransition step-up consumption (ruling R1)', () => {
     );
     const consume = jest.fn().mockResolvedValueOnce(true);
     await expect(
-      runTransition(p as never, req, null, undefined, consume),
+      runTransition(p.client, req, null, undefined, consume),
     ).resolves.toEqual(REPLAYED);
     expect(consume).toHaveBeenCalledWith(p.tx);
     consume.mockResolvedValueOnce(false);
     await expect(
-      runTransition(p as never, req, null, undefined, consume),
+      runTransition(p.client, req, null, undefined, consume),
     ).resolves.toEqual({
       outcome: 'REFUSED',
       code: 'OPERATOR_SESSION_REQUIRED',
@@ -137,27 +154,30 @@ describe('runTransition step-up consumption (ruling R1)', () => {
     const p = prisma();
     p.release_authority_audit.findUnique.mockResolvedValue(null);
     const order: string[] = [];
-    const tx = {
-      release_authority_activations: {
-        findUnique: jest.fn(() => {
+    const tx = unitPrisma();
+    jest
+      .spyOn(tx.release_authority_activations, 'findUnique')
+      .mockImplementation(
+        jest.fn(() => {
           order.push('activation');
           return null;
         }),
-      },
-    };
+      );
     p.$transaction.mockImplementation(async (fn: (t: unknown) => unknown) =>
       fn(tx),
     );
-    (isPreCommitFailure as jest.Mock).mockImplementation(
-      jest.requireActual('./release-authority-transition.helper')
-        .isPreCommitFailure,
-    );
+    jest
+      .mocked(isPreCommitFailure)
+      .mockImplementation(
+        jest.requireActual('./release-authority-transition.helper')
+          .isPreCommitFailure,
+      );
     const consume = jest.fn(async () => {
       order.push('consume');
       return false;
     });
     await expect(
-      runTransition(p as never, req, null, undefined, consume),
+      runTransition(p.client, req, null, undefined, consume),
     ).resolves.toEqual({
       outcome: 'REFUSED',
       code: 'OPERATOR_SESSION_REQUIRED',
@@ -168,8 +188,83 @@ describe('runTransition step-up consumption (ruling R1)', () => {
       return true;
     });
     await expect(
-      runTransition(p as never, req, null, undefined, consume),
+      runTransition(p.client, req, null, undefined, consume),
     ).resolves.toEqual({ outcome: 'REFUSED', code: 'NOT_ADMITTED' });
     expect(order).toEqual(['consume', 'consume', 'activation']);
   });
+});
+
+describe('admission and control-store spend boundaries (ruling R1)', () => {
+  const ctx = practiceWorld().context();
+
+  it.each(['ADMIT', 'ADMIT_ARTIFACT'] as const)(
+    '%s: a false consumer prevents both replay lookup and admission effects',
+    async (action) => {
+      const p = prisma();
+      p.$transaction.mockImplementation(
+        async (fn: (tx: typeof p.tx) => unknown) => fn(p.tx),
+      );
+      const consume = jest.fn().mockResolvedValue(false);
+      const body = jest.fn().mockResolvedValue({
+        outcome: 'ADMITTED',
+        manifest_digest: 'm',
+        receipt_digest: 'r',
+      });
+      await expect(
+        runAdmission(
+          p.client,
+          ctx,
+          'bytes',
+          {
+            intent_id: 'admission-i',
+            request_id: 'admission-r',
+            actor_ref: 'owner',
+          },
+          action,
+          body,
+          consume,
+        ),
+      ).resolves.toEqual({
+        outcome: 'REFUSED',
+        findings: ['OPERATOR_SESSION_REQUIRED'],
+      });
+      expect(consume).toHaveBeenCalledWith(p.tx);
+      expect(p.release_authority_audit.findUnique).not.toHaveBeenCalled();
+      expect(body).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['revocation', 'cohort'] as const)(
+    '%s: a false consumer prevents the durable effect',
+    async (kind) => {
+      const p = prisma();
+      p.$transaction.mockImplementation(
+        async (fn: (tx: typeof p.tx) => unknown) => fn(p.tx),
+      );
+      const revoke = jest
+        .spyOn(revocation, 'commitRevocation')
+        .mockResolvedValue({ outcome: 'REFUSED', code: 'effect-entered' });
+      const change = jest
+        .spyOn(cohort, 'commitCohortChange')
+        .mockResolvedValue({ outcome: 'REFUSED', code: 'effect-entered' });
+      try {
+        const consume = jest.fn().mockResolvedValue(false);
+        const store = new ReleaseAuthorityControlStore(p.client);
+        const result =
+          kind === 'revocation'
+            ? await store.revokeKey('bytes', ctx, 'owner', consume)
+            : await store.changeCohort('bytes', '[]', ctx, 'owner', consume);
+        expect(result).toEqual({
+          outcome: 'REFUSED',
+          code: 'OPERATOR_SESSION_REQUIRED',
+        });
+        expect(consume).toHaveBeenCalledWith(p.tx);
+        expect(revoke).not.toHaveBeenCalled();
+        expect(change).not.toHaveBeenCalled();
+      } finally {
+        revoke.mockRestore();
+        change.mockRestore();
+      }
+    },
+  );
 });

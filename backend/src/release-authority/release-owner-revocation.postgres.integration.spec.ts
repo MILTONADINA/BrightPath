@@ -150,6 +150,36 @@ describePg(
       );
       const at = new Date(now.getTime() - 3_600_000);
       const c = clients[0];
+      await c.bff_session_principals.create({
+        data: { user_id: id, epoch: 0 },
+      });
+      await c.bff_sessions.create({
+        data: {
+          id: sid,
+          user_id: id,
+          scope: 'identity',
+          tenant_id: null,
+          principal_epoch: 0,
+          handle_hash: `handle-${sid}`,
+          generation: 1,
+          state: 'ACTIVE',
+          idle_expires_at: new Date(now.getTime() + 3_600_000),
+          absolute_expires_at: new Date(now.getTime() + 3_600_000),
+        },
+      });
+      await c.mfa_factor_bindings.create({
+        data: {
+          user_id: id,
+          provider_factor_id: 'pf',
+          status: 'ACTIVE',
+          factor_version: 1,
+          enrolment_session_id: sid,
+          enrolment_generation: 1,
+          enrolment_handle_digest: `handle-${sid}`,
+          pending_expires_at: now,
+          activated_at: at,
+        },
+      });
       await c.access_grants.create({
         data: {
           tenant_id: null,

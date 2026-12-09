@@ -87,10 +87,9 @@ const invariantSpec = readFileSync(
   new URL('../docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md', import.meta.url),
   'utf8'
 );
-const detectorCanaries = JSON.parse(readFileSync(
-  new URL('./masterpiece/detector-canaries.json', import.meta.url),
-  'utf8'
-));
+const detectorCanaries = JSON.parse(
+  readFileSync(new URL('./masterpiece/detector-canaries.json', import.meta.url), 'utf8')
+);
 
 test('INV-VERIFY-051 detector provenance and sensitivity proofs are runner-wired', () => {
   assert.match(invariantSpec, /### INV-VERIFY-051[\s\S]*?gate `\[48\]`/);
@@ -113,7 +112,10 @@ test('INV-VERIFY-051 detector provenance and sensitivity proofs are runner-wired
     perAngle.set(canary.angle_id, (perAngle.get(canary.angle_id) ?? 0) + 1);
     assert.notEqual(canary.expected_evidence, canary.negative_evidence);
   }
-  assert.deepEqual([...perAngle.keys()], Array.from({ length: 10 }, (_, i) => `c${i + 1}`));
+  assert.deepEqual(
+    [...perAngle.keys()],
+    Array.from({ length: 10 }, (_, i) => `c${i + 1}`)
+  );
   assert.ok([...perAngle.values()].every((count) => count >= 2));
 });
 
@@ -283,7 +285,10 @@ test('the real PostgreSQL proof self-provisions version 17 and destroys its exac
 });
 
 test('the guarded-history proofs run on an isolated whole-chain PostgreSQL database under an exact floor (INV-TENANCY-030)', () => {
-  assert.match(financePostgresRunner, /GUARDED_HISTORY_POSTGRES_DATABASE="brightpath_guarded_history_proof"/);
+  assert.match(
+    financePostgresRunner,
+    /GUARDED_HISTORY_POSTGRES_DATABASE="brightpath_guarded_history_proof"/
+  );
   for (const spec of [
     'src/academic-publication/grade-history-guard.postgres.integration.spec.ts',
     'src/academic/research-history-guard.postgres.integration.spec.ts',
@@ -293,13 +298,28 @@ test('the guarded-history proofs run on an isolated whole-chain PostgreSQL datab
     'src/common/history-no-truncate-guard.postgres.integration.spec.ts',
     'src/sync/native-offline-receipt-history-guard.postgres.integration.spec.ts',
   ]) {
-    assert.ok(financePostgresRunner.includes(`"${spec}"`), `${spec} is not run by the PostgreSQL runner`);
+    assert.ok(
+      financePostgresRunner.includes(`"${spec}"`),
+      `${spec} is not run by the PostgreSQL runner`
+    );
   }
   assert.match(financePostgresRunner, /GUARDED_HISTORY_JEST_TEST_FLOOR=\d+/);
-  assert.match(financePostgresRunner, /-T "\$WRITER_POSTGRES_DATABASE" \\\n\s+"\$GUARDED_HISTORY_POSTGRES_DATABASE"/);
-  assert.match(financePostgresRunner, /BP_GUARDED_HISTORY_POSTGRES_URL="\$GUARDED_HISTORY_POSTGRES_URL"/);
-  assert.match(financePostgresRunner, /--runTestsByPath "\$\{GUARDED_HISTORY_JEST_TEST_FILES\[@\]\}"/);
-  assert.match(financePostgresRunner, /require_jest_floor \\\n    "guarded-history PostgreSQL proof/);
+  assert.match(
+    financePostgresRunner,
+    /-T "\$WRITER_POSTGRES_DATABASE" \\\n\s+"\$GUARDED_HISTORY_POSTGRES_DATABASE"/
+  );
+  assert.match(
+    financePostgresRunner,
+    /BP_GUARDED_HISTORY_POSTGRES_URL="\$GUARDED_HISTORY_POSTGRES_URL"/
+  );
+  assert.match(
+    financePostgresRunner,
+    /--runTestsByPath "\$\{GUARDED_HISTORY_JEST_TEST_FILES\[@\]\}"/
+  );
+  assert.match(
+    financePostgresRunner,
+    /require_jest_floor \\\n {4}"guarded-history PostgreSQL proof/
+  );
 });
 
 test('the school authorization topology has an isolated exact-migration PostgreSQL floor', () => {
@@ -350,10 +370,7 @@ test('the transport custody migration has a portable PGlite floor and an isolate
   );
   assert.match(financePostgresRunner, /BPA_TRANSPORT_POSTGRES_TEST_FLOOR=17/);
   assert.match(financePostgresRunner, /createdb[\s\S]*"\$BPA_TRANSPORT_POSTGRES_DATABASE"/);
-  assert.match(
-    financePostgresRunner,
-    /BPA_TRANSPORT_POSTGRES_URL="\$BPA_TRANSPORT_POSTGRES_URL"/
-  );
+  assert.match(financePostgresRunner, /BPA_TRANSPORT_POSTGRES_URL="\$BPA_TRANSPORT_POSTGRES_URL"/);
   const proof = readFileSync(
     new URL('../supabase/migrations/tests/bpa_transport.postgres.test.mjs', import.meta.url),
     'utf8'
@@ -376,14 +393,8 @@ test('the invitation re-issue PostgreSQL proof is floored by its owning runner (
     /INVITATION_REISSUE_JEST_TEST_FILE="src\/onboarding\/onboarding-invitation-reissue\.postgres\.integration\.spec\.ts"/
   );
   assert.match(financePostgresRunner, /INVITATION_REISSUE_JEST_TEST_FLOOR=1\b/);
-  assert.match(
-    financePostgresRunner,
-    /"backend\/\$INVITATION_REISSUE_JEST_TEST_FILE"/
-  );
-  assert.match(
-    financePostgresRunner,
-    /createdb[\s\S]*"\$INVITATION_REISSUE_POSTGRES_DATABASE"/
-  );
+  assert.match(financePostgresRunner, /"backend\/\$INVITATION_REISSUE_JEST_TEST_FILE"/);
+  assert.match(financePostgresRunner, /createdb[\s\S]*"\$INVITATION_REISSUE_POSTGRES_DATABASE"/);
   assert.match(
     financePostgresRunner,
     /BP_INVITATION_REISSUE_POSTGRES_URL="\$INVITATION_REISSUE_POSTGRES_URL"/
@@ -392,10 +403,7 @@ test('the invitation re-issue PostgreSQL proof is floored by its owning runner (
     financePostgresRunner,
     /require_jest_floor \\\s*\n\s*"invitation re-issue PostgreSQL proof \(INV-CONC-039\)"/
   );
-  assert.match(
-    financePostgresRunner,
-    /invitation re-issue Jest floor rejected a complete suite/
-  );
+  assert.match(financePostgresRunner, /invitation re-issue Jest floor rejected a complete suite/);
   const proof = readFileSync(
     new URL(
       '../backend/src/onboarding/onboarding-invitation-reissue.postgres.integration.spec.ts',
@@ -725,7 +733,7 @@ test('portal full-suite wiring rejects production-mode and suite-narrowing mutat
 
 function assertPortalReportContract(verifier, manifest, config) {
   assert.equal(
-    manifest.match(/^  Object\.freeze\(\[/gm)?.length,
+    manifest.match(/^ {2}Object\.freeze\(\[/gm)?.length,
     135,
     'the exact portal E2E manifest must bind all 135 tests'
   );
@@ -772,7 +780,7 @@ test('portal report wiring rejects parser, manifest, category, and retry mutatio
     ],
     [
       portalE2EReportVerifier,
-      portalE2EManifest.replace(/^  Object\.freeze\(\[[^\n]+\),\n/m, ''),
+      portalE2EManifest.replace(/^ {2}Object\.freeze\(\[[^\n]+\),\n/m, ''),
       portalPlaywrightConfig,
     ],
     [
@@ -829,7 +837,7 @@ test('the source-ignore audit covers every repository source root and anchored r
   ]) {
     assert.ok(gates.includes(root), `source-ignore audit omits ${root}`);
   }
-  assert.doesNotMatch(gates, /pattern\.startswith\(\(\"!\", \"\/\"\)\)/);
+  assert.doesNotMatch(gates, /pattern\.startswith\(\("!", "\/"\)\)/);
 });
 
 test('one-off and generated ignore rules are scoped to their intended roots', () => {
@@ -845,8 +853,8 @@ test('one-off and generated ignore rules are scoped to their intended roots', ()
 test('there are no uncollected database assertion suites outside the migration runner', () => {
   let orphanSqlSuites = [];
   try {
-    orphanSqlSuites = readdirSync(new URL('../supabase/tests/', import.meta.url)).filter(
-      (name) => name.endsWith('.sql')
+    orphanSqlSuites = readdirSync(new URL('../supabase/tests/', import.meta.url)).filter((name) =>
+      name.endsWith('.sql')
     );
   } catch (error) {
     if (error?.code !== 'ENOENT') throw error;
@@ -865,9 +873,18 @@ test('the transition CLI requires independent pins for every mutable authority',
   ]) {
     assert.ok(controlPlane.includes(`"${option}",`), `${option} is not a required CLI pin`);
   }
-  assert.match(controlPlane, /origin_correction\.add_argument\("--reconciliation-sha256", required=True\)/);
-  assert.match(controlPlane, /check_origin_correction\.add_argument\("--correction-sha256", required=True\)/);
-  assert.match(controlPlane, /check_origin_correction\.add_argument\("--reconciliation-sha256", required=True\)/);
+  assert.match(
+    controlPlane,
+    /origin_correction\.add_argument\("--reconciliation-sha256", required=True\)/
+  );
+  assert.match(
+    controlPlane,
+    /check_origin_correction\.add_argument\("--correction-sha256", required=True\)/
+  );
+  assert.match(
+    controlPlane,
+    /check_origin_correction\.add_argument\("--reconciliation-sha256", required=True\)/
+  );
 });
 
 test('the protocol launcher uses retained descriptors and a closed environment', () => {
@@ -915,11 +932,17 @@ test('payment reversal DB binding and money-lock reproducers stay wired into the
     'utf8'
   );
   const bindingSource = readFileSync(
-    new URL('../supabase/migrations/tests/payment_reversal_source_money_binding.test.mjs', import.meta.url),
+    new URL(
+      '../supabase/migrations/tests/payment_reversal_source_money_binding.test.mjs',
+      import.meta.url
+    ),
     'utf8'
   );
   assert.match(migrationRunner, /supabase\/migrations\/tests\/payment_reversal_ledger\.test\.mjs/);
-  assert.match(migrationRunner, /supabase\/migrations\/tests\/payment_reversal_source_money_binding\.test\.mjs/);
+  assert.match(
+    migrationRunner,
+    /supabase\/migrations\/tests\/payment_reversal_source_money_binding\.test\.mjs/
+  );
   assert.match(ledgerSource, /BP-PAYMENT-REVERSAL-001/);
   assert.match(bindingSource, /BP-PAYMENT-REVERSAL-001/);
   assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=1172/);

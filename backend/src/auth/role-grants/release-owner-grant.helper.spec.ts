@@ -22,14 +22,14 @@ import {
   OPERATOR,
   STAFF,
   grantStoreFake,
+  grantPrisma,
   seedGrant,
   seedOperator,
   type GrantStoreFake,
 } from './role-grants.spec-helper';
-import type { PlatformGrantRoot } from './platform-grant-revoke.helper';
 
 const SECOND = '3a000000-0000-4000-8000-00000000003a';
-const root = (db: GrantStoreFake) => db as unknown as PlatformGrantRoot;
+const root = (db: GrantStoreFake) => grantPrisma(db);
 const stepped = () => Promise.resolve(true);
 
 function seedOwner(db: GrantStoreFake, principal = OPERATOR) {
@@ -102,7 +102,7 @@ describe('release-owner grant (ADR-007 Amendment 4 OD-RUNTIME-2)', () => {
         outcome_code: 'ISSUED',
       }),
     ]);
-    const owner = await liveReleaseOwnerGrantRead(db as never, {
+    const owner = await liveReleaseOwnerGrantRead(root(db), {
       principalId: SECOND,
       now: NOW,
     });
@@ -237,7 +237,7 @@ describe('release-owner grant (ADR-007 Amendment 4 OD-RUNTIME-2)', () => {
     db.profiles.rows.push({ id: ADMIN_2, tenant_id: null, status: 'active' });
     expect(
       (
-        await livePlatformRoleGrantRead(db as never, {
+        await livePlatformRoleGrantRead(root(db), {
           principalId: ADMIN_2,
           now: NOW,
         })
@@ -246,7 +246,7 @@ describe('release-owner grant (ADR-007 Amendment 4 OD-RUNTIME-2)', () => {
     seedOperator(db, { principal_id: SECOND });
     expect(
       (
-        await liveReleaseOwnerGrantRead(db as never, {
+        await liveReleaseOwnerGrantRead(root(db), {
           principalId: SECOND,
           now: NOW,
         })

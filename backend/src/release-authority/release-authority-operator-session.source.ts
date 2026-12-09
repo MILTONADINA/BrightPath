@@ -182,6 +182,8 @@ export class ReleaseControlOperatorSessionSource implements OperatorSessionSourc
       const now = new Date(this.now());
       const session = await this.principal(client, reference, now);
       if (!session) return false;
+      // The helper revalidates live grants, session generation and active
+      // factor identity/version using this same spending transaction.
       return consumeReleaseControlElevation(
         client,
         {

@@ -5,10 +5,13 @@
  * platform_release_owner grant read, never from the operator grant.
  */
 import { createWebCeremoniesRuntime } from './web-ceremonies.runtime';
+import { createBffWebSessionRuntime } from '../bff-web-session.runtime';
+import { loadBffConfig } from '../bff-config.helper';
 import {
   NOW,
   OPERATOR,
   grantStoreFake,
+  grantPrisma,
   seedGrant,
   seedOperator,
 } from '../role-grants/role-grants.spec-helper';
@@ -24,16 +27,18 @@ const ENV = {
   BFF_ENCRYPTION_KEY_V1: key(2),
   BFF_IDLE_TIMEOUT_SECONDS: '1800',
   BFF_ABSOLUTE_TIMEOUT_SECONDS: '43200',
+  SUPABASE_URL: 'https://provider.example.test',
+  SUPABASE_ANON_KEY: 'unit-test-placeholder',
 };
 
 type Lookup = (userId: string, nowMs: number) => Promise<boolean>;
 
 function wired(db: ReturnType<typeof grantStoreFake>) {
-  const runtime = createWebCeremoniesRuntime(
-    ENV,
-    { policy: {} } as never,
-    db as never,
-  );
+  const prisma = grantPrisma(db);
+  const bff = createBffWebSessionRuntime(loadBffConfig(ENV), ENV, prisma, {
+    validateProviderAccessToken: jest.fn(),
+  });
+  const runtime = createWebCeremoniesRuntime(ENV, bff, prisma);
   if (!runtime) throw new Error('runtime not built');
   const deps = (o: unknown) =>
     (o as { deps: { releaseOwner?: Lookup; platformOperator?: Lookup } }).deps;

@@ -9,8 +9,12 @@ import { mkdtempSync, writeFileSync, unlinkSync, rmdirSync } from 'node:fs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const req = createRequire(resolve(root, 'backend/package.json'));
 req('ts-node').register({ transpileOnly: true, project: resolve(root, 'backend/tsconfig.json') });
-const { verifyReleaseBuild } = req(resolve(root, 'backend/src/release-catalogue/adr007-release-build.helper.ts'));
-const { RELEASE_CATALOGUE_ENTRIES } = req(resolve(root, 'backend/src/release-catalogue/release-catalogue.entries.ts'));
+const { verifyReleaseBuild } = req(
+  resolve(root, 'backend/src/release-catalogue/adr007-release-build.helper.ts')
+);
+const { RELEASE_CATALOGUE_ENTRIES } = req(
+  resolve(root, 'backend/src/release-catalogue/release-catalogue.entries.ts')
+);
 
 function fixture() {
   // Catalogue order is not authority: the compiled probe below is /health,
@@ -42,25 +46,45 @@ test('RELEASE-AUTH-AC-001 exact release observations pass without admitting deve
 for (const surface of ['compiled', 'router', 'discovery', 'published']) {
   test(`RELEASE-AUTH-AC-001 ${surface} rejects an extra candidate and a missing released binding`, () => {
     const { contract, observed } = fixture();
-    observed[surface] = [...observed[surface], surface === 'compiled'
-      ? { binding: 'job:unreleased', artifact_member: 'backend' } : 'candidate.unreleased.operation'];
-    assert.ok(verifyReleaseBuild(contract, observed).some((s) => s.startsWith(`${surface.toUpperCase()}:EXTRA:`)));
+    observed[surface] = [
+      ...observed[surface],
+      surface === 'compiled'
+        ? { binding: 'job:unreleased', artifact_member: 'backend' }
+        : 'candidate.unreleased.operation',
+    ];
+    assert.ok(
+      verifyReleaseBuild(contract, observed).some((s) =>
+        s.startsWith(`${surface.toUpperCase()}:EXTRA:`)
+      )
+    );
     observed[surface] = [];
-    assert.ok(verifyReleaseBuild(contract, observed).some((s) => s.startsWith(`${surface.toUpperCase()}:MISSING:`)));
+    assert.ok(
+      verifyReleaseBuild(contract, observed).some((s) =>
+        s.startsWith(`${surface.toUpperCase()}:MISSING:`)
+      )
+    );
   });
 }
 
 test('RELEASE-AUTH-AC-001 release CLI refuses missing observation evidence', () => {
-  const result = spawnSync(process.execPath, ['scripts/check-release-catalogue.mjs', '--release-build'], {
-    cwd: root, encoding: 'utf8',
-  });
+  const result = spawnSync(
+    process.execPath,
+    ['scripts/check-release-catalogue.mjs', '--release-build'],
+    {
+      cwd: root,
+      encoding: 'utf8',
+    }
+  );
   assert.equal(result.status, 1);
   assert.match(result.stderr, /usage: --release-build <artifact-observation.json>/);
 });
 
 test('RELEASE-AUTH-AC-001 invalid observation never falls back to report-only inventory', () => {
-  const result = spawnSync(process.execPath, ['scripts/check-release-catalogue.mjs', '--release-build',
-    'backend/package.json'], { cwd: root, encoding: 'utf8' });
+  const result = spawnSync(
+    process.execPath,
+    ['scripts/check-release-catalogue.mjs', '--release-build', 'backend/package.json'],
+    { cwd: root, encoding: 'utf8' }
+  );
   assert.equal(result.status, 1);
   assert.match(result.stderr, /release-catalogue: ERROR/);
 });
@@ -70,21 +94,29 @@ test('RELEASE-AUTH-AC-001 CLI extracts the loaded artifact instead of trusting s
   const artifact = resolve(directory, 'artifact.cjs');
   const observation = resolve(directory, 'observation.json');
   try {
-    writeFileSync(artifact, `require('reflect-metadata');
+    writeFileSync(
+      artifact,
+      `require('reflect-metadata');
 const { Controller, Get } = require('@nestjs/common');
 class Probe { health() { return 'ok'; } }
 Controller()(Probe);
 Get('health')(Probe.prototype, 'health', Object.getOwnPropertyDescriptor(Probe.prototype, 'health'));
 exports.controllers = [Probe];
 exports.registrations = [];
-`);
+`
+    );
     const input = fixture();
     input.observed.compiled = [];
-    writeFileSync(observation, JSON.stringify({ ...input,
-      executable_module: './artifact.cjs', artifact_member: 'backend' }));
-    const run = () => spawnSync(process.execPath,
-      ['scripts/check-release-catalogue.mjs', '--release-build', observation],
-      { cwd: root, encoding: 'utf8' });
+    writeFileSync(
+      observation,
+      JSON.stringify({ ...input, executable_module: './artifact.cjs', artifact_member: 'backend' })
+    );
+    const run = () =>
+      spawnSync(
+        process.execPath,
+        ['scripts/check-release-catalogue.mjs', '--release-build', observation],
+        { cwd: root, encoding: 'utf8' }
+      );
     const passing = run();
     assert.equal(passing.status, 0, passing.stderr);
     assert.match(passing.stdout, /release-build: findings=0/);
@@ -116,9 +148,7 @@ function releaseArtifactModule(paths) {
       ].join('\n');
     })
     .join('\n');
-  const published = Object.fromEntries(
-    paths.map((path) => [`/api/v1/${path}`, { get: {} }]),
-  );
+  const published = Object.fromEntries(paths.map((path) => [`/api/v1/${path}`, { get: {} }]));
   return `require('reflect-metadata');
 const { Controller, Get } = require('@nestjs/common');
 class Probe {}
@@ -138,8 +168,8 @@ function releaseArtifactFixture(artifactSource, { allowlist = true } = {}) {
   writeFileSync(
     entries,
     `export const RELEASE_CATALOGUE_ENTRIES = [\n${RELEASE_BUILD_ENTRIES.map(
-      ([id, binding]) => `  { catalogue_operation_id: '${id}', binding: '${binding}' },`,
-    ).join('\n')}\n];\n`,
+      ([id, binding]) => `  { catalogue_operation_id: '${id}', binding: '${binding}' },`
+    ).join('\n')}\n];\n`
   );
   writeFileSync(allowlistFile, JSON.stringify(RELEASE_BUILD_ENTRIES.map(([id]) => id)));
   const args = [
@@ -169,30 +199,19 @@ test('RELEASE-AUTH-AC-001 release build passes when the artifact route and OpenA
   try {
     const result = fixture.run();
     assert.equal(result.status, 0, result.stderr);
-    assert.match(
-      result.stdout,
-      /release-build: findings=0 registered_routes=2 openapi_paths=2/,
-    );
+    assert.match(result.stdout, /release-build: findings=0 registered_routes=2 openapi_paths=2/);
   } finally {
     fixture.cleanup();
   }
 });
 
 test('RELEASE-AUTH-AC-001 release build fails on a registered route the allowlist does not admit', () => {
-  const fixture = releaseArtifactFixture(
-    releaseArtifactModule(['health', 'version', 'extra']),
-  );
+  const fixture = releaseArtifactFixture(releaseArtifactModule(['health', 'version', 'extra']));
   try {
     const result = fixture.run();
     assert.equal(result.status, 1);
-    assert.match(
-      result.stderr,
-      /release-artifact-observation: ROUTE:EXTRA:GET \/api\/v1\/extra/,
-    );
-    assert.match(
-      result.stdout,
-      /release-build: findings=2 registered_routes=3 openapi_paths=3/,
-    );
+    assert.match(result.stderr, /release-artifact-observation: ROUTE:EXTRA:GET \/api\/v1\/extra/);
+    assert.match(result.stdout, /release-build: findings=2 registered_routes=3 openapi_paths=3/);
   } finally {
     fixture.cleanup();
   }
@@ -205,12 +224,9 @@ test('RELEASE-AUTH-AC-001 release build fails when an allowlisted route is absen
     assert.equal(result.status, 1);
     assert.match(
       result.stderr,
-      /release-artifact-observation: ROUTE:MISSING:GET \/api\/v1\/version/,
+      /release-artifact-observation: ROUTE:MISSING:GET \/api\/v1\/version/
     );
-    assert.match(
-      result.stdout,
-      /release-build: findings=2 registered_routes=1 openapi_paths=1/,
-    );
+    assert.match(result.stdout, /release-build: findings=2 registered_routes=1 openapi_paths=1/);
   } finally {
     fixture.cleanup();
   }
@@ -223,10 +239,7 @@ test('RELEASE-AUTH-AC-001 release build refuses an artifact with no explicit all
   try {
     const result = fixture.run();
     assert.equal(result.status, 1);
-    assert.match(
-      result.stderr,
-      /release-artifact-observation: ERROR MISSING_RELEASE_ALLOWLIST/,
-    );
+    assert.match(result.stderr, /release-artifact-observation: ERROR MISSING_RELEASE_ALLOWLIST/);
     assert.match(result.stdout, /release-build: findings=unmeasured/);
   } finally {
     fixture.cleanup();

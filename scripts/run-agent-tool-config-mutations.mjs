@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 /** INV-SEC-127 / INV-VERIFY-001: replay rejection/preservation proofs on guard copies. */
-// INV-VERIFY-038-SHRINK-ONLY: revision inputs are read-only; writes target fresh replay copies.
+// INV-VERIFY-038: historical revisions are read-only inputs, never maintenance destinations.
+// All writes below target fresh replay copies, not a reviewed baseline.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -26,7 +28,9 @@ function replay(
   expectedTests,
   assertions = expectedFailures ? { '0 !== 1': expectedFailures } : {}
 ) {
-  const root = mkdtempSync(join(ROOT, 'scripts/.sec-016-replay-'));
+  // Keep disposable suites outside the watched source tree so concurrent
+  // registration/inventory guards cannot mistake them for production tests.
+  const root = mkdtempSync(join(tmpdir(), 'bp-sec-016-replay-'));
   try {
     const checker = join(root, 'agent-tool-config.mjs');
     const boundary = join(root, 'check-direct-db-calls.mjs');
@@ -102,10 +106,14 @@ assert.ok(
 );
 if (args.length) {
   assert.match(args[1], /^[a-f0-9]{7,40}$/, 'baseline must be an explicit commit identifier');
-  const historicalSource = execFileSync('git', ['show', `${args[1]}:scripts/agent-tool-config.mjs`], {
-    cwd: ROOT,
-    encoding: 'utf8',
-  });
+  const historicalSource = execFileSync(
+    'git',
+    ['show', `${args[1]}:scripts/agent-tool-config.mjs`],
+    {
+      cwd: ROOT,
+      encoding: 'utf8',
+    }
+  );
   if (args[0] === '--baseline') {
     replay(historicalSource, `pre-fix baseline ${args[1]}`, '^R3 ', 5, 5);
   } else if (args[0] === '--r5-baseline') {

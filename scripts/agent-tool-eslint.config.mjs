@@ -9,7 +9,7 @@ const globals = require('globals');
 export default [
   js.configs.recommended,
   {
-    files: ['scripts/*.mjs'],
+    files: ['scripts/**/*.mjs'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',

@@ -30,10 +30,8 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execSync } from 'node:child_process';
-import {
-  compareScalarDebt,
-  updateShrinkOnlyRatchet,
-} from './shrink-only-ratchet.mjs';
+import { runGuardRemovalSelftest } from './revert-proof-fixture.mjs';
+import { compareScalarDebt, updateShrinkOnlyRatchet } from './shrink-only-ratchet.mjs';
 
 const BASELINE = 'scripts/.edge-unchecked-writes-baseline';
 const update = process.argv.includes('--update');
@@ -728,73 +726,79 @@ export function runSelftest() {
 }
 
 function main() {
-if (process.argv.includes('--selftest')) {
-  const failures = runSelftest();
-  if (failures.length > 0) {
-    console.error('FAIL: INV-CONC-003 edge unchecked-write detector selftest misclassified:');
-    for (const failure of failures) console.error(`  ${failure}`);
+  if (process.argv.includes('--selftest')) {
+    const failures = runSelftest();
+    if (failures.length > 0) {
+      console.error('FAIL: INV-CONC-003 edge unchecked-write detector selftest misclassified:');
+      for (const failure of failures) console.error(`  ${failure}`);
+      process.exit(1);
+    }
+    console.log(`PASS: INV-CONC-003 edge unchecked-write detector selftest (${SELFTEST_CASES.length} cases)`);
+    process.exitCode = runGuardRemovalSelftest(
+      new URL('./scan-edge-unchecked-writes.test.mjs', import.meta.url),
+      'G6.2 unchecked-write enforcement removal fails the verdict assertion and restores'
+    );
+    return;
+  }
+  const files = listEdgeSources();
+
+  const rows = scanEdgeSources(files);
+
+  // Non-vacuity (INV-VERIFY-011): a scan that matched nothing is not a pass.
+  if (files.length < 180 || rows.length < 100) {
+    console.error(
+      `INV-CONC-003 scan is vacuous: ${files.length} files, ${rows.length} write sites. ` +
+        'Expected >=180 files and >=100 sites. The glob or the pattern has stopped matching.'
+    );
+    process.exit(2);
+  }
+
+  const unchecked = rows.filter((r) => r.verdict === 'UNCHECKED');
+  const tally = (v) => rows.filter((r) => r.verdict === v).length;
+  console.log(
+    `INV-CONC-003: ${files.length} files, ${rows.length} write sites — ` +
+      `checked=${tally('CHECKED')} port=${tally('PORT')} builder=${tally('BUILDER')} ` +
+      `returned=${tally('RETURNED')} UNCHECKED=${unchecked.length}`
+  );
+  for (const r of unchecked) console.log(`  ${r.file}:${r.line}  .${r.verb}()  — ${r.why}`);
+
+  if (update) {
+    const transition = updateShrinkOnlyRatchet({
+      baselinePath: BASELINE,
+      current: unchecked.length,
+      parseBaseline: parseScalarBaseline,
+      compare: compareScalarDebt,
+      serialize: (current, _baseline, original) => {
+        const comments = original.split('\n').filter((line) => line.trim().startsWith('#'));
+        return [`${current}`, ...comments].join('\n') + '\n';
+      },
+      label: 'unchecked Edge write baseline',
+    });
+    console.log(
+      `baseline ${transition.changed ? 'tightened' : 'unchanged'} at ${unchecked.length}`
+    );
+    process.exit(0);
+  }
+
+  let baseline;
+  try {
+    baseline = parseScalarBaseline(readFileSync(BASELINE, 'utf8'));
+  } catch (error) {
+    console.error(`missing or unreadable baseline at ${BASELINE}: ${error.message}`);
+    process.exit(2);
+  }
+  if (unchecked.length > baseline) {
+    console.error(`FAIL: unchecked edge writes ${unchecked.length} > baseline ${baseline}`);
     process.exit(1);
   }
-  console.log(`PASS: INV-CONC-003 edge unchecked-write detector selftest (${SELFTEST_CASES.length} cases)`);
-  return;
-}
-const files = listEdgeSources();
-
-const rows = scanEdgeSources(files);
-
-// Non-vacuity (INV-VERIFY-011): a scan that matched nothing is not a pass.
-if (files.length < 180 || rows.length < 100) {
-  console.error(
-    `INV-CONC-003 scan is vacuous: ${files.length} files, ${rows.length} write sites. ` +
-      'Expected >=180 files and >=100 sites. The glob or the pattern has stopped matching.',
-  );
-  process.exit(2);
-}
-
-const unchecked = rows.filter((r) => r.verdict === 'UNCHECKED');
-const tally = (v) => rows.filter((r) => r.verdict === v).length;
-console.log(
-  `INV-CONC-003: ${files.length} files, ${rows.length} write sites — ` +
-    `checked=${tally('CHECKED')} port=${tally('PORT')} builder=${tally('BUILDER')} ` +
-    `returned=${tally('RETURNED')} UNCHECKED=${unchecked.length}`,
-);
-for (const r of unchecked) console.log(`  ${r.file}:${r.line}  .${r.verb}()  — ${r.why}`);
-
-if (update) {
-  const transition = updateShrinkOnlyRatchet({
-    baselinePath: BASELINE,
-    current: unchecked.length,
-    parseBaseline: parseScalarBaseline,
-    compare: compareScalarDebt,
-    serialize: (current, _baseline, original) => {
-      const comments = original.split('\n').filter((line) => line.trim().startsWith('#'));
-      return [`${current}`, ...comments].join('\n') + '\n';
-    },
-    label: 'unchecked Edge write baseline',
-  });
-  console.log(`baseline ${transition.changed ? 'tightened' : 'unchanged'} at ${unchecked.length}`);
-  process.exit(0);
-}
-
-let baseline;
-try {
-  baseline = parseScalarBaseline(readFileSync(BASELINE, 'utf8'));
-} catch (error) {
-  console.error(`missing or unreadable baseline at ${BASELINE}: ${error.message}`);
-  process.exit(2);
-}
-if (unchecked.length > baseline) {
-  console.error(`FAIL: unchecked edge writes ${unchecked.length} > baseline ${baseline}`);
-  process.exit(1);
-}
-if (unchecked.length < baseline) {
-  console.error(
-    `unchecked edge writes dropped ${baseline} -> ${unchecked.length}. ` +
-      'Tighten it: node scripts/scan-edge-unchecked-writes.mjs --update',
-  );
-  process.exit(1);
-}
-console.log(`OK: ${unchecked.length} unchecked (baseline ${baseline})`);
+  if (unchecked.length < baseline) {
+    console.error(
+      `unchecked edge writes dropped ${baseline} -> ${unchecked.length}. ` +
+        'Tighten it: node scripts/scan-edge-unchecked-writes.mjs --update'
+    );
+    process.exit(1);
+  }
+  console.log(`OK: ${unchecked.length} unchecked (baseline ${baseline})`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main();

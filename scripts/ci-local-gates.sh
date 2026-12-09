@@ -415,10 +415,12 @@ node scripts/check-release-catalogue.mjs --selftest && node scripts/check-releas
 [ $? -ne 0 ] && fail=1
 echo "     INV-VERIFY-090 (row 84c): every Edge Function and control-plane operation enumerated from source has a"
 echo "     typed release-catalogue row or a shrink-only allowlist entry; an empty walk fails closed."
+node scripts/check-edge-control-plane-rows.mjs --selftest
+[ $? -ne 0 ] && fail=1
 node_test_floor 'edge and control-plane catalogue rows' scripts/edge-control-plane-rows.test.mjs 17
 [ $? -ne 0 ] && fail=1
 echo "     The selftest proves each row-84c detector fires on hostile temp-dir files before the real tree is read."
-node scripts/check-edge-control-plane-rows.mjs --selftest && node scripts/check-edge-control-plane-rows.mjs
+node scripts/check-edge-control-plane-rows.mjs
 [ $? -ne 0 ] && fail=1
 echo "     INV-SEC-145 / CTO-EDGE-V1-001: no enabled first-release operation may call an Edge Function."
 node_test_floor 'first-release no-Edge source guard' scripts/check-first-release-no-edge.test.mjs 5
@@ -1940,9 +1942,11 @@ hr; echo "[45] Supabase edge writes must inspect the resolved error result."
 echo "     INV-CONC-003: supabase-js resolves failed writes as { error }; it"
 echo "     does not throw. The detector walks every deployable edge source,"
 echo "     fails closed on a shrunken corpus, and is ratcheted at zero."
+node scripts/scan-edge-unchecked-writes.mjs --selftest
+[ $? -ne 0 ] && fail=1
 node_test_floor 'edge unchecked-write detector proof' scripts/scan-edge-unchecked-writes.test.mjs 24
 [ $? -ne 0 ] && fail=1
-node scripts/scan-edge-unchecked-writes.mjs --selftest && node scripts/scan-edge-unchecked-writes.mjs
+node scripts/scan-edge-unchecked-writes.mjs
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[45a] Browser Supabase Auth and Functions failures must be observed."
@@ -2121,9 +2125,9 @@ hr; echo "[62] Every public table created by a migration enables RLS and a polic
 echo "     INV-TENANCY-010: replaying supabase/migrations in order, each public"
 echo "     table needs ENABLE ROW LEVEL SECURITY, a CREATE POLICY, and a tenant_id"
 echo "     column or a reasoned entry in the closed control-plane catalogue."
-node scripts/check-migration-rls.mjs --selftest && node scripts/check-migration-rls.mjs
-[ $? -ne 0 ] && fail=1
 node_test_floor 'migration RLS lint mutation proof' scripts/check-migration-rls.test.mjs 70
+[ $? -ne 0 ] && fail=1
+node scripts/check-migration-rls.mjs --selftest && node scripts/check-migration-rls.mjs
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[63] The published API stays backward compatible with the released snapshot."
@@ -2791,10 +2795,10 @@ echo "     migration chain is replayed from empty and the FINAL privilege/policy
 echo "     state is judged, including ALL TABLES IN SCHEMA and default privileges."
 node scripts/check-grant-before-rls.mjs --selftest
 [ $? -ne 0 ] && fail=1
-node scripts/check-grant-before-rls.mjs
-[ $? -ne 0 ] && fail=1
 node_test_floor 'grant-before-RLS replay mutation proof' \
   scripts/check-grant-before-rls.test.mjs 17
+[ $? -ne 0 ] && fail=1
+node scripts/check-grant-before-rls.mjs
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[86] A gate is proven able to fail before it is trusted."
@@ -2804,6 +2808,10 @@ echo "     only after the plain run, or masks its exit status has an enforcement
 echo "     branch nobody has ever seen. Six gates were in exactly that state (16, 30,"
 echo "     35, 36, 37, 65) while gate [16]'s own comment claimed the scanner"
 echo "     \"selftests itself before it certifies\"."
+node_test_floor 'enforcement-removal ordering and inventory proof' scripts/checker-removal-wiring.test.mjs 45
+[ $? -ne 0 ] && fail=1
+node_test_floor 'agent tool configuration boundary proof' scripts/agent-tool-config.test.mjs 27
+[ $? -ne 0 ] && fail=1
 node scripts/check-gate-mutation-proofs.mjs --selftest \
   && node scripts/check-gate-mutation-proofs.mjs
 [ $? -ne 0 ] && fail=1

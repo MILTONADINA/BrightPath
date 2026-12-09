@@ -1,5 +1,15 @@
 import assert from 'node:assert/strict';
-import { fixtureRestoreProof } from './revert-proof-fixture.mjs';
+import { fixtureRestoreProof, guardRemovalProof } from './revert-proof-fixture.mjs';
+
+test('G6.2 RLS checker enforcement removal fails the existing no-RLS assertion and restores', (t) => {
+  guardRemovalProof(t, {
+    testFile: import.meta.url,
+    checker: 'check-migration-rls.mjs',
+    testName: 'a table with no RLS is flagged',
+    needle: "if (!state.rls) violations.push({ table, problem: 'no-rls' });",
+    replacement: 'if (!state.rls) void state;',
+  });
+});
 
 test('G6.2 RLS disk fixture rejects missing RLS and restores', (t) => {
   const create = 'CREATE TABLE public.a (tenant_id uuid);';

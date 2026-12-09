@@ -102,19 +102,19 @@ assert.ok(
 );
 if (args.length) {
   assert.match(args[1], /^[a-f0-9]{7,40}$/, 'baseline must be an explicit commit identifier');
-  const baseline = execFileSync('git', ['show', `${args[1]}:scripts/agent-tool-config.mjs`], {
+  const historicalSource = execFileSync('git', ['show', `${args[1]}:scripts/agent-tool-config.mjs`], {
     cwd: ROOT,
     encoding: 'utf8',
   });
   if (args[0] === '--baseline') {
-    replay(baseline, `pre-fix baseline ${args[1]}`, '^R3 ', 5, 5);
+    replay(historicalSource, `pre-fix baseline ${args[1]}`, '^R3 ', 5, 5);
   } else if (args[0] === '--r5-baseline') {
-    replay(baseline, `R5 pre-fix baseline ${args[1]}`, '^R5 ', 5, 5, {
+    replay(historicalSource, `R5 pre-fix baseline ${args[1]}`, '^R5 ', 5, 5, {
       '0 !== 1': 4,
       '1 !== 0': 1,
     });
   } else {
-    replay(baseline, `R6 pre-fix baseline ${args[1]}`, '^R6 ', 6, 6);
+    replay(historicalSource, `R6 pre-fix baseline ${args[1]}`, '^R6 ', 6, 6);
   }
 }
 replay(guard, 'R3 fixed guards', '^R3 ', 0, 5);

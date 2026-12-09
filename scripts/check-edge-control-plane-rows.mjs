@@ -43,6 +43,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { compareIdentityDebt, compareScalarDebt } from './shrink-only-ratchet.mjs';
 import { enumerateOperations } from './generate-operation-catalogue.mjs';
 import { ENTRIES_RELATIVE_PATH, loadCatalogueEntries } from './check-release-catalogue.mjs';
+import { runGuardRemovalSelftest } from './revert-proof-fixture.mjs';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_ROOT = resolve(SCRIPT_DIR, '..');
@@ -314,7 +315,11 @@ export function selftest(write = (line) => process.stdout.write(`${line}\n`)) {
 export function main(root = DEFAULT_ROOT, argv = []) {
   if (argv[0] === '--selftest') {
     if (argv.length !== 1) throw new Error('usage: --selftest takes no arguments');
-    return selftest() === 0 ? 0 : 1;
+    if (selftest() !== 0) return 1;
+    return runGuardRemovalSelftest(
+      new URL('./edge-control-plane-rows.test.mjs', import.meta.url),
+      'G6.2 catalogue enforcement removal fails the existing NO_ROW assertion and restores'
+    );
   }
   if (argv.length) throw new Error(`unknown arguments: ${argv.join(' ')}`);
   const operations = enumerateOperations(root);

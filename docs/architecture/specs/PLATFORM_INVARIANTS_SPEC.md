@@ -8973,6 +8973,39 @@ MFA-exempt in the guard's handler-then-class order; mutation-proved on status) a
 `apps/portal/src/tests/lib/auth/inv-sec-075-bff-mfa-signin.test.ts` (the sign-in transport uses only the
 cookie-session routes; mutation-proved against dev's client).
 
+### INV-SEC-166 — Authority freshness MUST distinguish a fresh session from an old instance cache
+
+**Applies to:** tenant-scoped BFF sessions at every protected backend boundary, including
+status, factor discovery, MFA enrolment/verification/challenge and session elevation.
+
+**Normative:** A session created after the last committed authority change MUST NOT be
+refused as stale because an instance last served that principal at an older generation.
+The server MUST capture the exact tenant and principal authority generation pair at
+session creation and compare it with committed authority on every protected request.
+A session created before either component changes MUST remain refused on retries,
+after another session signs in, and on another instance. Refresh and step-up MUST NOT
+rebase that snapshot. Missing legacy snapshots require a new sign-in; unavailable
+generation storage fails closed. No time-based tolerance or stale-session exception
+is permitted. Generation freshness grants no capability and bypasses no MFA, tenant,
+school, subscription or resource policy. Tenantless sessions retain their separately
+authorized control-plane boundary.
+
+**Falsified by:** first factor discovery after a fresh sign-in returning
+`AUTHORITY.GENERATION.STALE` solely because a previous session warmed the instance;
+an old session succeeding on retry or after refresh; or backfilling its snapshot
+with current authority.
+
+**Why:** The 2026-12-08 journey refresh exposed a per-principal instance fence that
+could not distinguish the newly created session from its predecessor. It denied
+the fresh request once and then admitted retries from an old session.
+
+**Enforced by:** `backend/src/auth/bff-web-session.http.spec.ts` (real login,
+BFF intake, MFA policy, authority guard and factor-discovery controller; fresh and
+old sessions across principal and tenant bumps), and
+`supabase/migrations/tests/bff_session_stale_handle.test.mjs` (creation trigger,
+immutable snapshots, legacy sessions and rotation), run by the backend suite and
+the migration regression gate in `scripts/ci-local-gates.sh`.
+
 ### INV-SEC-076 — The platform operator's dashboard MUST be built only from control-plane reads
 
 **Applies to:** the portal's platform-operator dashboard (`apps/portal/src/hooks/usePlatformDashboardData.ts`,

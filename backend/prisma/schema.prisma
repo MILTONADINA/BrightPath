@@ -8302,6 +8302,8 @@ model bff_login_attempts {
 }
 
 model bff_sessions {
+  authority_tenant_generation    BigInt?
+  authority_principal_generation BigInt?
   id                  String @id @db.Uuid
   user_id             String @db.Uuid
   scope               String

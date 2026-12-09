@@ -980,6 +980,8 @@ if ! node scripts/run-w2-01a-r10-postgres.mjs; then
 fi
 node_test_floor 'migration gate requires the provisioning custody regression (INV-TENANCY-027)' \
   scripts/provisioning-custody-wiring.test.mjs 1
+node_test_floor 'INV-SEC-166 immutable BFF session authority snapshot' \
+  supabase/migrations/tests/bff_session_stale_handle.test.mjs 8
 [ $? -ne 0 ] && fail=1
 # The glob automatically includes every migration test file, while the runner
 # also pins the current filenames and minimum counts. Deleting, emptying, or

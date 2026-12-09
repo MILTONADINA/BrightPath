@@ -1,0 +1,1031 @@
+--- a/backend/src/analytics/analytics.controller.ts
++++ b/backend/src/analytics/analytics.controller.ts
+@@ -1,3 +1,4 @@
++import * as Read from '../common/dto/bounded-read-query.dto';
+ import {
+   Controller,
+   Get,
+@@ -115,11 +116,11 @@
+   async getFinancialTrends(
+     @CurrentUser() user: { userId: string },
+     @Req() req: RoleScopedRequest,
+-    @Query('months') months?: number,
++    @Query() query: Read.ReadMonthsQueryDto = {},
+   ) {
+     return this.statsService.getFinancialTrends(
+       user.userId,
+-      Math.min(Math.max(Math.floor(Number(months)) || 12, 1), 60), // clamp: unbounded months => full-scan DoS
++      query.months ?? 12,
+       analyticsAccessContext(req),
+     );
+   }
+--- a/backend/src/boarding/boarding-mess.controller.ts
++++ b/backend/src/boarding/boarding-mess.controller.ts
+@@ -1,3 +1,4 @@
++import * as Q from '../finance/dto/finance-read-queries.dto';
+ import {
+   Controller,
+   Get,
+@@ -9,7 +10,6 @@
+   UseGuards,
+   Req,
+   ParseUUIDPipe,
+-  ParseIntPipe,
+ } from '@nestjs/common';
+ import { BoardingApiController } from './boarding-api-controller.decorator';
+ import { ApiOperation, ApiResponse, ApiParam, ApiQuery } from '@nestjs/swagger';
+@@ -53,12 +53,9 @@
+   @ApiResponse({ status: 200, description: 'List of mess bills' })
+   findMessBills(
+     @Req() req: BoardingRequest,
+-    @Query('hostelAllocationId', new ParseUUIDPipe({ optional: true }))
+-    hostelAllocationId?: string,
+-    @Query('status') status?: string,
+-    @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
+-    @Query('after') after?: string,
++    @Query() query: Q.MessBillFilterQueryDto = {},
+   ) {
++    const { hostelAllocationId, status, limit, after } = query;
+     const tenantId = requireTenantId(req.user?.tenant_id);
+     return this.boardingService.findMessBills(
+       tenantId,
+--- a/backend/src/entitlements/plan-templates.controller.ts
++++ b/backend/src/entitlements/plan-templates.controller.ts
+@@ -1,3 +1,4 @@
++import * as Q from '../finance/dto/finance-read-queries.dto';
+ import {
+   Controller,
+   Get,
+@@ -8,8 +9,6 @@
+   Query,
+   UseGuards,
+   ParseUUIDPipe,
+-  ParseIntPipe,
+-  DefaultValuePipe,
+ } from '@nestjs/common';
+ import {
+   ApiBearerAuth,
+@@ -47,12 +46,8 @@
+   @SkipRoles() // Any authenticated user can view plan templates (pricing page)
+   @ApiOperation({ summary: 'Get plan templates' })
+   @ApiQuery({ name: 'limit', required: false, type: Number, minimum: 1 })
+-  findAll(
+-    @Query('status') status?: string,
+-    @Query('cursor') cursor?: string,
+-    @Query('limit', new DefaultValuePipe(50), ParseIntPipe) limit = 50,
+-  ) {
+-    return this.service.findAll(status, cursor, limit);
++  findAll(@Query() query: Q.PlanTemplateFilterQueryDto = {}) {
++    return this.service.findAll(query.status, query.cursor, query.limit ?? 50);
+   }
+
+   /**
+--- a/backend/src/finance/billing-rate-limit.controller.ts
++++ b/backend/src/finance/billing-rate-limit.controller.ts
+@@ -1,3 +1,4 @@
++import * as Q from './dto/finance-read-queries.dto';
+ import {
+   Controller,
+   Get,
+@@ -75,11 +76,11 @@
+   @ApiResponse({ status: 401, description: 'Unauthorized' })
+   async getUsageStats(
+     @Request() req: RoleScopedRequest,
+-    @Query('operation') operation?: string,
++    @Query() query: Q.BillingOperationQueryDto = {},
+   ) {
+     return this.rateLimitService.getUsageStats(
+       requireTenantWideBillingAuthority(req),
+-      operation,
++      query.operation,
+     );
+   }
+ }
+--- a/backend/src/finance/billing.controller.ts
++++ b/backend/src/finance/billing.controller.ts
+@@ -1,3 +1,4 @@
++import * as Q from './dto/finance-read-queries.dto';
+ import {
+   Controller,
+   Get,
+@@ -47,9 +48,10 @@
+   @ApiResponse({ status: 401, description: 'Unauthorized' })
+   async getCurrentUsage(
+     @Request() req: RoleScopedRequest,
+-    @Query('featureKey') featureKey?: string,
++    @Query() query: Q.BillingFeatureQueryDto = {},
+   ) {
+     const effectiveTenantId = requireTenantWideBillingAuthority(req);
++    const { featureKey } = query;
+     if (!featureKey) return { current_value: 0 };
+
+     try {
+--- a/backend/src/finance/finance-dashboard.controller.ts
++++ b/backend/src/finance/finance-dashboard.controller.ts
+@@ -1,3 +1,4 @@
++import * as Q from './dto/finance-read-queries.dto';
+ import {
+   Controller,
+   Get,
+@@ -78,11 +79,11 @@
+   @ApiQuery({ name: 'studentId', required: false })
+   paymentPlans(
+     @Req() req: RoleScopedRequest,
+-    @Query('studentId') studentId?: string,
++    @Query() query: Q.FinanceStudentFilterQueryDto = {},
+   ) {
+     return this.payments.findPaymentPlans(
+       requireActorId(req.user?.sub),
+-      studentId,
++      query.studentId,
+       req.organizationScope,
+     );
+   }
+--- a/backend/src/finance/finance-invoices.controller.ts
++++ b/backend/src/finance/finance-invoices.controller.ts
+@@ -1,3 +1,4 @@
++import * as Read from '../common/dto/bounded-read-query.dto';
+ import {
+   Controller,
+   Get,
+@@ -78,11 +79,11 @@
+   @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
+   getRecentInvoices(
+     @Request() req: RoleScopedRequest,
+-    @Query('limit') limit?: number,
++    @Query() query: Read.ReadLimitQueryDto = {},
+   ) {
+     return this.invoiceService.findRecent(
+       req.user.sub,
+-      Number(limit) || 10, // justified: bounded recent-row query limit, not money.
++      query.limit ?? 10,
+       req.organizationScope,
+     );
+   }
+--- a/backend/src/finance/finance-payments-extra.controller.ts
++++ b/backend/src/finance/finance-payments-extra.controller.ts
+@@ -1,3 +1,4 @@
++import * as Q from './dto/finance-read-queries.dto';
+ import {
+   Controller,
+   Get,
+@@ -89,13 +90,12 @@
+   @ApiQuery({ name: 'paymentMethod', required: false })
+   checkDuplicate(
+     @Req() req: RoleScopedRequest,
+-    @Query('transactionId') transactionId?: string,
+-    @Query('paymentMethod') paymentMethod?: string,
++    @Query() query: Q.FinanceDuplicateQueryDto,
+   ) {
+     return this.extra.findDuplicate(
+       actorId(req),
+-      transactionId ?? '',
+-      paymentMethod,
++      query.transactionId,
++      query.paymentMethod,
+       req.organizationScope,
+     );
+   }
+--- a/backend/src/finance/finance-payments.controller.ts
++++ b/backend/src/finance/finance-payments.controller.ts
+@@ -1,3 +1,5 @@
++import * as Read from '../common/dto/bounded-read-query.dto';
++import * as Q from './dto/finance-read-queries.dto';
+ import {
+   Controller,
+   Get,
+@@ -91,11 +93,11 @@
+   @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
+   getRecentPayments(
+     @Request() req: RoleScopedRequest,
+-    @Query('limit') limit?: number,
++    @Query() query: Read.ReadLimitQueryDto = {},
+   ) {
+     return this.paymentService.findRecent(
+       req.user.sub,
+-      Number(limit) || 10, // justified: bounded recent-row query limit, not money.
++      query.limit ?? 10,
+       req.organizationScope,
+     );
+   }
+@@ -113,11 +115,11 @@
+   )
+   getPaymentsByInvoices(
+     @Request() req: RoleScopedRequest,
+-    @Query('invoiceIds') invoiceIds?: string,
++    @Query() query: Q.FinanceInvoiceIdsQueryDto = {},
+   ) {
+     return this.paymentService.findByInvoiceIds(
+       req.user.sub,
+-      uuidListArg(invoiceIds),
++      uuidListArg(query.invoiceIds),
+       req.authorizedRoles ?? req.userRoles ?? [],
+       req.organizationScope,
+     );
+--- a/backend/src/finance/finance-reconciliation.controller.ts
++++ b/backend/src/finance/finance-reconciliation.controller.ts
+@@ -1,3 +1,4 @@
++import * as Read from '../common/dto/bounded-read-query.dto';
+ import {
+   Controller,
+   Get,
+@@ -98,11 +99,11 @@
+   @Roles(...RECONCILIATION_ROLES)
+   getReconciliationHistory(
+     @Request() req: RoleScopedRequest,
+-    @Query('limit') limit?: number,
++    @Query() query: Read.ReadLimitQueryDto = {},
+   ) {
+     return this.reconciliationService.getHistory(
+       requireTenantId(req.user.tenant_id),
+-      Number(limit) || 50, // justified: bounded reconciliation-history row count, never money.
++      query.limit ?? 50,
+       req.organizationScope,
+     );
+   }
+--- a/backend/src/finance/finance-students.controller.ts
++++ b/backend/src/finance/finance-students.controller.ts
+@@ -1,3 +1,4 @@
++import * as Q from './dto/finance-read-queries.dto';
+ import {
+   Controller,
+   Get,
+@@ -79,14 +80,12 @@
+   @ApiQuery({ name: 'limit', required: false })
+   search(
+     @Req() req: RoleScopedRequest,
+-    @Query('q') q?: string,
+-    @Query('limit') limit?: string,
++    @Query() query: Q.FinanceStudentSearchQueryDto = {},
+   ) {
+-    const n = limit ? parseInt(limit, 10) : 10;
+     return this.students.search(
+       this.sub(req),
+-      q ?? '',
+-      Number.isNaN(n) ? 10 : n,
++      query.q ?? '',
++      query.limit ?? 10,
+       req.organizationScope,
+     );
+   }
+--- a/backend/src/finance/finance-subscriptions.controller.ts
++++ b/backend/src/finance/finance-subscriptions.controller.ts
+@@ -1,3 +1,4 @@
++import * as Read from '../common/dto/bounded-read-query.dto';
+ import {
+   Body,
+   Controller,
+@@ -79,22 +80,22 @@
+   @Roles(...BILLING_ROLES)
+   @ApiOperation({ summary: 'Recent subscription invoices' })
+   @ApiQuery({ name: 'limit', required: false })
+-  recentInvoices(@Req() req: Request, @Query('limit') limit?: string) {
+-    const nLimit = limit ? parseInt(limit, 10) : 10;
+-    const size = Number.isNaN(nLimit) ? 10 : nLimit;
+-    return this.subs.listInvoices(this.sub(req), size);
++  recentInvoices(
++    @Req() req: Request,
++    @Query() query: Read.ReadLimitQueryDto = {},
++  ) {
++    return this.subs.listInvoices(this.sub(req), query.limit ?? 10);
+   }
+
+   @Get('subscription-invoices/upcoming')
+   @Roles(...BILLING_ROLES)
+   @ApiOperation({ summary: 'Upcoming due subscription invoices' })
+   @ApiQuery({ name: 'days', required: false })
+-  upcomingInvoices(@Req() req: Request, @Query('days') days?: string) {
+-    const nDays = days ? parseInt(days, 10) : 30;
+-    return this.subs.upcomingInvoices(
+-      this.sub(req),
+-      Number.isNaN(nDays) ? 30 : nDays,
+-    );
++  upcomingInvoices(
++    @Req() req: Request,
++    @Query() query: Read.ReadDaysQueryDto = {},
++  ) {
++    return this.subs.upcomingInvoices(this.sub(req), query.days ?? 30);
+   }
+
+   @Get('subscription-payments')
+--- a/backend/src/owner/owner-analytics.controller.ts
++++ b/backend/src/owner/owner-analytics.controller.ts
+@@ -1,3 +1,4 @@
++import * as Read from '../common/dto/bounded-read-query.dto';
+ import { Controller, Get, Query, UseGuards, Req } from '@nestjs/common';
+ import {
+   ApiTags,
+@@ -30,10 +31,10 @@
+   @OwnerAggregatedReportResponse()
+   @Roles(UserRole.OWNER, UserRole.ORG_ADMIN)
+   getAggregatedReport(
+-    @Query('start') start?: string,
+-    @Query('end') end?: string,
++    @Query() query: Read.ReadDateRangeQueryDto = {},
+     @Req() req?: RoleScopedRequest,
+   ) {
++    const { start, end } = query;
+     const tenantId = requireTenantId(req?.user?.tenant_id);
+     toValidDate(start, 'start');
+     toValidDate(end, 'end');
+@@ -49,10 +50,10 @@
+   @ApiOperation({ summary: 'Get school comparison analytics' })
+   @Roles(UserRole.OWNER, UserRole.ORG_ADMIN)
+   getSchoolComparison(
+-    @Query('start') start?: string,
+-    @Query('end') end?: string,
++    @Query() query: Read.ReadDateRangeQueryDto = {},
+     @Req() req?: RoleScopedRequest,
+   ) {
++    const { start, end } = query;
+     const tenantId = requireTenantId(req?.user?.tenant_id);
+     const dateRange = start && end ? { start, end } : undefined;
+     return this.ownerService.getSchoolComparison(
+--- a/backend/src/owner/owner-billing.controller.ts
++++ b/backend/src/owner/owner-billing.controller.ts
+@@ -1,3 +1,4 @@
++import * as Q from '../finance/dto/finance-read-queries.dto';
+ import {
+   Controller,
+   Get,
+@@ -50,16 +51,10 @@
+   @Roles(UserRole.OWNER)
+   listPlanInstances(
+     @Req() req: Request,
+-    @Query('status') status?: string,
+-    @Query('limit') limit?: string,
++    @Query() query: Q.PlanInstanceFilterQueryDto = {},
+   ) {
+     const tenantId = requireTenantId(req.user?.tenant_id);
+-    const n = limit ? parseInt(limit, 10) : undefined;
+-    return this.billing.listPlanInstances(
+-      tenantId,
+-      status,
+-      Number.isNaN(n) ? undefined : n,
+-    );
++    return this.billing.listPlanInstances(tenantId, query.status, query.limit);
+   }
+
+   @Get('schools/:schoolId/eligible-principals')
+--- a/backend/src/owner/owner.controller.ts
++++ b/backend/src/owner/owner.controller.ts
+@@ -1,3 +1,4 @@
++import * as Read from '../common/dto/bounded-read-query.dto';
+ import {
+   Controller,
+   Get,
+@@ -94,10 +95,10 @@
+   @OwnerNetworkMetricsResponse()
+   @Roles(UserRole.OWNER)
+   getAggregatedMetrics(
+-    @Query('start') start?: string,
+-    @Query('end') end?: string,
++    @Query() query: Read.ReadDateRangeQueryDto = {},
+     @Req() req?: Request,
+   ) {
++    const { start, end } = query;
+     const tenantId = requireTenantId(req?.user?.tenant_id);
+     // 400 a malformed start/end instead of 500ing when it hits a Prisma date
+     // filter (validate; the service consumes the original ISO strings).
+--- a/backend/src/platform/platform.controller.ts
++++ b/backend/src/platform/platform.controller.ts
+@@ -1,3 +1,4 @@
++import * as Read from '../common/dto/bounded-read-query.dto';
+ import {
+   Controller,
+   Get,
+@@ -112,10 +113,12 @@
+   @PlatformDocs.ApiPlatformRevenueResponse()
+   @Roles()
+   async getPlatformRevenue(
+-    @Query('startDate') startDate: string,
+-    @Query('endDate') endDate: string,
++    @Query() query: Read.ReadNamedDateRangeQueryDto = {},
+   ) {
+-    return this.platformService.getPlatformRevenue(startDate, endDate);
++    return this.platformService.getPlatformRevenue(
++      query.startDate,
++      query.endDate,
++    );
+   }
+
+   @Get('metrics')
+--- a/backend/src/search/search.controller.ts
++++ b/backend/src/search/search.controller.ts
+@@ -15,6 +15,7 @@
+   ApiResponse,
+ } from '@nestjs/swagger';
+ import { SearchService } from './search.service';
++import { SearchQueryDto, StudentSearchQueryDto } from './dto/search-query.dto';
+ import { SupabaseGuard } from '../auth/supabase.guard';
+ import { RolesGuard } from '../auth/roles.guard';
+ import { Roles, UserRole } from '../auth/roles.decorator';
+@@ -56,8 +57,7 @@
+   @ApiResponse({ status: 200, description: 'OK' })
+   async globalSearch(
+     @Request() req: AuthenticatedRequest,
+-    @Query('q') query: string,
+-    @Query('limit') limit?: number,
++    @Query() query: SearchQueryDto,
+   ) {
+     // tenantId is always taken from the verified JWT — never from query params.
+     // Defense in depth (SEC-2): it is interpolated into Meilisearch filter
+@@ -71,8 +71,8 @@
+     return this.searchService.globalSearch(
+       tenantId,
+       requestRoleScope(req),
+-      query,
+-      limit || 10,
++      query.q ?? '',
++      query.limit ?? 10,
+     );
+   }
+
+@@ -86,10 +86,7 @@
+   @ApiResponse({ status: 200, description: 'OK' })
+   async searchStudents(
+     @Request() req: AuthenticatedRequest,
+-    @Query('q') query: string,
+-    @Query('status') status?: string,
+-    @Query('limit') limit?: number,
+-    @Query('offset') offset?: number,
++    @Query() query: StudentSearchQueryDto,
+   ) {
+     // tenantId is always taken from the verified JWT — never from query params.
+     // Defense in depth (SEC-2): it is interpolated into Meilisearch filter
+@@ -102,11 +99,11 @@
+     return this.searchService.searchStudents(
+       tenantId,
+       requestRoleScope(req),
+-      query,
++      query.q ?? '',
+       {
+-        status,
+-        limit: limit ? parseInt(limit.toString()) : undefined,
+-        offset: offset ? parseInt(offset.toString()) : undefined,
++        status: query.status,
++        limit: query.limit,
++        offset: query.offset,
+       },
+     );
+   }
+--- a/backend/src/common/health.controller.ts
++++ b/backend/src/common/health.controller.ts
+@@ -49,6 +49,9 @@
+    */
+   @Get('detailed')
+   @ReleaseAuthorityProbe()
++  @UseGuards(SupabaseGuard)
++  @ApiBearerAuth('supabase-jwt')
++  @ApiResponse({ status: 401, description: 'Authentication required' })
+   @ApiOperation({ summary: 'Detailed health check for monitoring' })
+   @ApiResponse({ status: 200, description: 'All services healthy' })
+   @ApiResponse({ status: 503, description: 'One or more services degraded' })
+--- /dev/null
++++ b/backend/src/common/dto/bounded-read-query.dto.ts
+@@ -0,0 +1,69 @@
++import { ApiPropertyOptional } from '@nestjs/swagger';
++import { Transform } from 'class-transformer';
++import {
++  IsInt,
++  IsISO8601,
++  IsOptional,
++  Max,
++  MaxLength,
++  Min,
++} from 'class-validator';
++import { queryInt } from './query-int.transform';
++
++export class ReadLimitQueryDto {
++  @ApiPropertyOptional({ type: 'integer', minimum: 1, maximum: 100 })
++  @IsOptional()
++  @Transform(({ value }) => queryInt(value))
++  @IsInt()
++  @Min(1)
++  @Max(100)
++  limit?: number;
++}
++
++export class ReadDaysQueryDto {
++  @ApiPropertyOptional({ type: 'integer', minimum: 1, maximum: 366 })
++  @IsOptional()
++  @Transform(({ value }) => queryInt(value))
++  @IsInt()
++  @Min(1)
++  @Max(366)
++  days?: number;
++}
++
++export class ReadMonthsQueryDto {
++  @ApiPropertyOptional({ type: 'integer', minimum: 1, maximum: 60 })
++  @IsOptional()
++  @Transform(({ value }) => queryInt(value))
++  @IsInt()
++  @Min(1)
++  @Max(60)
++  months?: number;
++}
++
++export class ReadDateRangeQueryDto {
++  @ApiPropertyOptional({ format: 'date-time', maxLength: 40 })
++  @IsOptional()
++  @IsISO8601({ strict: true })
++  @MaxLength(40)
++  start?: string;
++
++  @ApiPropertyOptional({ format: 'date-time', maxLength: 40 })
++  @IsOptional()
++  @IsISO8601({ strict: true })
++  @MaxLength(40)
++  end?: string;
++}
++
++export class ReadNamedDateRangeQueryDto {
++  @ApiPropertyOptional({ format: 'date-time', maxLength: 40 })
++  @IsOptional()
++  @IsISO8601({ strict: true })
++  @MaxLength(40)
++  startDate?: string;
++
++  @ApiPropertyOptional({ format: 'date-time', maxLength: 40 })
++  @IsOptional()
++  @IsISO8601({ strict: true })
++  @MaxLength(40)
++  endDate?: string;
++}
+--- /dev/null
++++ b/backend/src/finance/dto/finance-read-queries.dto.ts
+@@ -0,0 +1,93 @@
++import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
++import {
++  IsOptional,
++  IsString,
++  IsUUID,
++  MaxLength,
++  MinLength,
++} from 'class-validator';
++import { ReadLimitQueryDto } from '../../common/dto/bounded-read-query.dto';
++
++export class FinanceStudentSearchQueryDto extends ReadLimitQueryDto {
++  @ApiPropertyOptional({ maxLength: 500 })
++  @IsOptional()
++  @IsString()
++  @MaxLength(500)
++  q?: string;
++}
++
++export class FinanceStudentFilterQueryDto {
++  @ApiPropertyOptional({ format: 'uuid' })
++  @IsOptional()
++  @IsUUID()
++  studentId?: string;
++}
++
++export class FinanceInvoiceIdsQueryDto {
++  @ApiPropertyOptional({
++    maxLength: 3700,
++    description: 'At most 100 comma-separated UUIDs',
++  })
++  @IsOptional()
++  @IsString()
++  @MaxLength(3700)
++  invoiceIds?: string;
++}
++
++export class FinanceDuplicateQueryDto {
++  @ApiProperty({ maxLength: 255, minLength: 1 })
++  @IsString()
++  @MinLength(1)
++  @MaxLength(255)
++  transactionId!: string;
++
++  @ApiPropertyOptional({ maxLength: 50 })
++  @IsOptional()
++  @IsString()
++  @MaxLength(50)
++  paymentMethod?: string;
++}
++
++export class BillingFeatureQueryDto {
++  @ApiPropertyOptional({ maxLength: 100 })
++  @IsOptional()
++  @IsString()
++  @MaxLength(100)
++  featureKey?: string;
++}
++
++export class BillingOperationQueryDto {
++  @ApiPropertyOptional({ maxLength: 100 })
++  @IsOptional()
++  @IsString()
++  @MaxLength(100)
++  operation?: string;
++}
++
++export class PlanInstanceFilterQueryDto extends ReadLimitQueryDto {
++  @ApiPropertyOptional({ maxLength: 50 })
++  @IsOptional()
++  @IsString()
++  @MaxLength(50)
++  status?: string;
++}
++
++export class PlanTemplateFilterQueryDto extends PlanInstanceFilterQueryDto {
++  @ApiPropertyOptional({ format: 'uuid' })
++  @IsOptional()
++  @IsUUID()
++  cursor?: string;
++}
++
++export class MessBillFilterQueryDto extends PlanInstanceFilterQueryDto {
++  @ApiPropertyOptional({ format: 'uuid' })
++  @IsOptional()
++  @IsUUID()
++  hostelAllocationId?: string;
++
++  @ApiPropertyOptional({ maxLength: 2048 })
++  @IsOptional()
++  @IsString()
++  @MaxLength(2048)
++  after?: string;
++}
+--- /dev/null
++++ b/backend/src/search/dto/search-query.dto.ts
+@@ -0,0 +1,70 @@
++import { ApiPropertyOptional } from '@nestjs/swagger';
++import { Transform } from 'class-transformer';
++import {
++  IsIn,
++  IsInt,
++  IsOptional,
++  IsString,
++  Max,
++  MaxLength,
++  Min,
++} from 'class-validator';
++import { queryInt } from '../../common/dto/query-int.transform';
++
++/** SEC-049 / INV-SEC-008: validate shape before primitive coercion or search. */
++export class SearchQueryDto {
++  @ApiPropertyOptional({ maxLength: 500, default: '' })
++  @IsOptional()
++  @IsString()
++  @MaxLength(500)
++  q?: string;
++
++  @ApiPropertyOptional({
++    type: 'integer',
++    minimum: 1,
++    maximum: 100,
++    default: 10,
++  })
++  @IsOptional()
++  @Transform(({ value }) => queryInt(value))
++  @IsInt()
++  @Min(1)
++  @Max(100)
++  limit?: number;
++}
++
++export class StudentSearchQueryDto extends SearchQueryDto {
++  @ApiPropertyOptional({
++    type: 'integer',
++    minimum: 0,
++    maximum: 10000,
++    default: 0,
++  })
++  @IsOptional()
++  @Transform(({ value }) => queryInt(value))
++  @IsInt()
++  @Min(0)
++  @Max(10000)
++  offset?: number;
++
++  @ApiPropertyOptional({
++    enum: [
++      'active',
++      'enrolled',
++      'suspended',
++      'graduated',
++      'withdrawn',
++      'transferred',
++    ],
++  })
++  @IsOptional()
++  @IsIn([
++    'active',
++    'enrolled',
++    'suspended',
++    'graduated',
++    'withdrawn',
++    'transferred',
++  ])
++  status?: string;
++}
+--- /dev/null
++++ b/backend/src/search/search-input.http.spec.ts
+@@ -0,0 +1,103 @@
++import request from 'supertest';
++import { Test } from '@nestjs/testing';
++import type { INestApplication } from '@nestjs/common';
++import { SearchController } from './search.controller';
++import { SearchService } from './search.service';
++import { SupabaseGuard } from '../auth/supabase.guard';
++import { RolesGuard } from '../auth/roles.guard';
++import { AbuseBudgetGuard } from '../common/abuse-budget/abuse-budget.guard';
++import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
++import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
++
++const TENANT = '11111111-2222-4333-8444-555555555555';
++
++describe('SEC-049 search input over HTTP', () => {
++  let app: INestApplication;
++  const service = {
++    globalSearch: jest.fn().mockResolvedValue({ hits: [] }),
++    searchStudents: jest.fn().mockResolvedValue({ hits: [] }),
++  };
++  beforeAll(async () => {
++    const module = await Test.createTestingModule({
++      controllers: [SearchController],
++      providers: [{ provide: SearchService, useValue: service }],
++    })
++      .overrideGuard(SupabaseGuard)
++      .useValue({ canActivate: () => true })
++      .overrideGuard(RolesGuard)
++      .useValue({ canActivate: () => true })
++      .overrideGuard(AbuseBudgetGuard)
++      .useValue({ canActivate: () => true })
++      .compile();
++    app = module.createNestApplication();
++    app.use((req: { user?: object }, _res: unknown, next: () => void) => {
++      req.user = { sub: 'actor', tenant_id: TENANT };
++      next();
++    });
++    app.useGlobalPipes(new BrightPathValidationPipe());
++    app.useGlobalFilters(new HttpExceptionFilter());
++    await app.init();
++  });
++  afterAll(async () => app.close());
++  beforeEach(() => jest.clearAllMocks());
++
++  for (const route of ['/search', '/search/students']) {
++    for (const query of [
++      'limit=-5',
++      'limit=0',
++      'limit=101',
++      'limit=abc',
++      'limit=1.5',
++      'limit=',
++      'limit=1&limit=2',
++      'q=a&q=b',
++      'q[x]=1',
++      `q=${'x'.repeat(501)}`,
++    ]) {
++      it(`${route}?${query.slice(0, 40)} refuses malformed input before search`, async () => {
++        const res = await request(app.getHttpServer())
++          .get(`${route}?${query}`)
++          .expect(400);
++        expect(res.body.error.code).toMatch(/^(VALIDATION|SECURITY)\./);
++        expect(service.globalSearch).not.toHaveBeenCalled();
++        expect(service.searchStudents).not.toHaveBeenCalled();
++      });
++    }
++  }
++  for (const query of [
++    'offset=-1',
++    'offset=abc',
++    'offset=1.5',
++    'offset=1&offset=2',
++    'status=unknown',
++    'status[x]=active',
++  ]) {
++    it(`student search rejects ${query}`, async () => {
++      await request(app.getHttpServer())
++        .get(`/search/students?${query}`)
++        .expect(400);
++      expect(service.searchStudents).not.toHaveBeenCalled();
++    });
++  }
++  it('passes valid bounds and Unicode literally to the scoped service', async () => {
++    await request(app.getHttpServer())
++      .get('/search/students')
++      .query({ q: 'École مدرسة', limit: 100, offset: 0, status: 'active' })
++      .expect(200);
++    expect(service.searchStudents).toHaveBeenCalledWith(
++      TENANT,
++      { tenantWide: false, organizationIds: [] },
++      'École مدرسة',
++      { limit: 100, offset: 0, status: 'active' },
++    );
++  });
++  it('keeps the empty-query defaults', async () => {
++    await request(app.getHttpServer()).get('/search').expect(200);
++    expect(service.globalSearch).toHaveBeenCalledWith(
++      TENANT,
++      { tenantWide: false, organizationIds: [] },
++      '',
++      10,
++    );
++  });
++});
+--- /dev/null
++++ b/backend/src/finance/finance-read-input.http.spec.ts
+@@ -0,0 +1,170 @@
++import request from 'supertest';
++import { Test } from '@nestjs/testing';
++import type { CanActivate, INestApplication, Type } from '@nestjs/common';
++import { GUARDS_METADATA } from '@nestjs/common/constants';
++import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
++import { FinanceInvoicesController } from './finance-invoices.controller';
++import { FinancePaymentsController } from './finance-payments.controller';
++import { FinancePaymentsExtraController } from './finance-payments-extra.controller';
++import { FinanceStudentsController } from './finance-students.controller';
++import { FinanceDashboardController } from './finance-dashboard.controller';
++import { FinanceSubscriptionsController } from './finance-subscriptions.controller';
++import { FinanceReconciliationController } from './finance-reconciliation.controller';
++import { BillingController } from './billing.controller';
++import { BillingRateLimitController } from './billing-rate-limit.controller';
++import { OwnerBillingController } from '../owner/owner-billing.controller';
++import { OwnerController } from '../owner/owner.controller';
++import { OwnerAnalyticsController } from '../owner/owner-analytics.controller';
++import { PlatformController } from '../platform/platform.controller';
++import { PlanTemplatesController } from '../entitlements/plan-templates.controller';
++import { BoardingMessController } from '../boarding/boarding-mess.controller';
++import { AnalyticsController } from '../analytics/analytics.controller';
++
++const controllers = [
++  FinanceInvoicesController,
++  FinancePaymentsExtraController,
++  FinancePaymentsController,
++  FinanceStudentsController,
++  FinanceDashboardController,
++  FinanceSubscriptionsController,
++  FinanceReconciliationController,
++  BillingController,
++  BillingRateLimitController,
++  OwnerBillingController,
++  OwnerController,
++  OwnerAnalyticsController,
++  PlatformController,
++  PlanTemplatesController,
++  BoardingMessController,
++  AnalyticsController,
++];
++const cases: [string, string, string?][] = [
++  ['/finance/invoices/recent', 'limit'],
++  ['/finance/payments/recent', 'limit'],
++  ['/finance/students/search', 'limit'],
++  ['/finance/students/search', 'q'],
++  ['/finance/payment-plans', 'studentId'],
++  ['/finance/payments/by-invoices', 'invoiceIds'],
++  [
++    '/finance/payments/check-duplicate',
++    'transactionId',
++    'transactionId=reference',
++  ],
++  [
++    '/finance/payments/check-duplicate',
++    'paymentMethod',
++    'transactionId=reference',
++  ],
++  ['/finance/subscription-invoices/recent', 'limit'],
++  ['/finance/subscription-invoices/upcoming', 'days'],
++  ['/finance/reconciliation/history', 'limit'],
++  ['/billing/usage/current', 'featureKey', 'featureKey=feature'],
++  ['/billing/usage/stats', 'operation'],
++  ['/owner/plan-instances', 'limit'],
++  ['/owner/plan-instances', 'status'],
++  ['/owner/network/metrics', 'start'],
++  ['/owner/analytics/aggregated-report', 'start'],
++  ['/owner/analytics/school-comparison', 'end'],
++  ['/platform/revenue', 'startDate'],
++  ['/plan-templates', 'limit'],
++  ['/plan-templates', 'cursor'],
++  ['/boarding/mess-bills', 'limit'],
++  ['/boarding/mess-bills', 'status'],
++  ['/boarding/mess-bills', 'after'],
++  ['/boarding/mess-bills', 'hostelAllocationId'],
++  ['/analytics/finance/trends', 'months'],
++];
++
++describe('SEC-049 money-query sweep through actual controller bindings', () => {
++  let app: INestApplication;
++  const read = jest.fn().mockResolvedValue({ ok: true });
++  beforeAll(async () => {
++    const service = new Proxy(
++      {},
++      {
++        get: (_target, key) =>
++          key === 'then'
++            ? undefined
++            : key === 'tenants'
++              ? { findUnique: read }
++              : read,
++      },
++    );
++    const builder = Test.createTestingModule({ controllers }).useMocker(
++      () => service,
++    );
++    for (const controller of controllers) {
++      const targets = [
++        controller,
++        ...Object.getOwnPropertyNames(controller.prototype)
++          .filter((key) => key !== 'constructor')
++          .map((key) => controller.prototype[key]),
++      ];
++      for (const target of targets) {
++        const guards: Type<CanActivate>[] =
++          Reflect.getMetadata(GUARDS_METADATA, target) ?? [];
++        for (const guard of guards)
++          builder.overrideGuard(guard).useValue({ canActivate: () => true });
++      }
++    }
++    const module = await builder.compile();
++    app = module.createNestApplication();
++    app.use(
++      (
++        req: {
++          user?: object;
++          organizationScope?: object;
++          authorizedRoles?: string[];
++          authorizedRoleRows?: object[];
++        },
++        _res: unknown,
++        next: () => void,
++      ) => {
++        req.user = {
++          sub: '11111111-2222-4333-8444-555555555555',
++          userId: '11111111-2222-4333-8444-555555555555',
++          tenant_id: '11111111-2222-4333-8444-555555555555',
++        };
++        req.organizationScope = { tenantWide: true, organizationIds: [] };
++        req.authorizedRoles = ['admin'];
++        req.authorizedRoleRows = [{ role: 'admin', organization_id: null }];
++        next();
++      },
++    );
++    app.useGlobalPipes(new BrightPathValidationPipe());
++    await app.init();
++  });
++  afterAll(async () => app?.close());
++  beforeEach(() => read.mockClear());
++
++  for (const [path, field, base = ''] of cases) {
++    for (const shape of [`${field}=a&${field}=b`, `${field}[x]=1`]) {
++      it(`${path} rejects ${shape} before a service read`, async () => {
++        await request(app.getHttpServer())
++          .get(`${path}?${base}&${shape}`)
++          .expect(400);
++        expect(read).not.toHaveBeenCalled();
++      });
++    }
++    if (['limit', 'days', 'months'].includes(field)) {
++      for (const value of ['-1', '0', '100000', '1.5', 'abc']) {
++        it(`${path} rejects ${field}=${value}`, async () => {
++          await request(app.getHttpServer())
++            .get(`${path}?${field}=${value}`)
++            .expect(400);
++          expect(read).not.toHaveBeenCalled();
++        });
++      }
++    }
++    it(`${path} preserves its valid default read`, async () => {
++      const result = await request(app.getHttpServer())
++        .get(`${path}?${base}`)
++        .expect(200);
++      expect(read).toHaveBeenCalledTimes(
++        path === '/billing/usage/current' ? 3 : 1,
++      );
++      if (path === '/billing/usage/current')
++        expect(result.body).toEqual({ current_value: 0 });
++    });
++  }
++});
+--- a/backend/src/production-exposure.http.spec.ts
++++ b/backend/src/production-exposure.http.spec.ts
+@@ -98,8 +98,13 @@
+       { url: 'http://localhost:3000', description: 'Local development' },
+     ]);
+   });
+-  it('keeps minimal liveness public without invoking component probes', async () => {
++  it('anonymous detailed health requires authentication while liveness remains public', async () => {
+     const server = await boot();
++    const detailed = await request(server.getHttpServer())
++      .get('/api/v1/health/detailed')
++      .expect(401);
++    expect(detailed.body.error.code).toBe('AUTH.SESSION.REQUIRED');
++    expect(database).not.toHaveBeenCalled();
+     const health = await request(server.getHttpServer())
+       .get('/api/v1/health')
+       .expect(200);
+--- a/scripts/ci-local-gates.sh
++++ b/scripts/ci-local-gates.sh
+@@ -1999,7 +1999,7 @@
+ [ $? -ne 0 ] && fail=1
+ node scripts/check-route-input-census.mjs --selftest && node scripts/check-route-input-census.mjs
+ [ $? -ne 0 ] && fail=1
+-(cd backend && npx jest --runTestsByPath src/students/student-id-input.http.spec.ts src/settings/admission-number.http.spec.ts src/production-exposure.http.spec.ts src/common/validation/route-id.pipe.spec.ts src/common/validation/route-id-bindings.http.spec.ts --maxWorkers=2)
++(cd backend && npx jest --runTestsByPath src/search/search-input.http.spec.ts src/finance/finance-read-input.http.spec.ts src/students/student-id-input.http.spec.ts src/settings/admission-number.http.spec.ts src/production-exposure.http.spec.ts src/common/validation/route-id.pipe.spec.ts src/common/validation/route-id-bindings.http.spec.ts --maxWorkers=2)
+ [ $? -ne 0 ] && fail=1
+
+ hr; echo "[55] Database schema and privilege changes execute only as migrations."

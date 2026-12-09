@@ -6,6 +6,7 @@ import {
   Req,
   UseGuards,
   UseInterceptors,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -62,7 +63,10 @@ export class PayrollRunsReadController {
     status: 404,
     description: 'Not found or not visible to caller',
   })
-  get(@Req() req: RoleScopedRequest, @Param('runId') runId: string) {
+  get(
+    @Req() req: RoleScopedRequest,
+    @Param('runId', ParseUUIDPipe) runId: string,
+  ) {
     return this.reads.get(actorFromRequest(req), runId);
   }
 }

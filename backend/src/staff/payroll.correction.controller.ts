@@ -6,6 +6,7 @@ import {
   Req,
   UseGuards,
   UseInterceptors,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -58,7 +59,7 @@ export class PayrollCorrectionController {
   })
   correct(
     @Req() req: RoleScopedRequest,
-    @Param('runId') runId: string,
+    @Param('runId', ParseUUIDPipe) runId: string,
     @Body() dto: PayrollCorrectionDto,
   ) {
     return this.corrections.recordCorrection(actorFromRequest(req), runId, dto);
@@ -88,8 +89,8 @@ export class PayrollCorrectionController {
   })
   approveCorrection(
     @Req() req: RoleScopedRequest,
-    @Param('runId') runId: string,
-    @Param('correctionId') correctionId: string,
+    @Param('runId', ParseUUIDPipe) runId: string,
+    @Param('correctionId', ParseUUIDPipe) correctionId: string,
   ) {
     return this.corrections.approveCorrection(
       actorFromRequest(req),

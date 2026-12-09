@@ -20,6 +20,7 @@ import {
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { FinancialService } from './financial.service';
+import { OpaqueRouteIdPipe } from '../common/validation/route-id.pipe';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
@@ -135,7 +136,7 @@ export class FinancialController {
   @Roles('admin', 'bursar', 'parent')
   checkMpesaStatus(
     @Request() req: RoleScopedRequest,
-    @Param('checkoutRequestId') checkoutRequestId: string,
+    @Param('checkoutRequestId', OpaqueRouteIdPipe) checkoutRequestId: string,
   ) {
     // R55-02: clamp parent/student to OWN children (same as receipt sibling).
     return this.financialService.checkMpesaStatus(

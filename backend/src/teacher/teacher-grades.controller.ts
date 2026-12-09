@@ -5,6 +5,7 @@ import {
   Query,
   Param,
   Request,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -98,8 +99,8 @@ export class TeacherGradesController {
   @ApiResponse({ status: 404, description: 'Class or subject not found' })
   async getClassGrades(
     @Request() req: RoleScopedRequest,
-    @Param('classId') classId: string,
-    @Param('subjectId') subjectId: string,
+    @Param('classId', ParseUUIDPipe) classId: string,
+    @Param('subjectId', ParseUUIDPipe) subjectId: string,
     @Query('termId') termId?: string,
   ) {
     // SECURITY (object-level auth): the service asserts a plain teacher is

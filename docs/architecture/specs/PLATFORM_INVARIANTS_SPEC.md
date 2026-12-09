@@ -7969,7 +7969,7 @@ deterministic malformed-DER coverage in
 **Applies to:** backend
 
 **Normative:** Every Nest handler parameter carrying
-client-controlled body or query input MUST retain a runtime metatype that the
+client-controlled body, query or path-identifier input MUST retain a runtime metatype that the
 global `ValidationPipe` validates, or carry an explicit validating pipe. A
 TypeScript annotation alone MUST NOT claim a constraint that runtime accepts
 without checking. The global pipe MUST remain configured to transform,
@@ -8000,6 +8000,41 @@ serves INV-CONTRACT-038 for the `GET /app/version-check` query binding; the
 rules that gate cannot see are stated in that clause. The batch-withdraw
 `reason` shares the single withdraw's validated contract (non-empty, at most 500
 characters) and is pinned by `backend/src/enrollments/enrollment-batch-withdraw-dto.spec.ts`.
+
+Path identifiers MUST use a UUID pipe, a validated parameter DTO, or a documented
+bounded non-UUID format. Guards that read a path resource before Nest parameter
+pipes MUST validate its format before that read. Gate `[54]` additionally runs
+`scripts/check-route-input-census.mjs` with zero unvalidated identifier debt and
+its hostile/preservation self-tests. `student-id-input.http.spec.ts` proves
+refusal before guard-side SQL. `route-id.pipe.spec.ts` preserves bounded opaque
+references and two-letter uppercase country keys without silently rewriting
+them. The search/money query changes rejected by INV-CONTRACT-032 are deferred
+under the CTO split recorded in
+`docs/evidence/round1-lows-contract-tightening-20261208.md`; they are not claimed
+as implemented by this change.
+
+### INV-SEC-142 — Diagnostic discovery MUST respect the runtime and authenticated audience
+
+**Applies to:** backend
+
+**Normative:** Production, staging, hosted and unrecognised runtimes MUST NOT
+mount Swagger UI, its assets, or HTTP OpenAPI JSON/YAML. Offline OpenAPI export
+is a file-writing ceremony, never permission to mount HTTP documentation.
+Explicit local development/test may serve documentation without advertising a
+production server. Minimal liveness stays public and tenant-data-free.
+
+**Falsified by:** an anonymous production request retrieving documentation or a
+contract, or export mode registering those routes. Refusing plain liveness also
+falsifies the preservation contract.
+
+**Why:** SEC-051 observed anonymous staging discovery and detailed component
+status. INV-SEC-057 already requires explicit development/test opt-in; the
+export path needs independent preservation proof. Detailed-health authentication
+is deferred under INV-CONTRACT-032 and the CTO split, with its exact gate key
+and applyable patch recorded in the contract-tightening evidence document.
+
+**Enforced by:** gate `[54]`,
+`backend/src/production-exposure.http.spec.ts`.
 
 ### INV-SEC-009 — A security diagnostic MUST measure the control it names
 

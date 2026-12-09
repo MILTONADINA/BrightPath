@@ -28,7 +28,7 @@ export class PlatformService {
   getPlatformStats() {
     return this.stats.getPlatformStats();
   }
-  getPlatformRevenue(startDate: string, endDate: string) {
+  getPlatformRevenue(startDate?: string, endDate?: string) {
     return this.stats.getPlatformRevenue(startDate, endDate);
   }
   getPlatformMetrics() {

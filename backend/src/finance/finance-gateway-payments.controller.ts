@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
 import { FinanceGatewayPaymentsService } from './finance-gateway-payments.service';
+import { OpaqueRouteIdPipe } from '../common/validation/route-id.pipe';
 import { FinanceGatewayStripeService } from './finance-gateway-stripe.service';
 import { FinanceMomoService } from './finance-momo.service';
 import { BankTransferService } from './bank-transfer.service';
@@ -61,7 +62,7 @@ export class FinanceGatewayPaymentsController {
   @ApiParam({ name: 'checkoutRequestId' })
   mpesaStatus(
     @Req() req: RoleScopedRequest,
-    @Param('checkoutRequestId') checkoutRequestId: string,
+    @Param('checkoutRequestId', OpaqueRouteIdPipe) checkoutRequestId: string,
   ) {
     return this.pay.mpesaStatus(
       this.sub(req),

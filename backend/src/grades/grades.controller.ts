@@ -51,7 +51,7 @@ export class GradesController {
   @Roles(...GRADE_WRITE_ROLES)
   @ApiStudentGradesDetailed()
   getStudentDetailed(
-    @Param('studentId') studentId: string,
+    @Param('studentId', ParseUUIDPipe) studentId: string,
     @Query() query: StudentGradesDetailedQueryDto,
     @Req() req: RoleScopedRequest,
   ) {

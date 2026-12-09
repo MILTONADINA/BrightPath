@@ -6,6 +6,7 @@ import {
   Post,
   Req,
   UseGuards,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -41,7 +42,7 @@ export class ResultMappingController {
   })
   @ApiCreatedResponse({ type: ResultMappingRowResponseDto })
   mapResult(
-    @Param('gradeId') gradeId: string,
+    @Param('gradeId', ParseUUIDPipe) gradeId: string,
     @Body() dto: ResultMappingDto,
     @Req() req: RoleScopedRequest,
   ): Promise<ResultMappingRowResponseDto> {
@@ -60,7 +61,7 @@ export class ResultMappingController {
   })
   @ApiOkResponse({ type: [ResultMappingRowResponseDto] })
   listMappings(
-    @Param('gradeId') gradeId: string,
+    @Param('gradeId', ParseUUIDPipe) gradeId: string,
     @Req() req: RoleScopedRequest,
   ): Promise<ResultMappingRowResponseDto[]> {
     return this.mappings.listMappings(

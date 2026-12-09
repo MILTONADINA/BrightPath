@@ -5,6 +5,7 @@ import {
   UseGuards,
   Req,
   ForbiddenException,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -89,7 +90,7 @@ export class GradesTeacherStatsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden' })
   async getAssessmentStats(
-    @Param('teacherId') teacherId: string,
+    @Param('teacherId', ParseUUIDPipe) teacherId: string,
     @Req() req: RoleScopedRequest,
   ) {
     const tenantId = requireTenantId(req.tenantId ?? req.user.tenant_id);
@@ -105,7 +106,7 @@ export class GradesTeacherStatsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden' })
   async getClassPerformance(
-    @Param('teacherId') teacherId: string,
+    @Param('teacherId', ParseUUIDPipe) teacherId: string,
     @Req() req: RoleScopedRequest,
   ) {
     const tenantId = requireTenantId(req.tenantId ?? req.user.tenant_id);

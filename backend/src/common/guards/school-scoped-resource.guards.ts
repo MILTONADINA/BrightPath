@@ -115,6 +115,9 @@ abstract class SchoolScopedResourceGuard implements CanActivate {
         .find((value): value is string => typeof value === 'string') ??
       this.queryId(req);
     if (!id) return true;
+    // Guards run before parameter pipes: never send malformed path IDs to SQL.
+    if (!UUID.test(id))
+      throw new BadRequestException('Resource id must be a UUID');
     const tenantId = req.user?.tenant_id;
     if (!tenantId || !(await this.exists(id, tenantId, req))) {
       this.logger.warn(

@@ -203,6 +203,21 @@ must never be silently rewritten before verification; validate or reject them.
 Logs, error details and exports apply their own sink-specific encoding and
 redaction.
 
+Path identifiers follow the same boundary rule (INV-SEC-008): UUIDs or an
+explicit, bounded non-UUID format, validated before any guard-side resource
+read. The scalar-query migration is inventoried in
+`docs/security/ROUND1_INPUT_HYGIENE_20261208.md` and is not claimed complete.
+Search and money query tightening is deferred under INV-CONTRACT-032 and the
+CTO split in `docs/evidence/round1-lows-contract-tightening-20261208.md`.
+
+Diagnostic discovery follows INV-SEC-142 and INV-SEC-057: Swagger and HTTP
+OpenAPI are local development/test facilities, absent in production, staging,
+hosted and unrecognised runtimes. Offline file export never enables HTTP docs.
+Minimal liveness is public. Detailed-health authentication is deferred with its
+exact compatibility finding and patch in the same contract-tightening record;
+this change does not claim that exposure closed. This does not authorize any
+release profile or production activation.
+
 ### 1.5 Idempotency Keys
 
 Applicable state-changing operations use a stable client-generated

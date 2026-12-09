@@ -8,6 +8,7 @@ import {
   Query,
   UseGuards,
   Req,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -88,7 +89,10 @@ export class PlatformController {
   @ApiExcludeEndpoint()
   @ApiOperation(PlatformSwagger.TEST_WEBHOOK_OPERATION)
   @Roles(UserRole.PLATFORM_ADMIN)
-  async testWebhook(@Param('id') id: string, @Req() req: Request) {
+  async testWebhook(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: Request,
+  ) {
     const tenantId = req.user?.tenant_id ?? null;
     return this.webhookTest.testWebhook(tenantId, id);
   }

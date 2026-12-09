@@ -7,6 +7,7 @@ import {
   Req,
   UseGuards,
   UseInterceptors,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -71,7 +72,10 @@ export class PayrollController {
     type: StaffPayrollCalculateResponseDto,
     description: 'Calculation result with non-effects',
   })
-  calculate(@Req() req: RoleScopedRequest, @Param('runId') runId: string) {
+  calculate(
+    @Req() req: RoleScopedRequest,
+    @Param('runId', ParseUUIDPipe) runId: string,
+  ) {
     return this.runs.calculate(actorFromRequest(req), runId);
   }
 
@@ -80,7 +84,7 @@ export class PayrollController {
   @Api.ApiPayrollSourceChangeCreated()
   sourceChange(
     @Req() req: RoleScopedRequest,
-    @Param('runId') runId: string,
+    @Param('runId', ParseUUIDPipe) runId: string,
     @Body() dto: PayrollSourceChangeDto,
   ): Promise<Res.StaffPayrollSourceChangeResponseDto> {
     return this.runs.sourceChange(actorFromRequest(req), runId, dto);
@@ -93,7 +97,7 @@ export class PayrollController {
   @Api.ApiPayrollApprovalCreated()
   approve(
     @Req() req: RoleScopedRequest,
-    @Param('runId') runId: string,
+    @Param('runId', ParseUUIDPipe) runId: string,
   ): Promise<Res.StaffPayrollApprovalResponseDto> {
     return this.approvals.approve(actorFromRequest(req), runId);
   }
@@ -105,7 +109,7 @@ export class PayrollController {
   @Api.ApiPayrollInstructionsCreated()
   createInstructions(
     @Req() req: RoleScopedRequest,
-    @Param('runId') runId: string,
+    @Param('runId', ParseUUIDPipe) runId: string,
     @Body() dto: PayrollInitiationDto,
   ): Promise<Res.StaffPayrollInstructionsCreatedResponseDto> {
     return this.payments.createInstructions(actorFromRequest(req), runId, dto);
@@ -116,7 +120,7 @@ export class PayrollController {
   @Api.ApiPayrollAcceptanceCreated()
   acceptBatch(
     @Req() req: RoleScopedRequest,
-    @Param('runId') runId: string,
+    @Param('runId', ParseUUIDPipe) runId: string,
     @Body() dto: PayrollAcceptanceDto,
   ): Promise<Res.StaffPayrollPaymentSummaryResponseDto> {
     return this.payments.acceptBatch(actorFromRequest(req), runId, dto);
@@ -131,7 +135,7 @@ export class PayrollController {
   @Api.ApiPayrollPaymentSummaryOk()
   paymentSummary(
     @Req() req: RoleScopedRequest,
-    @Param('runId') runId: string,
+    @Param('runId', ParseUUIDPipe) runId: string,
   ): Promise<Res.StaffPayrollPaymentSummaryResponseDto> {
     return this.payments.summary(actorFromRequest(req), runId);
   }

@@ -1,4 +1,11 @@
-import { Controller, Get, UseGuards, Param, Request } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  UseGuards,
+  Param,
+  Request,
+  ParseUUIDPipe,
+} from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -67,7 +74,7 @@ export class TeacherClassesController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getClassEnrollments(
     @Request() req: RoleScopedRequest,
-    @Param('classId') classId: string,
+    @Param('classId', ParseUUIDPipe) classId: string,
   ) {
     // SECURITY: service gates non-admin teachers to their OWN classes (IDOR).
     return this.teacherService.getClassEnrollments(
@@ -89,7 +96,7 @@ export class TeacherClassesController {
   @ApiResponse({ status: 404, description: 'Class not found' })
   async getClassRoster(
     @Request() req: RoleScopedRequest,
-    @Param('classId') classId: string,
+    @Param('classId', ParseUUIDPipe) classId: string,
   ) {
     // SECURITY: service gates non-admin teachers to their OWN classes (IDOR).
     return this.teacherService.getClassRoster(
@@ -107,7 +114,7 @@ export class TeacherClassesController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getClassStudentCount(
     @Request() req: RoleScopedRequest,
-    @Param('classId') classId: string,
+    @Param('classId', ParseUUIDPipe) classId: string,
   ) {
     // SECURITY: service gates non-admin teachers to their OWN classes (IDOR).
     const count = await this.teacherService.getClassStudentCount(
@@ -129,7 +136,7 @@ export class TeacherClassesController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getClassParents(
     @Request() req: RoleScopedRequest,
-    @Param('classId') classId: string,
+    @Param('classId', ParseUUIDPipe) classId: string,
   ) {
     const tenantId = requireTenantId(req.tenantId);
     // SECURITY: service gates non-admin teachers to their OWN classes (IDOR).

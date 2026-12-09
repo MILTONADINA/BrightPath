@@ -8,6 +8,7 @@ import {
   Req,
   UseGuards,
   UseInterceptors,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -65,7 +66,7 @@ export class PayrollDocumentsController {
   @ApiResponse({ status: 409, description: 'No current approval' })
   issue(
     @Req() req: RoleScopedRequest,
-    @Param('runId') runId: string,
+    @Param('runId', ParseUUIDPipe) runId: string,
     @Body() dto: PayrollPayslipIssueDto,
   ) {
     return this.payslips.issue(actorFromRequest(req), runId, dto);
@@ -99,7 +100,10 @@ export class PayrollDocumentsController {
     status: 404,
     description: 'Not found or not visible to caller',
   })
-  read(@Req() req: RoleScopedRequest, @Param('payslipId') payslipId: string) {
+  read(
+    @Req() req: RoleScopedRequest,
+    @Param('payslipId', ParseUUIDPipe) payslipId: string,
+  ) {
     return this.payslips.read(actorFromRequest(req), payslipId);
   }
 }

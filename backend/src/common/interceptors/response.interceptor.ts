@@ -141,10 +141,6 @@ export class ResponseInterceptor<T> implements NestInterceptor<
           return data as unknown as ApiResponse<T>;
         }
 
-        // Determine if this is a list response (has pagination metadata)
-        const isListResponse =
-          Array.isArray(data) || (data && 'items' in (data as object));
-
         // Build standard response
         const apiResponse: ApiResponse<T> = {
           success: true,
@@ -162,7 +158,7 @@ export class ResponseInterceptor<T> implements NestInterceptor<
         // `count` states only what is provably true: how many items are in
         // this response. A handler that actually counted the set supplies its
         // own `{ data, meta }` object, which takes the branch above untouched.
-        if (isListResponse && Array.isArray(data)) {
+        if (Array.isArray(data)) {
           apiResponse.meta = {
             ...apiResponse.meta,
             count: data.length,

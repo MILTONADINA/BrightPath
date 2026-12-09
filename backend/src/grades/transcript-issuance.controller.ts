@@ -1,4 +1,12 @@
-import { Body, Controller, Param, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Param,
+  Post,
+  Req,
+  UseGuards,
+  ParseUUIDPipe,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
@@ -42,7 +50,7 @@ export class TranscriptIssuanceController {
       'Issued (a same-intent replay answers the same body); the signed bytes are downloaded by capability, never returned here',
   })
   issue(
-    @Param('id') requestId: string,
+    @Param('id', ParseUUIDPipe) requestId: string,
     @Body() dto: IssueTranscriptDto,
     @Req() req: RoleScopedRequest,
   ) {

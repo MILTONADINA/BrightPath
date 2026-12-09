@@ -1997,6 +1997,10 @@ echo "     helpers specs run under npm test; the integration spec runs only in"
 echo "     .github/workflows/backend-deploy.yml, not in this script."
 node scripts/check-endpoint-dto-binding.mjs --selftest && node scripts/check-endpoint-dto-binding.mjs
 [ $? -ne 0 ] && fail=1
+node scripts/check-route-input-census.mjs --selftest && node scripts/check-route-input-census.mjs
+[ $? -ne 0 ] && fail=1
+(cd backend && npx jest --runTestsByPath src/students/student-id-input.http.spec.ts src/settings/admission-number.http.spec.ts src/production-exposure.http.spec.ts src/common/validation/route-id.pipe.spec.ts src/common/validation/route-id-bindings.http.spec.ts --maxWorkers=2)
+[ $? -ne 0 ] && fail=1
 
 hr; echo "[55] Database schema and privilege changes execute only as migrations."
 echo "     INV-CONTRACT-013: repository utilities cannot transmit arbitrary SQL"

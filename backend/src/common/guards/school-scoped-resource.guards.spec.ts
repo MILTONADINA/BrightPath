@@ -54,25 +54,45 @@ const LIVE_TIMETABLE = {
 // A timetable of a closed year: it must grant a teacher nothing.
 const STALE_TIMETABLE = { ...LIVE_TIMETABLE, academic_years: PAST_YEAR };
 const timetableEntries: Record<string, Row[]> = {
-  'sec-timetabled': [
+  'ca490000-0000-4000-8000-000000000012': [
     { tenant_id: A, teacher_id: 'staff-1', timetables: LIVE_TIMETABLE },
   ],
-  'sec-stale-timetable': [
+  'ca490000-0000-4000-8000-000000000011': [
     { tenant_id: A, teacher_id: 'staff-1', timetables: STALE_TIMETABLE },
   ],
 };
 // [student, section, class teacher of the section, enrolled in the current year]
 const TEACHING: [string, string, string, boolean][] = [
-  ['stu-taught', 'sec-own', 'staff-1', true],
-  ['stu-timetable', 'sec-timetabled', 'staff-other', true],
-  ['stu-untaught', 'sec-other', 'staff-other', true],
-  ['stu-lastyear', 'sec-own', 'staff-1', false],
-  [Q_TAUGHT, 'sec-own', 'staff-1', true],
-  [Q_UNTAUGHT, 'sec-other', 'staff-other', true],
+  [
+    'ca490000-0000-4000-8000-000000000019',
+    'ca490000-0000-4000-8000-00000000000d',
+    'staff-1',
+    true,
+  ],
+  [
+    'ca490000-0000-4000-8000-00000000001a',
+    'ca490000-0000-4000-8000-000000000012',
+    'staff-other',
+    true,
+  ],
+  [
+    'ca490000-0000-4000-8000-00000000001b',
+    'ca490000-0000-4000-8000-00000000000c',
+    'staff-other',
+    true,
+  ],
+  [
+    'ca490000-0000-4000-8000-000000000015',
+    'ca490000-0000-4000-8000-00000000000d',
+    'staff-1',
+    false,
+  ],
+  [Q_TAUGHT, 'ca490000-0000-4000-8000-00000000000d', 'staff-1', true],
+  [Q_UNTAUGHT, 'ca490000-0000-4000-8000-00000000000c', 'staff-other', true],
   // Two live sections in the current year: an elective that is not the
   // teacher's and a core section that is.
-  [Q_TWO_SECTIONS, 'sec-other', 'staff-other', true],
-  [Q_TWO_SECTIONS, 'sec-own', 'staff-1', true],
+  [Q_TWO_SECTIONS, 'ca490000-0000-4000-8000-00000000000c', 'staff-other', true],
+  [Q_TWO_SECTIONS, 'ca490000-0000-4000-8000-00000000000d', 'staff-1', true],
 ];
 /** The `student_enrollments` relation of a student, as the teaching predicate reads it. */
 const enrolmentsOf = (student: string): Row[] =>
@@ -95,14 +115,46 @@ const enrolmentsOf = (student: string): Row[] =>
 const prisma = asPrisma({
   students: table(
     [
-      { id: 'stu-s1', tenant_id: A, organization_id: S1 },
-      { id: 'stu-s2', tenant_id: A, organization_id: S2 },
-      { id: 'stu-b', tenant_id: B, organization_id: 'school-b' },
-      { id: 'stu-taught', tenant_id: A, organization_id: S1 },
-      { id: 'stu-timetable', tenant_id: A, organization_id: S1 },
-      { id: 'stu-untaught', tenant_id: A, organization_id: S1 },
-      { id: 'stu-lastyear', tenant_id: A, organization_id: S1 },
-      { id: 'stu-noenrol', tenant_id: A, organization_id: S1 },
+      {
+        id: 'ca490000-0000-4000-8000-000000000017',
+        tenant_id: A,
+        organization_id: S1,
+      },
+      {
+        id: 'ca490000-0000-4000-8000-000000000018',
+        tenant_id: A,
+        organization_id: S2,
+      },
+      {
+        id: 'ca490000-0000-4000-8000-000000000013',
+        tenant_id: B,
+        organization_id: 'school-b',
+      },
+      {
+        id: 'ca490000-0000-4000-8000-000000000019',
+        tenant_id: A,
+        organization_id: S1,
+      },
+      {
+        id: 'ca490000-0000-4000-8000-00000000001a',
+        tenant_id: A,
+        organization_id: S1,
+      },
+      {
+        id: 'ca490000-0000-4000-8000-00000000001b',
+        tenant_id: A,
+        organization_id: S1,
+      },
+      {
+        id: 'ca490000-0000-4000-8000-000000000015',
+        tenant_id: A,
+        organization_id: S1,
+      },
+      {
+        id: 'ca490000-0000-4000-8000-000000000016',
+        tenant_id: A,
+        organization_id: S1,
+      },
       { id: Q_OWN, tenant_id: A, organization_id: S1 },
       { id: Q_SIBLING, tenant_id: A, organization_id: S2 },
       { id: Q_FOREIGN, tenant_id: B, organization_id: 'school-b' },
@@ -138,25 +190,25 @@ const prisma = asPrisma({
   ),
   class_sections: table([
     {
-      id: 'sec-s1',
+      id: 'ca490000-0000-4000-8000-00000000000f',
       tenant_id: A,
       classes: { tenant_id: A, organization_id: S1 },
     },
     {
-      id: 'sec-s2',
+      id: 'ca490000-0000-4000-8000-000000000010',
       tenant_id: A,
       classes: { tenant_id: A, organization_id: S2 },
     },
     // A section attached to no class: it belongs to no school.
-    { id: 'sec-classless', tenant_id: A, classes: null },
+    { id: 'ca490000-0000-4000-8000-00000000000a', tenant_id: A, classes: null },
     {
-      id: 'sec-b',
+      id: 'ca490000-0000-4000-8000-000000000009',
       tenant_id: B,
       classes: { tenant_id: B, organization_id: 'school-b' },
     },
     // Roster-read relationship fixtures (finding 9).
     {
-      id: 'sec-own',
+      id: 'ca490000-0000-4000-8000-00000000000d',
       tenant_id: A,
       class_teacher_id: 'staff-1',
       classes: { tenant_id: A, organization_id: S1 },
@@ -164,7 +216,7 @@ const prisma = asPrisma({
     },
     // Permanent class_teacher_id on a section of a closed year.
     {
-      id: 'sec-past-year',
+      id: 'ca490000-0000-4000-8000-00000000000e',
       tenant_id: A,
       class_teacher_id: 'staff-1',
       classes: { tenant_id: A, organization_id: S1 },
@@ -172,28 +224,28 @@ const prisma = asPrisma({
     },
     // Section that belongs to no academic year at all.
     {
-      id: 'sec-no-year',
+      id: 'ca490000-0000-4000-8000-00000000000b',
       tenant_id: A,
       class_teacher_id: 'staff-1',
       classes: { tenant_id: A, organization_id: S1 },
       academic_years: null,
     },
     {
-      id: 'sec-stale-timetable',
+      id: 'ca490000-0000-4000-8000-000000000011',
       tenant_id: A,
       class_teacher_id: 'staff-other',
       classes: { tenant_id: A, organization_id: S1 },
       academic_years: CURRENT_YEAR,
     },
     {
-      id: 'sec-timetabled',
+      id: 'ca490000-0000-4000-8000-000000000012',
       tenant_id: A,
       class_teacher_id: 'staff-other',
       classes: { tenant_id: A, organization_id: S1 },
       academic_years: CURRENT_YEAR,
     },
     {
-      id: 'sec-other',
+      id: 'ca490000-0000-4000-8000-00000000000c',
       tenant_id: A,
       class_teacher_id: 'staff-other',
       classes: { tenant_id: A, organization_id: S1 },
@@ -202,46 +254,46 @@ const prisma = asPrisma({
   ]),
   student_enrollments: table([
     {
-      id: 'enr-s1',
+      id: 'ca490000-0000-4000-8000-000000000004',
       tenant_id: A,
       students: { tenant_id: A, organization_id: S1 },
     },
     {
-      id: 'enr-s2',
+      id: 'ca490000-0000-4000-8000-000000000005',
       tenant_id: A,
       students: { tenant_id: A, organization_id: S2 },
     },
     // Soft-deleted enrolment of a live student in the caller's own school.
     {
-      id: 'enr-softdeleted',
+      id: 'ca490000-0000-4000-8000-000000000006',
       tenant_id: A,
       deleted_at: new Date('2026-01-01'),
       students: { tenant_id: A, organization_id: S1 },
     },
     // Legacy row whose own tenant disagrees with its student's tenant.
     {
-      id: 'enr-mismatch',
+      id: 'ca490000-0000-4000-8000-000000000003',
       tenant_id: B,
       students: { tenant_id: A, organization_id: S1 },
     },
     {
-      id: 'enr-b',
+      id: 'ca490000-0000-4000-8000-000000000001',
       tenant_id: B,
       students: { tenant_id: B, organization_id: 'school-b' },
     },
     // Enrolment of a soft-deleted student of the caller's own school.
     {
-      id: 'enr-deleted',
+      id: 'ca490000-0000-4000-8000-000000000002',
       tenant_id: A,
       students: {
-        id: 'stu-gone',
+        id: 'ca490000-0000-4000-8000-000000000014',
         tenant_id: A,
         organization_id: S1,
         deleted_at: new Date('2026-01-01'),
       },
     },
-    ...TEACHING.map(([student, section, classTeacher, current]) => ({
-      id: `enr-${String(student)}`,
+    ...TEACHING.map(([student, section, classTeacher, current], index) => ({
+      id: `ea490000-0000-4000-8000-${(index + 1).toString(16).padStart(12, '0')}`,
       tenant_id: A,
       student_id: student,
       class_section_id: section,
@@ -288,25 +340,25 @@ describe('school scoped resource guards (INV-TENANCY-013)', () => {
       name: 'StudentSchoolScopeGuard',
       guard: new StudentSchoolScopeGuard(prisma),
       param: 'id',
-      own: 'stu-s1',
-      sibling: 'stu-s2',
-      foreign: 'stu-b',
+      own: 'ca490000-0000-4000-8000-000000000017',
+      sibling: 'ca490000-0000-4000-8000-000000000018',
+      foreign: 'ca490000-0000-4000-8000-000000000013',
     },
     {
       name: 'ClassSectionSchoolScopeGuard',
       guard: new ClassSectionSchoolScopeGuard(prisma),
       param: 'classSectionId',
-      own: 'sec-s1',
-      sibling: 'sec-s2',
-      foreign: 'sec-b',
+      own: 'ca490000-0000-4000-8000-00000000000f',
+      sibling: 'ca490000-0000-4000-8000-000000000010',
+      foreign: 'ca490000-0000-4000-8000-000000000009',
     },
     {
       name: 'EnrollmentSchoolScopeGuard',
       guard: new EnrollmentSchoolScopeGuard(prisma),
       param: 'id',
-      own: 'enr-s1',
-      sibling: 'enr-s2',
-      foreign: 'enr-b',
+      own: 'ca490000-0000-4000-8000-000000000004',
+      sibling: 'ca490000-0000-4000-8000-000000000005',
+      foreign: 'ca490000-0000-4000-8000-000000000001',
     },
   ];
 
@@ -370,7 +422,11 @@ describe('school scoped resource guards (INV-TENANCY-013)', () => {
   it('EnrollmentSchoolScopeGuard proves the enrollment tenant itself', async () => {
     const guard = new EnrollmentSchoolScopeGuard(prisma);
     await expect(
-      guard.canActivate(ctx(request(A, school1, { id: 'enr-mismatch' }))),
+      guard.canActivate(
+        ctx(
+          request(A, school1, { id: 'ca490000-0000-4000-8000-000000000003' }),
+        ),
+      ),
     ).rejects.toThrow(NotFoundException);
   });
 
@@ -437,51 +493,63 @@ describe('school scoped resource guards (INV-TENANCY-013)', () => {
       ctx(request(A, scope, { id }, ['teacher'], userId));
 
     it('admits the class teacher of the section the student is enrolled in', async () => {
-      await expect(guard.canActivate(asTeacher('stu-taught'))).resolves.toBe(
-        true,
-      );
+      await expect(
+        guard.canActivate(asTeacher('ca490000-0000-4000-8000-000000000019')),
+      ).resolves.toBe(true);
     });
 
     it('admits a teacher with a timetable assignment in the section', async () => {
-      await expect(guard.canActivate(asTeacher('stu-timetable'))).resolves.toBe(
-        true,
-      );
+      await expect(
+        guard.canActivate(asTeacher('ca490000-0000-4000-8000-00000000001a')),
+      ).resolves.toBe(true);
     });
 
     it('404s a same-school student the teacher does not teach', async () => {
       await expect(
-        guard.canActivate(asTeacher('stu-untaught')),
+        guard.canActivate(asTeacher('ca490000-0000-4000-8000-00000000001b')),
       ).rejects.toThrow(NotFoundException);
     });
 
     it('404s a student whose only enrolment is in a past academic year', async () => {
       await expect(
-        guard.canActivate(asTeacher('stu-lastyear')),
+        guard.canActivate(asTeacher('ca490000-0000-4000-8000-000000000015')),
       ).rejects.toThrow(NotFoundException);
     });
 
     it('404s a student with no enrolment at all', async () => {
-      await expect(guard.canActivate(asTeacher('stu-noenrol'))).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        guard.canActivate(asTeacher('ca490000-0000-4000-8000-000000000016')),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('404s a teacher with no staff record in the school', async () => {
       await expect(
-        guard.canActivate(asTeacher('stu-taught', school1, 'nobody')),
+        guard.canActivate(
+          asTeacher('ca490000-0000-4000-8000-000000000019', school1, 'nobody'),
+        ),
       ).rejects.toThrow(NotFoundException);
     });
 
     it.each(['admin', 'principal', 'deputy_principal'])(
       'a school-wide %s keeps school scope without a teaching link',
       async (role) => {
-        const req = request(A, school1, { id: 'stu-untaught' }, [role]);
+        const req = request(
+          A,
+          school1,
+          { id: 'ca490000-0000-4000-8000-00000000001b' },
+          [role],
+        );
         await expect(guard.canActivate(ctx(req))).resolves.toBe(true);
       },
     );
 
     it('ADMIN@school-1 + TEACHER@school-2 gets no authority over school 2 from the admin row', async () => {
-      const req = request(A, school1, { id: 'stu-s2' }, ['teacher']);
+      const req = request(
+        A,
+        school1,
+        { id: 'ca490000-0000-4000-8000-000000000018' },
+        ['teacher'],
+      );
       req.organizationScope = { tenantWide: false, organizationIds: [S1, S2] };
       req.authorizedRoleRows = [
         { role: 'admin', organization_id: S1 },
@@ -505,32 +573,41 @@ describe('school scoped resource guards (INV-TENANCY-013)', () => {
       ctx(request(A, school1, { id }, roles, user));
 
     it('admits the class teacher of the section', async () => {
-      await expect(sectionGuard.canActivate(section('sec-own'))).resolves.toBe(
-        true,
-      );
+      await expect(
+        sectionGuard.canActivate(
+          section('ca490000-0000-4000-8000-00000000000d'),
+        ),
+      ).resolves.toBe(true);
     });
 
     it('admits a teacher with a timetable assignment in the section', async () => {
       await expect(
-        sectionGuard.canActivate(section('sec-timetabled')),
+        sectionGuard.canActivate(
+          section('ca490000-0000-4000-8000-000000000012'),
+        ),
       ).resolves.toBe(true);
     });
 
     it('404s a same-school section the teacher does not teach', async () => {
       await expect(
-        sectionGuard.canActivate(section('sec-other')),
+        sectionGuard.canActivate(
+          section('ca490000-0000-4000-8000-00000000000c'),
+        ),
       ).rejects.toThrow(NotFoundException);
     });
 
     it.each([
       [
         'a class teacher of a section of a closed academic year',
-        'sec-past-year',
+        'ca490000-0000-4000-8000-00000000000e',
       ],
-      ['a class teacher of a section with no academic year', 'sec-no-year'],
+      [
+        'a class teacher of a section with no academic year',
+        'ca490000-0000-4000-8000-00000000000b',
+      ],
       [
         'a teacher whose only timetable is of a closed year',
-        'sec-stale-timetable',
+        'ca490000-0000-4000-8000-000000000011',
       ],
     ])('404s %s (is_current fail-closed, finding 10)', async (_label, id) => {
       await expect(sectionGuard.canActivate(section(id))).rejects.toThrow(
@@ -540,13 +617,21 @@ describe('school scoped resource guards (INV-TENANCY-013)', () => {
 
     it('a school-wide admin still reads a section of a closed year', async () => {
       await expect(
-        sectionGuard.canActivate(section('sec-past-year', ['admin'])),
+        sectionGuard.canActivate(
+          section('ca490000-0000-4000-8000-00000000000e', ['admin']),
+        ),
       ).resolves.toBe(true);
     });
 
     it('404s a teacher with no staff record in the school', async () => {
       await expect(
-        sectionGuard.canActivate(section('sec-own', ['teacher'], 'nobody')),
+        sectionGuard.canActivate(
+          section(
+            'ca490000-0000-4000-8000-00000000000d',
+            ['teacher'],
+            'nobody',
+          ),
+        ),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -554,32 +639,42 @@ describe('school scoped resource guards (INV-TENANCY-013)', () => {
       'a school-wide %s reads any section of its school',
       async (role) => {
         await expect(
-          sectionGuard.canActivate(section('sec-other', [role])),
+          sectionGuard.canActivate(
+            section('ca490000-0000-4000-8000-00000000000c', [role]),
+          ),
         ).resolves.toBe(true);
       },
     );
 
     it('admits the enrollment of a student the teacher teaches', async () => {
       await expect(
-        enrollmentGuard.canActivate(enrollment('enr-stu-taught')),
+        enrollmentGuard.canActivate(
+          enrollment('ea490000-0000-4000-8000-000000000001'),
+        ),
       ).resolves.toBe(true);
     });
 
     it('404s the enrollment of a same-school student the teacher does not teach', async () => {
       await expect(
-        enrollmentGuard.canActivate(enrollment('enr-stu-untaught')),
+        enrollmentGuard.canActivate(
+          enrollment('ea490000-0000-4000-8000-000000000003'),
+        ),
       ).rejects.toThrow(NotFoundException);
     });
 
     it('a school-wide admin reads any enrollment of its school', async () => {
       await expect(
-        enrollmentGuard.canActivate(enrollment('enr-stu-untaught', ['admin'])),
+        enrollmentGuard.canActivate(
+          enrollment('ea490000-0000-4000-8000-000000000003', ['admin']),
+        ),
       ).resolves.toBe(true);
     });
 
     it('404s the enrollment of a soft-deleted student (finding 10)', async () => {
       await expect(
-        enrollmentGuard.canActivate(enrollment('enr-deleted', ['admin'])),
+        enrollmentGuard.canActivate(
+          enrollment('ca490000-0000-4000-8000-000000000002', ['admin']),
+        ),
       ).rejects.toThrow(NotFoundException);
     });
   });
@@ -587,7 +682,12 @@ describe('school scoped resource guards (INV-TENANCY-013)', () => {
   describe('learner-only callers', () => {
     it('are decided by ParentChildGuard, not by school scope', async () => {
       const guard = new StudentSchoolScopeGuard(prisma);
-      const req = request(A, school1, { id: 'stu-s2' }, ['parent']);
+      const req = request(
+        A,
+        school1,
+        { id: 'ca490000-0000-4000-8000-000000000018' },
+        ['parent'],
+      );
       await expect(guard.canActivate(ctx(req))).resolves.toBe(true);
       expect(
         studentReadScopeWhere({
@@ -599,7 +699,12 @@ describe('school scoped resource guards (INV-TENANCY-013)', () => {
 
     it('a mixed staff + parent session stays a staff session', async () => {
       const guard = new StudentSchoolScopeGuard(prisma);
-      const req = request(A, school1, { id: 'stu-s2' }, ['parent', 'teacher']);
+      const req = request(
+        A,
+        school1,
+        { id: 'ca490000-0000-4000-8000-000000000018' },
+        ['parent', 'teacher'],
+      );
       await expect(guard.canActivate(ctx(req))).rejects.toThrow(
         NotFoundException,
       );
@@ -617,7 +722,7 @@ describe('guards refuse a request with no identity (finding 12)', () => {
   it('StudentSchoolScopeGuard answers 401, not a query for user ""', async () => {
     await expect(
       new StudentSchoolScopeGuard(prisma).canActivate(
-        noSub({ id: 'stu-taught' }),
+        noSub({ id: 'ca490000-0000-4000-8000-000000000019' }),
       ),
     ).rejects.toThrow(UnauthorizedException);
   });
@@ -625,7 +730,7 @@ describe('guards refuse a request with no identity (finding 12)', () => {
   it('ClassSectionSchoolScopeGuard answers 401', async () => {
     await expect(
       new ClassSectionSchoolScopeGuard(prisma).canActivate(
-        noSub({ classSectionId: 'sec-own' }),
+        noSub({ classSectionId: 'ca490000-0000-4000-8000-00000000000d' }),
       ),
     ).rejects.toThrow(UnauthorizedException);
   });
@@ -633,7 +738,7 @@ describe('guards refuse a request with no identity (finding 12)', () => {
   it('EnrollmentSchoolScopeGuard answers 401', async () => {
     await expect(
       new EnrollmentSchoolScopeGuard(prisma).canActivate(
-        noSub({ id: 'enr-s1' }),
+        noSub({ id: 'ca490000-0000-4000-8000-000000000004' }),
       ),
     ).rejects.toThrow(UnauthorizedException);
   });
@@ -645,14 +750,16 @@ describe('guard edge cases (INV-TENANCY-013, round 6)', () => {
   it('EnrollmentSchoolScopeGuard 404s a soft-deleted enrolment', async () => {
     await expect(
       new EnrollmentSchoolScopeGuard(prisma).canActivate(
-        ctx(request(A, school1, { id: 'enr-softdeleted' })),
+        ctx(
+          request(A, school1, { id: 'ca490000-0000-4000-8000-000000000006' }),
+        ),
       ),
     ).rejects.toThrow(NotFoundException);
   });
 
   it('a class-less section is visible to a tenant-wide admin only', async () => {
     const guard = new ClassSectionSchoolScopeGuard(prisma);
-    const params = { classSectionId: 'sec-classless' };
+    const params = { classSectionId: 'ca490000-0000-4000-8000-00000000000a' };
     await expect(
       guard.canActivate(ctx(request(A, wide, params))),
     ).resolves.toBe(true);
@@ -664,7 +771,14 @@ describe('guard edge cases (INV-TENANCY-013, round 6)', () => {
   it('a tenant-wide teacher row never opens a class-less section', async () => {
     await expect(
       new ClassSectionSchoolScopeGuard(prisma).canActivate(
-        ctx(request(A, wide, { classSectionId: 'sec-classless' }, ['teacher'])),
+        ctx(
+          request(
+            A,
+            wide,
+            { classSectionId: 'ca490000-0000-4000-8000-00000000000a' },
+            ['teacher'],
+          ),
+        ),
       ),
     ).rejects.toThrow(NotFoundException);
   });

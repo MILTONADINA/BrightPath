@@ -8,6 +8,7 @@ import {
   Request,
   HttpCode,
   HttpStatus,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -86,7 +87,7 @@ export class InvitationsController {
     status: 404,
     description: 'Disabled operation (O-21-2): RELEASE.OPERATION.DISABLED',
   })
-  resend(@Param('id') _id: string): never {
+  resend(@Param('id', ParseUUIDPipe) _id: string): never {
     throw operationDisabled();
   }
 
@@ -98,7 +99,7 @@ export class InvitationsController {
   @ApiNotFoundResponse({
     description: 'Disabled operation (O-21-2): RELEASE.OPERATION.DISABLED',
   })
-  cancel(@Param('id') _id: string): never {
+  cancel(@Param('id', ParseUUIDPipe) _id: string): never {
     throw operationDisabled();
   }
 }

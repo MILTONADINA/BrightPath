@@ -8,6 +8,7 @@ import {
   Req,
   StreamableFile,
   UseGuards,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -56,7 +57,7 @@ export class TranscriptRetrievalController {
   })
   @ApiCreatedResponse({ type: TranscriptRetrievalCapabilityResponseDto })
   mint(
-    @Param('id') issuanceId: string,
+    @Param('id', ParseUUIDPipe) issuanceId: string,
     @Body() dto: MintRetrievalCapabilityDto,
     @Req() req: RoleScopedRequest,
   ): Promise<TranscriptRetrievalCapabilityResponseDto> {
@@ -81,7 +82,7 @@ export class TranscriptRetrievalController {
     schema: { type: 'string', format: 'binary' },
   })
   async download(
-    @Param('id') issuanceId: string,
+    @Param('id', ParseUUIDPipe) issuanceId: string,
     @Headers('x-transcript-capability') token: string | undefined,
     @Req() req: RoleScopedRequest,
   ): Promise<StreamableFile> {
@@ -106,7 +107,7 @@ export class TranscriptRetrievalController {
   })
   @ApiCreatedResponse({ type: TranscriptCustodyRecordResponseDto })
   recordCustody(
-    @Param('id') issuanceId: string,
+    @Param('id', ParseUUIDPipe) issuanceId: string,
     @Body() dto: RecordTranscriptCustodyDto,
     @Req() req: RoleScopedRequest,
   ): Promise<TranscriptCustodyRecordResponseDto> {

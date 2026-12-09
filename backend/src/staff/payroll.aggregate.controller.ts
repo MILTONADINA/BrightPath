@@ -6,6 +6,7 @@ import {
   Req,
   UseGuards,
   UseInterceptors,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -52,7 +53,7 @@ export class PayrollAggregateController {
   })
   aggregate(
     @Req() req: RoleScopedRequest,
-    @Param('runId') runId: string,
+    @Param('runId', ParseUUIDPipe) runId: string,
     @Query() query: PayrollAggregateQueryDto,
   ) {
     return this.aggregates.aggregates(

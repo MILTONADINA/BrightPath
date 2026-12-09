@@ -7,6 +7,7 @@ import {
   NotFoundException,
   Req,
   UseGuards,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -102,7 +103,7 @@ export class OrganizationConfigController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   getTenantConfig(
     @CurrentUser() user: AuthUser,
-    @Param('tenantId') tenantId: string,
+    @Param('tenantId', ParseUUIDPipe) tenantId: string,
   ) {
     return this.configService.getTenantConfig(
       user.sub,
@@ -126,7 +127,7 @@ export class OrganizationConfigController {
   })
   async saveTenantConfig(
     @CurrentUser() user: AuthUser,
-    @Param('tenantId') tenantId: string,
+    @Param('tenantId', ParseUUIDPipe) tenantId: string,
     @Body() dto: SaveTenantConfigDto,
   ) {
     const saved = await this.configWriteService.saveTenantConfig(

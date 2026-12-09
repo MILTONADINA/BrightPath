@@ -1,4 +1,5 @@
 import { INestApplication, Logger } from '@nestjs/common';
+import { writeFileSync } from 'node:fs';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import * as express from 'express';
 import helmet from 'helmet';
@@ -245,10 +246,21 @@ function maybeSetupSwagger(
       BFF_SESSION_SECURITY,
     )
     .addServer('http://localhost:3000', 'Local development')
-    .addServer(SWAGGER_PROD_SERVER, 'Production')
     .build();
+  if (exportMode) {
+    swaggerConfig.servers?.push({
+      url: SWAGGER_PROD_SERVER,
+      description: 'Production',
+    });
+  }
 
   const document = createBrightPathOpenApiDocument(app, swaggerConfig);
+  // File generation is not an HTTP opt-in, even when invoked in production.
+  if (exportMode) {
+    writeFileSync('./openapi.json', JSON.stringify(document, null, 2));
+    logger.log('OpenAPI spec exported to openapi.json');
+    return;
+  }
   SwaggerModule.setup('api/docs', app, document, {
     swaggerOptions: {
       persistAuthorization: true,
@@ -257,14 +269,6 @@ function maybeSetupSwagger(
       tagsSorter: 'alpha',
     },
   });
-
-  // Export OpenAPI spec to file (for Dart SDK generation) — server entry only.
-  if (exportMode) {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const fs = require('fs') as typeof import('fs');
-    fs.writeFileSync('./openapi.json', JSON.stringify(document, null, 2));
-    logger.log('OpenAPI spec exported to openapi.json');
-  }
 
   logger.log('Swagger docs available at /api/docs');
 }

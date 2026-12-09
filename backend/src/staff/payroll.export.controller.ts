@@ -8,6 +8,7 @@ import {
   Req,
   UseGuards,
   UseInterceptors,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -72,7 +73,7 @@ export class PayrollExportController {
   @ApiResponse({ status: 429, description: 'Per-principal limit reached' })
   async generate(
     @Req() req: RoleScopedRequest,
-    @Param('runId') runId: string,
+    @Param('runId', ParseUUIDPipe) runId: string,
     @Body() dto: PayrollBankExportCreateDto,
   ) {
     const metadata = await this.exportsService.generateBankFile(
@@ -99,8 +100,8 @@ export class PayrollExportController {
   @ApiResponse({ status: 409, description: 'Approval no longer current' })
   async retrieve(
     @Req() req: RoleScopedRequest,
-    @Param('runId') runId: string,
-    @Param('exportId') exportId: string,
+    @Param('runId', ParseUUIDPipe) runId: string,
+    @Param('exportId', ParseUUIDPipe) exportId: string,
     @Query() query: PayrollBankExportRetrieveQueryDto,
   ) {
     const file = await this.exportsService.retrieveBankFile(

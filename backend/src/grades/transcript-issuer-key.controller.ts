@@ -7,6 +7,7 @@ import {
   Post,
   Req,
   UseGuards,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -64,7 +65,7 @@ export class TranscriptIssuerKeyController {
   })
   @ApiCreatedResponse({ type: TranscriptIssuerKeyEventResponseDto })
   revoke(
-    @Param('issuerId') issuerId: string,
+    @Param('issuerId', ParseUUIDPipe) issuerId: string,
     @Param('keyVersion', ParseIntPipe) keyVersion: number,
     @Body() dto: RevokeIssuerKeyDto,
     @Req() req: RoleScopedRequest,
@@ -81,7 +82,7 @@ export class TranscriptIssuerKeyController {
   })
   @ApiOkResponse({ type: [TranscriptIssuerKeyVersionResponseDto] })
   list(
-    @Param('issuerId') issuerId: string,
+    @Param('issuerId', ParseUUIDPipe) issuerId: string,
     @Req() req: RoleScopedRequest,
   ): Promise<TranscriptIssuerKeyVersionResponseDto[]> {
     const tenantId = requireTenantId(req.user.tenant_id);

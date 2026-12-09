@@ -5,6 +5,7 @@ import {
   Req,
   UseGuards,
   UseInterceptors,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -53,8 +54,8 @@ export class PayrollPayslipController {
   })
   payslip(
     @Req() req: RoleScopedRequest,
-    @Param('runId') runId: string,
-    @Param('employeeId') employeeId: string,
+    @Param('runId', ParseUUIDPipe) runId: string,
+    @Param('employeeId', ParseUUIDPipe) employeeId: string,
   ) {
     return this.payslips.payslip(actorFromRequest(req), runId, employeeId);
   }

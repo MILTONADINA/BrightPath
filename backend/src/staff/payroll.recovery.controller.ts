@@ -5,6 +5,7 @@ import {
   Req,
   UseGuards,
   UseInterceptors,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -50,7 +51,7 @@ export class PayrollRecoveryController {
   })
   instructionStates(
     @Req() req: RoleScopedRequest,
-    @Param('runId') runId: string,
+    @Param('runId', ParseUUIDPipe) runId: string,
   ) {
     return this.recovery.instructionStates(actorFromRequest(req), runId);
   }

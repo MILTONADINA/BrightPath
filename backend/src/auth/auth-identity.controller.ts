@@ -12,6 +12,7 @@ import {
   ForbiddenException,
   ConflictException,
   HttpException,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
@@ -45,7 +46,6 @@ export class AuthIdentityController {
   private readonly logger = new Logger(AuthIdentityController.name);
 
   constructor(private readonly prisma: PrismaService) {}
-
   // Declared BEFORE @Get('identity/:userId') — else :userId swallows this path.
   @Get('identity/by-username')
   @ApiOperation({ summary: 'Get identity by username (own tenant only)' })
@@ -75,7 +75,7 @@ export class AuthIdentityController {
   @SkipRoles()
   async getIdentityById(
     @Request() req: AuthenticatedRequest,
-    @Param('userId') userId: string,
+    @Param('userId', ParseUUIDPipe) userId: string,
   ) {
     const tenantId = req.user?.tenant_id;
     // Fail closed: no tenant context → refuse (never a cross-tenant query).
@@ -128,7 +128,7 @@ export class AuthIdentityController {
   @SkipRoles()
   async triggerReauth(
     @Request() req: AuthenticatedRequest,
-    @Param('userId') userId: string,
+    @Param('userId', ParseUUIDPipe) userId: string,
   ) {
     assertReauthSubject(req.user?.sub, userId);
     const tenantId = req.user?.tenant_id;

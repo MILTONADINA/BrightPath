@@ -7,6 +7,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
+import { CountryCodePipe } from '../common/validation/route-id.pipe';
 import {
   ApiTags,
   ApiOkResponse,
@@ -63,7 +64,7 @@ export class SettingsIntegrationsExtController {
   @Get('countries/:id')
   @ApiOperation({ summary: 'Detailed preset for a single country (public)' })
   @ApiParam({ name: 'id', example: 'KE' })
-  findCountryById(@Param('id') id: string) {
+  findCountryById(@Param('id', CountryCodePipe) id: string) {
     return this.service.findCountryById(id);
   }
 

@@ -111,7 +111,7 @@ describePg(
           new PrismaClient({
             adapter: new PrismaPg(
               new Pool({ connectionString: ownedDatabaseUrl(), max: 2 }),
-              { schema: 'public' },
+              { schema: 'public', disposeExternalPool: true },
             ),
           }),
         );
@@ -184,7 +184,7 @@ describePg(
       who: { id: string; sid: string },
       binding: { idempotencyKey: string; evidenceDigest: string },
     ) {
-      await new SessionElevationStore(clients[0] as never).grant(
+      await new SessionElevationStore(clients[0]).grant(
         {
           tenantId: null,
           userId: who.id,
@@ -223,7 +223,7 @@ describePg(
       await holder.query(LOCK);
       const runs = acts.map((act, i) =>
         revokeReleaseOwnerGrant(
-          clients[i + 1] as never,
+          clients[i + 1],
           {
             revokerId: act.revoker.id,
             grantId: act.grant,
@@ -260,7 +260,7 @@ describePg(
         [a, b].map(
           async (o) =>
             (
-              await liveReleaseOwnerGrantRead(clients[0] as never, {
+              await liveReleaseOwnerGrantRead(clients[0], {
                 principalId: o.id,
                 now,
               })

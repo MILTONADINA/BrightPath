@@ -222,7 +222,7 @@ export async function issueReleaseOwnerGrant(
     intentId: input.intentId,
   });
   return prisma.$transaction(async (raw) => {
-    const tx = raw as unknown as ReleaseOwnerTx;
+    const tx: ReleaseOwnerTx = raw;
     await lockPlatformGrants(tx);
     if (!(await spendStepUp(raw, binding)))
       return { ok: false, reason: 'STEP_UP_REQUIRED' } as const;
@@ -348,7 +348,7 @@ export async function revokeReleaseOwnerGrant(
     intentId: input.intentId,
   });
   return prisma.$transaction(async (raw) => {
-    const tx = raw as unknown as ReleaseOwnerTx;
+    const tx: ReleaseOwnerTx = raw;
     await lockPlatformGrants(tx);
     const prior = await tx.platform_grant_revocations.findFirst({
       where: { intent_id: input.intentId },

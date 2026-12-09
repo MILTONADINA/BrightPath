@@ -146,7 +146,7 @@ describe('release-control operator session and release ownership (PGlite)', () =
     const id = await person();
     if (!bootstrapped) {
       bootstrapped = true;
-      const out = await bootstrapFirstPlatformOperator(p() as never, {
+      const out = await bootstrapFirstPlatformOperator(p(), {
         principalId: id,
         reason: 'first operator',
         now: new Date(now - HOUR),
@@ -337,7 +337,7 @@ describe('release-control operator session and release ownership (PGlite)', () =
         }),
       );
       const issued = await issueReleaseOwnerGrant(
-        p() as never,
+        p(),
         {
           issuerId: issuer.id,
           principalId: id,
@@ -374,7 +374,7 @@ describe('release-control operator session and release ownership (PGlite)', () =
           }),
         );
       return revokeReleaseOwnerGrant(
-        p() as never,
+        p(),
         {
           revokerId: revoker.id,
           grantId,

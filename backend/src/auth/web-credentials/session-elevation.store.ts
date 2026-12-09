@@ -27,7 +27,12 @@ type Tx = Prisma.TransactionClient;
  * elevation is principal/session scoped, not school scoped.
  */
 export class SessionElevationStore {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: Pick<
+      PrismaService,
+      '$transaction' | 'session_elevations'
+    >,
+  ) {}
 
   /**
    * Record an elevation after the caller has VERIFIED a fresh password + TOTP

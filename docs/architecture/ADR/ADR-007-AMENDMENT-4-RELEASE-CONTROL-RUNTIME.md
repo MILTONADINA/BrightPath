@@ -21,10 +21,12 @@ holds the owner's delegated design decisions, ruled R1 and R2 the same day, and
 they are part of the text the owner signs. Decision id
 CTO-RELEASE-CONTROL-PREREQ-003 adds numbered point 6 below after acceptance;
 CTO-RELEASE-CONTROL-PREREQ-004 generalises it in numbered point 7. Both need
-the owner's signature with the rest. Final freeze and signature readiness are
-blocked by the pre-principal sign-in conflict recorded in
-`docs/evidence/release-control-runtime-20261208.md` (Finish-C preflight).
-Agents do not resolve that conflict by admitting another operation.
+the owner's signature with the rest. CTO-RELEASE-CONTROL-PREREQ-005 resolves
+the first-baseline bootstrap gap in numbered point 8; it is the most
+significant addition after acceptance and also needs the owner's signature.
+The baseline-only pre-principal boundary remains unchanged. Implementation
+and proof are recorded separately in
+`docs/evidence/release-control-runtime-20261208.md`.
 
 ADR-007's own status line still reads "Proposed". Its text is accepted through
 the owner's signed receipts
@@ -352,6 +354,54 @@ must NOT be admitted: record its exact route and refusal code and continue
 with the rest. A material contradiction with the unchanged authenticated-only
 conditions or the accepted ADR requires resolution before implementation; it
 is not permission to invent a pre-principal exemption.
+
+## 8. First baseline enabled by signed boot installation
+
+**Added after acceptance: the most significant added point; needs the owner's
+signature.** CTO-RELEASE-CONTROL-PREREQ-005 (2026-12-09, 00:32 CST) adds only
+the bootstrap path for the first baseline of a fresh deployment target. The
+three `PRE_PRINCIPAL` operations (sign-in, refresh and logout) still require
+that target's cohort-free `ENABLED` `PUBLICATION` baseline under ADR-007
+section 7 and are served by no other manifest. Nothing is admitted without a
+baseline.
+
+1. The v2 boot policy that the owner signs names exactly ONE bootstrap baseline
+   manifest for the deployment target by content digest.
+2. Boot installs that manifest as the `ENABLED` `PUBLICATION` baseline if and
+   only if ALL of the following hold, checked inside the measured trusted
+   computing base. Every failure leaves sign-in refused with HTTP 503,
+   `RELEASE_AUTHORITY_UNAVAILABLE`, reason `NOT_ENABLED`:
+   - the owner's signature receipt over the v2 boot policy verifies in
+     production, or the practice key verifies in a practice runtime. No
+     receipt means no installation; production without the amendment's owner
+     signature receipt still refuses everything;
+   - the manifest's content digest equals the digest named by that signed
+     policy;
+   - its enabled set is EXACTLY the three `PRE_PRINCIPAL` operations of
+     ADR-007 section 7, with no operation more or fewer, and it satisfies the
+     existing D10-9 membership constraints: no tenant-data reads, opaque
+     responses, rate limits, and declared effect and idempotency contracts;
+   - D10-9's production precondition is measured at that moment: every legacy
+     account is disabled or restricted. A fresh project has none; freshness
+     is measured, never assumed;
+   - no baseline is or has ever been `ENABLED` for that target. This path is
+     once per target, never replacement, re-enable or rollback. All later
+     baseline changes use the release-control operations and their step-up.
+3. Installation writes an audit record of kind "baseline enabled by signed
+   boot installation", with the policy digest and manifest digest and no
+   secrets. Across restarts with the same digests it is idempotent: no second
+   record and no state change. A restart never re-enables a stopped baseline.
+4. The authenticated prerequisite table in points 6 and 7 is unchanged. Its
+   session now exists because sign-in is served by the bootstrap baseline.
+
+Practice proof must boot an empty database through operator sign-in; remove
+each check in item 2 in turn and show a named test fails. Production without
+the receipt still returns 503 for sign-in. A second boot never reinstalls;
+wrong-digest and extra-operation manifests refuse. The journey then continues
+through MFA, bound step-up, the five release-control operations, first-school
+provisioning and the first administrator. For routes outside these rulings,
+record each exact route/refusal code together and keep walking; never admit
+the separate invitation-mail or administrator-activation paths by inference.
 
 ## What the owner signs, and when
 

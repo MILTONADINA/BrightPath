@@ -733,3 +733,175 @@ DECISIONS TAKEN: preserve the baseline-only and authenticated-only boundaries;
 record PREREQ-004 without inventing a login exemption; publish the complete
 upstream HTTP route inventory and stop on the normative sign-in conflict, not
 on the already-resolved lifecycle-purpose question or an unrelated mail path.
+
+## Finish-D: PREREQ-005 text and v2 contract validation; runtime still incomplete
+
+Status: PARTIAL, at D4. This continuation does NOT finish the assigned runtime
+or E journey. PREREQ-005 answers the previous sign-in design question; no new
+owner decision is requested. The remaining problem is unimplemented runtime
+integration, not another normative-conflict claim. This is not signature-ready
+runtime evidence, CODE-CONVERGED, RELEASE-READY or a working first school.
+
+### Retained changes
+
+- The incoming checkout was clean at `1abb47b083` on the assigned branch;
+  there were no three uncommitted files to recover.
+- Added point 8, PREREQ-005, to the unsigned final amendment. It preserves the
+  baseline-only boundary, requires all five boot-installation checks, permanent
+  once-per-target history, idempotent audit and all requested mutation proofs.
+  The former declaration that the sign-in design conflict remained unresolved
+  was replaced with the new ruling. Points 6 and 7 remain signature-pending.
+- The amendment's synchronized signer/runtime digest is
+  `sha256:490f481338c2bd51e0b8c6f4766ea643cce4beb6eeae40e3d3b70323057d1ff9`.
+  `python3 scripts/sign-adr007-amendment-4.py show` returned
+  `prereq005-amendment-show exit_code=0`. These are the frozen amendment bytes
+  from this continuation; no receipt was created.
+- Added a separate, pure v2 candidate-contract verifier and behavioural suite:
+  `backend/src/release-authority/boot-policy-v2.helper.ts` and `.spec.ts`.
+  They validate the independent anchor, exact schema and closed shape, all
+  three runtime input pins, one target, the literal six-operation/purpose table,
+  the exact control/prerequisite routes and their observed catalogue presence,
+  with the existing key/clock/schema/TCB checks. V1 remains closed to v2.
+  This is NOT the v2 installation path: no production provider, loader or guard
+  uses it, and no v2 measured-module map or generator is supplied here.
+- Removed eight inherited prohibited casts without replacing or hiding them:
+  the two release-owner transaction locals are checked assignments; the three
+  PGlite call sites and three real-PostgreSQL call sites use their actual typed
+  clients. `SessionElevationStore` names only its two actual root dependencies.
+- Exercising the real PostgreSQL race suite exposed external connection pools
+  left open by its Prisma adapters. Its adapters now explicitly own/dispose
+  those pools. The final run with `--detectOpenHandles` exited normally without
+  the earlier forced-worker-exit warning. No race assertion changed.
+
+### Actual execution and mutations
+
+All Jest/Vitest commands used `--maxWorkers=2`. No full backend, portal or
+Flutter suite ran (orchestrator). These local checks are diagnostic, not a
+canonical backend receipt.
+
+| Command/boundary | Exact result line | Exit |
+| --- | --- | --- |
+| Targeted Jest: v2, v1 verifier, acceptance, TCB closure, release-owner issuance, release-control elevation (six files) | `Tests:       69 passed, 69 total` | 0 |
+| Repo-contract Jest: real operator-session/PGlite and complete existing HTTP route preflight (two files) | `Tests:       46 passed, 46 total` | 0 |
+| Final restored Jest: v2, runtime-admission and real closed-catalogue guard | `Tests:       66 passed, 66 total` | 0 |
+| Real PostgreSQL race suite, `--detectOpenHandles` | `release-owner-concurrent-postgres-final exit_code=0` | 0 |
+| Same race suite | `Tests:       3 passed, 3 total` | 0 |
+| Remove v2 external-anchor check; named substituted-anchor test | `v2-external-anchor MUTATION exit_code=1` | 1 (expected) |
+| Remove v2 runtime-pin check; three named required-pin cases | `v2-runtime-pins MUTATION exit_code=1` | 1 (expected) |
+| Restore both checks, final three-file Jest run | `finish-d-v2-and-production-refusals RESTORED exit_code=0` | 0 |
+| Portal platform-purpose parity (one file, three tests) | `finish-d-portal-purpose-parity exit_code=0` | 0 |
+| Regenerate shared TypeScript projection, then freshness | `PASS: packages/shared/src/api/generated/operations.ts matches backend/openapi.json` | 0 |
+| Pinned legacy Dart SDK isolated regeneration, build_runner/analyzer and byte-freshness check | `finish-d-dart-sdk-freshness exit_code=0` | 0 |
+| Fresh isolated OpenAPI export | `PASS: backend/openapi.json exactly matches a fresh deterministic export` | 0 |
+| Shared projection / OpenAPI breaking / response schemas | `finish-d-client-contract-check shared=0 breaking=0 responses=0` | 0 |
+| Non-signing signer tests only (pure functions and show) | `finish-d-signing-script-non-signing-tests exit_code=0` | 0 |
+| Prettier on changed TS, then ESLint | `finish-d-changed-backend-eslint exit_code=0` | 0 |
+| Explicit type check including all three changed spec files (default configs exclude them) | `finish-d-changed-spec-typecheck-restored exit_code=0` | 0 |
+| Traceability, tenancy, behavioural proof checks | `FINISH_D_SELF_CHECK traceability=0 tenancy=0 behavioural=0` | 0 |
+| Ratchet maintenance, gate floors, r122 wiring | `finish-d-registration-check exit_code=0` | 0 |
+| Source-size guard | `finish-d-source-size-self-check exit_code=0` | 0 |
+| Branch gitleaks before commit | `finish-d-gitleaks-branch exit_code=0` | 0 |
+
+The PostgreSQL instance was fresh, loopback-only and job-owned, under ignored
+`backend/dist/`; it was stopped after each successful run. The initial start
+failed because its Unix-domain socket path exceeded PostgreSQL's 103-byte
+limit. Disabling Unix-domain sockets and using its exact loopback TCP port
+resolved that failure. No shared Supabase stack, existing database, deployment
+or live provider was used. The PGlite run logged an idle-pool disconnect at
+teardown but both suites passed; it is not evidence of a live provider fault.
+
+### R4: freshly compared source-bound diagnostics
+
+The same prepared dependencies and each revision's own shared-client sources
+were used in separate archived trees, never by switching this checkout:
+merge base `53b0e7047607585c6148363c22f7169f61ea6f30` and `origin/dev`
+`0a7baa9069d835c9702be1708b6665c95fc8d4b0`. For each, and the working tree,
+the command was `NODE_OPTIONS=--max-old-space-size=8192 nice -n 10 tsc -p
+tsconfig.json --noEmit` (the working tree used `npx tsc`). All returned exit 2.
+The working tree and merge base report the same three diagnostic sites, also
+present on dev:
+
+- `src/auth/adr007-preprincipal-503.spec-helper.ts(260,37): error TS2345`:
+  readonly `BudgetCharge[]` passed to a mutable-array parameter.
+- `src/finance-adjustments/rows/referral-fixtures.ts(266,7): error TS2345`:
+  broad string capability map incompatible with the closed capability union.
+- `src/tenancy-lifecycle/tenancy-lifecycle-shape.spec-helper.ts(25,14): error TS2352`:
+  transaction fixture conversion to the create-delegate record is incompatible.
+
+Dev additionally reports TS2353 at
+`src/common/provisioning-custody-fence.helper.ts(47,7),(51,13),(71,7),(112,9),(114,15)`
+for `provisioning_cleanup_claim`/`provisioning_identity_attached`, and TS2339 at
+`src/storage/storage-persistent-read.spec-helper.ts(87,18),(88,43)` for `gt` on
+`Date | DateTimeFilter`. This comparison uses the prepared Prisma client; it
+does not claim that dev's own client was regenerated or diagnose that work.
+The separate production-source check returned `R4_BUILD exit_code=0` for
+`NODE_OPTIONS=--max-old-space-size=8192 nice -n 10 npx tsc -p tsconfig.build.json
+--noEmit`. The fresh OpenAPI build/export also passed. Neither is a full-suite
+or an OCI-image proof.
+
+An additional temporary tsconfig explicitly included the new v2 spec and the
+changed PGlite/PostgreSQL specs. Its first run found a new TS2345 in the v2
+route-case table: three-element control tuples and two-element prerequisite
+tuples were supplied to a two-argument Jest callback. Projecting each case to
+its actual method/path pair fixed it without suppression or assertion changes.
+The restored run formatted, linted and executed the 26-case v2 suite and then
+type-checked all three files, returning
+`finish-d-changed-spec-typecheck-restored exit_code=0`.
+
+The requested self-check ran, and still FAILS its net-zero cast criterion:
+`FINISH_D_MERGE_BASE_PROHIBITED_LINES=36` (44 on arrival, eight removed).
+Remaining files are the release-owner grant spec, elevation-controller spec,
+release-control runtime-wiring spec, release-control elevation spec, BFF
+control-transport spec and transition-run coverage spec. Their assertions and
+original coverage remain; they need real typed doubles, not hidden casts.
+The direct dev-to-tree diff also includes unrelated divergent branch history;
+the task's merge-base/triple-dot comparison is the relevant 36-line count.
+
+### Still owed; no new design ruling requested
+
+1. Wire and measure v2, supply protected independently verified build and
+   reviewed profile/boot-baseline contracts, and update both generators.
+   Preserve the v1 path; a pure candidate verifier is not installation.
+2. Implement PREREQ-003/004's authenticated, session/purpose/operation-bound
+   runtime class, pending-elevation MFA state and audit, with first-school
+   liveness/grant checks and transactional single-use lifecycle consumption.
+3. Implement PREREQ-005's atomic durable bootstrap baseline, measured D10-9
+   account precondition, permanent once-per-target history and idempotent audit,
+   including each of its five condition-removal mutations.
+4. Bind the six routes in the typed catalogue and real guard chain; obtain
+   the positive practice sign-in/step-up/control/provisioning journey and the
+   full E negative/source/binding mutation battery. The source/context and
+   concurrency proofs above do not replace that journey.
+5. Finish the remaining 36 prohibited cast lines and re-run the self-check.
+
+The real HTTP preflight still reports, for example:
+
+    PREREQ004_HTTP step=operator-sign-in POST /api/v1/auth/web-session/login status=503 code=RELEASE_AUTHORITY_UNAVAILABLE reason=NOT_ENABLED
+    PREREQ004_HTTP step=first-admin-invitation POST /api/v1/platform/tenants/20000000-0000-4000-8000-00000000000a/administrator-invitations status=503 code=RELEASE_AUTHORITY_UNAVAILABLE reason=NOT_ENABLED
+    PREREQ004_HTTP step=first-admin-accept POST /api/v1/identity/invitations/accept status=503 code=RELEASE_AUTHORITY_UNAVAILABLE reason=NOT_ENABLED
+
+The complete 28-route inventory is still the Finish-C table. It is upstream
+refusal discovery, not a successful authenticated journey or a mail-delivery
+test. Invitation, setup and recovery routes outside the rulings were not
+admitted. The closed-catalogue test independently still returns
+`PLATFORM_ELEVATION_INGRESS purpose=PLATFORM_TENANT_LIFECYCLE status=404 code=RELEASE.OPERATION.DISABLED`.
+
+Owner commands from the repository root (only `show` was executed):
+
+    python3 scripts/sign-adr007-amendment-4.py show
+    python3 scripts/sign-adr007-amendment-4.py SIGN --allowed-signers <absolute path to the owner's allowed-signers file>
+
+Owner artefacts remain the amendment receipt and `.receipt.sig`; the future
+v2 boot policy naming the bootstrap baseline and reviewed contract pins, with
+its root-signed per-target installation receipt; signed artifact/profile
+manifests (including the bootstrap baseline); and each required WIDEN or
+ANTI_ROLLBACK receipt for later transitions/recovery. Recovery after losing
+all release owners remains a separate owner-signed ceremony, not a route.
+No v2 installation artefact is ready to sign from this continuation.
+
+DECISIONS TAKEN: record PREREQ-005 without another login exemption; preserve
+all existing runtime refusals while v2 integration is incomplete; use the
+real typed database clients instead of casting them; give each race-test
+Prisma adapter ownership of its external pool. No SIGN mode, signature,
+production action, operational migration apply, baseline/threshold reduction
+or push ran. Migration SQL was exercised only in disposable test databases.

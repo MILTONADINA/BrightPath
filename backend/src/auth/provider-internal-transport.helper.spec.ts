@@ -204,7 +204,11 @@ it('SEC-060 preserves hosted transport and rejects non-auth, confused origins an
     fetcher,
   );
   await hosted(`${env.SUPABASE_URL}/auth/v1/token`, {
-    headers: { 'X-BP-Client-IP': 'spoofed', 'Sb-Forwarded-For': '203.0.113.1' },
+    headers: {
+      'X-BP-Client-IP': 'spoofed',
+      'Sb-Forwarded-For': '203.0.113.1',
+      'X-Forwarded-For': '203.0.113.2',
+    },
   });
   expect(fetcher.mock.calls[0][0]).toBe(`${env.SUPABASE_URL}/auth/v1/token`);
   expect(
@@ -212,6 +216,9 @@ it('SEC-060 preserves hosted transport and rejects non-auth, confused origins an
   ).toBeNull();
   expect(
     new Headers(fetcher.mock.calls[0][1]?.headers).get('Sb-Forwarded-For'),
+  ).toBeNull();
+  expect(
+    new Headers(fetcher.mock.calls[0][1]?.headers).get('X-Forwarded-For'),
   ).toBeNull();
   fetcher.mockClear();
   const transport = providerInternalTransport(env, fetcher);

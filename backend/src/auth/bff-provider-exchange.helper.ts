@@ -6,6 +6,7 @@ import { preprincipalUnavailable } from '../common/guards/preprincipal-unavailab
 import type { BffProviderCredentials } from './bff-session-crypto.helper';
 import {
   providerPrincipalRequest,
+  providerUserPrincipal,
   type ProviderLimiterPrincipal,
 } from './provider-principal-request.helper';
 
@@ -113,14 +114,14 @@ export class BffProviderExchange {
     return this.exchange(
       'refresh_token',
       { refresh_token: refreshToken },
-      { userId: userId ?? '' },
+      providerUserPrincipal(userId),
     );
   }
 
   private async exchange(
     grant: 'password' | 'refresh_token',
     body: Record<string, string>,
-    principal: ProviderLimiterPrincipal,
+    principal: ProviderLimiterPrincipal | undefined,
   ): Promise<BffProviderCredentials> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.#timeoutMs);

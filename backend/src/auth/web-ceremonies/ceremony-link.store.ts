@@ -10,8 +10,8 @@ import {
   type WebCeremonyLimits,
 } from './ceremony-limits.config';
 
-/** Most live links read when retiring the oldest beyond the live bound. */
-const LIVE_LINK_SCAN_CAP = 100;
+/** Most live links retired by one issue when an account is over the live bound. */
+const LIVE_LINK_RETIRE_BATCH = 100;
 
 /** In-flight claim lease; longer than the 10000 ms provider timeout. */
 const CLAIM_LEASE_MS = 30_000;
@@ -153,26 +153,29 @@ export class CeremonyLinkStore {
         // sent (feature 42 FR-013 gives no one-live-link rule, only the issue
         // limit): at most `issueLimit` links stay live, and only the oldest
         // beyond that bound is retired.
-        const live = await tx.bff_ceremony_links.findMany({
-          where: {
-            user_id: userId,
-            purpose,
-            consumed_at: null,
-            invalidated_at: null,
-            expires_at: { gt: now },
-          },
-          orderBy: { created_at: 'asc' },
-          select: { id: true },
-          // Bounded read. Every issue leaves at most `issueLimit` live links,
-          // so a reachable account never has more; the cap only matters for
-          // rows that predate this rule, which are retired oldest-first over
-          // successive issues instead of being loaded all at once.
-          take: LIVE_LINK_SCAN_CAP,
-        });
-        const excess = live.length - (limits.issueLimit - 1);
+        const liveWhere = {
+          user_id: userId,
+          purpose,
+          consumed_at: null,
+          invalidated_at: null,
+          expires_at: { gt: now },
+        };
+        const live = await tx.bff_ceremony_links.count({ where: liveWhere });
+        const excess = live - (limits.issueLimit - 1);
         if (excess > 0) {
+          // Oldest first, in a bounded batch. Every issue leaves at most
+          // `issueLimit` live links, so a reachable account has an excess of
+          // one. Rows that predate this rule can exceed any configured limit:
+          // each issue then retires up to the batch size while adding one, so
+          // the live count falls to the bound whatever the limit is.
+          const oldest = await tx.bff_ceremony_links.findMany({
+            where: liveWhere,
+            orderBy: { created_at: 'asc' },
+            select: { id: true },
+            take: Math.min(excess, LIVE_LINK_RETIRE_BATCH),
+          });
           await tx.bff_ceremony_links.updateMany({
-            where: { id: { in: live.slice(0, excess).map((l) => l.id) } },
+            where: { id: { in: oldest.map((l) => l.id) } },
             data: { invalidated_at: now },
           });
         }

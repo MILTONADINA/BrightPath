@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -12,7 +13,7 @@ part 'create_consent_dto.g.dart';
 ///
 /// Properties:
 /// * [userId] - User identifier
-/// * [consentType] - Type of consent (e.g. marketing, analytics)
+/// * [consentType] - Consent purpose from the closed product catalogue
 /// * [granted] - Whether the consent is granted
 @BuiltValue()
 abstract class CreateConsentDto
@@ -21,9 +22,10 @@ abstract class CreateConsentDto
   @BuiltValueField(wireName: r'userId')
   String get userId;
 
-  /// Type of consent (e.g. marketing, analytics)
+  /// Consent purpose from the closed product catalogue
   @BuiltValueField(wireName: r'consentType')
-  String get consentType;
+  CreateConsentDtoConsentTypeEnum get consentType;
+  // enum consentTypeEnum {  data_processing,  data_storage,  marketing,  analytics,  third_party_sharing,  };
 
   /// Whether the consent is granted
   @BuiltValueField(wireName: r'granted')
@@ -63,7 +65,7 @@ class _$CreateConsentDtoSerializer
     yield r'consentType';
     yield serializers.serialize(
       object.consentType,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(CreateConsentDtoConsentTypeEnum),
     );
     yield r'granted';
     yield serializers.serialize(
@@ -105,8 +107,8 @@ class _$CreateConsentDtoSerializer
         case r'consentType':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(CreateConsentDtoConsentTypeEnum),
+          ) as CreateConsentDtoConsentTypeEnum;
           result.consentType = valueDes;
           break;
         case r'granted':
@@ -143,4 +145,41 @@ class _$CreateConsentDtoSerializer
     );
     return result.build();
   }
+}
+
+class CreateConsentDtoConsentTypeEnum extends EnumClass {
+  /// Consent purpose from the closed product catalogue
+  @BuiltValueEnumConst(wireName: r'data_processing')
+  static const CreateConsentDtoConsentTypeEnum dataProcessing =
+      _$createConsentDtoConsentTypeEnum_dataProcessing;
+
+  /// Consent purpose from the closed product catalogue
+  @BuiltValueEnumConst(wireName: r'data_storage')
+  static const CreateConsentDtoConsentTypeEnum dataStorage =
+      _$createConsentDtoConsentTypeEnum_dataStorage;
+
+  /// Consent purpose from the closed product catalogue
+  @BuiltValueEnumConst(wireName: r'marketing')
+  static const CreateConsentDtoConsentTypeEnum marketing =
+      _$createConsentDtoConsentTypeEnum_marketing;
+
+  /// Consent purpose from the closed product catalogue
+  @BuiltValueEnumConst(wireName: r'analytics')
+  static const CreateConsentDtoConsentTypeEnum analytics =
+      _$createConsentDtoConsentTypeEnum_analytics;
+
+  /// Consent purpose from the closed product catalogue
+  @BuiltValueEnumConst(wireName: r'third_party_sharing')
+  static const CreateConsentDtoConsentTypeEnum thirdPartySharing =
+      _$createConsentDtoConsentTypeEnum_thirdPartySharing;
+
+  static Serializer<CreateConsentDtoConsentTypeEnum> get serializer =>
+      _$createConsentDtoConsentTypeEnumSerializer;
+
+  const CreateConsentDtoConsentTypeEnum._(String name) : super(name);
+
+  static BuiltSet<CreateConsentDtoConsentTypeEnum> get values =>
+      _$createConsentDtoConsentTypeEnumValues;
+  static CreateConsentDtoConsentTypeEnum valueOf(String name) =>
+      _$createConsentDtoConsentTypeEnumValueOf(name);
 }

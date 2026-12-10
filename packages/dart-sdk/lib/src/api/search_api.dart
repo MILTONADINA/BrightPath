@@ -73,7 +73,7 @@ class SearchApi {
   ///
   /// Parameters:
   /// * [q] - Search text
-  /// * [limit]
+  /// * [limit] - Integer-valued limit from 1 to 100; decimal and exponential numeric forms are accepted
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -85,7 +85,7 @@ class SearchApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> searchControllerGlobalSearch({
     required String q,
-    int? limit,
+    num? limit,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -116,7 +116,7 @@ class SearchApi {
       r'q': encodeQueryParameter(_serializers, q, const FullType(String)),
       if (limit != null)
         r'limit':
-            encodeQueryParameter(_serializers, limit, const FullType(int)),
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
     };
 
     final _response = await _dio.request<Object>(
@@ -187,8 +187,8 @@ class SearchApi {
   ///
   /// Parameters:
   /// * [q] - Search text
-  /// * [limit]
-  /// * [offset]
+  /// * [limit] - Integer-valued limit from 1 to 100; decimal and exponential numeric forms are accepted
+  /// * [offset] - Integer-valued offset from 0 to 2147483647; decimal and exponential numeric forms are accepted
   /// * [status]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -201,8 +201,8 @@ class SearchApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> searchControllerSearchStudents({
     required String q,
-    int? limit,
-    int? offset,
+    num? limit,
+    num? offset,
     String? status,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -234,10 +234,10 @@ class SearchApi {
       r'q': encodeQueryParameter(_serializers, q, const FullType(String)),
       if (limit != null)
         r'limit':
-            encodeQueryParameter(_serializers, limit, const FullType(int)),
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
       if (offset != null)
         r'offset':
-            encodeQueryParameter(_serializers, offset, const FullType(int)),
+            encodeQueryParameter(_serializers, offset, const FullType(num)),
       if (status != null)
         r'status':
             encodeQueryParameter(_serializers, status, const FullType(String)),

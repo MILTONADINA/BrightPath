@@ -9,29 +9,8 @@
       "expires": "2027-05-28"
     },
     {
-      "key": "changed-type GET /api/v1/search param query:limit :: number -> integer",
-      "reason": "SEC-049: malformed pagination could reach the engine and answer 500 or request an unbounded read; it now answers 400. backend/src/search/malformed-input.SEC-049.spec.ts asserts fractional, negative and excessive limit refusals.",
-      "clause": "INV-CONTRACT-032",
-      "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-12-10)",
-      "expires": "2027-05-28"
-    },
-    {
       "key": "changed-constraint GET /api/v1/search/students param query:q :: maxLength tightened (undefined -> 1000)",
       "reason": "SEC-049: malformed or unbounded student search text could reach the engine and answer 500 or request an unbounded read; it now answers 400. backend/src/search/malformed-input.SEC-049.spec.ts asserts the refusal before engine access.",
-      "clause": "INV-CONTRACT-032",
-      "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-12-10)",
-      "expires": "2027-05-28"
-    },
-    {
-      "key": "changed-type GET /api/v1/search/students param query:limit :: number -> integer",
-      "reason": "SEC-049: malformed pagination could reach the engine and answer 500 or request an unbounded read; it now answers 400. backend/src/search/malformed-input.SEC-049.spec.ts asserts fractional, negative and excessive limit refusals.",
-      "clause": "INV-CONTRACT-032",
-      "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-12-10)",
-      "expires": "2027-05-28"
-    },
-    {
-      "key": "changed-type GET /api/v1/search/students param query:offset :: number -> integer",
-      "reason": "SEC-049: malformed offsets could reach the engine and answer 500 or request an unbounded read; they now answer 400. backend/src/search/malformed-input.SEC-049.spec.ts asserts fractional, negative, object and excessive offset refusals.",
       "clause": "INV-CONTRACT-032",
       "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-12-10)",
       "expires": "2027-05-28"

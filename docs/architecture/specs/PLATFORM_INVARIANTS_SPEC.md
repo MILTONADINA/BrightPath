@@ -8719,6 +8719,8 @@ grant or withdrawn record MUST yield the existing existence-hiding refusal
 without a second attachment or success audit. Search query DTOs MUST reject
 array/object/repeated text values and non-integral, negative or out-of-range
 pagination before calling the engine.
+Search pagination MUST retain integral numeric wire forms such as `10.0` and
+`1e1`: parse scalar numbers in full, then validate their integer value and bounds.
 Student search status filters MUST accept the current closed student lifecycle
 catalogue, including inactive students, rather than a narrower private list.
 A guard that looks up a UUID path parameter MUST validate its scalar UUID

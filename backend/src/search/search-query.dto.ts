@@ -9,8 +9,14 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
-import { queryInt } from '../common/dto/query-int.transform';
 import { STUDENT_STATUSES } from '../students/dto/update-student-status.dto';
+
+/** Preserve numeric wire spellings; validators enforce the integer value and bounds. */
+function searchQueryNumber(value: unknown): number {
+  if (typeof value === 'number') return value;
+  if (typeof value !== 'string' || value.trim() === '') return Number.NaN;
+  return Number(value);
+}
 
 /** SEC-049: never coerce array/object input or partially parse numeric strings. */
 export class SearchQueryDto {
@@ -19,9 +25,13 @@ export class SearchQueryDto {
   @MaxLength(1000)
   q!: string;
 
-  @ApiPropertyOptional({ type: 'integer', minimum: 1, maximum: 100 })
+  @ApiPropertyOptional({
+    type: Number,
+    description:
+      'Integer-valued limit from 1 to 100; decimal and exponential numeric forms are accepted',
+  })
   @IsOptional()
-  @Transform(({ value }) => queryInt(value))
+  @Transform(({ value }) => searchQueryNumber(value))
   @IsInt()
   @Min(1)
   @Max(100)
@@ -29,9 +39,13 @@ export class SearchQueryDto {
 }
 
 export class StudentSearchQueryDto extends SearchQueryDto {
-  @ApiPropertyOptional({ type: 'integer', minimum: 0, maximum: 2147483647 })
+  @ApiPropertyOptional({
+    type: Number,
+    description:
+      'Integer-valued offset from 0 to 2147483647; decimal and exponential numeric forms are accepted',
+  })
   @IsOptional()
-  @Transform(({ value }) => queryInt(value))
+  @Transform(({ value }) => searchQueryNumber(value))
   @IsInt()
   @Min(0)
   @Max(2147483647)

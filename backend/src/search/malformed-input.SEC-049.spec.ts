@@ -84,9 +84,20 @@ describe('SEC-049 malformed route input', () => {
         'q=ada&q=other',
         'q=ada&limit=1junk',
         'q=ada&limit=1.5',
+        'q=ada&limit=10.5',
+        'q=ada&limit=NaN',
+        'q=ada&limit=Infinity',
+        'q=ada&limit=',
+        'q=ada&limit[x]=10',
+        'q=ada&limit=10&limit=20',
         'q=ada&limit=101',
         'q=ada&limit[]=2',
         'q=ada&offset=1.2',
+        'q=ada&offset=NaN',
+        'q=ada&offset=Infinity',
+        'q=ada&offset=',
+        'q=ada&offset[]=0',
+        'q=ada&offset=0&offset=1',
         'q=ada&offset[x]=1',
         'q=ada&limit=0',
         'q=ada&status[]=active',
@@ -115,6 +126,46 @@ describe('SEC-049 malformed route input', () => {
         search.globalSearch.mock.calls.length +
           search.searchStudents.mock.calls.length,
       ).toBe(1);
+    },
+  );
+
+  it.each([
+    ['10', '0'],
+    ['10.0', '0.0'],
+    ['1e1', '0e0'],
+  ])(
+    'B1 student search preserves integral numeric wire forms limit=%s&offset=%s',
+    async (limit, offset) => {
+      await request(app.getHttpServer())
+        .get(`/api/v1/search/students?q=ada&limit=${limit}&offset=${offset}`)
+        .expect(200);
+      expect(search.searchStudents).toHaveBeenCalledWith(
+        '11111111-1111-4111-8111-111111111111',
+        expect.objectContaining({
+          organizationIds: ['22222222-2222-4222-8222-222222222222'],
+        }),
+        'ada',
+        { status: undefined, limit: 10, offset: 0 },
+      );
+      expect(search.globalSearch).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['10', '10.0', '1e1'])(
+    'B1 global search preserves integral numeric wire form limit=%s',
+    async (limit) => {
+      await request(app.getHttpServer())
+        .get(`/api/v1/search?q=ada&limit=${limit}`)
+        .expect(200);
+      expect(search.globalSearch).toHaveBeenCalledWith(
+        '11111111-1111-4111-8111-111111111111',
+        expect.objectContaining({
+          organizationIds: ['22222222-2222-4222-8222-222222222222'],
+        }),
+        'ada',
+        10,
+      );
+      expect(search.searchStudents).not.toHaveBeenCalled();
     },
   );
 

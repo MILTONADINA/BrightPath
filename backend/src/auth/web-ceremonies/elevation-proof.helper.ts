@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import type { ControlAuditFact } from '../../cohort-profiles/control-plane-audit.helper';
 import type { SessionElevationStore } from '../web-credentials/session-elevation.store';
 import {
@@ -46,7 +47,10 @@ export interface ElevationProofDeps {
    */
   readonly releaseOwner?: (userId: string, nowMs: number) => Promise<boolean>;
   /** Platform-scope audit sink (control_plane_audit_facts: no tenant column). */
-  readonly platformAudit?: (fact: ControlAuditFact) => Promise<void>;
+  readonly platformAudit?: (
+    fact: ControlAuditFact,
+    tx?: Prisma.TransactionClient,
+  ) => Promise<void>;
   readonly now?: () => number;
 }
 
@@ -128,6 +132,7 @@ export class ElevationProofCeremony {
       this.now(),
     );
     let verified = false;
+    let granted: { expiresAt: Date } | undefined;
     try {
       // Both halves are always evaluated so timing does not reveal which failed.
       if (this.deps.provider.assure) {
@@ -136,12 +141,20 @@ export class ElevationProofCeremony {
           factor.providerFactorId,
           proof.code,
           proof.password,
-          (tx) =>
-            this.deps.bindings.recordStep(
-              factor,
-              totpStep(this.now(), CEREMONY_LIMITS.totpStepMs),
-              tx,
-            ),
+          async (tx) => {
+            if (
+              !(await this.deps.bindings.recordStep(
+                factor,
+                totpStep(this.now(), CEREMONY_LIMITS.totpStepMs),
+                tx,
+              ))
+            )
+              return false;
+            // INV-SEC-216: purpose authority and its audit share the custody
+            // transaction, before the replacement handle can be published.
+            granted = await this.grant(ctx, purpose, factor, binding, tx);
+            return true;
+          },
         );
       } else {
         const [password, totp] = await Promise.all([
@@ -161,6 +174,7 @@ export class ElevationProofCeremony {
     // Single-use per time step: a replayed code in the same step loses here.
     if (
       !verified ||
+      (this.deps.provider.assure && !granted) ||
       (!this.deps.provider.assure &&
         !(await this.deps.bindings.recordStep(factor, step)))
     ) {
@@ -168,22 +182,40 @@ export class ElevationProofCeremony {
       throw mfaVerificationFailed();
     }
     await this.deps.budget.release(reservation);
+    granted ??= await this.grant(ctx, purpose, factor, binding);
+    this.deps.signals.emit({
+      signal: CEREMONY_SIGNALS.ELEVATION_GRANTED,
+      ceremony: 'ELEVATE',
+      reason: purpose,
+    });
+    return granted;
+  }
+
+  private async grant(
+    ctx: CeremonyContext,
+    purpose: ElevationPurpose,
+    factor: { providerFactorId: string; factorVersion: number },
+    binding: ReleaseControlBinding | null,
+    tx?: Prisma.TransactionClient,
+  ): Promise<{ expiresAt: Date }> {
     const granted = await this.deps.elevations.grant(
       {
         tenantId: ctx.tenantId,
         userId: ctx.userId,
         sessionId: ctx.sessionId,
-        sessionGeneration: mfaSessionGeneration(ctx),
+        // The replacement is not published until the outer custody commit.
+        sessionGeneration: tx ? ctx.generation + 1 : mfaSessionGeneration(ctx),
       },
       purpose,
       { id: factor.providerFactorId, version: factor.factorVersion },
       ELEVATION_METHOD,
       this.now(),
       binding,
+      tx,
     );
     if (PLATFORM_ELEVATION_PURPOSES.includes(purpose)) {
       // Platform scope has no tenant: control-plane audit (actor id + purpose only).
-      await this.deps.platformAudit?.({
+      const fact: ControlAuditFact = {
         action: 'access.platform_elevation.granted',
         resource_type: 'session_elevation',
         resource_id: null,
@@ -197,13 +229,10 @@ export class ElevationProofCeremony {
               evidence_digest: binding.evidenceDigest,
             }
           : { purpose },
-      });
+      };
+      if (tx) await this.deps.platformAudit?.(fact, tx);
+      else await this.deps.platformAudit?.(fact);
     }
-    this.deps.signals.emit({
-      signal: CEREMONY_SIGNALS.ELEVATION_GRANTED,
-      ceremony: 'ELEVATE',
-      reason: purpose,
-    });
     return granted;
   }
 }

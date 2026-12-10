@@ -2669,7 +2669,7 @@ node_test_floor 'emailed link inventory census' scripts/check-emailed-link-inven
 
 # INV-SEC-216 / SEC-041: concurrent legacy and current backup-code claims.
 # SEC-048 HTTP rotation and sibling proofs run in the existing gate [83]
-# auth--bff-mfa.pglite contract (20 scenarios; no external provider or database).
+# auth--bff-mfa.pglite contract (23 scenarios; no external provider or database).
 (cd backend && npx jest --runTestsByPath \
   src/security/security.service.spec.ts \
   src/security/mfa-backup-code-hardening.spec.ts \

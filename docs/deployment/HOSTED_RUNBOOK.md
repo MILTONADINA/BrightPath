@@ -290,14 +290,21 @@ sign-in. It is not an alternative successful release path. If generation has
 already published files, it refuses overwrite: allocate a new authorized run
 rather than editing signed artifacts.
 
-Expected: `practice release root written: /out/root files=<measured-count>` and
+The `root` action now requests `--boot-policy v2`. It requires the exact image's
+response proof and emits the signed baseline, protected baseline/profile
+contracts, school profile, and root-signed WIDEN payloads before discarding the
+practice signers. Expected:
+`practice release root written: /out/root files=<measured-count>` and
 `REHEARSAL_ROOT_CONFIGURED practice=true activation=false`, exit 0. The
 repository generator runs inside the exact image, network disabled, emits only
 into the external directory, and discards its private keys in memory. The two
 UUID arguments are synthetic manifest scope labels, NOT existing/provisioned
 records. Do not apply its `standin-*.sql`: they are not real admission, and
-still DISABLED. The generated baseline/response proof is not an installed
-ENABLED baseline.
+still DISABLED. Generation alone is not installation. The first successful v2
+backend boot atomically installs the signed baseline as ENABLED only while BOTH
+the provider account and application principal populations are empty. Therefore
+complete step 8 BEFORE creating the operator account in step 10. Existing
+accounts, even disabled ones, refuse with NOT_ENABLED under the empty-only rule.
 
 `install-root` also derives `RELEASE_BUILD_ALLOWLIST_JSON` inside that image
 through the repository's `hosted-release-root.cjs:buildAllowlist`, with no
@@ -360,9 +367,13 @@ node backend/scripts/hosted-release-root.mjs verify backend/release-root
 Expected
 `HOSTED_RELEASE_VERIFIED signatures_and_build_match=true activation=false`. This
 read-only verifier deliberately does not record installation or enable a
-profile. Neither current generator implements Amendment 4's v2 bootstrap path. A
-future signed v2 policy and baseline require a new generator/loader integration,
-not renaming v1 output or increasing a version number by hand.
+profile. For v2, the public request sets
+`boot_policy_schema="brightpath.release-boot-policy.v2"` and `runtime_inputs`
+with the reviewed `profile_contract`, `baseline_contract`, and
+`baseline_profile_body` bound to the measured artifact digest. Prepare also
+emits the baseline body/payload and the two contracts. Obtain the profile
+signer's signature and assemble `baseline-profile.json` as in step 11; ship that
+file and both contracts beside the policy. V1 opens no v2 authority.
 
 ## 8. Start backend; check the proxy and public boundary
 
@@ -384,6 +395,33 @@ detailed-health JSON (redacted defensively). No backend log/environment is
 opened to bypass this. `/rest/v1/` and `/auth/v1/admin/users` must not reach
 provider data/admin APIs; the current SPA fallback may be HTML, not a secure
 data success. Never confuse an HTML 200 with a business API response.
+
+On the fresh migrated target, read back one boot-installation receipt, one
+`BOOTSTRAP_BASELINE` audit and one ENABLED PUBLICATION baseline for the exact
+target before creating any accounts. Restart with the same receipt: those rows
+and the fence must be unchanged. A stopped baseline stays stopped. A higher
+signed boot policy with another bootstrap digest never installs another
+baseline; `BOOTSTRAP_BASELINE_NOT_APPLIED` records that fact once. Boot receipt
+anti-rollback and exact-current-receipt replay rules still apply independently.
+
+Use these read-only queries in the protected SQL editor, replacing the target
+literal with the exact target key from step 7. Save their results before and
+after the same-receipt restart; do not print any provider account or credential:
+
+```sql
+SELECT anti_rollback_version, receipt_digest, boot_policy_digest
+FROM public.release_authority_boot_installations
+WHERE target_key = '<exact-target-key>' ORDER BY anti_rollback_version;
+SELECT action, manifest_digest, generation
+FROM public.release_authority_audit
+WHERE target_key = '<exact-target-key>' AND action = 'BOOTSTRAP_BASELINE';
+SELECT a.manifest_digest, a.state, a.row_version, f.generation
+FROM public.release_authority_activations a
+JOIN public.release_authority_manifests m USING (manifest_digest, target_key)
+JOIN public.release_authority_fences f USING (target_key)
+WHERE a.target_key = '<exact-target-key>' AND a.cohort_id IS NULL
+  AND m.manifest_bytes::jsonb->'body'->'scope'->>'kind' = 'PUBLICATION';
+```
 
 If Compose reports the backend `exited (1)`, reproduce ONLY this failed startup
 in an own-project one-shot container to collect a redacted error:
@@ -461,8 +499,9 @@ Expected `HOSTED_BOOTSTRAP_GRANTED grant_id=<opaque-id>`, exit 0. It now writes
 BOTH non-delegable MFA-required PLATFORM grants (`platform_operator` and
 `platform_release_owner`) and two bootstrap audit facts in one transaction. The
 older note saying the operator-session source is unregistered is obsolete: the
-current source IS registered, but login/bootstrap-baseline integration is still
-missing. Bootstrap grants alone do not solve it.
+current source IS registered. The v2 baseline must already have been installed
+on the empty account population in step 8. Bootstrap grants alone never enable
+login or replace that baseline.
 
 Read back the exact subject/grant and both audit classes through the protected
 SQL editor using bootstrap reference section 1's read-only projection. Require
@@ -502,19 +541,33 @@ fabricate a repository receipt to satisfy a test.
 
 What changes after this signature: a verified NON-practice boot may install the
 release-control adapter instead of `RELEASE_CONTROL_AMENDMENT_NOT_ACCEPTED`. It
-does NOT implement v2, install a baseline, map missing routes, deliver email, or
+does not by itself install a baseline, map missing routes, deliver email, or
 enable a profile. PRACTICE bypasses only this acceptance prerequisite on its
 exact marked verified target, not the remaining code or authorization checks.
 
-OWNER ONLY O5: sign baseline and school/cohort profiles. OWNER ONLY O6: sign
-each root-key WIDEN/ANTI_ROLLBACK receipt with its exact
-target/manifest/edge/fence. A deployed enablement driver/payload producer is NOT
-AVAILABLE in this candidate. There is no repository `show` then `SIGN` CLI for
-these artifacts comparable to the boot/artifact commands above. This is a
-PRODUCT tooling gap (P1), not an invitation to invent commands or sign bytes
-with a test authority. Stop here. The generic OpenSSL function in step 7 is not
-a profile-body producer and cannot validate the missing reviewed runtime
-contract.
+OWNER ONLY O5/O6: supply the reviewed public body, never a private key, to the
+non-signing producer. These commands print the exact domain-separated payload
+and its `PUBLIC_SIGNING_PAYLOAD_DIGEST=sha256:<hex>` and exclusively create the
+payload file (no overwrite):
+
+```sh
+node backend/scripts/hosted-release-root.mjs show-profile "$PUBLIC/baseline-profile.body.json" "$PUBLIC/baseline-profile.payload"
+node backend/scripts/hosted-release-root.mjs show-profile "$PUBLIC/school-profile.body.json" "$PUBLIC/school-profile.payload"
+node backend/scripts/hosted-release-root.mjs show-widen "$PUBLIC/school-widen.body.json" "$PUBLIC/school-widen.payload"
+```
+
+If prepare already produced a payload, omit the last argument and compare the
+displayed digest with the existing file. The command validates closed body
+shape, not release readiness; signatures, evidence, scope, sequence, state and
+live step-up remain server-enforced. WIDEN names the exact target, manifest,
+edge and intent. The surrounding transition request binds its expected row
+version through the operation's evidence digest; do not invent a receipt field.
+The baseline/school profile signer and the root widening signer are distinct
+authority classes. Only the human owner uses step 7's SIGN and envelope commands
+with these new body/payload names. No agent signs. Practice output includes
+these body/payload/envelope triples plus baseline stage/enable WIDEN receipts;
+none may be reused on a real target. A SCHOOL cohort remains STAGED, never
+promoted to the cohort-free ENABLED baseline.
 
 The local provider signing configuration is a separate PRODUCT integration gap
 (P5): base Compose sets `GOTRUE_JWT_SECRET` only, whereas backend enforced JWKS
@@ -524,7 +577,7 @@ asymmetric provider signing/JWKS configuration and real sign-in proof are
 required; `dual` is forbidden in a release-restricted runtime. Never generate or
 install a fake provider token.
 
-Required future sequence (acceptance targets, NOT runnable commands today):
+Required authenticated sequence (still dependent on P2/P5, not a success claim):
 install v2's once-per-target, signed, exact-three-operation PUBLICATION
 bootstrap baseline; anonymous operator BFF sign-in; MFA challenge/verify for a
 server-bound pending elevation; operation-bound `PLATFORM_RELEASE_CONTROL`
@@ -542,10 +595,10 @@ The exact currently served paths are `POST /api/v1/auth/web-session/login`,
 Positive target is authenticated, CSRF-checked, admitted responses, exact
 receipt readback and an ENABLED baseline; current no-profile result is 503
 `RELEASE_AUTHORITY_UNAVAILABLE`, reason `NOT_ENABLED`. Registered source/context
-is insufficient: runtime context still omits
-`observed_build`/`profile_contract`; v2 verification is unused outside its spec;
-guard/catalogue bootstrap bindings remain missing. Record P1/P2 rather than
-claiming an owner-only wait.
+is insufficient by itself: v2 now carries measured `observed_build` and the
+pinned `profile_contract`, and boot can install the baseline. P2's separate
+guard/catalogue bindings and P5's provider authentication still need their own
+HTTP evidence; payload generation is not proof of successful login or elevation.
 
 ## 12. Provision first tenant AND first school (not the slug-only API)
 
@@ -1125,6 +1178,8 @@ if (action === 'init') {
     '20000000-0000-4000-8000-000000000001',
     ...(action === 'root'
       ? [
+          '--boot-policy',
+          'v2',
           '--artifact-root',
           '/app/dist',
           '--response-proof-script',

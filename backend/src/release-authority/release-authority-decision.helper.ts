@@ -3,7 +3,7 @@ import {
   selectProfile,
   type CohortContext,
 } from './profile-selector.helper';
-import { verifyBootPolicy } from './boot-policy-verifier.helper';
+import { verifyInstalledBootPolicy } from './installed-boot-policy.helper';
 import { trustedSelectable } from './release-authority-trust.helper';
 import type {
   ReleaseAuthorityAdmission,
@@ -55,7 +55,11 @@ export async function decideAdmission(
     target,
     artifact_manifest_digest,
   } = deps.boot;
-  const verdict = verifyBootPolicy(policy_bytes, anchor_digest, observation);
+  const verdict = verifyInstalledBootPolicy(
+    policy_bytes,
+    anchor_digest,
+    observation,
+  );
   if (!verdict.ok)
     return deps.deny(verdict.findings[0] ?? 'BOOT_POLICY_INVALID');
   if (!catalogue || !target || !artifact_manifest_digest)

@@ -59,6 +59,22 @@ if (process.env.RELEASE_AUTHORITY_PGLITE_PROFILE === 'release-control') {
     await db.exec(readFileSync(join(migrations, `${name}.sql`), 'utf8'));
 }
 
+if (process.env.RELEASE_AUTHORITY_PGLITE_PROFILE !== 'release-control')
+  await db.exec(`CREATE SCHEMA auth;
+CREATE TABLE auth.users (id uuid PRIMARY KEY);
+CREATE TABLE public.profiles (id uuid PRIMARY KEY, status text, archived_at timestamptz);
+CREATE TABLE public.control_plane_audit_facts (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), action varchar(64) NOT NULL,
+  resource_type varchar(64) NOT NULL, resource_id uuid, outcome_code varchar(64) NOT NULL,
+  actor_id uuid, details jsonb NOT NULL DEFAULT '{}', created_at timestamptz NOT NULL DEFAULT now()
+);`);
+await db.exec(
+  readFileSync(
+    join(migrations, '20261210123000_release_authority_bootstrap_baseline.sql'),
+    'utf8',
+  ),
+);
+
 const server = new PGLiteSocketServer({ db, port: 0, host: '127.0.0.1' });
 await server.start();
 const port = Number(String(server.getServerConn()).split(':').pop());

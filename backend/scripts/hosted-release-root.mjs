@@ -65,20 +65,6 @@ export function prepare(root, request) {
       ...types.RELEASE_AUTHORITY_CONTROL_PLANE_OPERATIONS,
     ],
   };
-  const policyBytes = canonicalJson(policy),
-    policyDigest = sha256Digest(policyBytes);
-  const receiptBody = {
-    schema: receipt.BOOT_INSTALLATION_RECEIPT_SCHEMA,
-    boot_policy_digest: policyDigest,
-    verifier_digest: policy.verifier_digest,
-    build_provenance_digest: provenanceDigest,
-    target_key: types.deploymentTargetKey(request.target),
-    root_key_id: request.recovery_root,
-    owner_ref: request.owner_ref,
-    issued_at: request.issued_at,
-    anti_rollback_version: request.policy_version,
-    idempotency_key: request.idempotency_key,
-  };
   const artifactBody = {
     schema: manifest.ARTIFACT_MANIFEST_SCHEMA,
     artifact_manifest_id: request.artifact_manifest_id,
@@ -93,7 +79,65 @@ export function prepare(root, request) {
     client_contracts: request.client_contracts,
     provenance_digest: provenanceDigest,
   };
+  const runtimeFiles = {};
+  if (request.boot_policy_schema !== undefined) {
+    const v2 = load('boot-policy-v2.helper');
+    if (request.boot_policy_schema !== v2.BOOT_POLICY_V2_SCHEMA)
+      throw new Error('HOSTED_BOOT_SCHEMA_UNKNOWN');
+    artifactBody.members = load(
+      'runtime-build-measurement.helper',
+    ).measureRuntimeBuild(join(backend, 'dist'), provenanceDigest).members;
+    const runtime = request.runtime_inputs;
+    const baseline = runtime?.baseline_profile_body;
+    if (
+      !baseline ||
+      !load('manifest-admission.helper-shape').isProfileManifestBody(
+        baseline,
+      ) ||
+      baseline.artifact_manifest_digest !==
+        manifest.manifestDigest(artifactBody) ||
+      runtime.baseline_contract?.artifact_manifest_digest !==
+        baseline.artifact_manifest_digest ||
+      runtime.profile_contract?.artifact_manifest_digest !==
+        baseline.artifact_manifest_digest
+    )
+      throw new Error('HOSTED_RUNTIME_INPUTS_INVALID');
+    runtimeFiles['profile-contract.json'] = runtime.profile_contract;
+    runtimeFiles['baseline-contract.json'] = runtime.baseline_contract;
+    runtimeFiles['baseline-profile.body.json'] = baseline;
+    runtimeFiles['baseline-profile.payload'] = signingPayload(
+      baseline.schema,
+      baseline,
+    );
+    policy.schema = v2.BOOT_POLICY_V2_SCHEMA;
+    policy.control_plane_operations = [...v2.CONTROL_PLANE_V2_OPERATIONS];
+    policy.runtime = {
+      profile_contract_digest: sha256Digest(
+        canonicalJson(runtime.profile_contract),
+      ),
+      bootstrap_baseline_digest: manifest.manifestDigest(baseline),
+      bootstrap_contract_digest: sha256Digest(
+        canonicalJson(runtime.baseline_contract),
+      ),
+    };
+  }
+  const policyBytes = canonicalJson(policy),
+    policyDigest = sha256Digest(policyBytes);
+  const receiptBody = {
+    schema: receipt.BOOT_INSTALLATION_RECEIPT_SCHEMA,
+    boot_policy_digest: policyDigest,
+    verifier_digest: policy.verifier_digest,
+    build_provenance_digest: provenanceDigest,
+    target_key: types.deploymentTargetKey(request.target),
+    root_key_id: request.recovery_root,
+    owner_ref: request.owner_ref,
+    issued_at: request.issued_at,
+    anti_rollback_version: request.policy_version,
+    idempotency_key: request.idempotency_key,
+  };
   mkdirSync(root, { recursive: true });
+  for (const [name, value] of Object.entries(runtimeFiles))
+    save(root, name, value);
   save(root, 'build-allowlist.json', allowlist);
   save(root, 'build-provenance.json', provenance);
   save(root, 'boot-policy.json', policyBytes);
@@ -168,6 +212,52 @@ export async function verify(root, env, backendRoot = backend) {
 
 export async function main(argv = process.argv.slice(2)) {
   const [command, path, extra, keyId] = argv;
+  if (
+    ['show-profile', 'show-widen'].includes(command) &&
+    [2, 3].includes(argv.length)
+  ) {
+    const bytes = readFileSync(resolve(path), 'utf8');
+    const manifest = load('manifest-admission.helper');
+    const owner = load('owner-receipt.helper');
+    const shape = load('manifest-admission.helper-shape');
+    const canonical = load('release-authority-canonical.helper');
+    if (canonical.hasDuplicateJsonKeys(bytes))
+      throw new Error('HOSTED_SIGNING_BODY_DUPLICATE_KEY');
+    const body = JSON.parse(bytes);
+    const profile = command === 'show-profile';
+    const parsed = manifest.parseEnvelope(
+      JSON.stringify({ body, signatures: [] }),
+      profile ? manifest.PROFILE_BODY_KEYS : owner.OWNER_RECEIPT_KEYS,
+      profile ? manifest.PROFILE_MANIFEST_SCHEMA : owner.OWNER_RECEIPT_SCHEMA,
+    );
+    if (!parsed.ok) throw new Error(parsed.findings.join(','));
+    if (
+      profile
+        ? !shape.isProfileManifestBody(body)
+        : body.action !== 'WIDEN' ||
+          !canonical.isDigest(body.manifest_digest) ||
+          !canonical.isIdentifier(body.intent_id) ||
+          !canonical.isIdentifier(body.target_key) ||
+          !require(
+            join(backend, 'dist/release-activation/release-activation-states'),
+          ).isAllowedReleaseActivationTransition(
+            body.from_state,
+            body.to_state,
+          ) ||
+          !owner.requiresOwnerReceipt(body.from_state, body.to_state) ||
+          !Number.isFinite(Date.parse(body.issued_at)) ||
+          !(Date.parse(body.expires_at) > Date.parse(body.issued_at))
+    )
+      throw new Error('HOSTED_SIGNING_BODY_INVALID');
+    const payload = canonical.signingPayload(body.schema, body);
+    if (extra)
+      writeFileSync(resolve(extra), payload, { flag: 'wx', mode: 0o444 });
+    process.stdout.write(payload);
+    process.stdout.write(
+      `\nPUBLIC_SIGNING_PAYLOAD_DIGEST=${shipping.digest(payload)}\n`,
+    );
+    return;
+  }
   if (command === 'prepare' && argv.length === 3)
     return prepare(resolve(path), shipping.readJson(resolve(extra)));
   if (command === 'verify' && argv.length === 2)
@@ -195,7 +285,7 @@ export async function main(argv = process.argv.slice(2)) {
     return;
   }
   throw new Error(
-    'usage: hosted-release-root prepare OUT PUBLIC_REQUEST | verify ROOT | show PAYLOAD | envelope BODY SIGNATURE KEY_ID',
+    'usage: hosted-release-root prepare OUT PUBLIC_REQUEST | verify ROOT | show PAYLOAD | show-profile BODY [PAYLOAD_OUT] | show-widen BODY [PAYLOAD_OUT] | envelope BODY SIGNATURE KEY_ID',
   );
 }
 if (

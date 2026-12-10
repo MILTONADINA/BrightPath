@@ -1,4 +1,5 @@
-import { verifyBootPolicy } from './boot-policy-verifier.helper';
+import { verifyInstalledBootPolicy } from './installed-boot-policy.helper';
+import { BOOT_POLICY_V2_SCHEMA } from './boot-policy-v2.helper';
 import type { AdmissionContext } from './manifest-admission.helper';
 import { practiceStackFindings } from './practice-release-stack.helper';
 import type { ReleaseAuthorityBootSource } from './release-authority-gate.helper';
@@ -15,12 +16,8 @@ type Env = Readonly<Record<string, string | undefined>>;
  * practice policy on a production-identified target or an unverified boot
  * yields no context (fail closed).
  *
- * Deliberately NOT populated, because no accepted source names their runtime
- * origin (docs/evidence/practice-path-to-enabled-20261129.md, question 6c;
- * docs/evidence/release-control-runtime-20261208.md, OD-RUNTIME-3):
- * `observed_build` (artifact admission refuses without it) and
- * `profile_contract` (profile admission refuses without it; it is never taken
- * from a candidate declaration).
+ * Amendment 4 OD-RUNTIME-3: only v2 carries the independently measured build
+ * and separately pinned reviewed profile contract. V1 supplies neither.
  */
 export function bootControlContext(
   boot: ReleaseAuthorityBootSource,
@@ -37,8 +34,14 @@ export function bootControlContext(
     boot.artifact_manifest_digest === null
   )
     return null;
-  const verdict = verifyBootPolicy(policy_bytes, anchor_digest, observation);
+  const verdict = verifyInstalledBootPolicy(
+    policy_bytes,
+    anchor_digest,
+    observation,
+  );
   if (!verdict.ok) return null;
+  const v2 = verdict.policy.schema === BOOT_POLICY_V2_SCHEMA;
+  if (v2 && (!boot.observed_build || !boot.profile_contract)) return null;
   if (practiceStackFindings(verdict.policy, target, env).length > 0)
     return null;
   return {
@@ -47,6 +50,12 @@ export function bootControlContext(
     target,
     catalogue_digest: catalogue.digest,
     catalogue_ids: catalogue.ids,
+    ...(v2
+      ? {
+          observed_build: boot.observed_build,
+          profile_contract: boot.profile_contract,
+        }
+      : {}),
     now,
   };
 }

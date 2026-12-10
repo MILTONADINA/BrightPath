@@ -13,6 +13,11 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { BootInstallationCandidate } from './boot-installation-receipt.helper';
+import type { BootBootstrapInput } from './boot-runtime-inputs.helper';
+import {
+  BootBaselineRefused,
+  installBootBaseline,
+} from './boot-baseline-install.helper';
 
 export interface BootInstallationRow {
   target_key: string;
@@ -29,7 +34,10 @@ export type BootInstallationRecord =
 
 /** Records a verified candidate; the loader installs only after `ok`. */
 export interface BootInstallationRecorder {
-  record(candidate: BootInstallationCandidate): Promise<BootInstallationRecord>;
+  record(
+    candidate: BootInstallationCandidate,
+    bootstrap?: BootBootstrapInput,
+  ): Promise<BootInstallationRecord>;
 }
 
 export function decideBootInstallation(
@@ -58,10 +66,15 @@ export function decideBootInstallation(
 export class ReleaseAuthorityBootInstallationStore implements BootInstallationRecorder {
   constructor(private readonly prisma: PrismaService) {}
 
-  async record(c: BootInstallationCandidate): Promise<BootInstallationRecord> {
+  async record(
+    c: BootInstallationCandidate,
+    bootstrap?: BootBootstrapInput,
+  ): Promise<BootInstallationRecord> {
     try {
       return await this.prisma.$transaction(
         async (tx) => {
+          if (bootstrap)
+            await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'release_authority_boot:' + c.target_key}))`;
           const rows = tx.release_authority_boot_installations;
           const sameKey = await rows.findUnique({
             where: { idempotency_key: c.idempotency_key },
@@ -84,11 +97,20 @@ export class ReleaseAuthorityBootInstallationStore implements BootInstallationRe
               },
             });
           }
+          if (bootstrap)
+            await installBootBaseline(
+              tx,
+              c,
+              bootstrap,
+              decision.action === 'REPLAY',
+            );
           return { ok: true, replay: decision.action === 'REPLAY' };
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       );
-    } catch {
+    } catch (error) {
+      if (error instanceof BootBaselineRefused)
+        return { ok: false, findings: [error.message] };
       // Unreadable or contended durable state never installs (fail closed).
       return { ok: false, findings: ['BOOT_RECEIPT_RECORD_UNAVAILABLE'] };
     }

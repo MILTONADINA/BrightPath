@@ -16751,3 +16751,40 @@ no ignores or debt baseline), `apps/portal/src/tests/security/portal-export-boun
 UTF-8 decoding), and `backend/src/staff/payroll/payroll-fr-027.spec.ts`
 (HTTP uppercase payee UUIDs through real in-process PostgreSQL conversion before
 initial/linked snapshot hashing and the next integrity check).
+
+### INV-AUTHZ-130 — Signed v2 boot MUST bootstrap the first publication baseline once per empty target
+
+**Applies to:** production boot, the boot-installation recorder, runtime control
+context and practice/public release payload producers.
+
+**Normative:** ADR-007 Amendment 4 sections OD-RUNTIME-3 and 8 govern v2 only.
+Boot MUST verify the original pinned v2 policy through `verifyBootPolicyV2`,
+including all three runtime pins, independently measured build members and the
+separately protected reviewed profile contract. V1 MUST open no v2 authority.
+The root receipt, artifact admission, exact-three-operation signed PUBLICATION
+baseline, monotonic fence and immutable audit MUST commit together in one
+serializable transaction. Both provider accounts and application principals
+MUST be measured empty; no implementation-defined restricted-account status
+qualifies. Missing receipt, wrong signature, wrong digest, extra operation,
+unmeasured build and practice material on a non-practice target MUST refuse.
+The exact current receipt replay MUST change no state. Once any baseline has
+ever been ENABLED, boot MUST install, replace and re-enable nothing, including
+after suspension. A higher signed policy still follows the boot anti-rollback
+rule; a different bootstrap digest alone MUST NOT reject that policy and MUST
+record one informational audit note, not another baseline activation. Same pins
+across restarts MUST produce no second bootstrap audit. Practice signers MUST
+remain ephemeral and practice-only; real-owner payload show commands MUST print
+the exact domain-separated payload and digest and MUST never sign.
+
+**Falsified by:** a second boot changing baseline state, an unsigned or
+substituted baseline being enabled, a nonempty population qualifying, a lower
+boot receipt version installing, or request data supplying the observed build
+or reviewed contract.
+
+**Why:** hosted rehearsal P1 could verify no v2 installation and had no atomic
+first baseline, so sign-in could never create the authenticated control session.
+
+**Enforced by:** gate `[84]` in `scripts/ci-local-gates.sh` runs
+`backend/src/release-authority/boot-baseline-v2.repo-contract.test.ts` with the
+production loader, repository practice generator and in-process PostgreSQL
+executing the bootstrap migration and existing release-authority triggers.

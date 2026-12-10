@@ -102,7 +102,7 @@ test('FR-007: a case has at most one open assignment interval; a closed one allo
   await database.exec(assignmentInsert(CASE_ID, PROFESSIONAL));
   await assert.rejects(database.exec(assignmentInsert(CASE_ID, NEXT)));
   await database.exec(`
-    UPDATE counseling_case_assignments SET effective_to = now()
+    UPDATE counseling_case_assignments SET effective_to = GREATEST(now(), effective_from + interval '1 millisecond')
     WHERE case_id = '${CASE_ID}' AND effective_to IS NULL;
   `);
   await database.exec(assignmentInsert(CASE_ID, NEXT));

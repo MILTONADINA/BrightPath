@@ -1916,6 +1916,14 @@ values back to the invoice. Credits, waivers and unallocated cash MUST NOT be
 relabeled as paid allocations. Statement totals MUST count the same projected
 owing rows within each currency; cursor generations MUST bind allocated value.
 Every allocation read MUST bind tenant, obligation, learner, school and currency.
+Status-filtered invoice lists MUST select and count the ledger-projected status
+before applying the page limit or cursor; their generation and cursor membership
+MUST describe that same cohort. A pending filter MUST NOT emit a paid invoice,
+and a paid filter MUST include a ledger-settled invoice with stale legacy status.
+Collection-rate and payment outstanding aggregates MUST include the exact net
+allocated settlement in their existing currency, date and school cohort.
+Reminder eligibility and rendered balance MUST use the locked ledger projection;
+a fully allocated invoice MUST NOT acquire a reminder dispatch.
 
 **Falsified by:** successful cancel/void of an allocated obligation with stale
 legacy paid zero; a settled invoice/statement/PDF showing unpaid; an unwind

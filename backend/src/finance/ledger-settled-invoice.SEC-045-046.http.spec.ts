@@ -26,6 +26,9 @@ import { loadTermFinancialReport } from './term-financial-report.helper';
 import { readOverdueInvoiceLedger } from './overdue-invoice-ledger.helper';
 import { readStudentInvoicePage } from './student-fee-pages.helper';
 import { updateInvoice } from './invoice-update.helper';
+import { computeCollectionRate } from './finance-analytics.util';
+import { computePaymentAnalytics } from './payment-analytics.helper';
+import { sendResolvedInvoiceReminder } from './finance-reminder-delivery.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import type { FinanceUpdateInvoiceDto } from './dto/update-invoice.dto';
 import {
@@ -148,6 +151,175 @@ describe('SEC-045/046 ledger settlement against stale legacy invoice over HTTP',
       balance: '0.00',
       status: 'paid',
     });
+  });
+
+  it('keeps pending filters consistent with returned status and count', async () => {
+    const res = await request(app.getHttpServer()).get(
+      '/finance/invoices?status=pending',
+    );
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual([]);
+    expect(res.body.meta.total).toBe(0);
+  });
+
+  it('includes ledger-settled invoices in paid filters before pagination and count', async () => {
+    const res = await request(app.getHttpServer()).get(
+      '/finance/invoices?status=paid',
+    );
+    expect(res.status).toBe(200);
+    expect(res.body.data).toHaveLength(1);
+    expect(res.body.data[0].status).toBe('paid');
+    expect(res.body.meta.total).toBe(1);
+  });
+
+  it('collection-rate analytics includes allocated settlement without changing legacy paid', async () => {
+    const result = await computeCollectionRate(
+      app.get(PrismaService),
+      TENANT,
+      'KES',
+    );
+    expect(result).toEqual({
+      total_invoiced: '100.00',
+      total_collected: '100.00',
+      collection_rate: 100,
+    });
+    expect(store.invoice.amount_paid.toFixed(2)).toBe('0.00');
+  });
+
+  it.each(['pending', 'overdue'])(
+    'payment analytics does not display settled %s ledger value as outstanding',
+    async (status) => {
+      store.invoice.status = status;
+      const result = await computePaymentAnalytics(app.get(PrismaService), {
+        tenantId: TENANT,
+        currency: 'KES',
+      });
+      expect(result.total_pending).toBe('0.00');
+      expect(result.total_overdue).toBe('0.00');
+    },
+  );
+
+  it('keeps genuine unpaid pending invoices and excludes paid ones from pending filters', async () => {
+    store.facts.splice(0);
+    const res = await request(app.getHttpServer()).get(
+      '/finance/invoices?status=pending',
+    );
+    expect(res.status).toBe(200);
+    expect(res.body.data).toHaveLength(1);
+    expect(res.body.data[0].status).toBe('pending');
+    expect(res.body.meta.total).toBe(1);
+  });
+
+  it('nets unwinds in both analytics views without losing the collectible remainder', async () => {
+    store.invoice.status = 'overdue';
+    store.facts.push({
+      ...store.facts[0],
+      kind: 'unwind',
+      amount: money('60'),
+    });
+    const prisma = app.get(PrismaService);
+    const collection = await computeCollectionRate(prisma, TENANT, 'KES');
+    expect(collection.total_collected).toBe('40.00');
+    expect(collection.collection_rate).toBe(40);
+    const payments = await computePaymentAnalytics(prisma, {
+      tenantId: TENANT,
+      currency: 'KES',
+    });
+    expect(payments.total_pending).toBe('60.00');
+    expect(payments.total_overdue).toBe('60.00');
+  });
+
+  it('refuses reminders for a ledger-settled invoice before contact lookup or dispatch', async () => {
+    store.tx.$queryRaw.mockImplementation((sql: Prisma.Sql) => {
+      if (sql.text.includes('locked_invoice AS MATERIALIZED'))
+        return [{ invoices: 1n }];
+      if (sql.text.includes('poisoned_invoice_relation')) return [];
+      if (sql.text.includes('FROM public.invoices')) return [store.invoice];
+      if (sql.text.includes('AS net_allocated'))
+        return [{ obligation_id: INVOICE, net_allocated: money('100') }];
+      throw new Error(
+        'Unexpected contact or dispatch lookup for a settled invoice',
+      );
+    });
+    const executeRaw = jest.fn().mockResolvedValue(1);
+    Object.assign(store.tx, { $executeRaw: executeRaw });
+    await expect(
+      sendResolvedInvoiceReminder(
+        app.get(PrismaService),
+        app.get(SupabaseService),
+        TENANT,
+        INVOICE,
+        { channel: 'in_app' },
+      ),
+    ).rejects.toThrow(
+      'Only a payable invoice with a positive exact balance can receive a reminder',
+    );
+    expect(store.tx.invoices.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('renders the allocated partial remainder in a reminder without rewriting the invoice', async () => {
+    const logs = {
+      findFirst: jest.fn().mockResolvedValue(null),
+      create: jest.fn().mockResolvedValue({ id: ACTOR, status: 'queued' }),
+      update: jest.fn().mockResolvedValue({}),
+    };
+    Object.assign(store.tx, {
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      students: {
+        findFirst: jest.fn().mockResolvedValue({
+          first_name: 'Test',
+          last_name: 'Learner',
+          profile_id: null,
+          guardian_email: 'guardian@example.test',
+        }),
+      },
+      student_guardians: { findMany: jest.fn().mockResolvedValue([]) },
+      fee_reminder_logs: logs,
+    });
+    Object.assign(store.tx.tenants, {
+      findFirst: jest.fn().mockResolvedValue({ country_code: 'KE' }),
+    });
+    Object.assign(store.prisma, { fee_reminder_logs: logs });
+    store.tx.$queryRaw.mockImplementation((sql: Prisma.Sql) => {
+      if (sql.text.includes('locked_invoice AS MATERIALIZED'))
+        return [{ invoices: 1n }];
+      if (sql.text.includes('poisoned_invoice_relation')) return [];
+      if (sql.text.includes('FROM public.invoices')) return [store.invoice];
+      if (sql.text.includes('AS net_allocated'))
+        return [{ obligation_id: INVOICE, net_allocated: money('40') }];
+      if (sql.text.includes('WITH locked_tenant AS MATERIALIZED'))
+        return [{ tenants: 1n, poisoned_contacts: false }];
+      throw new Error('Unexpected reminder query');
+    });
+    const initiate = jest
+      .fn()
+      .mockResolvedValue({ state: 'INDETERMINATE', reference: 'local-test' });
+    const boundary = app.get(ApiReplayEffectBoundaryService);
+    Object.assign(boundary, {
+      reserve: jest.fn().mockResolvedValue('effect'),
+      initiate,
+    });
+    const result = await sendResolvedInvoiceReminder(
+      app.get(PrismaService),
+      app.get(SupabaseService),
+      TENANT,
+      INVOICE,
+      { channel: 'email' },
+      undefined,
+      undefined,
+      { actorId: ACTOR, boundary },
+    );
+    expect(result.status).toBe('sent');
+    expect(logs.create).toHaveBeenCalledTimes(1);
+    expect(store.tx.$queryRaw).toHaveBeenCalled();
+    expect(store.invoice.amount_paid.toFixed(2)).toBe('0.00');
+    expect(initiate).toHaveBeenCalledWith(
+      { tenantId: TENANT, organizationId: SCHOOL, actorId: ACTOR },
+      'effect',
+      expect.objectContaining({
+        text: 'Reminder: Invoice INV-ATTACK for Test Learner has an outstanding balance of KES 60.00.',
+      }),
+    );
   });
 
   it('SEC-046 PDF uses the same snapshot projection as invoice detail', async () => {

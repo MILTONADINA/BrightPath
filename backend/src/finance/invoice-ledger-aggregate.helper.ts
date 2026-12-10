@@ -9,6 +9,24 @@ import {
 import type { LedgerGroup } from './report-currency.helper';
 import { decimalFromUnknown } from './exact-decimal.helper';
 
+/** Add only allocated settlement, never credit/waiver or unallocated cash. */
+export async function invoiceLedgerPaidDelta(
+  tx: Pick<Prisma.TransactionClient, '$queryRaw'>,
+  tenantId: string,
+  filter: Prisma.Sql,
+  actorScope?: ActorOrganizationScope,
+) {
+  const rows = await tx.$queryRaw<Array<{ paid_delta: Prisma.Decimal }>>(
+    Prisma.sql`
+      SELECT COALESCE(SUM(${invoiceNetAllocationSql(Prisma.sql`i`)}), 0) AS paid_delta
+      FROM invoices i
+      WHERE i.tenant_id = ${tenantId}::uuid AND i.deleted_at IS NULL
+        ${filter} ${organizationScopeSql(Prisma.sql`i.student_id`, actorScope)}
+    `,
+  );
+  return new Prisma.Decimal(rows[0]?.paid_delta ?? 0);
+}
+
 /** Rebucket only ledger-affected rows in an otherwise complete legacy aggregate. */
 export async function adjustInvoiceLedgerGroups(
   tx: Pick<Prisma.TransactionClient, '$queryRaw'>,

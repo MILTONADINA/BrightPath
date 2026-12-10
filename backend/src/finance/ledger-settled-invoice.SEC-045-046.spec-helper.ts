@@ -90,10 +90,32 @@ export function invoiceStore() {
       currency: 'KES',
     },
   ];
+  const matches = (where: Prisma.invoicesWhereInput = {}): boolean => {
+    const status = where.status;
+    const id = where.id;
+    return (
+      (!status ||
+        (typeof status === 'string'
+          ? status === invoice.status
+          : !status.in ||
+            (Array.isArray(status.in) &&
+              status.in.includes(invoice.status)))) &&
+      (!id ||
+        (typeof id === 'string'
+          ? id === invoice.id
+          : !id.in || (Array.isArray(id.in) && id.in.includes(invoice.id))))
+    );
+  };
   const invoices = {
-    findFirst: jest.fn(() => invoice),
-    findMany: jest.fn(() => [invoice]),
-    count: jest.fn(() => 1),
+    findFirst: jest.fn((args: Prisma.invoicesFindFirstArgs = {}) =>
+      matches(args.where) ? invoice : null,
+    ),
+    findMany: jest.fn((args: Prisma.invoicesFindManyArgs = {}) =>
+      matches(args.where) ? [invoice] : [],
+    ),
+    count: jest.fn((args: Prisma.invoicesCountArgs = {}) =>
+      matches(args.where) ? 1 : 0,
+    ),
     groupBy: jest.fn(() => [
       {
         status: invoice.status,
@@ -105,10 +127,10 @@ export function invoiceStore() {
         _count: { _all: 1 },
       },
     ]),
-    aggregate: jest.fn(() => ({
+    aggregate: jest.fn((args: { where?: Prisma.invoicesWhereInput } = {}) => ({
       _sum: {
-        total_amount: invoice.total_amount,
-        amount_paid: invoice.amount_paid,
+        total_amount: matches(args.where) ? invoice.total_amount : money('0'),
+        amount_paid: matches(args.where) ? invoice.amount_paid : money('0'),
       },
     })),
     updateMany: jest.fn(
@@ -139,7 +161,7 @@ export function invoiceStore() {
     },
     payments: { findMany: jest.fn(() => []) },
     audit_logs: { create: jest.fn(() => ({ id: 'audit' })) },
-    $queryRaw: jest.fn((sql: Prisma.Sql) => {
+    $queryRaw: jest.fn<unknown[], [Prisma.Sql]>((sql) => {
       const net = facts.reduce(
         (sum, fact) =>
           sum.plus(
@@ -148,6 +170,21 @@ export function invoiceStore() {
         money('0'),
       );
       const paid = invoice.amount_paid.plus(net);
+      if (sql.text.includes('WITH ledger_list_cohort AS MATERIALIZED')) {
+        const status = net.isZero()
+          ? invoice.status
+          : paid.eq(invoice.total_amount)
+            ? 'paid'
+            : 'partial';
+        const included = sql.values.includes(status);
+        return [
+          {
+            id: included ? INVOICE : null,
+            total: included ? 1 : 0,
+            valid_anchor: true,
+          },
+        ];
+      }
       if (sql.text.includes('AS legacy_status'))
         return net.isZero()
           ? []
@@ -165,7 +202,12 @@ export function invoiceStore() {
       if (sql.text.includes('AS paid_delta'))
         return [
           {
-            paid_delta: net,
+            paid_delta:
+              sql.values.includes('overdue') &&
+              !sql.values.includes('pending') &&
+              invoice.status !== 'overdue'
+                ? money('0')
+                : net,
             settled_count: paid.eq(invoice.total_amount) ? 1 : 0,
           },
         ];

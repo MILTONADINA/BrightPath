@@ -15,6 +15,7 @@ import {
 } from './report-generation-cursor.helper';
 import { assertInvoiceListRelationIdentity } from './invoice-list-relation-identity.helper';
 import { projectInvoiceLedgerMoney } from './invoice-ledger-projection.helper';
+import { readLedgerInvoiceListPage } from './invoice-ledger-list-page.helper';
 
 const EMPTY_INVOICE_GENERATION = '0'.repeat(32);
 
@@ -44,7 +45,11 @@ export async function findInvoiceListPage(
   }
 
   const tenantId = profile.tenant_id;
-  const where = buildInvoiceListWhere(tenantId, filters, actorScope);
+  const where = buildInvoiceListWhere(
+    tenantId,
+    { ...filters, status: undefined },
+    actorScope,
+  );
   const issueDate = invoiceCalendarDateRange(
     filters.startDate,
     filters.endDate,
@@ -71,9 +76,19 @@ export async function findInvoiceListPage(
         actorScope,
       });
       assertSameReportGeneration(cursor, generation);
+      const ledgerPage = filters.status
+        ? await readLedgerInvoiceListPage(
+            tx,
+            tenantId,
+            filters,
+            limit,
+            cursor?.id,
+            actorScope,
+          )
+        : undefined;
       const [rows, total] = await Promise.all([
         tx.invoices.findMany({
-          where,
+          where: ledgerPage ? { ...where, id: { in: ledgerPage.ids } } : where,
           ...(cursor ? { cursor: { id: cursor.id }, skip: 0 } : {}),
           take: limit + 1,
           include: {
@@ -97,7 +112,7 @@ export async function findInvoiceListPage(
           },
           orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
         }),
-        tx.invoices.count({ where }),
+        ledgerPage ? ledgerPage.total : tx.invoices.count({ where }),
       ]);
       const projected = await projectInvoiceLedgerMoney(
         tx,

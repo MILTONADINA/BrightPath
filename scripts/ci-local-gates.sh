@@ -2392,6 +2392,7 @@ for selfhost_f in $selfhost_files; do
     deploy/selfhost/tests/staging-release-root.test.mjs) ;; # INV-AUTHZ-045, floor below
     deploy/selfhost/tests/envoy-query-apikey.test.mjs) ;; # run by regression.sh (test_envoy_query_apikey_linear)
     deploy/selfhost/tests/synthetic-seed.test.mjs) ;; # run by regression.sh (test_synthetic_seed_contract)
+    deploy/selfhost/tests/web-session-client.test.mjs) ;; # INV-SEC-217 rotation contract, floor below
     deploy/selfhost/tests/release-authority-preflight.test.mjs) ;; # ADR-007 RELEASE-AUTH-AC-012, floor below
     deploy/selfhost/tests/backup-restore.test.mjs) ;; # P6 restore proof, disposable db container below
     deploy/selfhost/tests/edge-functions-profile.test.mjs) ;; # optional edge runtime profile, floor below
@@ -2403,6 +2404,8 @@ for selfhost_f in $selfhost_files; do
   esac
 done
 node_test_floor 'self-host crontab example contract' deploy/selfhost/tests/crontab-example.test.mjs 3
+[ $? -ne 0 ] && fail=1
+node_test_floor 'seed and journey clients adopt session rotation (INV-SEC-217)' deploy/selfhost/tests/web-session-client.test.mjs 5
 [ $? -ne 0 ] && fail=1
 node_test_floor 'self-host asymmetric signer and internal service-key verification (INV-SEC-104, P5)' deploy/selfhost/tests/asymmetric-jwt.test.mjs 5
 [ $? -ne 0 ] && fail=1

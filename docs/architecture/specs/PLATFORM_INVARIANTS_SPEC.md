@@ -11911,6 +11911,16 @@ test count is pinned by the `EXPECTED_E2E_TESTS` rows of
 `scripts/portal-e2e-manifest.mjs`, which
 `scripts/r122-verification-wiring.test.mjs` requires to number exactly 135. Gate
 `[40]` independently owns the PWA-enabled offline case.
+The CI mirror job reaches these gates on the self-hosted Linux ARM64 runners
+only through `scripts/ci/setup-flutter.sh`: the published Flutter release
+manifest carries no linux-arm64 archive, so `subosito/flutter-action` resolved
+no version there and the job died before any gate ran. The script obtains the
+exact `apps/flutter/.fvmrc` tag from the official source repository, verifies
+`flutter --version` reports exactly the pin, and puts the SDK on `PATH`; it
+fails closed on a cache holding a different pin, so an upgrade is never
+silent and a downgrade is never allowed. Its proof suite
+`scripts/ci/setup-flutter.test.mjs` (workflow-guard-tests) exercises every
+accept/reject branch of the script.
 
 ### INV-VERIFY-009 — Generated artefacts MUST be regenerated inside verification
 

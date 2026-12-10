@@ -454,6 +454,63 @@ describe('SEC-045/046 ledger settlement against stale legacy invoice over HTTP',
     expect(cancel.status).toBe(409);
     expect(store.tx.invoices.updateMany).not.toHaveBeenCalled();
   });
+  // The database answers with its canonical lowercase id; the request may spell
+  // the same uuid in any letter case. Every spelling must meet the same refusal.
+  const SPELLINGS: Array<[string, string]> = [
+    ['uppercase', INVOICE.toUpperCase()],
+    [
+      'mixed-case',
+      [...INVOICE].map((c, i) => (i % 2 ? c.toUpperCase() : c)).join(''),
+    ],
+  ];
+  describe.each(SPELLINGS)('SEC-045 %s invoice id spelling', (_name, id) => {
+    it.each(['cancel', 'void'])(
+      'refuses %s of the ledger-settled invoice',
+      async (verb) => {
+        expect(id).not.toBe(INVOICE);
+        const route = `/finance/invoices/${id}/${verb}`;
+        const res =
+          verb === 'cancel'
+            ? await request(app.getHttpServer()).post(route)
+            : await request(app.getHttpServer()).put(route).send({});
+        expect(res.status).toBe(409);
+        expect(store.invoice.status).toBe('pending');
+        expect(store.tx.invoices.updateMany).not.toHaveBeenCalled();
+        expect(store.tx.audit_logs.create).not.toHaveBeenCalled();
+      },
+    );
+
+    it('refuses a generic PATCH back to draft', async () => {
+      const res = await request(app.getHttpServer())
+        .patch(`/finance/invoices/${id}`)
+        .send({ status: 'draft' });
+      expect(res.status).toBe(400);
+      expect(store.invoice.status).toBe('pending');
+      expect(store.tx.invoices.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('reports the settled money on the detail read', async () => {
+      const res = await request(app.getHttpServer()).get(
+        `/finance/invoices/${id}`,
+      );
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({ amount_paid: '100.00', status: 'paid' });
+    });
+
+    it('still allows cancellation after a complete unwind', async () => {
+      store.facts.push({
+        ...store.facts[0],
+        kind: 'unwind',
+        amount: money('100'),
+      });
+      const res = await request(app.getHttpServer()).post(
+        `/finance/invoices/${id}/cancel`,
+      );
+      expect(res.status).toBe(200);
+      expect(store.invoice.status).toBe('cancelled');
+    });
+  });
+
   it.each(['draft', 'pending', 'overdue'])(
     'SEC-045 sibling refuses generic PATCH to %s of a ledger-settled invoice',
     async (status) => {

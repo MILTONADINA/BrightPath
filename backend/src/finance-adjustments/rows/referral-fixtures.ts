@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { FinancePlanReferralsService } from '../finance-plan-referrals.service';
+import type { ReferralRoleGrants } from '../finance-plan-referral-recipient.helper';
 import { OTHER_SCHOOL, SCHOOL, STUDENT, TENANT } from './row-fixtures';
 
 /**
@@ -37,7 +38,7 @@ function uniqueViolation(): Prisma.PrismaClientKnownRequestError {
 
 export const REFERRAL_CAPABILITY = 'finance.plan.referral.read';
 /** A role mapping that carries the capability (the real mapping is empty). */
-export const GRANTS_WITH_CAPABILITY = {
+export const GRANTS_WITH_CAPABILITY: ReferralRoleGrants = {
   finance_preparer: [REFERRAL_CAPABILITY],
 };
 
@@ -64,7 +65,7 @@ export interface ReferralWorldOptions {
   /** access_grants rows; the default is one live grant for the recipient. */
   grants?: Row[];
   /** The role-to-capability mapping; the default carries the capability. */
-  mapping?: Record<string, readonly string[]>;
+  mapping?: ReferralRoleGrants;
 }
 
 export function referralWorld(options: ReferralWorldOptions = {}) {

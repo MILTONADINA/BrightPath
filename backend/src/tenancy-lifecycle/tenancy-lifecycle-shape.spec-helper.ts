@@ -20,9 +20,11 @@ function withDefaults(
   });
 }
 
-export function offerShapeDb(offers: CommercialOfferRow[] = []) {
+export function offerShapeDb(
+  offers: CommercialOfferRow[] = [],
+): ReturnType<typeof makeOfferDb> {
   const db = makeOfferDb(offers);
-  const tx = db.tx as Record<string, { create: jest.Mock }>;
+  const tx = db.tx;
   withDefaults(tx.commercial_offers.create, db.offers, {
     cohort: null,
     approved_by: null,

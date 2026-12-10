@@ -22,6 +22,7 @@ const ENV = {
 export function releaseControlCeremonies(prisma = unitPrisma()) {
   const bff = createBffWebSessionRuntime(loadBffConfig(ENV), ENV, prisma, {
     validateProviderAccessToken: jest.fn(),
+    applyBrowserSupportElevation: jest.fn(),
   });
   const runtime = createWebCeremoniesRuntime(ENV, bff, prisma);
   if (!runtime) throw new Error('runtime not built');

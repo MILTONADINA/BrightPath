@@ -194,7 +194,7 @@ export function createWebCeremoniesRuntime(
       signals,
       platformOperator,
       releaseOwner,
-      platformAudit: (fact) => writeControlAudit(prisma, fact),
+      platformAudit: (fact, tx) => writeControlAudit(tx ?? prisma, fact),
       firstSchoolProvisioning: async (userId, nowMs, binding) => {
         const grants = await livePlatformRoleGrants(prisma, {
           principalId: userId,

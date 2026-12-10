@@ -23,7 +23,10 @@ const {
 const { BffRequestIntakeGuard } = require('../bff-request-intake.guard');
 const { BffSessionAuthenticator } = require('../bff-session-authenticator');
 const { BffHttpPolicy, BFF_COOKIE } = require('../bff-http-policy.helper');
-const { WEB_CEREMONIES_RUNTIME } = require('./web-ceremonies.runtime');
+const {
+  WEB_CEREMONIES_RUNTIME,
+  createWebCeremoniesRuntime,
+} = require('./web-ceremonies.runtime');
 const {
   ElevationCeremonyController,
 } = require('./elevation-ceremony.controller');
@@ -79,6 +82,14 @@ async function main() {
       idle_expires_at timestamptz, absolute_expires_at timestamptz, credential_envelope text);
     CREATE TABLE mfa_factor_bindings(id text PRIMARY KEY, user_id uuid, status text, last_verified_step bigint);
     CREATE TABLE auth_ceremony_events(ceremony_id uuid, subject_user_id uuid, kind text);`);
+  await pg.exec(`CREATE TABLE session_elevations(
+    tenant_id uuid, user_id uuid, session_id uuid, session_generation integer,
+    purpose text, factor_id text, factor_version integer, method text,
+    granted_at timestamptz, expires_at timestamptz, revoked_at timestamptz,
+    bound_idempotency_key text, bound_evidence_digest text);
+    CREATE TABLE control_plane_audit_facts(
+      id integer GENERATED ALWAYS AS IDENTITY, action text, resource_type text,
+      resource_id text, outcome_code text, actor_id uuid, details jsonb)`);
   await pg.exec(
     `CREATE TABLE bff_session_handle_history(handle_hash text PRIMARY KEY, session_id uuid REFERENCES bff_sessions(id) ON DELETE CASCADE)`,
   );
@@ -102,6 +113,47 @@ async function main() {
   );
   const wrap = (conn) => ({
     $queryRaw: async (sql) => (await conn.query(sql.text, sql.values)).rows,
+    session_elevations: {
+      updateMany: async ({ where, data }) => {
+        const result = await conn.query(
+          `UPDATE session_elevations SET revoked_at=$1
+          WHERE tenant_id IS NOT DISTINCT FROM $2::uuid AND user_id=$3 AND session_id=$4
+            AND purpose=$5 AND revoked_at IS NULL RETURNING session_id`,
+          [
+            data.revoked_at,
+            where.tenant_id,
+            where.user_id,
+            where.session_id,
+            where.purpose,
+          ],
+        );
+        return { count: result.rows.length };
+      },
+      create: async ({ data }) => {
+        const columns = Object.keys(data);
+        await conn.query(
+          `INSERT INTO session_elevations (${columns.join(',')})
+          VALUES (${columns.map((_, i) => `$${i + 1}`).join(',')})`,
+          Object.values(data),
+        );
+      },
+    },
+    control_plane_audit_facts: {
+      create: async ({ data }) =>
+        conn.query(
+          `INSERT INTO control_plane_audit_facts
+        (action, resource_type, resource_id, outcome_code, actor_id, details)
+        VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
+          [
+            data.action,
+            data.resource_type,
+            data.resource_id,
+            data.outcome_code,
+            data.actor_id,
+            JSON.stringify(data.details),
+          ],
+        ),
+    },
     mfa_factor_bindings: {
       updateMany: async ({ where, data }) => {
         const rows = await conn.query(
@@ -122,6 +174,12 @@ async function main() {
   });
   const db = {
     ...wrap(pg),
+    tenant_lifecycle_transitions: {
+      findFirst: async ({ where }) => {
+        assert.equal(where.tenant_id, activeTenant);
+        return null;
+      },
+    },
     $transaction: (fn) => pg.transaction((tx) => fn(wrap(tx))),
   };
   let failure = null;
@@ -194,7 +252,7 @@ async function main() {
     afterVerify = async () => {};
     calls = [];
     await pg.exec(
-      'TRUNCATE mfa_factor_bindings; TRUNCATE auth_mfa_elevations, bff_sessions, bff_session_principals CASCADE; TRUNCATE auth_ceremony_events',
+      'TRUNCATE mfa_factor_bindings; TRUNCATE auth_mfa_elevations, bff_sessions, bff_session_principals CASCADE; TRUNCATE auth_ceremony_events, session_elevations, control_plane_audit_facts',
     );
     await pg.query('INSERT INTO bff_session_principals VALUES ($1, 0)', [user]);
     await pg.query(
@@ -222,13 +280,47 @@ async function main() {
     });
   };
   const results = [];
+  const failures = [];
   async function test(name, fn) {
     await reset();
-    await fn();
-    results.push(name);
+    try {
+      await fn();
+      results.push(name);
+    } catch (error) {
+      failures.push(name);
+      console.error(`FAIL ${name}: ${error.message}`);
+    }
   }
-  for (const mode of ['challenge', 'verify', 'elevate'])
+  for (const mode of [
+    'challenge',
+    'verify',
+    'elevate',
+    'platform-audit-failure',
+    'purpose-store-failure',
+    'tenant-purpose-store-failure',
+  ])
     await test(`SEC-048 HTTP MFA ${mode} rotates the cookie and denies the captured old handle`, async () => {
+      const storageFailure = mode.endsWith('-failure');
+      const tenantPurpose = mode === 'tenant-purpose-store-failure';
+      const isElevation = mode === 'elevate' || storageFailure;
+      if (tenantPurpose) {
+        activeTenant = '40000000-0000-4000-8000-000000000001';
+        await pg.query(
+          'UPDATE bff_sessions SET tenant_id=$1, credential_envelope=$2',
+          [
+            activeTenant,
+            crypto.encrypt(credentials, {
+              ...binding,
+              tenantId: activeTenant,
+              scope: 'tenant',
+            }),
+          ],
+        );
+      }
+      const purpose = tenantPurpose ? 'ROLE_GRANT' : 'PLATFORM_ROLE_GRANT';
+      const originalEnvelope = (
+        await pg.query('SELECT credential_envelope FROM bff_sessions')
+      ).rows[0].credential_envelope;
       const old = crypto.createHandle().handle;
       await pg.query('UPDATE bff_sessions SET handle_hash=$1', [
         crypto.digestHandle(old),
@@ -250,7 +342,12 @@ async function main() {
             )
           ).rows[0];
           if (!row) throw new UnauthorizedException();
-          const b = { ...binding, generation: row.generation };
+          const b = {
+            ...binding,
+            tenantId: activeTenant,
+            scope: activeTenant ? 'tenant' : 'identity',
+            generation: row.generation,
+          };
           return {
             binding: b,
             credentials: crypto.decrypt(row.credential_envelope, b),
@@ -289,16 +386,36 @@ async function main() {
         signals: { emit() {} },
       });
       await pg.query('UPDATE mfa_factor_bindings SET id=$1', [factorId]);
+      const wired = createWebCeremoniesRuntime(
+        {
+          BFF_WEB_SESSION_ENABLED: 'true',
+          BFF_CEREMONIES_ENABLED: 'true',
+          BFF_PORTAL_ORIGIN: 'https://portal.example.test',
+          BFF_SESSION_ACTIVE_KEY_ID: 'v1',
+          BFF_SESSION_KEYS: 'v1',
+          BFF_HANDLE_KEY_V1: keys[0].handleKey.toString('base64url'),
+          BFF_ENCRYPTION_KEY_V1: keys[0].encryptionKey.toString('base64url'),
+          BFF_IDLE_TIMEOUT_SECONDS: '1800',
+          BFF_ABSOLUTE_TIMEOUT_SECONDS: '7200',
+        },
+        { policy },
+        db,
+        provider,
+      );
+      assert.ok(wired);
+      // Preserve the production purpose-store and audit wiring; only identity,
+      // factor discovery, budget and logging are synthetic ceremony ports.
       const elevation = new ElevationProofCeremony({
+        ...wired.elevation.deps,
         bindings,
         budget,
         provider,
         platformOperator: async () => true,
         signals: { emit() {} },
         elevations: {
-          grant: async (scope) => {
+          grant: async (scope, ...args) => {
             assert.equal(scope.sessionGeneration, 1);
-            return { expiresAt: new Date(Date.now() + 900000) };
+            return wired.elevation.deps.elevations.grant(scope, ...args);
           },
         },
       });
@@ -335,7 +452,7 @@ async function main() {
         validateProviderAccessToken: async () => ({
           userId: user,
           sub: user,
-          tenant_id: null,
+          tenant_id: activeTenant,
           role: 'platform_admin',
           sessionId: 'provider-session',
         }),
@@ -359,6 +476,16 @@ async function main() {
         'X-BP-CSRF': policy.csrfToken(handle),
       });
       try {
+        const rejectedTable =
+          mode === 'platform-audit-failure'
+            ? 'control_plane_audit_facts'
+            : 'session_elevations';
+        if (storageFailure) {
+          await pg.exec(`CREATE FUNCTION reject_purpose_write() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+            RAISE EXCEPTION 'fixture purpose transaction failure'; END $$;
+            CREATE TRIGGER reject_purpose_write BEFORE INSERT ON ${rejectedTable}
+            FOR EACH ROW EXECUTE FUNCTION reject_purpose_write()`);
+        }
         process.env.BFF_WEB_SESSION_ENABLED = 'true';
         process.env.BFF_CEREMONIES_ENABLED = 'true';
         await request(app.getHttpServer())
@@ -371,25 +498,97 @@ async function main() {
           })
           .expect(403);
         assert.equal(legacyCalls, 0);
-        const path =
-          mode === 'elevate'
-            ? '/auth/web-session/elevate'
-            : `/auth/web-session/mfa/${mode}`;
+        const path = isElevation
+          ? '/auth/web-session/elevate'
+          : `/auth/web-session/mfa/${mode}`;
         const body = {
           factor_ref: factorId,
           code: '123456',
-          ...(mode === 'elevate'
-            ? { purpose: 'PLATFORM_ROLE_GRANT', password: 'fixture-password' }
-            : {}),
+          ...(isElevation ? { purpose, password: 'fixture-password' } : {}),
         };
+        if (storageFailure) {
+          const failed = await request(app.getHttpServer())
+            .post(path)
+            .set(headers(old))
+            .send(body);
+          const oldCookie = await request(app.getHttpServer())
+            .get('/auth/web-session/mfa/factors')
+            .set(headers(old));
+          const state = (
+            await pg.query(`SELECT
+            (SELECT generation FROM bff_sessions) generation,
+            (SELECT count(*)::int FROM auth_mfa_elevations) assurance,
+            (SELECT count(*)::int FROM bff_session_handle_history) history,
+            (SELECT count(*)::int FROM session_elevations) purposes,
+            (SELECT count(*)::int FROM control_plane_audit_facts) audits`)
+          ).rows[0];
+          console.error(
+            `B1_${mode} status=${failed.status} generation=${state.generation} assuranceRows=${state.assurance} historyRows=${state.history} purposeRows=${state.purposes} auditRows=${state.audits} oldCookieStatus=${oldCookie.status} cookiePublished=${!!failed.headers['set-cookie']}`,
+          );
+          assert.ok(failed.status >= 400);
+          assert.equal(failed.headers['set-cookie'], undefined);
+          assert.deepEqual(state, {
+            generation: 0,
+            assurance: 0,
+            history: 0,
+            purposes: 0,
+            audits: 0,
+          });
+          assert.equal(oldCookie.status, 200);
+          assert.equal(
+            (await pg.query('SELECT credential_envelope FROM bff_sessions'))
+              .rows[0].credential_envelope,
+            originalEnvelope,
+          );
+          assert.equal(
+            (
+              await pg.query(
+                'SELECT last_verified_step FROM mfa_factor_bindings',
+              )
+            ).rows[0].last_verified_step,
+            null,
+          );
+          assert.equal(
+            (
+              await pg.query(
+                'SELECT count(*)::int n FROM auth_mfa_code_receipts',
+              )
+            ).rows[0].n,
+            0,
+          );
+          assert.equal(
+            (await pg.query('SELECT count(*)::int n FROM auth_ceremony_events'))
+              .rows[0].n,
+            0,
+          );
+          await pg.exec(
+            `DROP TRIGGER reject_purpose_write ON ${rejectedTable}; DROP FUNCTION reject_purpose_write()`,
+          );
+        }
         const response = await request(app.getHttpServer())
           .post(path)
           .set(headers(old))
           .send(body)
           .expect(200);
-        if (mode === 'elevate')
-          assert.equal(response.body.purpose, 'PLATFORM_ROLE_GRANT');
-        else
+        if (isElevation) {
+          assert.equal(response.body.purpose, purpose);
+          if (!tenantPurpose)
+            assert.equal(response.body.purpose, 'PLATFORM_ROLE_GRANT');
+          const grants = (await pg.query('SELECT * FROM session_elevations'))
+            .rows;
+          assert.equal(grants.length, 1);
+          assert.equal(grants[0].session_generation, 1);
+          assert.equal(grants[0].tenant_id, activeTenant);
+          assert.equal(grants[0].purpose, purpose);
+          assert.equal(
+            (
+              await pg.query(
+                'SELECT count(*)::int n FROM control_plane_audit_facts',
+              )
+            ).rows[0].n,
+            tenantPurpose ? 0 : 1,
+          );
+        } else
           assert.equal(
             response.body.status,
             mode === 'verify' ? 'ACTIVATED' : 'VERIFIED',
@@ -430,6 +629,15 @@ async function main() {
         assert.equal(JSON.stringify(response.body).includes(fresh), false);
         assert.equal(response.headers['cache-control'], 'private, no-store');
       } finally {
+        if (storageFailure) {
+          const table =
+            mode === 'platform-audit-failure'
+              ? 'control_plane_audit_facts'
+              : 'session_elevations';
+          await pg.exec(
+            `DROP TRIGGER IF EXISTS reject_purpose_write ON ${table}; DROP FUNCTION IF EXISTS reject_purpose_write()`,
+          );
+        }
         await app.close();
       }
     });
@@ -706,6 +914,7 @@ async function main() {
     );
   });
   await pg.close();
+  assert.equal(failures.length, 0, `Failed scenarios: ${failures.join('; ')}`);
   process.stdout.write(JSON.stringify(results));
 }
 main().catch((error) => {

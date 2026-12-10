@@ -19,5 +19,5 @@ it('BFF provider TOTP, PostgreSQL assurance and MFA guard compose with expiry an
     timeout: 45000,
   });
   const results = JSON.parse(output.toString());
-  expect(results).toHaveLength(20);
+  expect(results).toHaveLength(23);
 }, 50000);

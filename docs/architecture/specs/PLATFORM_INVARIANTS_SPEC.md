@@ -3563,6 +3563,8 @@ policy or grant); gate `[72]` of `scripts/ci-local-gates.sh`, which runs `script
 
 After a successful non-revoking MFA verification or purpose step-up, the portal MUST await a validated no-store session-status read and install the rotated handle's in-memory CSRF proof before reporting success to its continuation. A failed or malformed status read MUST discard the old proof, report failure and MUST NOT replay the single-use ceremony. A revoking replacement MUST clear the proof without probing or continuing that session. Portal regression enforcement: `apps/portal/src/lib/web-session/us-42-1-mfa-ceremony-via-bff.test.ts` and `apps/portal/src/lib/web-session/fr-014-biometric-no-elevation.test.ts`, discovered by the portal Vitest gate in `scripts/ci-local-gates.sh` (rotated-cookie/CSRF transport fixtures, continuation, delayed status, fail-closed reads and guard-removal mutations).
 
+Purpose step-up MUST persist its purpose-bound grant and applicable control-plane audit fact through the same transaction client as proof consumption, session assurance, credential generation, handle history and ceremony audit. A purpose-store or control-plane-audit failure MUST leave the pre-request handle usable, its credential envelope and generation unchanged, and no newly committed proof, grant or audit. The existing HTTP/PostgreSQL runner above enforces both failures for platform scope and the purpose-store failure for tenant scope, then proves a successful retry and replacement-cookie continuity.
+
 ## INV-AUTHZ — who may do what
 
 ### INV-AUTHZ-001 — A role LEVEL is a ranking, never a capability

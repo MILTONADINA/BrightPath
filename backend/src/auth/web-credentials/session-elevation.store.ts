@@ -39,6 +39,8 @@ export class SessionElevationStore {
    * ceremony for this exact scope and factor. Any other method is refused.
    * The previous active elevation for the same (session, purpose) is revoked
    * in the same transaction so at most one is active.
+   * BFF step-up supplies its custody transaction (INV-SEC-216); do not nest
+   * or commit purpose authority independently of the handle and assurance.
    *
    * ADR-007 Amendment 4 ruling R1: a PLATFORM_RELEASE_CONTROL elevation is
    * stored with the idempotency key and evidence digest of the one control
@@ -52,6 +54,7 @@ export class SessionElevationStore {
     method: ElevationProofMethod,
     nowMs = Date.now(),
     binding: ReleaseControlBinding | null = null,
+    transaction?: Tx,
   ): Promise<{ expiresAt: Date }> {
     if (!proofMethodCreatesElevation(method)) {
       throw new Error('Proof method cannot create server elevation');
@@ -61,7 +64,7 @@ export class SessionElevationStore {
     }
     const now = new Date(nowMs);
     const expiresAt = elevationExpiry(nowMs, purpose);
-    await this.prisma.$transaction(async (tx: Tx) => {
+    const write = async (tx: Tx) => {
       await tx.session_elevations.updateMany({
         where: {
           tenant_id: scope.tenantId,
@@ -88,7 +91,9 @@ export class SessionElevationStore {
           bound_evidence_digest: binding?.evidenceDigest ?? null,
         },
       });
-    });
+    };
+    if (transaction) await write(transaction);
+    else await this.prisma.$transaction(write);
     return { expiresAt };
   }
 

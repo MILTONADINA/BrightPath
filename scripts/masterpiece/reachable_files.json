@@ -8592,6 +8592,7 @@
 "backend/src/gdpr/gdpr-clinical-erasure.helper.ts",
 "backend/src/gdpr/gdpr-complete-read.helper.ts",
 "backend/src/gdpr/gdpr-consent-erasure.helper.ts",
+"backend/src/gdpr/gdpr-consent-record.helper.ts",
 "backend/src/gdpr/gdpr-consents.service.ts",
 "backend/src/gdpr/gdpr-data.service.ts",
 "backend/src/gdpr/gdpr-erased-subject-authority.helper.ts",

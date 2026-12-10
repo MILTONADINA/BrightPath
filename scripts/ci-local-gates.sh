@@ -2690,6 +2690,15 @@ node_test_floor 'emailed link inventory census' scripts/check-emailed-link-inven
   src/common/emailed-link-inventory.spec.ts --maxWorkers=2)
 [ $? -ne 0 ] && fail=1
 
+# INV-SEC-216 / SEC-044, SEC-049, SEC-050: current replay authority and clean input refusals.
+(cd backend && npx jest --runTestsByPath \
+  src/files/usage/fr-006-file-attach.spec.ts \
+  src/search/malformed-input.SEC-049.spec.ts --maxWorkers=2)
+[ $? -ne 0 ] && fail=1
+(cd backend && npx jest -c jest.repo-contract.config.js --runTestsByPath \
+  src/settings/admission-number.SEC-050.repo-contract.test.ts --maxWorkers=2)
+[ $? -ne 0 ] && fail=1
+
 # INV-TENANCY-089 / SEC-089: consent subject authority and shared-table kind.
 (cd backend && npx jest --runTestsByPath \
   src/gdpr/gdpr-consents-scope.SEC-089.spec.ts \

@@ -8707,6 +8707,39 @@ retains the public-proxy overwrite proof. SECURITY_SPEC 1.2.2 and the deployment
 guide record unchanged application budgets, managed-provider settings and
 residuals.
 
+### INV-SEC-216 — Stored file-attach success and malformed route inputs MUST cross current boundaries
+
+**Applies to:** backend file-attachment intent replay, search routes and the
+student, class-section and enrollment school-resource guard family.
+
+**Normative:** A stored attachment response MUST reauthorize the caller's
+current `file.attach` capability and the current live record before returning
+success. The same rule MUST cover the unique-conflict recovery path; a lost
+grant or withdrawn record MUST yield the existing existence-hiding refusal
+without a second attachment or success audit. Search query DTOs MUST reject
+array/object/repeated text values and non-integral, negative or out-of-range
+pagination before calling the engine.
+Student search status filters MUST accept the current closed student lifecycle
+catalogue, including inactive students, rather than a narrower private list.
+A guard that looks up a UUID path parameter MUST validate its scalar UUID
+shape before database access or
+delegation to a relationship guard, because controller pipes run later.
+Malformed input MUST answer 400, never a database/provider-induced 500.
+
+**Falsified by:** replay after grant loss or record withdrawal returning stored
+success, including after a unique conflict; malformed search input reaching the
+engine; or a malformed resource path reaching a school/relationship query.
+
+**Why:** SEC-044 bypassed record reauthorization through both replay returns;
+SEC-049's controller UUID pipe could not protect the earlier guard lookup.
+
+**Enforced by:** gate `[84]` explicitly runs
+`backend/src/files/usage/fr-006-file-attach.spec.ts` and
+`backend/src/search/malformed-input.SEC-049.spec.ts`; the same gate retains
+`backend/src/settings/admission-number.SEC-050.repo-contract.test.ts` as an
+HTTP/actual-SQL counter regression, not a claim about the unavailable staging
+error. The replay and input refusals have guard-removal mutation controls.
+
 ### INV-SEC-003 — A guard MUST have preservation tests
 
 **Applies to:** backend — every guard module under `backend/src/**/*.guard.ts`

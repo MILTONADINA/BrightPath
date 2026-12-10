@@ -2,6 +2,48 @@
   "_provenance": "INV-CONTRACT-032: reviewed, intentional API breaks against backend/openapi.released.json. Each entry needs key (as printed by scripts/check-openapi-breaking.mjs), reason, clause (defined in PLATFORM_INVARIANTS_SPEC.md), approver and expires (YYYY-MM-DD, at most 180 days out). Entries are removed when the release refreshes the snapshot; a stale entry fails the gate.",
   "exceptions": [
     {
+      "key": "changed-constraint GET /api/v1/search param query:q :: maxLength tightened (undefined -> 1000)",
+      "reason": "SEC-049: malformed or unbounded search text could reach the engine and answer 500 or request an unbounded read; it now answers 400. backend/src/search/malformed-input.SEC-049.spec.ts asserts the refusal before engine access.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-12-10)",
+      "expires": "2027-05-28"
+    },
+    {
+      "key": "changed-type GET /api/v1/search param query:limit :: number -> integer",
+      "reason": "SEC-049: malformed pagination could reach the engine and answer 500 or request an unbounded read; it now answers 400. backend/src/search/malformed-input.SEC-049.spec.ts asserts fractional, negative and excessive limit refusals.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-12-10)",
+      "expires": "2027-05-28"
+    },
+    {
+      "key": "changed-constraint GET /api/v1/search/students param query:q :: maxLength tightened (undefined -> 1000)",
+      "reason": "SEC-049: malformed or unbounded student search text could reach the engine and answer 500 or request an unbounded read; it now answers 400. backend/src/search/malformed-input.SEC-049.spec.ts asserts the refusal before engine access.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-12-10)",
+      "expires": "2027-05-28"
+    },
+    {
+      "key": "changed-type GET /api/v1/search/students param query:limit :: number -> integer",
+      "reason": "SEC-049: malformed pagination could reach the engine and answer 500 or request an unbounded read; it now answers 400. backend/src/search/malformed-input.SEC-049.spec.ts asserts fractional, negative and excessive limit refusals.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-12-10)",
+      "expires": "2027-05-28"
+    },
+    {
+      "key": "changed-type GET /api/v1/search/students param query:offset :: number -> integer",
+      "reason": "SEC-049: malformed offsets could reach the engine and answer 500 or request an unbounded read; they now answer 400. backend/src/search/malformed-input.SEC-049.spec.ts asserts fractional, negative, object and excessive offset refusals.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-12-10)",
+      "expires": "2027-05-28"
+    },
+    {
+      "key": "narrowed-enum GET /api/v1/search/students param query:status :: enum added to previously open request schema",
+      "reason": "SEC-049: malformed status input could reach the engine and answer 500; it now answers 400. backend/src/search/malformed-input.SEC-049.spec.ts asserts invalid-status refusal and all seven product statuses with integer pagination; the caller audit found only the generated route definition, with no invoking caller in portal, shared or Flutter sources.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-12-10)",
+      "expires": "2027-05-28"
+    },
+    {
       "key": "removed-success-response POST /api/v1/contact response 201 :: 2xx response removed",
       "reason": "LB-08 interim (OWNER-LEGAL-001, Option A): the public contact form is paused, so POST /contact no longer answers 201; it answers 410 CONTACT_FORM_PAUSED and stores nothing. Intentional owner-decided removal of the 2xx success response.",
       "clause": "INV-CONTRACT-032",

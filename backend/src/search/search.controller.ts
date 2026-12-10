@@ -15,6 +15,7 @@ import {
   ApiResponse,
 } from '@nestjs/swagger';
 import { SearchService } from './search.service';
+import { SearchQueryDto, StudentSearchQueryDto } from './search-query.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -56,8 +57,7 @@ export class SearchController {
   @ApiResponse({ status: 200, description: 'OK' })
   async globalSearch(
     @Request() req: AuthenticatedRequest,
-    @Query('q') query: string,
-    @Query('limit') limit?: number,
+    @Query() query: SearchQueryDto,
   ) {
     // tenantId is always taken from the verified JWT — never from query params.
     // Defense in depth (SEC-2): it is interpolated into Meilisearch filter
@@ -71,8 +71,8 @@ export class SearchController {
     return this.searchService.globalSearch(
       tenantId,
       requestRoleScope(req),
-      query,
-      limit || 10,
+      query.q,
+      query.limit ?? 10,
     );
   }
 
@@ -86,10 +86,7 @@ export class SearchController {
   @ApiResponse({ status: 200, description: 'OK' })
   async searchStudents(
     @Request() req: AuthenticatedRequest,
-    @Query('q') query: string,
-    @Query('status') status?: string,
-    @Query('limit') limit?: number,
-    @Query('offset') offset?: number,
+    @Query() query: StudentSearchQueryDto,
   ) {
     // tenantId is always taken from the verified JWT — never from query params.
     // Defense in depth (SEC-2): it is interpolated into Meilisearch filter
@@ -102,11 +99,11 @@ export class SearchController {
     return this.searchService.searchStudents(
       tenantId,
       requestRoleScope(req),
-      query,
+      query.q,
       {
-        status,
-        limit: limit ? parseInt(limit.toString()) : undefined,
-        offset: offset ? parseInt(offset.toString()) : undefined,
+        status: query.status,
+        limit: query.limit,
+        offset: query.offset,
       },
     );
   }

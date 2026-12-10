@@ -1,0 +1,176 @@
+import { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { AbuseBudgetGuard } from '../common/abuse-budget/abuse-budget.guard';
+import { PrismaService } from '../prisma/prisma.service';
+import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
+import { StudentsController } from '../students/students.controller';
+import { StudentsService } from '../students/students.service';
+import { SearchController } from './search.controller';
+import { SearchService } from './search.service';
+import { EnrollmentsClassQueriesController } from '../enrollments/enrollments-class-queries.controller';
+import { EnrollmentsService } from '../enrollments/enrollments.service';
+import {
+  securityRouteAuthentication,
+  securityRoutePrisma,
+} from '../common/testing/security-route-principal.spec-helper';
+
+/** SEC-049: real HTTP parsing, RolesGuard and school/relationship guards, not a handler call. */
+describe('SEC-049 malformed route input', () => {
+  let app: INestApplication;
+
+  const search = {
+    globalSearch: jest.fn().mockResolvedValue({ hits: [] }),
+    searchStudents: jest.fn().mockResolvedValue({ hits: [] }),
+  };
+  const students = { findOne: jest.fn().mockResolvedValue({}) };
+  const studentLookup = jest.fn().mockImplementation(async () => {
+    throw new Error('invalid input syntax for type uuid');
+  });
+  const prisma = {
+    ...securityRoutePrisma(),
+    students: { findFirst: studentLookup },
+    student_enrollments: {
+      findFirst: jest
+        .fn()
+        .mockRejectedValue(new Error('invalid input syntax for type uuid')),
+    },
+    class_sections: {
+      findFirst: jest
+        .fn()
+        .mockRejectedValue(new Error('invalid input syntax for type uuid')),
+    },
+  };
+  const enrollments = { findOne: jest.fn(), findByClass: jest.fn() };
+
+  beforeAll(async () => {
+    const mod = await Test.createTestingModule({
+      controllers: [
+        SearchController,
+        StudentsController,
+        EnrollmentsClassQueriesController,
+      ],
+      providers: [
+        { provide: SearchService, useValue: search },
+        { provide: StudentsService, useValue: students },
+        { provide: PrismaService, useValue: prisma },
+        { provide: EnrollmentsService, useValue: enrollments },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue(securityRouteAuthentication)
+      // Budget persistence is independent of input parsing; no authority guard is replaced.
+      .overrideGuard(AbuseBudgetGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    app = mod.createNestApplication();
+    app.setGlobalPrefix('api/v1');
+    app.getHttpAdapter().getInstance().set('query parser', 'extended');
+    app.useGlobalPipes(new BrightPathValidationPipe());
+    await app.init();
+  });
+  afterAll(async () => app?.close());
+  beforeEach(() => jest.clearAllMocks());
+
+  describe.each(['/search', '/search/students'])(
+    '%s input boundary',
+    (route) => {
+      it.each([
+        'q=ada&limit=-1',
+        'q=ada&offset=-1',
+        'q[]=ada',
+        'q[name]=ada',
+        'q=ada&q=other',
+        'q=ada&limit=1junk',
+        'q=ada&limit=1.5',
+        'q=ada&limit=101',
+        'q=ada&limit[]=2',
+        'q=ada&offset=1.2',
+        'q=ada&offset[x]=1',
+        'q=ada&limit=0',
+        'q=ada&status[]=active',
+        'q=ada&status=not-a-status',
+        'q=ada&offset=2147483648',
+        `q=${'a'.repeat(1001)}`,
+        'limit=10',
+      ])('SEC-049 refuses %s before calling the engine', async (query) => {
+        await request(app.getHttpServer())
+          .get(`/api/v1${route}?${query}`)
+          .expect(400);
+        expect(search.globalSearch).not.toHaveBeenCalled();
+        expect(search.searchStudents).not.toHaveBeenCalled();
+      });
+    },
+  );
+
+  it.each(['/search', '/search/students'])(
+    '%s admits a valid school-admin search through RolesGuard',
+    async (route) => {
+      await request(app.getHttpServer())
+        .get(`/api/v1${route}?q=ada&limit=10`)
+        .expect(200);
+      expect(prisma.user_roles.findMany).toHaveBeenCalled();
+      expect(
+        search.globalSearch.mock.calls.length +
+          search.searchStudents.mock.calls.length,
+      ).toBe(1);
+    },
+  );
+
+  it.each([
+    'active',
+    'inactive',
+    'enrolled',
+    'suspended',
+    'graduated',
+    'withdrawn',
+    'transferred',
+  ])(
+    'student search admits %s and coerces integer pagination',
+    async (status) => {
+      await request(app.getHttpServer())
+        .get(
+          `/api/v1/search/students?q=ada&status=${status}&limit=100&offset=0`,
+        )
+        .expect(200);
+      expect(search.searchStudents).toHaveBeenCalledWith(
+        '11111111-1111-4111-8111-111111111111',
+        expect.objectContaining({
+          organizationIds: ['22222222-2222-4222-8222-222222222222'],
+        }),
+        'ada',
+        { status, limit: 100, offset: 0 },
+      );
+    },
+  );
+
+  it.each(['school_admin', 'parent'])(
+    'GET /students/%%00 refuses before database lookup for %s',
+    async (role) => {
+      prisma.user_roles.findMany.mockResolvedValueOnce([
+        {
+          role,
+          tenant_id: '11111111-1111-4111-8111-111111111111',
+          organization_id: '22222222-2222-4222-8222-222222222222',
+        },
+      ]);
+      await request(app.getHttpServer())
+        .get('/api/v1/students/%00')
+        .expect(400);
+      expect(studentLookup).not.toHaveBeenCalled();
+      expect(students.findOne).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['/enrollments/%00', '/enrollments/class/%00'])(
+    'SEC-049 sibling %s refuses before school-resource queries',
+    async (route) => {
+      await request(app.getHttpServer()).get(`/api/v1${route}`).expect(400);
+      expect(prisma.student_enrollments.findFirst).not.toHaveBeenCalled();
+      expect(prisma.class_sections.findFirst).not.toHaveBeenCalled();
+      expect(enrollments.findOne).not.toHaveBeenCalled();
+      expect(enrollments.findByClass).not.toHaveBeenCalled();
+    },
+  );
+});

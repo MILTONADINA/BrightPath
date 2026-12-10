@@ -15565,16 +15565,20 @@
             "name": "q",
             "required": true,
             "in": "query",
+            "description": "Search text",
             "schema": {
+              "maxLength": 1000,
               "type": "string"
             }
           },
           {
             "name": "limit",
-            "required": true,
+            "required": false,
             "in": "query",
             "schema": {
-              "type": "number"
+              "minimum": 1,
+              "maximum": 100,
+              "type": "integer"
             }
           }
         ],
@@ -15614,32 +15618,47 @@
             "name": "q",
             "required": true,
             "in": "query",
+            "description": "Search text",
             "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "status",
-            "required": true,
-            "in": "query",
-            "schema": {
+              "maxLength": 1000,
               "type": "string"
             }
           },
           {
             "name": "limit",
-            "required": true,
+            "required": false,
             "in": "query",
             "schema": {
-              "type": "number"
+              "minimum": 1,
+              "maximum": 100,
+              "type": "integer"
             }
           },
           {
             "name": "offset",
-            "required": true,
+            "required": false,
             "in": "query",
             "schema": {
-              "type": "number"
+              "minimum": 0,
+              "maximum": 2147483647,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "inactive",
+                "enrolled",
+                "graduated",
+                "transferred",
+                "withdrawn",
+                "suspended"
+              ]
             }
           }
         ],

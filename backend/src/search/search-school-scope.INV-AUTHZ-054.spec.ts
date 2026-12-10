@@ -129,12 +129,16 @@ describe('INV-AUTHZ-054 search school scope', () => {
     });
 
     it('student search: school-A principal sees A only, never school B or legacy unfiled rows', async () => {
-      const r = await controller.searchStudents(req(T1, PRINCIPAL_A), 'Ada');
+      const r = await controller.searchStudents(req(T1, PRINCIPAL_A), {
+        q: 'Ada',
+      });
       expect(ids(r.hits)).toEqual(['students-a']);
     });
 
     it('global search: school-A principal sees A only in students, staff and documents', async () => {
-      const r = await controller.globalSearch(req(T1, PRINCIPAL_A), 'Ada');
+      const r = await controller.globalSearch(req(T1, PRINCIPAL_A), {
+        q: 'Ada',
+      });
       expect(ids(r.results.students.hits)).toEqual(['students-a']);
       expect(ids(r.results.staff.hits)).toEqual(['staff-a']);
       expect(ids(r.results.documents.hits)).toEqual(['documents-a']);
@@ -143,25 +147,28 @@ describe('INV-AUTHZ-054 search school scope', () => {
     it('tenant-B principal never receives tenant-A rows', async () => {
       const r = await controller.searchStudents(
         req(T2, { tenantWide: false, organizationIds: [C] }),
-        'Ada',
+        { q: 'Ada' },
       );
       expect(ids(r.hits)).toEqual(['students-c']);
-      const wide = await controller.searchStudents(
-        req(T2, TENANT_ADMIN),
-        'Ada',
-      );
+      const wide = await controller.searchStudents(req(T2, TENANT_ADMIN), {
+        q: 'Ada',
+      });
       expect(ids(wide.hits)).toEqual(['students-c']);
     });
 
     it('a principal with no school sees nothing', async () => {
-      const r = await controller.searchStudents(req(T1, NO_SCHOOL), 'Ada');
+      const r = await controller.searchStudents(req(T1, NO_SCHOOL), {
+        q: 'Ada',
+      });
       expect(r.hits).toEqual([]);
-      const g = await controller.globalSearch(req(T1, NO_SCHOOL), 'Ada');
+      const g = await controller.globalSearch(req(T1, NO_SCHOOL), { q: 'Ada' });
       expect(g.results.students.hits).toEqual([]);
     });
 
     it('tenant-wide principal sees every school of own tenant (and unfiled legacy rows), not tenant B', async () => {
-      const r = await controller.searchStudents(req(T1, TENANT_ADMIN), 'Ada');
+      const r = await controller.searchStudents(req(T1, TENANT_ADMIN), {
+        q: 'Ada',
+      });
       expect(ids(r.hits)).toEqual([
         'students-a',
         'students-b',
@@ -171,8 +178,11 @@ describe('INV-AUTHZ-054 search school scope', () => {
   });
 
   it('the school predicate is sent to the engine (query), not only applied afterwards', async () => {
-    await controller.searchStudents(req(T1, PRINCIPAL_A), 'Ada', 'active');
-    await controller.globalSearch(req(T1, PRINCIPAL_A), 'Ada');
+    await controller.searchStudents(req(T1, PRINCIPAL_A), {
+      q: 'Ada',
+      status: 'active',
+    });
+    await controller.globalSearch(req(T1, PRINCIPAL_A), { q: 'Ada' });
     expect(sent).toHaveLength(4);
     for (const s of sent) {
       expect(s.filter).toContain(`organization_id IN ["${A}"]`);
@@ -181,18 +191,18 @@ describe('INV-AUTHZ-054 search school scope', () => {
   });
 
   it('a tenant-wide principal sends no school clause', async () => {
-    await controller.searchStudents(req(T1, TENANT_ADMIN), 'Ada');
+    await controller.searchStudents(req(T1, TENANT_ADMIN), { q: 'Ada' });
     expect(sent[0].filter).toBe(`tenant_id = "${T1}"`);
   });
 
   it('a principal with no school never reaches the engine', async () => {
-    await controller.searchStudents(req(T1, NO_SCHOOL), 'Ada');
-    await controller.globalSearch(req(T1, NO_SCHOOL), 'Ada');
+    await controller.searchStudents(req(T1, NO_SCHOOL), { q: 'Ada' });
+    await controller.globalSearch(req(T1, NO_SCHOOL), { q: 'Ada' });
     expect(sent).toEqual([]);
   });
 
   it('a request carrying no resolved scope is treated as no authority', async () => {
-    const r = await controller.searchStudents(req(T1), 'Ada');
+    const r = await controller.searchStudents(req(T1), { q: 'Ada' });
     expect(r.hits).toEqual([]);
     expect(sent).toEqual([]);
   });

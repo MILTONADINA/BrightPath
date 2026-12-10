@@ -288,6 +288,53 @@ describe('concurrent identical attach intents', () => {
     created_at: new Date(0),
   };
 
+  it.each(['grant loss', 'record withdrawal'])(
+    'SEC-044 refuses a stored replay after %s',
+    async (loss) => {
+      const holds = jest.fn().mockResolvedValue(true);
+      const record = resolver();
+      const { service, prisma, tx } = setup({
+        grants: { holds },
+        resolvers: [record],
+      });
+      await expect(service.attach(OBJECT, dto, caller)).resolves.toMatchObject({
+        replayed: false,
+      });
+      prisma.file_attachments.findFirst.mockResolvedValue(racedRow);
+      if (loss === 'grant loss') holds.mockResolvedValue(false);
+      else jest.mocked(record.resolve).mockResolvedValue({ live: false });
+      await expect(service.attach(OBJECT, dto, caller)).rejects.toMatchObject({
+        code: ErrorCode.FILE_RECORD_NOT_FOUND,
+      });
+      expect(tx.file_attachments.create).toHaveBeenCalledTimes(1);
+      expect(tx.audit_logs.create).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each(['grant loss', 'record withdrawal'])(
+    'SEC-044 refuses a unique-race replay after %s',
+    async (loss) => {
+      const holds = jest.fn().mockResolvedValue(true);
+      const record = resolver();
+      const { service, prisma, tx } = setup({
+        grants: { holds },
+        resolvers: [record],
+      });
+      tx.file_attachments.create.mockImplementation(async () => {
+        if (loss === 'grant loss') holds.mockResolvedValue(false);
+        else jest.mocked(record.resolve).mockResolvedValue({ live: false });
+        throw unique();
+      });
+      prisma.file_attachments.findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(racedRow);
+      await expect(service.attach(OBJECT, dto, caller)).rejects.toMatchObject({
+        code: ErrorCode.FILE_RECORD_NOT_FOUND,
+      });
+      expect(tx.audit_logs.create).not.toHaveBeenCalled();
+    },
+  );
+
   it('replays the winner when the unique index rejects the loser', async () => {
     const { service, prisma, tx } = setup({});
     tx.file_attachments.create.mockRejectedValue(unique());

@@ -3561,6 +3561,8 @@ policy or grant); gate `[72]` of `scripts/ci-local-gates.sh`, which runs `script
 
 **Enforced by:** `backend/src/security/security.service.spec.ts` and `backend/src/security/mfa-backup-code-hardening.spec.ts` (concurrent service attacks), registered explicitly in gate `[84]`; `scripts/cross-repo-contracts/auth--bff-mfa.pglite.test.mjs` in gate `[83]` executes `backend/src/auth/web-ceremonies/bff-mfa.pglite-runner.cjs` (real Nest HTTP controllers/intake guards, parameterized assurance SQL in isolated PostgreSQL, synthetic provider and identity/store ports, old-cookie replay, stale CSRF, new-cookie continuity, enrolment/purpose siblings and audit rollback). These are local regression proofs, not live-provider, release or deployment approval.
 
+After a successful non-revoking MFA verification or purpose step-up, the portal MUST await a validated no-store session-status read and install the rotated handle's in-memory CSRF proof before reporting success to its continuation. A failed or malformed status read MUST discard the old proof, report failure and MUST NOT replay the single-use ceremony. A revoking replacement MUST clear the proof without probing or continuing that session. Portal regression enforcement: `apps/portal/src/lib/web-session/us-42-1-mfa-ceremony-via-bff.test.ts` and `apps/portal/src/lib/web-session/fr-014-biometric-no-elevation.test.ts`, discovered by the portal Vitest gate in `scripts/ci-local-gates.sh` (rotated-cookie/CSRF transport fixtures, continuation, delayed status, fail-closed reads and guard-removal mutations).
+
 ## INV-AUTHZ — who may do what
 
 ### INV-AUTHZ-001 — A role LEVEL is a ranking, never a capability

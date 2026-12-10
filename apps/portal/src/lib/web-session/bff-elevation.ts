@@ -12,7 +12,12 @@
  * - the response is reduced to `{ purpose, expiresAt }`.
  */
 import { getCsrfProof } from './csrf-proof';
-import { bffRequest, unavailableReasonFor, type FetchLike } from './bff-session-http';
+import {
+  bffRequest,
+  rederiveCeremonyCsrf,
+  unavailableReasonFor,
+  type FetchLike,
+} from './bff-session-http';
 
 /** Mirrors ELEVATION_PURPOSES in backend session-elevation.policy.ts. */
 export const BFF_ELEVATION_PURPOSES = [
@@ -70,7 +75,7 @@ export async function elevateBffSession(
 ): Promise<BffElevationOutcome> {
   if (!isBffElevationInput(input)) return { kind: 'invalid' };
   if (getCsrfProof() === null) return { kind: 'denied' };
-  const result = await bffRequest(fetcher, {
+  let result = await bffRequest(fetcher, {
     method: 'POST',
     path: '/elevate',
     csrf: true,
@@ -85,9 +90,10 @@ export async function elevateBffSession(
     const body = result.body as { purpose?: unknown; expires_at?: unknown } | null;
     const expiresAt = typeof body?.expires_at === 'string' ? body.expires_at : '';
     if (body?.purpose === input.purpose && Number.isFinite(Date.parse(expiresAt))) {
-      return { kind: 'elevated', purpose: input.purpose, expiresAt };
-    }
-    return { kind: 'denied' };
+      const failure = await rederiveCeremonyCsrf(fetcher);
+      if (!failure) return { kind: 'elevated', purpose: input.purpose, expiresAt };
+      result = failure;
+    } else return { kind: 'denied' };
   }
   if (result.status === 429) return { kind: 'rate_limited' };
   if (unavailableReasonFor(result.status) !== null) return { kind: 'unavailable' };

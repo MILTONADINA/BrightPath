@@ -1,5 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { ConfigService } from '@nestjs/config';
 import request from 'supertest';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { AbuseBudgetGuard } from '../common/abuse-budget/abuse-budget.guard';
@@ -16,13 +17,43 @@ import {
   securityRoutePrisma,
 } from '../common/testing/security-route-principal.spec-helper';
 
-/** SEC-049: real HTTP parsing, RolesGuard and school/relationship guards, not a handler call. */
+const TENANT = '11111111-1111-4111-8111-111111111111';
+const SCHOOL = '22222222-2222-4222-8222-222222222222';
+const SCOPE_FILTER = `tenant_id = "${TENANT}" AND organization_id IN ["${SCHOOL}"]`;
+const scopedHit = {
+  id: 'student-a',
+  tenant_id: TENANT,
+  organization_id: SCHOOL,
+};
+const engineResult = (query: string) => ({
+  hits: [scopedHit],
+  query,
+  processingTimeMs: 1,
+  limit: 20,
+  offset: 0,
+  estimatedTotalHits: 1,
+});
+const engineSearch = jest.fn(async (query: string) => engineResult(query));
+const engine = {
+  index: jest.fn(() => ({ search: engineSearch })),
+  multiSearch: jest.fn(async ({ queries }: { queries: { q: string }[] }) => ({
+    results: queries.map(({ q }) => engineResult(q)),
+  })),
+};
+
+// Only the external engine and its index bootstrap are doubled; SearchService is real.
+jest.mock('meilisearch', () => ({ MeiliSearch: jest.fn(() => engine) }));
+jest.mock('./search-index-bootstrap.helper', () => ({
+  initializeSearchIndexes: jest.fn(),
+}));
+
+/** SEC-049: real HTTP parsing, SearchService, RolesGuard and school/relationship guards. */
 describe('SEC-049 malformed route input', () => {
   let app: INestApplication;
 
-  const search = {
-    globalSearch: jest.fn().mockResolvedValue({ hits: [] }),
-    searchStudents: jest.fn().mockResolvedValue({ hits: [] }),
+  let search: {
+    globalSearch: jest.SpyInstance;
+    searchStudents: jest.SpyInstance;
   };
   const students = { findOne: jest.fn().mockResolvedValue({}) };
   const studentLookup = jest.fn().mockImplementation(async () => {
@@ -52,7 +83,11 @@ describe('SEC-049 malformed route input', () => {
         EnrollmentsClassQueriesController,
       ],
       providers: [
-        { provide: SearchService, useValue: search },
+        SearchService,
+        {
+          provide: ConfigService,
+          useValue: { get: (_key: string, fallback?: string) => fallback },
+        },
         { provide: StudentsService, useValue: students },
         { provide: PrismaService, useValue: prisma },
         { provide: EnrollmentsService, useValue: enrollments },
@@ -64,6 +99,11 @@ describe('SEC-049 malformed route input', () => {
       .overrideGuard(AbuseBudgetGuard)
       .useValue({ canActivate: () => true })
       .compile();
+    const service = mod.get(SearchService);
+    search = {
+      globalSearch: jest.spyOn(service, 'globalSearch'),
+      searchStudents: jest.spyOn(service, 'searchStudents'),
+    };
     app = mod.createNestApplication();
     app.setGlobalPrefix('api/v1');
     app.getHttpAdapter().getInstance().set('query parser', 'extended');
@@ -72,6 +112,37 @@ describe('SEC-049 malformed route input', () => {
   });
   afterAll(async () => app?.close());
   beforeEach(() => jest.clearAllMocks());
+
+  function expectStudentEngine(
+    query: string,
+    limit: number,
+    offset: number,
+    status?: string,
+  ) {
+    expect(engine.index).toHaveBeenCalledWith('students');
+    expect(engineSearch).toHaveBeenCalledTimes(1);
+    expect(engineSearch).toHaveBeenCalledWith(query, {
+      filter:
+        SCOPE_FILTER + (status ? ` AND current_status = "${status}"` : ''),
+      limit,
+      offset,
+      attributesToRetrieve: undefined,
+    });
+    expect(engine.multiSearch).not.toHaveBeenCalled();
+  }
+
+  function expectGlobalEngine(query: string, limit: number) {
+    expect(engine.multiSearch).toHaveBeenCalledTimes(1);
+    expect(engine.multiSearch).toHaveBeenCalledWith({
+      queries: ['students', 'staff', 'documents'].map((indexUid) => ({
+        indexUid,
+        q: query,
+        filter: SCOPE_FILTER,
+        limit,
+      })),
+    });
+    expect(engineSearch).not.toHaveBeenCalled();
+  }
 
   describe.each(['/search', '/search/students'])(
     '%s input boundary',
@@ -104,6 +175,10 @@ describe('SEC-049 malformed route input', () => {
         'q=ada&status=not-a-status',
         'q=ada&offset=2147483648',
         `q=${'a'.repeat(1001)}`,
+        `q=${encodeURIComponent('🙂'.repeat(1001))}`,
+        'q=ada&status=active%22%20OR%20tenant_id%20EXISTS',
+        'q=ada&status[value]=inactive',
+        'q=ada&status=active&status=inactive',
         'limit=10',
       ])('SEC-049 refuses %s before calling the engine', async (query) => {
         await request(app.getHttpServer())
@@ -111,6 +186,8 @@ describe('SEC-049 malformed route input', () => {
           .expect(400);
         expect(search.globalSearch).not.toHaveBeenCalled();
         expect(search.searchStudents).not.toHaveBeenCalled();
+        expect(engineSearch).not.toHaveBeenCalled();
+        expect(engine.multiSearch).not.toHaveBeenCalled();
       });
     },
   );
@@ -126,6 +203,8 @@ describe('SEC-049 malformed route input', () => {
         search.globalSearch.mock.calls.length +
           search.searchStudents.mock.calls.length,
       ).toBe(1);
+      if (route === '/search') expectGlobalEngine('ada', 10);
+      else expectStudentEngine('ada', 10, 0);
     },
   );
 
@@ -148,6 +227,7 @@ describe('SEC-049 malformed route input', () => {
         { status: undefined, limit: 10, offset: 0 },
       );
       expect(search.globalSearch).not.toHaveBeenCalled();
+      expectStudentEngine('ada', 10, 0);
     },
   );
 
@@ -166,6 +246,7 @@ describe('SEC-049 malformed route input', () => {
         10,
       );
       expect(search.searchStudents).not.toHaveBeenCalled();
+      expectGlobalEngine('ada', 10);
     },
   );
 
@@ -192,6 +273,31 @@ describe('SEC-049 malformed route input', () => {
         }),
         'ada',
         { status, limit: 100, offset: 0 },
+      );
+      expectStudentEngine('ada', 100, 0, status);
+    },
+  );
+
+  describe.each(['/search', '/search/students'])(
+    '%s real-service defaults and Unicode',
+    (route) => {
+      it.each(['ada', 'Élodie 李 محمد', '🙂'.repeat(1000)])(
+        'preserves a %s query and the route-specific default limit',
+        async (query) => {
+          const response = await request(app.getHttpServer())
+            .get(`/api/v1${route}?q=${encodeURIComponent(query)}`)
+            .expect(200);
+          expect(response.body.query).toBe(query);
+          if (route === '/search') {
+            expectGlobalEngine(query, 10);
+            for (const index of ['students', 'staff', 'documents']) {
+              expect(response.body.results[index].hits).toEqual([scopedHit]);
+            }
+          } else {
+            expectStudentEngine(query, 20, 0);
+            expect(response.body.hits).toEqual([scopedHit]);
+          }
+        },
       );
     },
   );

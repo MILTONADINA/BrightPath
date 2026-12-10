@@ -321,4 +321,37 @@ describe('SEC-089 INV-TENANCY-002/013/035/089 ADR-006 consent subject and shared
       expect(db.rows).toHaveLength(3);
     },
   );
+  it('answers a lost first-write race with the retry conflict, not a storage error', async () => {
+    const insert = db.prisma.tenant_settings.create;
+    db.prisma.tenant_settings.create = ({ data }) => {
+      // The concurrent winner commits between this request's read and insert.
+      void insert({ data });
+      return Promise.reject(
+        Object.assign(new Error('Unique constraint failed'), { code: 'P2002' }),
+      );
+    };
+    const outcome = await refusal(
+      controller.createConsent(
+        { userId: A, consentType: 'analytics', granted: true },
+        actor(['school-a']),
+      ),
+    );
+    expect(outcome.status).toBe(409);
+    expect(
+      db.rows.filter(
+        (row) => row.setting_category === `user_consent_${A}_analytics`,
+      ),
+    ).toHaveLength(1);
+  });
+
+  it('does not relabel another storage failure on the first write as a conflict', async () => {
+    db.prisma.tenant_settings.create = () =>
+      Promise.reject(new Error('connection lost'));
+    await expect(
+      controller.createConsent(
+        { userId: A, consentType: 'analytics', granted: true },
+        actor(['school-a']),
+      ),
+    ).rejects.toThrow('connection lost');
+  });
 });

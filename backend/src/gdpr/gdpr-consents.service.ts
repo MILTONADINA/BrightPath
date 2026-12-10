@@ -13,6 +13,7 @@ import {
   consentResponse,
   consentSettings,
   consentSubject,
+  isConsentCategoryTaken,
 } from './gdpr-consent-record.helper';
 
 const CONSENT_CATEGORY_PREFIX = 'user_consent_';
@@ -91,13 +92,23 @@ export class GdprConsentsService {
       return consentResponse({ id: existing.id, settings: consentData });
     }
 
-    const created = await this.prisma.tenant_settings.create({
-      data: {
-        tenant_id: tenantId,
-        setting_category: settingCategory,
-        settings: consentData,
-      },
-    });
+    const created = await this.prisma.tenant_settings
+      .create({
+        data: {
+          tenant_id: tenantId,
+          setting_category: settingCategory,
+          settings: consentData,
+        },
+      })
+      .catch((error: unknown) => {
+        // A concurrent first write for the same subject and purpose won the
+        // unique category: answer like a lost compare-and-set, not a 500.
+        if (isConsentCategoryTaken(error))
+          throw new ConflictException(
+            'Consent was modified concurrently; please retry',
+          );
+        throw error;
+      });
     return consentResponse({ id: created.id, settings: consentData });
   }
 

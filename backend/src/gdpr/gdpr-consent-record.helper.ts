@@ -75,3 +75,17 @@ export function consentResponse(record: {
     version: Number(data.version ?? 1),
   };
 }
+
+/**
+ * The unique (tenant, category) index is the arbiter when two first writes for
+ * one subject and purpose race. The loser is told to retry, exactly like a lost
+ * compare-and-set on an existing row, instead of surfacing a storage error.
+ */
+export function isConsentCategoryTaken(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    error.code === 'P2002'
+  );
+}

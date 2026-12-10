@@ -329,8 +329,8 @@ export async function domainProof(t, domain) {
     assert.ok(files.length >= 705, `whole-chain migration floor: ${files.length}`);
     assert.deepEqual(failures, []);
     const census = await replayedCensus(db);
-    assert.equal(census.operations.length, 124);
-    assert.equal(census.tables.length, 233);
+    assert.equal(census.operations.length, 133);
+    assert.equal(census.tables.length, 237);
     const rows = census.tables.filter((r) => r.domain === domain);
     assert.ok(rows.length > 0);
     const publicTables = (
@@ -343,18 +343,40 @@ export async function domainProof(t, domain) {
     );
     const f = await seed(db);
 
+    const provedTables = new Set();
     for (const row of rows) {
       await t.test(
         `G3.4 ${row.table}: authenticated/anon CRUD denied; independent RLS default-deny`,
         async () => {
           await prove(db, row, f);
+          provedTables.add(row.table);
         }
       );
     }
+    // Classify every operation by its conservative import-closure table set.
+    // Each domain must have executed the ACL and independent RLS proof for
+    // EVERY table it owns in that set; catalogue growth cannot be exempted.
+    const operations = [];
+    for (const operation of census.operations) {
+      const linked = census.tables.filter((row) =>
+        row.references.some((ref) => ref.operations.includes(operation.id))
+      );
+      // Stateless operations (for example version-policy lookup) have no
+      // database tables. Their source closure still must contain the root;
+      // every database-consuming operation is covered by the loop below.
+      assert.ok(operation.sources.includes(operation.root), `${operation.id}: missing source root`);
+      for (const row of linked)
+        assert.ok(['academic', 'finance', 'identity-platform'].includes(row.domain), `${row.table}: unclassified domain`);
+      const owned = linked.filter((row) => row.domain === domain);
+      for (const row of owned)
+        assert.ok(provedTables.has(row.table), `${operation.id}: unproved ${row.table}`);
+      if (owned.length > 0) operations.push(operation.id);
+    }
+    console.log(`G3.4 operation coverage: domain=${domain} operations=${operations.length} proved_tables=${provedTables.size}`);
     console.log(
       `G3.4 ${domain}: engine=${engine} migrations=${files.length} replay_failures=${failures.length} tables=${rows.length}`
     );
-    return { engine, tables: rows.length };
+    return { engine, tables: rows.length, operations };
   } finally {
     await db.close();
   }

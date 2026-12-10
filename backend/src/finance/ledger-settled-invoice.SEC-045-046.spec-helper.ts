@@ -3,7 +3,9 @@ import type { RequestAuthorizationSnapshot } from '../auth/request-authorization
 
 export const TENANT = '11111111-1111-4111-8111-111111111111';
 export const SCHOOL = '22222222-2222-4222-8222-222222222222';
-export const INVOICE = '33333333-3333-4333-8333-333333333333';
+// Letters on purpose: PostgreSQL prints a uuid in lowercase whatever spelling the
+// request used, so an id without letters cannot show a letter-case mismatch.
+export const INVOICE = '3a3b3c3d-3e3f-4a3b-8c3d-3e3f3a3b3c3d';
 export const STUDENT = '44444444-4444-4444-8444-444444444444';
 export const ACTOR = '55555555-5555-4555-8555-555555555555';
 export const money = (value: string) => new Prisma.Decimal(value);
@@ -100,10 +102,13 @@ export function invoiceStore() {
           : !status.in ||
             (Array.isArray(status.in) &&
               status.in.includes(invoice.status)))) &&
+      // A uuid column matches any letter case of the same id.
       (!id ||
         (typeof id === 'string'
-          ? id === invoice.id
-          : !id.in || (Array.isArray(id.in) && id.in.includes(invoice.id))))
+          ? id.toLowerCase() === invoice.id
+          : !id.in ||
+            (Array.isArray(id.in) &&
+              id.in.some((one) => one.toLowerCase() === invoice.id))))
     );
   };
   const invoices = {

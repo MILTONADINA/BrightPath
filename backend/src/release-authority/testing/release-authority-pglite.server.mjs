@@ -8,6 +8,8 @@ import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import assert from 'node:assert/strict';
+import { replayChain } from '../../../../scripts/lib/pglite-whole-chain-replay.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const backend = join(here, '..', '..', '..');
@@ -24,56 +26,64 @@ const { PGLiteSocketServer } = await import(
   pathToFileURL(viaDev.resolve('@electric-sql/pglite-socket')).href
 );
 
-const db = await PGlite.create();
+const wholeChain = process.env.RELEASE_AUTHORITY_PGLITE_PROFILE === 'boot-sign-in';
+const replay = wholeChain ? await replayChain(migrations) : null;
+if (replay) assert.deepEqual(replay.failures, []);
+const db = replay?.db ?? (await PGlite.create());
 // PGlite takes the host's zone; the pg driver adapter then reads `now()` hours off.
 // A real database clock is UTC here, so the test one is too.
 await db.exec(
   "SET TIME ZONE 'UTC'; ALTER DATABASE postgres SET timezone TO 'UTC';",
 );
 // Minimal stand-ins for what the release-authority migrations reference.
-await db.exec(`CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
-CREATE TABLE public.tenants (id uuid PRIMARY KEY);
-CREATE TABLE public.organizations (id uuid PRIMARY KEY);`);
-for (const name of [
-  '20261118140000_release_authority_control_plane',
-  '20261122190000_release_authority_boot_installations',
-  '20261122200000_adr007_control_plane_completion',
-])
-  await db.exec(readFileSync(join(migrations, `${name}.sql`), 'utf8'));
-// ADR-007 Amendment 4 release-control runtime: modelled identity/grant tables,
-// then the repository's own migrations for the constraints under test.
-if (process.env.RELEASE_AUTHORITY_PGLITE_PROFILE === 'release-control') {
-  await db.exec(
-    readFileSync(join(here, 'release-control-runtime.pglite.sql'), 'utf8'),
-  );
+if (!wholeChain) {
+  await db.exec(`CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
+  CREATE TABLE public.tenants (id uuid PRIMARY KEY);
+  CREATE TABLE public.organizations (id uuid PRIMARY KEY);`);
   for (const name of [
-    '20261110124409_42_session_elevations',
-    '20261120150000_42_session_elevations_platform_scope',
-    '20261209042939_bff_session_authority_snapshot',
-    '20261209110000_42_session_elevations_release_control_purpose',
-    '20261209110200_42_session_elevations_release_control_binding',
-    '20261209110100_30_access_grants_release_owner_role',
-    '20261118120000_30_platform_grant_revocations',
-    '20261209110300_30_release_owner_grant_revocation',
+    '20261118140000_release_authority_control_plane',
+    '20261122190000_release_authority_boot_installations',
+    '20261122200000_adr007_control_plane_completion',
   ])
     await db.exec(readFileSync(join(migrations, `${name}.sql`), 'utf8'));
-}
+  // ADR-007 Amendment 4 release-control runtime: modelled identity/grant tables,
+  // then the repository's own migrations for the constraints under test.
+  if (process.env.RELEASE_AUTHORITY_PGLITE_PROFILE === 'release-control') {
+    await db.exec(
+      readFileSync(join(here, 'release-control-runtime.pglite.sql'), 'utf8'),
+    );
+    for (const name of [
+      '20261110124409_42_session_elevations',
+      '20261120150000_42_session_elevations_platform_scope',
+      '20261209042939_bff_session_authority_snapshot',
+      '20261209110000_42_session_elevations_release_control_purpose',
+      '20261209110200_42_session_elevations_release_control_binding',
+      '20261209110100_30_access_grants_release_owner_role',
+      '20261118120000_30_platform_grant_revocations',
+      '20261209110300_30_release_owner_grant_revocation',
+    ])
+      await db.exec(readFileSync(join(migrations, `${name}.sql`), 'utf8'));
+  }
 
-if (process.env.RELEASE_AUTHORITY_PGLITE_PROFILE !== 'release-control')
-  await db.exec(`CREATE SCHEMA auth;
-CREATE TABLE auth.users (id uuid PRIMARY KEY);
-CREATE TABLE public.profiles (id uuid PRIMARY KEY, status text, archived_at timestamptz);
-CREATE TABLE public.control_plane_audit_facts (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), action varchar(64) NOT NULL,
-  resource_type varchar(64) NOT NULL, resource_id uuid, outcome_code varchar(64) NOT NULL,
-  actor_id uuid, details jsonb NOT NULL DEFAULT '{}', created_at timestamptz NOT NULL DEFAULT now()
-);`);
-await db.exec(
-  readFileSync(
-    join(migrations, '20261210123000_release_authority_bootstrap_baseline.sql'),
-    'utf8',
-  ),
-);
+  if (process.env.RELEASE_AUTHORITY_PGLITE_PROFILE !== 'release-control')
+    await db.exec(`CREATE SCHEMA auth;
+  CREATE TABLE auth.users (id uuid PRIMARY KEY);
+  CREATE TABLE public.profiles (id uuid PRIMARY KEY, status text, archived_at timestamptz);
+  CREATE TABLE public.control_plane_audit_facts (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(), action varchar(64) NOT NULL,
+    resource_type varchar(64) NOT NULL, resource_id uuid, outcome_code varchar(64) NOT NULL,
+    actor_id uuid, details jsonb NOT NULL DEFAULT '{}', created_at timestamptz NOT NULL DEFAULT now()
+  );`);
+  await db.exec(
+    readFileSync(
+      join(
+        migrations,
+        '20261210123000_release_authority_first_publication_bootstrap.sql',
+      ),
+      'utf8',
+    ),
+  );
+}
 
 const server = new PGLiteSocketServer({ db, port: 0, host: '127.0.0.1' });
 await server.start();

@@ -52,12 +52,30 @@ export async function readInvoiceNetAllocations(
       AND i.id IN (${Prisma.join(ids.map((id) => Prisma.sql`${id}::uuid`))})
       ${organizationScopeSql(Prisma.sql`i.student_id`, actorScope)}
   `);
-  return new Map(
+  const byCanonicalId = new Map(
     rows.map((row) => [
-      row.obligation_id,
+      canonicalUuid(row.obligation_id),
       new Prisma.Decimal(row.net_allocated),
     ]),
   );
+  // Keyed by the CALLER's spelling of each id. PostgreSQL answers with its one
+  // canonical spelling whatever the request used, so a map keyed by the answer
+  // misses on a valid uppercase id and the miss reads as "nothing allocated".
+  const net = new Map<string, Prisma.Decimal>();
+  for (const id of ids) {
+    const allocated = byCanonicalId.get(canonicalUuid(id));
+    if (allocated !== undefined) net.set(id, allocated);
+  }
+  return net;
+}
+
+/**
+ * One comparison form for every uuid spelling PostgreSQL accepts as input.
+ * A value that is not a string (a row without an id) is compared as it is:
+ * it can only ever equal itself.
+ */
+function canonicalUuid(id: string): string {
+  return typeof id === 'string' ? id.toLowerCase().replace(/[{}-]/g, '') : id;
 }
 
 type InvoiceMoneyRow = {

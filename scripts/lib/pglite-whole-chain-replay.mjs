@@ -24,7 +24,8 @@ CREATE SCHEMA auth; CREATE SCHEMA storage; CREATE SCHEMA extensions; CREATE SCHE
 CREATE SCHEMA vault; CREATE SCHEMA cron; CREATE SCHEMA net; CREATE SCHEMA graphql_public; CREATE SCHEMA supabase_functions;
 CREATE TABLE auth.users (id uuid PRIMARY KEY, email text, phone text, raw_user_meta_data jsonb, raw_app_meta_data jsonb,
   created_at timestamptz DEFAULT now(), updated_at timestamptz, deleted_at timestamptz, email_confirmed_at timestamptz,
-  last_sign_in_at timestamptz, is_anonymous boolean DEFAULT false, banned_until timestamptz, encrypted_password text, aud text, role text);
+  last_sign_in_at timestamptz, is_anonymous boolean DEFAULT false, is_sso_user boolean DEFAULT false,
+  banned_until timestamptz, encrypted_password text, aud text, role text);
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql STABLE AS $$ SELECT current_setting('request.jwt.claim.role', true) $$;
 CREATE FUNCTION auth.email() RETURNS text LANGUAGE sql STABLE AS $$ SELECT current_setting('request.jwt.claim.email', true) $$;

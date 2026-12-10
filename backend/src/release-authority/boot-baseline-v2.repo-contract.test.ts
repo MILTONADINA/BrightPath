@@ -1,5 +1,10 @@
 /** INV-AUTHZ-130 / ADR-007 Amendment 4 §8. Real loader, practice signatures and SQL triggers. */
-import { chmodSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  chmodSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
@@ -63,7 +68,9 @@ function policy(change: (value: typeof p.policy) => void) {
   write(p.env.BRIGHTPATH_PRODUCTION_BOOT_POLICY_FILE, bytes);
   p.env.BRIGHTPATH_PRODUCTION_BOOT_POLICY_DIGEST = sha256Digest(bytes);
   const receipt: { body: Record<string, unknown> } = JSON.parse(
-    readFileSync(p.env.BRIGHTPATH_PRODUCTION_BOOT_RECEIPT_FILE, 'utf8'),
+    // Generated signed input, not implementation source. The loader below
+    // verifies the replacement receipt and the tests assert durable effects.
+    readFileSync(join(p.dir, 'boot-receipt.json'), 'utf8'),
   );
   const signed = signEnvelope(
     {
@@ -528,7 +535,9 @@ it('a restart never re-enables a suspended bootstrap baseline', async () => {
 
 it('refuses artifact members that differ from independently measured build bytes', async () => {
   const file = join(p.artifact_root, 'auth/bff-web-session.controller.js');
-  write(file, readFileSync(file, 'utf8') + '\n');
+  chmodSync(file, 0o600);
+  appendFileSync(file, '\n');
+  chmodSync(file, 0o444);
   expect((await install()).findings).toEqual([
     'ARTIFACT_MEMBER_DIGEST_MISMATCH:backend',
   ]);
@@ -609,7 +618,9 @@ it('a restart still refuses artifact members that differ from measured build byt
   expect((await install()).findings).toEqual([]);
   const before = await db.prisma.release_authority_audit.findMany();
   const file = join(p.artifact_root, 'auth/bff-web-session.controller.js');
-  write(file, readFileSync(file, 'utf8') + '\n');
+  chmodSync(file, 0o600);
+  appendFileSync(file, '\n');
+  chmodSync(file, 0o444);
   expect((await install()).findings).toEqual([
     'ARTIFACT_MEMBER_DIGEST_MISMATCH:backend',
   ]);

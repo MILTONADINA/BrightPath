@@ -3,6 +3,10 @@ import { createHash } from 'node:crypto';
 import type { EmailService } from '../communication/email/email.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import {
+  invitationDeliveryOutcome,
+  type InvitationDeliveryOutcome,
+} from './invitation-delivery-outcome.helper';
+import {
   digestInvitationContact,
   hashInvitationToken,
 } from './identity-invitation-token.helper';
@@ -65,7 +69,8 @@ export class SetupLinkInvitationDelivery implements DeliveryPort {
 
   async deliver(
     args: Parameters<InvitationPolicyPorts['deliver']>[0],
-  ): Promise<'sent' | 'failed'> {
+  ): Promise<InvitationDeliveryOutcome> {
+    let attempted = false;
     try {
       if (!args.organizationId) return 'failed';
       const row = await this.prisma.identity_invitations.findFirst({
@@ -96,6 +101,7 @@ export class SetupLinkInvitationDelivery implements DeliveryPort {
         .update(JSON.stringify(['invitation-email-v1', row.id, row.version]))
         .digest('hex');
       const intentId = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+      attempted = true;
       const result = await this.mail.sendEmail(
         {
           to: args.contactEmail.trim(),
@@ -111,10 +117,10 @@ export class SetupLinkInvitationDelivery implements DeliveryPort {
           intentId,
         },
       );
-      return result.success ? 'sent' : 'failed';
+      return invitationDeliveryOutcome(result);
     } catch {
       // Provider and transport text never crosses this boundary.
-      return 'failed';
+      return attempted ? 'indeterminate' : 'failed';
     }
   }
 }

@@ -529,6 +529,14 @@ contention.
 
 ## 11. Owner acceptance, signed profiles, release-control session and step-up
 
+P3 / CTO-MAIL-ADMISSION-001: OWNER ONLY must also accept and sign Amendment 3,
+sign the exact setup/invitation/system-mail profile rows, and approve the mail
+funding/headroom and purpose limits. No Amendment 3 `show`/`SIGN` helper exists
+yet; do not substitute Amendment 4's signature. The existing non-signing
+`hosted-release-root.mjs show-profile` commands below can display a reviewed
+profile payload, but do not add missing catalogue rows or sign/admit them.
+No agent runs SIGN or changes an owner's receipt. The draft remains unsigned.
+
 OWNER ONLY O4: Amendment 4 acceptance. Read its FINAL file, not the superseded
 draft. Exact repository commands, `show` permitted, `SIGN` human owner only:
 
@@ -645,14 +653,23 @@ the final SCHOOL administrator grant, not just a successful POST. Pending tenant
 entitlement/trial/SaaS activation must use approved admitted lifecycle
 operations; no default subscription tier is granted by this runbook.
 
+P3 delivery semantics: COMMITTED / INVITED_NOT_ACCEPTED is a truthful aggregate
+state, not evidence that mail was delivered. Unknown transport acceptance keeps
+the pending invitation usable; known failed delivery still withdraws it. A
+school administrator issuing an invitation sees the typed
+`IDEMPOTENCY.EFFECT.INDETERMINATE` refusal for unknown delivery, not a sent claim.
+Reconcile the existing intent and effect; do not send a second invitation on an
+unknown outcome.
+
 ## 13. First-school administrator invitation, setup, acceptance and sign-in
 
 Use the existing provisioning invitation, not a second seed/operator SQL grant.
 The email must arrive through the admitted production delivery path; record only
 delivery outcome/time. Open `/accept#t=...&purpose=setup` in the intended
 browser without exporting the fragment. Complete the BFF setup/password
-ceremony, then accept the single-use invitation and sign in. Exact operation
-boundaries:
+ceremony and sign in. The target setup ceremony must itself consume the
+invitation and grant its persisted school role; a separate public acceptance
+exemption is not authorized. Relevant operation boundaries:
 
 ```text
 POST /api/v1/auth/web-session/setup/complete
@@ -668,12 +685,31 @@ session-bound CSRF. Refresh/logout remain same-origin; browser JavaScript gets
 no provider bearer. Enroll administrator MFA if the approved profile requires it
 through its separately admitted ceremony, not the platform prerequisite class.
 
-Current `invitationSetupDeliveryBinding` returns the unconfigured delivery port
-for ALL release-restricted runtimes, including PRACTICE. Expect non-delivery/
-`INVITATION_UNUSABLE`, not an active administrator (P3). Setup/accept also need
-separate signed-profile admission; Amendment 4 does not exempt them. Changing
-SMTP/origin or signing the amendment will not remove that branch. Stop and
-record these gaps; do not enable development mail capture or public signup.
+P3 partial implementation: the shared invitation ports now select the guarded
+ACCOUNT_SETUP_LINK system boundary in a release-restricted runtime with a valid
+portal origin. Missing child definitions or signed admission still refuses
+before custody, source resolution and reservation; the production registry has
+not installed those children. Setup/accept catalogue wiring and combined
+single-use completion remain missing. Expect non-delivery, not an active
+administrator. Amendment 4, credentials and templates do not admit these acts.
+
+Exact safe diagnostic from the repository root (no stack or hosted account):
+
+```sh
+node scripts/p3-invitation-delivery-proof.mjs --inventory
+node scripts/p3-invitation-delivery-proof.mjs
+```
+
+Expected final inventory line:
+`P3_INVENTORY baseline=e5f51cd158 rows=9 production_authority_added=0`.
+Expected proof line:
+`P3_DARK_MAIL PASS tests=67/67 suites=3 floor=67 mode=in-process transport=HTTP-mocked sink=not-observed`.
+This is not the full practice path: HTTP responses are mocked; no recipient
+mailbox is read. There is no implemented profile-bound practice sink/compose
+driver or full setup-to-fresh-sign-in command to run yet. Do not substitute a
+database token, log, capture file or test hook for recipient delivery. Before a
+future driver is documented it must prove both practice/production endpoint
+confusions refuse and read the link only from the own-project mailbox.
 
 ## 14. Acceptance smoke: prove a working first school, not merely health
 

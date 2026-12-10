@@ -5,6 +5,14 @@ implementation behind admission and test-only practice signatures, not
 activation. ADR-007 itself, TRUST-R4, the three signed PRE_PRINCIPAL ids and
 production release profiles are unchanged. This document grants no authority.
 
+Implementation note (2026-12-10): invitation source resolution and the guarded
+system-mail delivery adapter are implemented dark, awaiting owner acceptance.
+In-process TEST-ONLY child signatures exercise the existing transport with
+mocked HTTP and preserve INDETERMINATE outcomes. Production catalogue/child
+definitions, the combined setup/accept ceremony and a profile-bound practice
+mailbox remain implementation prerequisites; no full admitted chain or actual
+mailbox delivery is claimed. See `docs/evidence/p3-invitation-delivery-admission-20261210.md`.
+
 ## Decision proposed for the owner
 
 Amend ADR-007 section 7's closed list by the exact operations below, then bind

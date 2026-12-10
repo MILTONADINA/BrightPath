@@ -16948,3 +16948,27 @@ first baseline, so sign-in could never create the authenticated control session.
 `backend/src/release-authority/boot-baseline-v2.repo-contract.test.ts` with the
 production loader, repository practice generator and in-process PostgreSQL
 executing the bootstrap migration and existing release-authority triggers.
+
+### INV-AUTHZ-171 — Invitation system mail MUST retain exact persisted provenance behind child admission
+
+**Applies to:** the identity invitation delivery adapter and the ACCOUNT_SETUP_LINK resolver.
+
+**Normative:** In a release-restricted runtime the invitation adapter MUST check exact signed setup-mail and transport admission before retaining its link or reading its source. Configuration MUST NOT create that authority. An admitted source MUST match the persisted pending staff invitation's id, tenant, leaf school, token digest, contact digest and unexpired lifetime. The leaf MUST exist in that tenant. The source's version and persisted inviter/tenant/school MUST bind the reservation fingerprint and be re-resolved before initiation. A competing delivery MUST NOT overwrite or release another holder's secret. Custody loss MUST refuse delivery. This clause installs no catalogue row, PRE_PRINCIPAL exemption, owner acceptance or production profile.
+
+**Falsified by:** an unadmitted delivery reading its source; a foreign contact/token/scope or missing leaf reserving an effect; a changed inviter passing the pre-initiation fingerprint; or a competing holder replacing the retained link.
+
+**Why:** the first-school invitation held only hashed provenance while its release-restricted port unconditionally refused, and its system-mail source did not resolve invitation rows. Reuse of the existing boundary must not turn an internal caller's fields into authority.
+
+**Enforced by:** gate `[6]` in `scripts/ci-local-gates.sh` runs `scripts/p3-invitation-delivery-proof.mjs` with a measured floor of 67 tests, including `backend/src/identity/p3-invitation-system-email.spec.ts`. Its signed definitions are TEST-ONLY; the proof is in-process with mocked HTTP, not a delivered mailbox or production admission.
+
+### INV-SEC-257 — Invitation delivery MUST NOT collapse an unknown effect into sent or failed
+
+**Applies to:** invitation delivery adapters, invitation issuance and bootstrap-owner invitation delivery.
+
+**Normative:** An external effect marked INDETERMINATE MUST remain indeterminate even when its transport reports success. A provider reference MUST NOT be treated as delivery confirmation. An unclassified exception after entering delivery MUST remain unknown. The issuer MUST return the registered typed indeterminate refusal rather than a sent result; the pending single-use invitation MUST NOT be withdrawn as a known delivery failure. Bootstrap provisioning MAY truthfully remain COMMITTED with INVITED_NOT_ACCEPTED, never ACCEPTED on mail initiation alone. A definitive failed delivery MUST still withdraw the pending invitation. An exact effect retry MUST NOT initiate a second message.
+
+**Falsified by:** a success flag overriding INDETERMINATE; a timeout withdrawing a pending invitation as proven non-delivery; bootstrap mail creating a grant; or an exact retry sending twice.
+
+**Why:** the invitation adapter reduced EmailResult to its success flag and both issuer paths treated every non-sent result as known failure, losing the system boundary's durable uncertainty.
+
+**Enforced by:** gate `[6]` in `scripts/ci-local-gates.sh` runs `scripts/p3-invitation-delivery-proof.mjs` (67-test floor), including the issuer's typed-refusal and bootstrap-owner preservation scenarios. `backend/src/identity/invitation-setup-link-delivery.adapter.spec.ts` additionally exercises the tenant-email boundary's retained effect identity in the backend Jest gate.

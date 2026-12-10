@@ -26,6 +26,12 @@ export interface SystemEmailResolution {
   readonly text: string;
   readonly origin: string;
   readonly templateVersion: string;
+  /** Invitation provenance, reloaded from its row, never the caller's authority. */
+  readonly invitationAuthority?: {
+    readonly tenantId: string;
+    readonly organizationId: string;
+    readonly inviterId: string;
+  };
 }
 
 export interface SystemEmailResolver {

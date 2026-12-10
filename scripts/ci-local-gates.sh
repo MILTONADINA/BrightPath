@@ -435,6 +435,9 @@ node_test_floor 'first-release no-Edge source guard' scripts/check-first-release
 [ $? -ne 0 ] && fail=1
 node scripts/check-first-release-no-edge.mjs
 [ $? -ne 0 ] && fail=1
+echo "     INV-AUTHZ-171 / INV-SEC-257: dark invitation mail reuses the signed system boundary; unknown is never sent or failed."
+node scripts/p3-invitation-delivery-proof.mjs
+[ $? -ne 0 ] && fail=1
 echo "     INV-VERIFY-138: build verifiers resolve from the backend-only Docker context, never the checkout parent."
 node_test_floor 'backend-only build verifier hermeticity' scripts/check-backend-build-hermetic.test.mjs 8
 [ $? -ne 0 ] && fail=1

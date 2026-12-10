@@ -1,17 +1,18 @@
 import type { Prisma } from '@prisma/client';
+import type { InvitationDeliveryOutcome } from './invitation-delivery-outcome.helper';
 
 /**
  * Adapters for facts this feature does not own. UNCONFIGURED_INVITATION_PORTS
  * answers the refusing value everywhere; IdentityModule binds the
  * OWNER-GRANT-001 role-grant template instead
  * (auth/role-grants/role-grant-invitation.ports.ts) for the ceiling and the
- * acceptance grant, keeping delivery unconfigured:
+ * acceptance grant; the shared factory binds guarded system-mail delivery:
  * - with UNCONFIGURED ports nothing is within a ceiling and no grant is written;
  * - separation-of-duty conflict rules have no decided table;
- * - delivery goes through the single email provider of OWNER-PROVIDER-001,
- *   which has no sandbox adapter wired here, so delivery fails and the
- *   pending invitation is withdrawn (FR-020) instead of lingering.
- * Real provider calls are out of scope (no live keys).
+ * - release-restricted delivery requires exact signed system-mail child
+ *   admission; its missing production registry still refuses;
+ * - known non-delivery withdraws the pending invitation (FR-020), while an
+ *   indeterminate effect preserves its usable single-use link.
  */
 export interface InvitationPolicyPorts {
   withinInviterCeiling(args: {
@@ -33,7 +34,7 @@ export interface InvitationPolicyPorts {
     contactEmail: string;
     token: string;
     expiresAt: Date;
-  }): Promise<'sent' | 'failed'>;
+  }): Promise<InvitationDeliveryOutcome>;
   /**
    * Write the scoped grant inside the acceptance transaction; null = no grant
    * (unknown role or a refused rule), and the acceptance rolls back.

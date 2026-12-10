@@ -26,6 +26,15 @@ export interface SystemEmailLinkCustodyOptions {
 interface HeldLink {
   readonly url: string;
   readonly expiresAt: number;
+  readonly invitation?: SystemEmailInvitationLink;
+}
+
+/** Process-local input, not authority: the resolver must match persisted digests and scope. */
+export interface SystemEmailInvitationLink {
+  readonly url: string;
+  readonly tenantId: string;
+  readonly organizationId: string;
+  readonly contactEmail: string;
 }
 
 export class SystemEmailLinkCustody {
@@ -84,6 +93,36 @@ export class SystemEmailLinkCustody {
     if (!UUID.test(issuanceId)) return null;
     this.prune();
     return this.entries.get(issuanceId)?.url ?? null;
+  }
+
+  /** One active delivery owns this secret; concurrent holds may not replace it. */
+  holdInvitation(issuanceId: string, source: SystemEmailInvitationLink): void {
+    if (
+      ![source.tenantId, source.organizationId].every(
+        (value) => typeof value === 'string' && UUID.test(value),
+      ) ||
+      typeof source.contactEmail !== 'string' ||
+      source.contactEmail.length > 254 ||
+      !/^[^\s@<>,;\r\n]+@[^\s@<>,;\r\n]+\.[^\s@<>,;\r\n]+$/.test(
+        source.contactEmail.trim(),
+      )
+    )
+      throw new Error('SYSTEM_EMAIL_CUSTODY_DENIED');
+    this.prune();
+    if (this.entries.has(issuanceId))
+      throw new Error('SYSTEM_EMAIL_CUSTODY_BUSY');
+    this.hold(issuanceId, source.url);
+    const held = this.entries.get(issuanceId);
+    if (!held) throw new Error('SYSTEM_EMAIL_CUSTODY_DENIED');
+    this.entries.set(issuanceId, {
+      ...held,
+      invitation: Object.freeze({ ...source }),
+    });
+  }
+
+  invitation(issuanceId: string): SystemEmailInvitationLink | null {
+    if (!this.take(issuanceId)) return null;
+    return this.entries.get(issuanceId)?.invitation ?? null;
   }
 
   /** Drops the held link; the adapter releases it as soon as delivery returned. */

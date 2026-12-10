@@ -127,7 +127,7 @@ describe('OWNER-INVITE-001 invitation setup link', () => {
     f.sendEmail.mockResolvedValue({ success: false });
     await expect(f.bind().deliver(args)).resolves.toBe('failed');
     f.sendEmail.mockRejectedValue(new Error('smtp 550'));
-    await expect(f.bind().deliver(args)).resolves.toBe('failed');
+    await expect(f.bind().deliver(args)).resolves.toBe('indeterminate');
   });
 
   it.each([
@@ -242,8 +242,8 @@ describe('OWNER-INVITE-001 invitation setup link', () => {
       NODE_ENV: 'development',
       BFF_PORTAL_ORIGIN: ORIGIN,
     });
-    await expect(binding.deliver(args)).resolves.toBe('sent');
-    await expect(binding.deliver(args)).resolves.toBe('sent');
+    await expect(binding.deliver(args)).resolves.toBe('indeterminate');
+    await expect(binding.deliver(args)).resolves.toBe('indeterminate');
     expect(provider).toHaveBeenCalledTimes(1);
     expect(intents.size).toBe(1);
   });

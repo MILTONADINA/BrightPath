@@ -36,7 +36,10 @@ export const ACCOUNT_SETUP_LINK_PROVIDERS: Provider[] = [
     provide: ACCOUNT_SETUP_LINK_RESOLVER,
     inject: [PrismaService, SystemEmailLinkCustody],
     useFactory: (prisma: PrismaService, custody: SystemEmailLinkCustody) =>
-      new AccountSetupLinkResolver({ db: prisma, custody }),
+      new AccountSetupLinkResolver(
+        { db: prisma, custody },
+        { db: prisma, custody },
+      ),
   },
   AccountSetupLinkResolverRegistration,
 ];

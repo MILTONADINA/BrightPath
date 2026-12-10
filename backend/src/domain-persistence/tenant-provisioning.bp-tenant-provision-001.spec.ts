@@ -206,7 +206,7 @@ function world() {
     ),
   };
   const tokens: string[] = [];
-  const delivery = { result: 'sent' as 'sent' | 'failed' };
+  const delivery = { result: 'sent' as 'sent' | 'failed' | 'indeterminate' };
   const ports = {
     ...roleGrantInvitationPorts(asRoot(db), () => new Date()),
     // Sandbox delivery: the existing port shape, no provider.
@@ -540,6 +540,20 @@ describe('BP-TENANT-PROVISION-001 provisioning with a pending bootstrap-owner in
     expect(
       w.db.profiles.rows.find((p) => p.id === other)?.tenant_id,
     ).toBeNull();
+  });
+
+  it('P3: unknown owner delivery preserves the pending single-use invitation without claiming acceptance', async () => {
+    const w = world();
+    w.delivery.result = 'indeterminate';
+    const result = await w.service.provision(OPERATOR, dto);
+    expect(result).toMatchObject({
+      state: 'COMMITTED',
+      owner_state: 'INVITED_NOT_ACCEPTED',
+    });
+    expect(w.rows('identity_invitations')[0].state).toBe('pending');
+    expect(w.principals(result.tenant_id!)).toEqual({ profiles: 0, grants: 0 });
+    await w.accept(w.tokens[0]);
+    expect(w.rows('identity_invitations')[0].state).toBe('consumed');
   });
 
   it('BP-TENANT-PROVISION-001 FR-020: a failed delivery withdraws the owner invitation and the operator view says it is unusable', async () => {

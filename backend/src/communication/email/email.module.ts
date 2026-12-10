@@ -96,6 +96,7 @@ const SYSTEM_EMAIL_CONFIG_ADMITTED =
   ],
   exports: [
     EmailService,
+    SystemEmailReleaseAdmission,
     SystemEmailBoundaryService,
     SystemEmailResolverRegistry,
     SystemEmailCodeCustody,

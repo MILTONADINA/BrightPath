@@ -21,6 +21,10 @@ import {
   type CeremonyLinkResolutionDeps,
   type CeremonyLinkTemplate,
 } from './ceremony-link-resolution.helper';
+import {
+  resolveInvitationSetupEmail,
+  type InvitationLinkResolutionDeps,
+} from './invitation-setup-link-resolution.helper';
 
 export const ACCOUNT_SETUP_LINK_TEMPLATE: CeremonyLinkTemplate = Object.freeze({
   templateVersion: 'identity-link-v1',
@@ -34,9 +38,20 @@ export function accountSetupLinkMessage(url: string): CeremonyLinkMessage {
 
 /** Reloads the exact source on every call; null refuses the send. */
 export class AccountSetupLinkResolver implements SystemEmailResolver {
-  constructor(private readonly deps: CeremonyLinkResolutionDeps) {}
+  constructor(
+    private readonly deps: CeremonyLinkResolutionDeps,
+    private readonly invitationDeps?: InvitationLinkResolutionDeps,
+  ) {}
 
   resolve(context: SystemEmailContext): Promise<SystemEmailResolution | null> {
+    // A held invitation never falls through to another source with a colliding id.
+    if (this.invitationDeps?.custody.invitation(context.issuanceId)) {
+      return resolveInvitationSetupEmail(
+        context,
+        this.invitationDeps,
+        ACCOUNT_SETUP_LINK_TEMPLATE,
+      );
+    }
     return resolveCeremonyLinkEmail({
       purpose: 'ACCOUNT_SETUP_LINK',
       ceremonyPurpose: 'SETUP',

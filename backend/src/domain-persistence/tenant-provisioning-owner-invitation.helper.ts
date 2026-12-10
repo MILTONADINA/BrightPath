@@ -18,6 +18,7 @@ import {
   issueInvitationToken,
 } from '../identity/identity-invitation-token.helper';
 import type { InvitationPolicyPorts } from '../identity/identity-invitation.ports';
+import type { InvitationDeliveryOutcome } from '../identity/invitation-delivery-outcome.helper';
 import { PLATFORM_INVITED_CEILING_REF } from '../identity/platform-administrator-invitation.helper';
 import type { IdentityInvitationIssueDto } from '../identity/dto/identity-invitation.dto';
 
@@ -133,7 +134,7 @@ export async function deliverOwnerInvitation(
     'tenantId' | 'organizationId' | 'operatorId' | 'contactEmail'
   >,
   written: WrittenOwnerInvitation,
-): Promise<'sent' | 'failed'> {
+): Promise<InvitationDeliveryOutcome> {
   const delivered = await ports.deliver({
     tenantId: input.tenantId,
     organizationId: input.organizationId,
@@ -142,7 +143,7 @@ export async function deliverOwnerInvitation(
     token: written.token,
     expiresAt: written.expiresAt,
   });
-  if (delivered !== 'sent') {
+  if (delivered === 'failed') {
     await withdrawUndelivered(
       prisma,
       { tenantId: input.tenantId, actorUserId: input.operatorId },

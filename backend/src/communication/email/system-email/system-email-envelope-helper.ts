@@ -134,6 +134,13 @@ export function systemEmailFingerprint(
         envelope.subject,
         envelope.html,
         envelope.text,
+        ...(resolution.invitationAuthority
+          ? [
+              resolution.invitationAuthority.tenantId,
+              resolution.invitationAuthority.organizationId,
+              resolution.invitationAuthority.inviterId,
+            ]
+          : []),
       ]),
     )
     .digest('hex');

@@ -223,25 +223,38 @@ describe('US-21.2 / FR-020 issue', () => {
     expect(h.tx.audit_logs.create).toHaveBeenCalledTimes(1);
   });
 
-  it('a delivery failure withdraws the pending row and answers neutrally', async () => {
-    const h = prismaHarness();
-    await expect(
-      issueIdentityInvitation(
-        {
-          prisma: h.prisma as never,
-          ports: allowAll({ deliver: async () => 'failed' }),
-        },
-        issueCtx,
-        issueBody,
-      ),
-    ).rejects.toMatchObject({ code: ErrorCode.IDENTITY_INVITATION_NOT_ISSUED });
-    expect(h.tx.identity_invitations.updateMany.mock.calls[0][0]).toMatchObject(
-      {
+  it.each(['failed', 'indeterminate'] as const)(
+    'delivery %s answers truthfully; only known failure withdraws the pending row',
+    async (delivery) => {
+      const h = prismaHarness();
+      await expect(
+        issueIdentityInvitation(
+          {
+            prisma: h.prisma as never,
+            ports: allowAll({ deliver: async () => delivery }),
+          },
+          issueCtx,
+          issueBody,
+        ),
+      ).rejects.toMatchObject({
+        code:
+          delivery === 'failed'
+            ? ErrorCode.IDENTITY_INVITATION_NOT_ISSUED
+            : ErrorCode.IDEMPOTENCY_EFFECT_INDETERMINATE,
+      });
+      if (delivery === 'indeterminate') {
+        expect(h.tx.identity_invitations.updateMany).not.toHaveBeenCalled();
+        expect(h.tx.audit_logs.create).toHaveBeenCalledTimes(1);
+        return;
+      }
+      expect(
+        h.tx.identity_invitations.updateMany.mock.calls[0][0],
+      ).toMatchObject({
         where: { id: 'inv-1', tenant_id: 't-1', state: 'pending' },
         data: { state: 'withdrawn' },
-      },
-    );
-  });
+      });
+    },
+  );
 
   it('the quota refuses before any row', async () => {
     const h = prismaHarness();

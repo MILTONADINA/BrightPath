@@ -23,6 +23,7 @@ import {
   issueInvitationToken,
 } from './identity-invitation-token.helper';
 import type { InvitationPolicyPorts } from './identity-invitation.ports';
+import { invitationDeliveryIndeterminate } from './invitation-delivery-outcome.helper';
 import {
   requireGuardianInvitationBinding,
   type GuardianBinding,
@@ -176,7 +177,10 @@ export async function issueIdentityInvitation(
     token,
     expiresAt,
   });
-  if (delivered !== 'sent') {
+  // An unknown effect may already have delivered the link. Preserve its
+  // single-use invitation; never call it sent or revoke it as a known failure.
+  if (delivered === 'indeterminate') throw invitationDeliveryIndeterminate();
+  if (delivered === 'failed') {
     await withdrawUndelivered(deps.prisma, ctx, created.id);
     throw invitationNotIssued();
   }

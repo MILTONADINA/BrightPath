@@ -18,6 +18,7 @@ import { TenantProvisioningStepUpGuard } from './tenant-provisioning-step-up.gua
 import { provisioningElevationFixture } from './tenant-provisioning-elevation.spec-helper';
 import {
   consumeProvisioningElevation,
+  consumeRecoveryElevation,
   type ProvisioningElevationUse,
 } from './tenant-provisioning-elevation.helper';
 import type { DomainPersistenceProvisionTenantDto } from './dto/domain-persistence-provision.dto';
@@ -61,7 +62,8 @@ describe('P2 composed global and provisioning lifecycle step-up HTTP boundary', 
       dto: DomainPersistenceProvisionTenantDto,
       use?: ProvisioningElevationUse,
     ) => {
-      await consumeProvisioningElevation(db, use, dto);
+      if (tenantCount === 0) await consumeProvisioningElevation(db, use, dto);
+      else await consumeRecoveryElevation(db, use, dto);
       return { state: 'COMMITTED' };
     },
   );
@@ -91,6 +93,8 @@ describe('P2 composed global and provisioning lifecycle step-up HTTP boundary', 
               create: () => Promise.resolve({ id: 'audit' }),
             },
             $executeRaw: () => Promise.resolve(1),
+            $transaction: (run: (tx: PrismaService) => Promise<void>) =>
+              run(db),
             tenants: { count: () => Promise.resolve(tenantCount) },
           },
         },
@@ -200,6 +204,88 @@ describe('P2 composed global and provisioning lifecycle step-up HTTP boundary', 
       .send(body);
     expect(response.status).toBe(403);
     expect(provision).not.toHaveBeenCalled();
+  });
+  it('B1 same-intent post-commit recovery reaches the handler with a fresh matching proof', async () => {
+    grant('PLATFORM_TENANT_LIFECYCLE');
+    const first = await request(app.getHttpServer())
+      .post('/api/v1/platform/tenants/provision')
+      .send(body);
+    expect(first.status).toBe(201);
+    const committedProof = { ...elevation.session_elevations.rows[0] };
+    tenantCount = 1;
+    grant('PLATFORM_TENANT_LIFECYCLE');
+    elevation.session_elevations.rows.push(committedProof);
+    const retry = await request(app.getHttpServer())
+      .post('/api/v1/platform/tenants/provision')
+      .send(body);
+    console.log(
+      `VERIFIER_RECOVERY first=${first.status} fresh_same_intent=${retry.status} handler_calls=${provision.mock.calls.length}`,
+    );
+    expect(retry.status).toBe(201);
+    expect(retry.body).toEqual(first.body);
+    expect(provision).toHaveBeenCalledTimes(2);
+    expect(elevation.session_elevations.rows[0]).toMatchObject({
+      consumed_at: expect.any(Date),
+      revoked_at: expect.any(Date),
+    });
+    const replay = await request(app.getHttpServer())
+      .post('/api/v1/platform/tenants/provision')
+      .send(body);
+    expect(replay.status).toBe(403);
+    expect(provision).toHaveBeenCalledTimes(2);
+  });
+  it.each([
+    ['different input', { institution_name: 'Another School' }],
+    ['different owner', { owner_contact_email: 'other@fixture.example' }],
+    ['different country', { country_code: 'UG' }],
+    ['different institution type', { institution_type: 'primary' }],
+    ['different legal acknowledgement', { legal_ack: false }],
+    ['different topology', { topology: 'GROUP' as const }],
+    ['different intent', { intent_id: '00000000-0000-4000-8000-0000000000ac' }],
+  ])(
+    'B1 recovery refuses %s even with a freshly matching proof',
+    async (_name, change) => {
+      grant('PLATFORM_TENANT_LIFECYCLE');
+      const first = await request(app.getHttpServer())
+        .post('/api/v1/platform/tenants/provision')
+        .send(body);
+      expect(first.status).toBe(201);
+      const committedProof = { ...elevation.session_elevations.rows[0] };
+      tenantCount = 1;
+      const changed = { ...body, ...change };
+      elevation.issue(changed);
+      elevation.session_elevations.rows.push(committedProof);
+      const retry = await request(app.getHttpServer())
+        .post('/api/v1/platform/tenants/provision')
+        .send(changed);
+      expect(retry.status).toBe(403);
+      expect(provision).toHaveBeenCalledTimes(1);
+    },
+  );
+  it.each([
+    ['missing proof', null],
+    ['wrong purpose', { purpose: 'PLATFORM_RELEASE_CONTROL' }],
+    ['expired proof', { expires_at: new Date(0) }],
+    ['replayed proof', { consumed_at: new Date(), revoked_at: new Date() }],
+  ])('B1 recovery refuses %s', async (_name, change) => {
+    grant('PLATFORM_TENANT_LIFECYCLE');
+    const first = await request(app.getHttpServer())
+      .post('/api/v1/platform/tenants/provision')
+      .send(body);
+    expect(first.status).toBe(201);
+    const committedProof = { ...elevation.session_elevations.rows[0] };
+    tenantCount = 1;
+    if (change === null) elevation.session_elevations.rows.length = 0;
+    else {
+      elevation.issue(body);
+      Object.assign(elevation.session_elevations.rows[0], change);
+    }
+    elevation.session_elevations.rows.push(committedProof);
+    const retry = await request(app.getHttpServer())
+      .post('/api/v1/platform/tenants/provision')
+      .send(body);
+    expect(retry.status).toBe(403);
+    expect(provision).toHaveBeenCalledTimes(1);
   });
   it('P2 first-school bootstrap closes when a tenant already exists', async () => {
     grant('PLATFORM_TENANT_LIFECYCLE');

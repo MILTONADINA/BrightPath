@@ -438,6 +438,25 @@ describe('BP-TENANT-PROVISION-001 provisioning with a pending bootstrap-owner in
     expect(w.tokens).toHaveLength(1);
   });
 
+  it('B1 committed recovery spends its fresh proof once with zero additional effects', async () => {
+    const w = world();
+    const first = await w.rawProvision(OPERATOR, dto, w.elevation.issue(dto));
+    const before = w.leftovers();
+    const use = w.elevation.issue(dto);
+    const recovered = await w.rawProvision(OPERATOR, dto, use);
+    expect(recovered).toEqual(first);
+    expect(w.leftovers()).toEqual(before);
+    expect(w.tokens).toHaveLength(1);
+    expect(w.elevation.session_elevations.rows[0]).toMatchObject({
+      consumed_at: expect.any(Date),
+      revoked_at: expect.any(Date),
+    });
+    await expect(w.rawProvision(OPERATOR, dto, use)).rejects.toMatchObject({
+      code: ErrorCode.AUTH_ELEVATION_REQUIRED,
+    });
+    expect(w.leftovers()).toEqual(before);
+  });
+
   it('BP-TENANT-PROVISION-001 BP-BLUEPRINT-0467-R01-AC-001: a principal without a live platform-operator grant is refused before any read or write', async () => {
     const w = world();
     const stranger = '3c000000-0000-4000-8000-00000000003c';

@@ -47,10 +47,10 @@ import { assertTenantAcceptsNewEffects } from './tenant-effect-gate.helper';
 import { assertProvisioningInput } from './tenant-provisioning-input.helper';
 import {
   assertProvisioningElevation,
+  consumeRecoveryElevation,
   type ProvisioningElevationUse,
 } from './tenant-provisioning-elevation.helper';
 import { elevationRequired } from '../auth/web-ceremonies/ceremony-errors.helper';
-
 /** BP-TENANT-PROVISION-001: atomic first-school aggregate, invitation and step-up spend. */
 @Injectable()
 export class TenantProvisioningService {
@@ -107,7 +107,7 @@ export class TenantProvisioningService {
           kind: 'session',
         });
       }
-      // A replay returns the first result and issues no second invitation.
+      await consumeRecoveryElevation(this.prisma, elevation, dto);
       return this.view(existing, dto.intent_id, now);
     }
     if (
@@ -128,6 +128,7 @@ export class TenantProvisioningService {
         now,
       }));
     if (intent.state === 'COMMITTED') {
+      await consumeRecoveryElevation(this.prisma, elevation, dto);
       return this.view(intent, dto.intent_id, now);
     }
     let commit: Awaited<ReturnType<typeof commitProvisioning>>;

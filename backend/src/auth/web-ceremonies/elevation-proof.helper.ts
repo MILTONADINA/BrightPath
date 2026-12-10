@@ -48,6 +48,7 @@ export interface ElevationProofDeps {
   readonly firstSchoolProvisioning?: (
     userId: string,
     nowMs: number,
+    binding: ReleaseControlBinding,
   ) => Promise<boolean>;
   /** Platform-scope audit sink (control_plane_audit_facts: no tenant column). */
   readonly platformAudit?: (fact: ControlAuditFact) => Promise<void>;
@@ -110,7 +111,11 @@ export class ElevationProofCeremony {
     if (
       purpose === 'PLATFORM_TENANT_LIFECYCLE' &&
       binding !== null &&
-      !(await this.deps.firstSchoolProvisioning?.(ctx.userId, this.now()))
+      !(await this.deps.firstSchoolProvisioning?.(
+        ctx.userId,
+        this.now(),
+        binding,
+      ))
     ) {
       this.deny('ELEVATION_NOT_FIRST_SCHOOL');
       throw elevationRequired();

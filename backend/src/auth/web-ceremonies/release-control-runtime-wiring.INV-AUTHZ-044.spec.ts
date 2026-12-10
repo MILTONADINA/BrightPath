@@ -14,7 +14,9 @@ import {
   grantPrisma,
   seedGrant,
   seedOperator,
+  table,
 } from '../role-grants/role-grants.spec-helper';
+import type { ReleaseControlBinding } from '../web-credentials/session-elevation.policy';
 
 const key = (byte: number) => Buffer.alloc(32, byte).toString('base64url');
 const ENV = {
@@ -41,14 +43,90 @@ function wired(db: ReturnType<typeof grantStoreFake>) {
   const runtime = createWebCeremoniesRuntime(ENV, bff, prisma);
   if (!runtime) throw new Error('runtime not built');
   const deps = (o: unknown) =>
-    (o as { deps: { releaseOwner?: Lookup; platformOperator?: Lookup } }).deps;
+    (
+      o as {
+        deps: {
+          releaseOwner?: Lookup;
+          platformOperator?: Lookup;
+          firstSchoolProvisioning?: (
+            userId: string,
+            now: number,
+            binding: ReleaseControlBinding,
+          ) => Promise<boolean>;
+        };
+      }
+    ).deps;
   return {
+    prisma,
     ceremony: deps(runtime.elevation),
     verifier: deps(runtime.purposeElevation),
   };
 }
 
 describe('release-control runtime wiring (ADR-007 Amendment 4)', () => {
+  it('B1 production issuance admits only the previously committed binding after bootstrap', async () => {
+    const db = grantStoreFake();
+    seedOperator(db);
+    const w = wired(db);
+    const binding = {
+      idempotencyKey: `sha256:${'a'.repeat(64)}`,
+      evidenceDigest: `sha256:${'b'.repeat(64)}`,
+    };
+    const history = table(
+      [
+        {
+          user_id: OPERATOR,
+          tenant_id: null,
+          purpose: 'PLATFORM_TENANT_LIFECYCLE',
+          bound_idempotency_key: binding.idempotencyKey,
+          bound_evidence_digest: binding.evidenceDigest,
+          consumed_at: NOW,
+          revoked_at: NOW,
+        },
+      ],
+      [],
+    );
+    jest.spyOn(w.prisma.tenants, 'count').mockResolvedValue(1);
+    jest
+      .spyOn(w.prisma.session_elevations, 'findFirst')
+      .mockImplementation(jest.fn().mockImplementation(history.findFirst));
+    expect(
+      await w.ceremony.firstSchoolProvisioning?.(
+        OPERATOR,
+        NOW.getTime(),
+        binding,
+      ),
+    ).toBe(true);
+    expect(
+      await w.ceremony.firstSchoolProvisioning?.(OPERATOR, NOW.getTime(), {
+        ...binding,
+        evidenceDigest: `sha256:${'c'.repeat(64)}`,
+      }),
+    ).toBe(false);
+    expect(
+      await w.ceremony.firstSchoolProvisioning?.(OPERATOR, NOW.getTime(), {
+        ...binding,
+        idempotencyKey: `sha256:${'d'.repeat(64)}`,
+      }),
+    ).toBe(false);
+    history.rows[0].consumed_at = null;
+    expect(
+      await w.ceremony.firstSchoolProvisioning?.(
+        OPERATOR,
+        NOW.getTime(),
+        binding,
+      ),
+    ).toBe(false);
+    history.rows[0].consumed_at = NOW;
+    history.rows[0].user_id = 'other-operator';
+    expect(
+      await w.ceremony.firstSchoolProvisioning?.(
+        OPERATOR,
+        NOW.getTime(),
+        binding,
+      ),
+    ).toBe(false);
+  });
   it('both the ceremony and the verifier get a release-owner lookup', () => {
     const w = wired(grantStoreFake());
     expect(typeof w.ceremony.releaseOwner).toBe('function');

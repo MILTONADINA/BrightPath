@@ -121,6 +121,9 @@ function build(grants: {
   const platformOperator = async () => grants.operator;
   const releaseOwner =
     grants.owner === undefined ? undefined : async () => grants.owner === true;
+  const firstSchoolProvisioning = jest.fn(
+    async () => grants.firstSchool === true,
+  );
   const ceremony = new ElevationProofCeremony({
     bindings,
     budget,
@@ -131,7 +134,7 @@ function build(grants: {
     platformOperator,
     releaseOwner,
     now: () => now,
-    firstSchoolProvisioning: async () => grants.firstSchool === true,
+    firstSchoolProvisioning,
   });
   const verifier = new PurposeElevationVerifier({
     bindings,
@@ -154,6 +157,7 @@ function build(grants: {
     ctx,
     prisma,
     signals,
+    firstSchoolProvisioning,
     advance: (ms: number) => (now += ms),
   };
 }
@@ -270,6 +274,7 @@ describe('PLATFORM_RELEASE_CONTROL (ADR-007 Amendment 4 OD-RUNTIME-1)', () => {
   it('P2 bound first-school lifecycle elevation is stored but satisfies no other lifecycle operation', async () => {
     const w = build({ operator: true, owner: false, firstSchool: true });
     await w.ceremony.elevate(w.ctx, 'PLATFORM_TENANT_LIFECYCLE', proof, BIND);
+    expect(w.firstSchoolProvisioning).toHaveBeenCalledWith('op', T0, BIND);
     expect(w.prisma.data[0]).toMatchObject({
       purpose: 'PLATFORM_TENANT_LIFECYCLE',
       bound_idempotency_key: BIND.idempotencyKey,

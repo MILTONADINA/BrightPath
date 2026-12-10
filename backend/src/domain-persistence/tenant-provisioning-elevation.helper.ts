@@ -1,4 +1,6 @@
 import type { Prisma } from '@prisma/client';
+import type { PrismaService } from '../prisma/prisma.service';
+import type { ReleaseControlBinding } from '../auth/web-credentials/session-elevation.policy';
 import { elevationRequired } from '../auth/web-ceremonies/ceremony-errors.helper';
 import { ELEVATION_WINDOW_MS } from '../auth/web-credentials/session-elevation.policy';
 import { requestDigest } from './domain-persistence-identity.helper';
@@ -27,6 +29,29 @@ export function provisioningBinding(dto: DomainPersistenceProvisionTenantDto) {
       owner_contact_email: dto.owner_contact_email,
     })}`,
   };
+}
+
+/** A spent binding is committed with the aggregate, never by mere issuance or revocation. */
+export async function firstSchoolOrRecordedRecovery(
+  db: Pick<Prisma.TransactionClient, 'tenants' | 'session_elevations'>,
+  userId: string,
+  binding: ReleaseControlBinding,
+): Promise<boolean> {
+  if ((await db.tenants.count()) === 0) return true;
+  return (
+    (await db.session_elevations.findFirst({
+      where: {
+        tenant_id: null,
+        user_id: userId,
+        purpose: 'PLATFORM_TENANT_LIFECYCLE',
+        bound_idempotency_key: binding.idempotencyKey,
+        bound_evidence_digest: binding.evidenceDigest,
+        consumed_at: { not: null },
+        revoked_at: { not: null },
+      },
+      select: { id: true },
+    })) !== null
+  );
 }
 
 /** Resolution is not spend authority: every live binding is re-read at commit. */
@@ -103,6 +128,23 @@ export async function consumeProvisioningElevation(
 ): Promise<void> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('brightpath:first-school-provisioning'))`;
   if ((await tx.tenants.count()) !== 0) throw elevationRequired();
+  await spendElevation(tx, use, dto);
+}
+
+/** Only the service's matching COMMITTED intent branch may spend for a read-only replay. */
+export function consumeRecoveryElevation(
+  db: Pick<PrismaService, '$transaction'>,
+  use: ProvisioningElevationUse | undefined,
+  dto: DomainPersistenceProvisionTenantDto,
+): Promise<void> {
+  return db.$transaction((tx) => spendElevation(tx, use, dto));
+}
+
+async function spendElevation(
+  tx: Prisma.TransactionClient,
+  use: ProvisioningElevationUse | undefined,
+  dto: DomainPersistenceProvisionTenantDto,
+): Promise<void> {
   const now = new Date();
   const where = await elevationWhere(tx, use, dto, now);
   const result = await tx.session_elevations.updateMany({

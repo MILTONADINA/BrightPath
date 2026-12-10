@@ -14,6 +14,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { assertProvisioningOperator } from './tenant-provisioning-operator.helper';
 import {
   assertProvisioningElevation,
+  firstSchoolOrRecordedRecovery,
+  provisioningBinding,
   type ProvisioningElevationUse,
 } from './tenant-provisioning-elevation.helper';
 import type { DomainPersistenceProvisionTenantDto } from './dto/domain-persistence-provision.dto';
@@ -69,9 +71,6 @@ export class TenantProvisioningStepUpGuard implements CanActivate {
     });
     if (principal.tenantId !== null) throw elevationRequired();
     await assertProvisioningOperator(this.prisma, principal.userId, new Date());
-    // A pre-existing tenant conservatively closes first-school bootstrap,
-    // including a partially provisioned tenant. This never grants a second one.
-    if ((await this.prisma.tenants.count()) !== 0) throw elevationRequired();
     if (
       !request.body ||
       typeof request.body !== 'object' ||
@@ -79,11 +78,16 @@ export class TenantProvisioningStepUpGuard implements CanActivate {
     )
       throw elevationRequired();
     const use = { userId: principal.userId, sessionId: principal.sessionId };
-    await assertProvisioningElevation(
-      this.prisma,
-      use,
-      request.body as DomainPersistenceProvisionTenantDto,
-    );
+    const dto = request.body as DomainPersistenceProvisionTenantDto;
+    await assertProvisioningElevation(this.prisma, use, dto);
+    if (
+      !(await firstSchoolOrRecordedRecovery(
+        this.prisma,
+        use.userId,
+        provisioningBinding(dto),
+      ))
+    )
+      throw elevationRequired();
     uses.set(request, use);
   }
 }

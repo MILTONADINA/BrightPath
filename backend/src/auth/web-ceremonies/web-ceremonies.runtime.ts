@@ -1,4 +1,5 @@
 import { BffMfaCustody } from './bff-mfa-custody.helper';
+import { firstSchoolOrRecordedRecovery } from '../../domain-persistence/tenant-provisioning-elevation.helper';
 import {
   GoTrueMfaProvider,
   type MfaTokenValidator,
@@ -194,12 +195,15 @@ export function createWebCeremoniesRuntime(
       platformOperator,
       releaseOwner,
       platformAudit: (fact) => writeControlAudit(prisma, fact),
-      firstSchoolProvisioning: async (userId, nowMs) => {
+      firstSchoolProvisioning: async (userId, nowMs, binding) => {
         const grants = await livePlatformRoleGrants(prisma, {
           principalId: userId,
           now: new Date(nowMs),
         });
-        return grants.length > 0 && (await prisma.tenants.count()) === 0;
+        return (
+          grants.length > 0 &&
+          (await firstSchoolOrRecordedRecovery(prisma, userId, binding))
+        );
       },
     }),
     purposeElevation: new PurposeElevationVerifier({

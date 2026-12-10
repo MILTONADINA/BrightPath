@@ -3464,6 +3464,18 @@ policy or grant); gate `[72]` of `scripts/ci-local-gates.sh`, which runs `script
 
 **Enforced by:** `backend/src/files/files-management-scope.az-012.spec.ts` (fake Prisma applying the real `where`; mutation-proved: removing the school predicate, or widening the scope to non-authorizing role rows, fails the sibling-school and tenant-wide cases).
 
+### INV-TENANCY-081 — School-scoped reads and learner-number previews MUST NOT disclose sibling-school existence
+
+**Applies to:** backend grade-by-student and calendar-event reads, named-school admission through RolesGuard and SchoolCapabilityGuard, the delegable-grants read, and learner-batch validation in both membership and learner-only modes.
+
+**Normative:** A route-admitted school-scoped actor naming a sibling-school, absent or foreign-tenant target MUST receive the same HTTP 404 status and body on that route, before protected data or effects are returned. A named organization or school-profile alias MUST resolve within the actor's tenant and to a leaf covered by the route-authorizing authority; an unresolved or ambiguous alias MUST NOT fall through to the handler. Admission failures independent of the target remain refusals. A learner-number validation preview MUST read existing numbers only within the batch's tenant and school, so a sibling-school number and an absent or foreign-tenant number produce identical pending findings. Pending MUST NOT promise successful creation: commit-time uniqueness, policy and membership refusals remain mandatory and MUST NOT be weakened to make the preview succeed.
+
+**Falsified by:** any of the six SEC-069 named-school reads returning 403 or an empty 200 for a sibling school but 404 for an absent school; a grade or calendar read distinguishing those targets; or a no-write learner validation marking only the sibling-school number conflicted.
+
+**Why:** SEC-053/068/069/070/093 exposed same-tenant sibling existence even when the protected read or effect was refused. Tenant isolation alone does not hide sibling-school existence, and a generic role label does not widen a leaf grant (ADR-006).
+
+**Enforced by:** `backend/src/auth/school-object-opacity.http.spec.ts`, `backend/src/auth/named-school-opacity.SEC-069.http.spec.ts`, `backend/src/enrollments/learner-batch/learner-number-opacity.SEC-070.spec.ts`, and the retained alias regression `backend/src/security/b60-review-session-alias-opacity.spec.ts`, registered in gate `[84]` of `scripts/ci-local-gates.sh`. HTTP proofs use real controllers and authorization guards with synthetic authentication and predicate-evaluating persistence; they are not staged or release evidence. The SEC-053 source did not enumerate every staged object route, so the alias proof does not close an unknown route catalogue.
+
 ### INV-TENANCY-089 — A by-id operation on a shared table MUST address only rows of its own kind
 
 **Applies to:** backend readers and writers addressing a row by id in a shared-kind table, including `tenant_settings` consent and configuration operations.

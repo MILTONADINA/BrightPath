@@ -1,4 +1,4 @@
-import { ForbiddenException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import {
   NO_SCHOOL_NAMED,
   ROUTE_ADMISSION_OPERATION,
@@ -232,7 +232,7 @@ describe('FR-009 revocation and named-school enforcement', () => {
         NOW,
         logger,
       ),
-    ).rejects.toThrow(ForbiddenException);
+    ).rejects.toThrow(NotFoundException);
     expect(prisma.organizations.findMany).toHaveBeenCalledWith({
       where: { id: { in: [SCHOOL_B] }, tenant_id: 'tenant-1' },
       select: { id: true },
@@ -260,7 +260,7 @@ describe('FR-009 revocation and named-school enforcement', () => {
     expect(prisma.organizations.findMany).not.toHaveBeenCalled();
   });
 
-  it('ignores a named id that is not an organization or school of this tenant', async () => {
+  it('hides a named id that is not an organization or school of this tenant', async () => {
     const prisma = prismaWith([], []);
     const snapshot = snapshotFor(
       [{ role: 'admin', organization_id: SCHOOL_A }],
@@ -275,7 +275,7 @@ describe('FR-009 revocation and named-school enforcement', () => {
         NOW,
         logger,
       ),
-    ).resolves.toBeUndefined();
+    ).rejects.toThrow(NotFoundException);
     expect(prisma.schools.findMany).toHaveBeenCalledWith({
       where: { id: { in: [SCHOOL_B] }, tenant_id: 'tenant-1' },
       select: { id: true, organization_id: true },
@@ -300,7 +300,7 @@ describe('FR-009 revocation and named-school enforcement', () => {
         'tenant-1',
         ['school-row'],
       ),
-    ).rejects.toThrow('no unambiguous organization scope');
+    ).rejects.toThrow('School not found');
   });
 });
 

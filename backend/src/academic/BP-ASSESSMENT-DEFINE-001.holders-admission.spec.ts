@@ -1,4 +1,4 @@
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { Reflector } from '@nestjs/core';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
@@ -86,7 +86,7 @@ describe('BP-ASSESSMENT-DEFINE-001 / BP-ASSESSMENT-POLICY-001 holders admission 
     // Naming a sibling school of the same tenant is refused at the guard.
     await expect(
       guardFor(db).canActivate(ctx(req(STAFF, SCHOOL_A2))),
-    ).rejects.toBeInstanceOf(ForbiddenException);
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('BP-ASSESSMENT-DEFINE-001: a label-only principal with no grant is refused', async () => {

@@ -73,6 +73,8 @@ export class PrincipalCapabilitiesService {
     // set, so neither the delegable set nor the stale-grantor stamp may be
     // derived from it. Fail closed: nothing is delegable.
     if (!complete) {
+      if (scopeKind === 'SCHOOL')
+        refuse(ErrorCode.ACCESS_GRANT_NOT_FOUND, 'Not found');
       return {
         scopeKind,
         organizationId: scopeOrg,
@@ -81,7 +83,7 @@ export class PrincipalCapabilitiesService {
         operations: [],
       };
     }
-    return deriveDelegableSet(grants, {
+    const result = deriveDelegableSet(grants, {
       tenantId: actor.tenantId,
       grantorId: actor.principalId,
       scopeKind,
@@ -89,6 +91,11 @@ export class PrincipalCapabilitiesService {
       at: now,
       mfaVerified: actor.mfaVerified,
     });
+    // SEC-069: an existing school with no issue authority is as opaque as an
+    // absent or foreign school. An empty 200 would disclose its existence.
+    if (scopeKind === 'SCHOOL' && !result.canIssue)
+      refuse(ErrorCode.ACCESS_GRANT_NOT_FOUND, 'Not found');
+    return result;
   }
 
   /** Issues exactly one provenance-bearing grant, or refuses before any grant exists. */

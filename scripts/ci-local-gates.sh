@@ -2680,6 +2680,14 @@ node_test_floor 'emailed link inventory census' scripts/check-emailed-link-inven
   src/students/child-consent-policy.controller.spec.ts --maxWorkers=2)
 [ $? -ne 0 ] && fail=1
 
+# INV-TENANCY-081: school existence opacity, including no-effect previews.
+(cd backend && npx jest --runTestsByPath \
+  src/auth/school-object-opacity.http.spec.ts \
+  src/auth/named-school-opacity.SEC-069.http.spec.ts \
+  src/enrollments/learner-batch/learner-number-opacity.SEC-070.spec.ts \
+  src/security/b60-review-session-alias-opacity.spec.ts --maxWorkers=2)
+[ $? -ne 0 ] && fail=1
+
 # INV-CONC-067 / INV-STORAGE-031: registry-derived replay-safety and actual-byte
 # admission proofs. Keep the existing aggregate floor; these focused invocations
 # explicitly register the concurrency/idempotency and upload-content contracts.

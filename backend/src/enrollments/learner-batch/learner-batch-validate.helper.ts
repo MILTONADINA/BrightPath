@@ -194,10 +194,9 @@ async function loadValidTargets(
 
 /**
  * Existing learners keyed by learner number → status a membership would see.
- * The database key is tenant-wide (`students (tenant_id, admission_number)`),
- * so a number held by another school of the tenant, or by a soft-deleted
- * record, would collide on create: it reports as a non-permitting status
- * (`conflicted`) and nothing else about that record is read or returned.
+ * Validation observes only this school's numbers (SEC-070). A tenant-wide
+ * uniqueness collision is decided at commit, never disclosed by this read-only
+ * preview. Pending is not a promise that a subsequent create will succeed.
  */
 async function loadExistingLearners(
   prisma: ValidationReader,
@@ -208,7 +207,11 @@ async function loadExistingLearners(
     ...new Set(items.map((i) => learnerNumberKey(i.learner_number))),
   ];
   const rows = await prisma.students.findMany({
-    where: { tenant_id: scope.tenantId, admission_number: { in: numbers } },
+    where: {
+      tenant_id: scope.tenantId,
+      organization_id: scope.organizationId,
+      admission_number: { in: numbers },
+    },
     select: {
       admission_number: true,
       current_status: true,

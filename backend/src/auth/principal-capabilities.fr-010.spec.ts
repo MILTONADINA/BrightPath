@@ -29,7 +29,7 @@ describe('FR-010 adverse grant-issue cases create no active grant', () => {
     ]);
     await expect(
       issueHarness(store).issue({ organization_id: SCHOOL_B }),
-    ).rejects.toMatchObject({ code: 'ACCESS.GRANT.CEILING_EXCEEDED' });
+    ).rejects.toMatchObject({ code: 'ACCESS.GRANT.NOT_FOUND' });
     expect(liveFor(store, TEACHER)).toHaveLength(0);
   });
 
@@ -106,7 +106,7 @@ describe('FR-010 adverse grant-issue cases create no active grant', () => {
       mfaVerified: false,
     };
     await expect(issueHarness(store).issue({}, who)).rejects.toMatchObject({
-      code: 'ACCESS.GRANT.CEILING_EXCEEDED',
+      code: 'ACCESS.GRANT.NOT_FOUND',
     });
   });
 });

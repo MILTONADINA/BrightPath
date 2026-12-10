@@ -110,6 +110,8 @@ services:
       # ADR-012 O2, owner-recorded 2026-11-20: one hour. Revocation is NOT tied to JWT expiry.
       GOTRUE_JWT_EXP: 3600
       GOTRUE_JWT_SECRET: ${JWT_SECRET:-}
+      # Invalid JSON on an old env: auth refuses startup, never falls back to HS256.
+      GOTRUE_JWT_KEYS: ${JWT_KEYS:-UNCONFIGURED}
       GOTRUE_JWT_ISSUER: ${API_EXTERNAL_URL:-}/auth/v1
       GOTRUE_EXTERNAL_EMAIL_ENABLED: ${ENABLE_EMAIL_SIGNUP:-true}
       GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: "false"
@@ -147,7 +149,8 @@ services:
       PGRST_DB_ANON_ROLE: anon
       PGRST_ADMIN_SERVER_PORT: 3001
       PGRST_ADMIN_SERVER_HOST: localhost
-      PGRST_JWT_SECRET: ${JWT_SECRET:-}
+      # Short invalid sentinel refuses startup; permits credential-free config inspection only.
+      PGRST_JWT_SECRET: ${JWT_JWKS:-UNCONFIGURED}
       PGRST_DB_USE_LEGACY_GUCS: "false"
       PGRST_APP_SETTINGS_JWT_EXP: ${JWT_EXPIRY:-3600}
 
@@ -175,6 +178,7 @@ services:
       SERVICE_KEY: ${SERVICE_ROLE_KEY:-}
       POSTGREST_URL: http://rest:3000
       AUTH_JWT_SECRET: ${JWT_SECRET:-}
+      JWT_JWKS: ${JWT_JWKS:-UNCONFIGURED}
       DATABASE_URL: postgres://supabase_storage_admin:${POSTGRES_PASSWORD:-}@db:5432/postgres
       STORAGE_PUBLIC_URL: ${SUPABASE_PUBLIC_URL:-}
       REQUEST_ALLOW_X_FORWARDED_PATH: "true"
@@ -276,7 +280,8 @@ services:
       SUPABASE_INTERNAL_URL: ${SUPABASE_INTERNAL_URL:-http://api-gw:8000}
       SUPABASE_ANON_KEY: ${ANON_KEY:-}
       SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY:-}
-      SUPABASE_JWT_SECRET: ${JWT_SECRET:-}
+      # Provider HMAC service keys are not backend user-token verification authority.
+      AUTH_JWKS_VALIDATION: enforce
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
       EVENT_FEED_CURSOR_SECRET: ${EVENT_FEED_CURSOR_SECRET:-}
       AUTH_LOGIN_IDENTIFIER_LIMIT: ${AUTH_LOGIN_IDENTIFIER_LIMIT:-}

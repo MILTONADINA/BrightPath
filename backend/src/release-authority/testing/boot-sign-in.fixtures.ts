@@ -2,9 +2,6 @@
  * The password provider and its token validator are explicit doubles. No hosted
  * account, provider token or real operator grant is represented by this fixture.
  */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { Client } from 'pg';
 import { UnauthorizedException } from '@nestjs/common';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { BffSessionCrypto } from '../../auth/bff-session-crypto.helper';
@@ -26,33 +23,6 @@ export const BROWSER = {
   'Sec-Fetch-Mode': 'cors',
   'Sec-Fetch-Dest': 'empty',
 };
-
-export async function prepareSignInDatabase() {
-  // startReleaseAuthorityDb installed this loopback URL, never a configured host.
-  const url = new URL(process.env.DATABASE_URL ?? '');
-  if (url.hostname !== '127.0.0.1' || url.pathname !== '/postgres')
-    throw new Error('Isolated release-authority database required');
-  const client = new Client({ connectionString: url.href });
-  await client.connect();
-  try {
-    await client.query(`ALTER TABLE auth.users ADD COLUMN email text,
-      ADD COLUMN deleted_at timestamptz, ADD COLUMN is_anonymous boolean DEFAULT false,
-      ADD COLUMN is_sso_user boolean DEFAULT false;
-      CREATE TABLE public.release_control_state (id integer PRIMARY KEY,
-        emergency_disabled boolean NOT NULL DEFAULT false);`);
-    await client.query(
-      readFileSync(
-        join(
-          __dirname,
-          '../../../../supabase/migrations/20260906020000_durable_bff_sessions.sql',
-        ),
-        'utf8',
-      ),
-    );
-  } finally {
-    await client.end();
-  }
-}
 
 export async function provisionOperatorFixture(prisma: PrismaService) {
   // Deliberately AFTER empty-only installation: account creation is not boot.

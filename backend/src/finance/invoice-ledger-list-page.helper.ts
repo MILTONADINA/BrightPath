@@ -17,6 +17,7 @@ export async function readLedgerInvoiceListPage(
   allowedStudentIds?: readonly string[],
 ) {
   const dates = invoiceCalendarDateRange(filters.startDate, filters.endDate);
+  const anchor = cursorId || null;
   const rows = await tx.$queryRaw<
     Array<{ id: string | null; total: number; valid_anchor: boolean }>
   >(Prisma.sql`
@@ -33,11 +34,15 @@ export async function readLedgerInvoiceListPage(
         AND ${invoiceLedgerStatusSql(Prisma.sql`i`)} IN (${Prisma.join((filters.status ?? '').split(','))})
     )
     SELECT page.id, totals.total,
-      ${cursorId ? Prisma.sql`EXISTS (SELECT 1 FROM ledger_list_cohort WHERE id = ${cursorId}::uuid)` : Prisma.sql`TRUE`} AS valid_anchor
+      (${anchor}::uuid IS NULL OR EXISTS (
+        SELECT 1 FROM ledger_list_cohort WHERE id = ${anchor}::uuid
+      )) AS valid_anchor
     FROM (SELECT COUNT(*)::int AS total FROM ledger_list_cohort) totals
     LEFT JOIN LATERAL (
       SELECT id FROM ledger_list_cohort
-      ${cursorId ? Prisma.sql`WHERE (created_at, id) <= (SELECT created_at, id FROM ledger_list_cohort WHERE id = ${cursorId}::uuid)` : Prisma.empty}
+      WHERE ${anchor}::uuid IS NULL OR (created_at, id) <= (
+        SELECT created_at, id FROM ledger_list_cohort WHERE id = ${anchor}::uuid
+      )
       ORDER BY created_at DESC, id DESC LIMIT ${limit + 1}
     ) page ON TRUE
   `);

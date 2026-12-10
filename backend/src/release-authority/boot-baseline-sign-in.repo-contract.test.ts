@@ -44,7 +44,6 @@ import {
   EMAIL,
   PASSWORD,
   OPERATOR,
-  prepareSignInDatabase,
   provisionOperatorFixture,
   signInRuntime,
 } from './testing/boot-sign-in.fixtures';
@@ -57,8 +56,7 @@ let p: GeneratedPractice;
 let session: ReturnType<typeof signInRuntime>;
 beforeEach(async () => {
   p = generatePractice('practice-section8-http', 'practice-local', true);
-  db = await startReleaseAuthorityDb();
-  await prepareSignInDatabase();
+  db = await startReleaseAuthorityDb('boot-sign-in');
   for (const name of [
     'VERCEL',
     'VERCEL_ENV',

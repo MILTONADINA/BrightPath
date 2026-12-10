@@ -14,6 +14,7 @@ import { BffSessionLifecycle } from '../../auth/bff-session-lifecycle.helper';
 import { BffHttpPolicy } from '../../auth/bff-http-policy.helper';
 import { BffSubjectReference } from '../../auth/bff-subject-reference.helper';
 import type { BffWebSessionRuntime } from '../../auth/bff-web-session.runtime';
+import type { LivePrincipal } from '../../auth/web-ceremonies/ceremony-session.helper';
 
 export const OPERATOR = '20000000-0000-4000-8000-000000000001';
 export const EMAIL = 'operator@practice.example';
@@ -85,7 +86,24 @@ export function signInRuntime(prisma: PrismaService) {
     validateProviderAccessToken: jest.fn((token: string) => {
       if (token !== 'practice-access-canary')
         return Promise.reject(new UnauthorizedException());
-      return Promise.resolve({ userId: OPERATOR, tenant_id: null });
+      const principal: LivePrincipal = {
+        sub: OPERATOR,
+        userId: OPERATOR,
+        email: EMAIL,
+        role: 'authenticated',
+        tenant_id: null,
+        tenant_lifecycle: undefined,
+        mustChangePassword: false,
+        sessionId: '20000000-0000-4000-8000-000000000002',
+        iat: undefined,
+        exp: undefined,
+        amr: undefined,
+        appMetadata: {},
+        userMetadata: {},
+        actorSub: undefined,
+        impersonationSessionId: undefined,
+      };
+      return Promise.resolve(principal);
     }),
   };
   const authenticator = new BffSessionAuthenticator(store, strategy);

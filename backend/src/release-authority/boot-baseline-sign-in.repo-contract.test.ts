@@ -3,7 +3,8 @@
  * intake and credential-channel guards. Explicit doubles: password provider,
  * token validator, login budget and feature-55 abuse budget. Not hosted proof.
  */
-import { ValidationPipe, type INestApplication } from '@nestjs/common';
+import type { INestApplication } from '@nestjs/common';
+import { configureApp } from '../app-setup';
 import { Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import request = require('supertest');
@@ -18,7 +19,7 @@ import { AbuseBudgetService } from '../common/abuse-budget/abuse-budget.service'
 import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import { ReleaseOperationGuard } from '../common/guards/release-operation.guard';
 import { CredentialChannelGuard } from '../common/guards/credential-channel.guard';
-import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
+
 import { ReleaseCatalogueGateService } from '../release-catalogue/release-catalogue-gate.service';
 import { ReleaseCatalogueAdmissionService } from '../release-catalogue/release-catalogue-admission.service';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
@@ -110,11 +111,7 @@ async function mount(boot: ReleaseAuthorityBootSource) {
     .useValue({ canActivate: () => true })
     .compile();
   app = module.createNestApplication({ logger: false });
-  app.setGlobalPrefix('api/v1');
-  app.useGlobalFilters(new HttpExceptionFilter());
-  app.useGlobalPipes(
-    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }),
-  );
+  configureApp(app, { skipCors: true });
   const reflector = new Reflector();
   const gate = new ReleaseAuthorityGate(
     new ReleaseAuthorityStore(db.prisma),

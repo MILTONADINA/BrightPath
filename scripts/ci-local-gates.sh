@@ -2659,6 +2659,14 @@ jest_repo_contract_floor 439
   src/release-authority/boot-baseline-sign-in.repo-contract.test.ts --maxWorkers=2)
 [ $? -ne 0 ] && fail=1
 
+# INV-AUTHZ-130/131: backend-only bootstrap coverage and catalogue-wide authority census.
+(cd backend && npx jest --runTestsByPath \
+  src/release-authority/boot-runtime-bootstrap.spec.ts \
+  src/finance/finance-student-statement.ledger.spec.ts \
+  src/common/tenancy/G3.3.first-half-operations.spec.ts \
+  src/common/separation-of-duty.census.spec.ts --maxWorkers=2)
+[ $? -ne 0 ] && fail=1
+
 # Forgotten-branch regressions: INV-TENANCY-061, INV-SEC-185 and preservation
 # of the existing school-role, machine-credential and session boundaries.
 # INV-SEC-185: the source census is separate from executable message proofs.
